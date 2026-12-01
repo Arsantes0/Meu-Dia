@@ -459,6 +459,9 @@ export default {
     const url = new URL(req.url);
     const rota = url.pathname;
 
+    // A página inicial é Tarefas; o Tempo fica em /tempo
+    if (rota === "/") return Response.redirect(url.origin + "/tarefas" + url.search, 302);
+    
     // Qualquer rota que não seja /api/ vem da pasta public/ (páginas, manifest, sw.js, ícones)
     if (!rota.startsWith("/api/")) {
       const r = await env.ASSETS.fetch(req);
