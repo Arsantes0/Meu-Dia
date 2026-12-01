@@ -1,0 +1,32 @@
+/* estilos compartilhados: ver comum.css. Aqui só o que é de Leitura. */
+.painel .topo{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:var(--e2)}
+.painel .tit{font-weight:700}
+.painel .tit small{font-weight:500;color:var(--mute);margin-left:6px}
+.painel .grande{font-size:1.5rem;font-variant-numeric:tabular-nums}
+.painel .grande small{font-size:.85rem;font-weight:500;color:var(--mute)}
+.painel.neutro .regua i{background:var(--primary)}
+.painel .linha-info{font-size:.88rem;margin-top:6px}
+.painel .linha-info.mut{color:var(--mute)}
+.numeros b.ruim{color:var(--bad-ink)} .numeros b.bom{color:var(--ok-ink)} .numeros b.zero{color:var(--mute)}
+.item.col{flex-direction:column;align-items:stretch;gap:6px}
+.item.col .topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.item.col select{font-size:.85rem;padding:4px 8px}
+.item.col .regua{margin-top:2px}
+.m-prog .regua i{background:var(--primary)}
+.meta-livro{border-top:1px dashed var(--line);padding-top:6px;margin-top:2px}
+/* últimos 14 dias: barra cheia = meta batida; barra vazada = abaixo da meta; o glifo repete o estado sem depender de cor */
+.barras{display:flex;align-items:stretch;gap:3px;height:120px}
+.barras .coluna{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.barras .topo-barra{flex:1;display:flex;align-items:flex-end;width:100%}
+.barras i{display:block;width:100%;min-height:4px;border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--primary) 20%,var(--card));box-shadow:inset 0 0 0 2px var(--primary)}
+.barras i.bateu{background:var(--primary)}
+.barras span{font-size:.72rem;color:var(--mute);line-height:1.1}
+.barras span.gl{font-size:.8rem}
+.barras span.gl.ok{color:var(--ok-ink)} .barras span.gl.atrasada{color:var(--bad-ink)} .barras span.gl.andamento{color:var(--mute)}
+.mes-linha{display:grid;grid-template-columns:44px 1fr auto;gap:var(--e2);align-items:center;font-size:.85rem;margin:6px 0;font-variant-numeric:tabular-nums}
+.mes-linha .regua{margin:0}
+.mes-linha.atual{font-weight:700}
+form.metas{display:flex;flex-wrap:wrap;gap:var(--e2);align-items:flex-end}
+form.metas label{display:flex;flex-direction:column;gap:2px;font-size:.8rem;color:var(--mute);flex:1 1 120px}
+form.metas input{width:100%;padding:var(--e2) 10px}
+#estima{margin:0 0 10px}

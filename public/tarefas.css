@@ -1,0 +1,7 @@
+/* estilos compartilhados: ver comum.css */
+
+/* Meu dia + gráfico em dia x atrasadas (antes era injetado pelo JS) */
+.grafico{margin-top:22px}.grafico h2{margin:0 0 4px}.g-linha{margin-top:12px}.g-rotulo{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:.88rem;margin-bottom:4px}.g-barra{display:flex;gap:2px;height:14px}.g-barra i{display:block;min-width:4px}.g-barra i:first-child{border-radius:4px 0 0 4px}.g-barra i:last-child{border-radius:0 4px 4px 0}.g-barra i:only-child{border-radius:4px}.g-ok{background:var(--ok)} .g-bad{background:repeating-linear-gradient(135deg,var(--bad) 0 5px,color-mix(in srgb,var(--bad) 60%,var(--card)) 5px 10px)}.g-chave{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}.dia-acoes{display:flex;flex-direction:column;gap:6px;flex:none}.dia-op{justify-content:space-between}
+
+/* botões de mover (antes era injetado pelo JS) */
+.mover{display:flex;flex-direction:column;gap:4px;flex:none}.mover .btn{padding:2px 9px;line-height:1.3}

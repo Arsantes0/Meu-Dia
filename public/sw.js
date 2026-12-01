@@ -1,4 +1,4 @@
-const V = "v17", ASSETS = ["/", "/tarefas", "/leitura", "/manifest.json", "/icon-192.png", "/icon-512.png"];
+const V = "v18", ASSETS = ["/", "/tarefas", "/leitura", "/manifest.json", "/icon-192.png", "/icon-512.png", "/comum.css", "/tempo.css", "/tarefas.css", "/leitura.css", "/comum.js", "/tempo.js", "/tarefas.js", "/leitura.js"];
 const pagina = (p) => (p === "/tarefas" || p === "/tarefas/" ? "/tarefas" : p === "/leitura" || p === "/leitura/" ? "/leitura" : "/");
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(V).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -15,6 +15,14 @@ self.addEventListener("fetch", (e) => {
       if (r.ok) { const c = r.clone(); caches.open(V).then((x) => x.put(pagina(u.pathname), c)); }
       return r;
     }).catch(() => caches.match(pagina(u.pathname))));
+    return;
+  }
+  // CSS e JS do site: rede primeiro, para a página nunca rodar com um script/estilo de versão diferente da dela
+  if (/\.(js|css)$/.test(u.pathname)) {
+    e.respondWith(fetch(e.request).then((r) => {
+      if (r.ok) { const c = r.clone(); caches.open(V).then((x) => x.put(e.request, c)); }
+      return r;
+    }).catch(() => caches.match(e.request)));
     return;
   }
   // ativos estáticos (manifest, ícones): cache primeiro, atualizando em segundo plano

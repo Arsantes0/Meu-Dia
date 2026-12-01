@@ -1,0 +1,96 @@
+/* Tempo: o que é só do Gerente de Tempo. Tokens e componentes vêm de comum.css. */
+.pg-tempo button,.pg-tempo input,.pg-tempo select{width:100%}
+.pg-tempo .tabs button{width:auto}
+.pg-tempo button.sec{width:auto}
+.pg-tempo .card h2{margin:0 0 var(--e3)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:var(--e2);margin-top:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--e2)}
+.grid label{display:block;font-size:.8rem;color:var(--mute);margin-bottom:2px}
+.full{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+tr.clk{cursor:pointer} tr.sel td{background:var(--track)}
+.rolar{overflow-x:auto}
+#rec table,#disp table,#telaAn table{font-size:.75rem}
+.card.falhou{border-color:var(--bad)}
+#msg{background:var(--bad-bg);color:var(--bad-ink)}
+#msg:empty{display:none}
+#msg.ok{background:var(--ok-bg);color:var(--ok-ink)}
+#msg.warn{background:var(--warn-bg);color:var(--warn-ink)}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:var(--e2);margin-bottom:var(--e2)}
+.nav button{width:auto;padding:6px 12px}
+.nav button:disabled{opacity:.35;cursor:default}
+.btns{display:flex;gap:6px}
+#dias input{width:54px;padding:6px;text-align:center}
+#dias th,#dias td{text-align:center;padding:3px}
+.sub{margin:14px 0 4px;font-weight:600;font-size:.875rem}
+.comp{display:flex;gap:2px;height:14px;border-radius:999px;overflow:hidden;background:var(--track);margin-top:var(--e1)}
+.comp>i{display:block;height:100%}
+
+/* chips de minutos (+15, +30, +60, Hoje, Ontem) */
+.quick{display:flex;gap:6px;margin:var(--e2) 0 2px}
+.pg-tempo .quick button{width:auto;min-height:34px;padding:4px 12px;border-radius:999px;font-size:.875rem;border-color:var(--field)}
+
+/* ---- Hoje: resumo do dia (progresso + saldo + sequência) e uma linha por categoria ---- */
+.dia-topo{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--e2) var(--e3)}
+.dia-metas{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.dia-metas small{font-size:.9rem;font-weight:500;letter-spacing:0;color:var(--mute)}
+.dia .comp{margin:var(--e3) 0 var(--e2)}
+.seq{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--e1) var(--e4);font-size:.875rem;color:var(--mute)}
+.seq b{color:var(--ink);font-variant-numeric:tabular-nums}
+.cat{margin-top:var(--e3);padding-top:var(--e3);border-top:1px solid var(--line)}
+.cat-topo{display:flex;align-items:center;justify-content:space-between;gap:var(--e2)}
+.cat-nome{display:inline-flex;align-items:center;font-weight:600}
+.cat-pe{display:flex;align-items:center;justify-content:space-between;gap:var(--e2);margin-top:var(--e2)}
+.cat-valor{font-variant-numeric:tabular-nums}
+.cat-pe .quick{margin:0}
+details.saldo{margin-top:var(--e3);padding-top:var(--e3);border-top:1px solid var(--line)}
+details.saldo summary{margin:0;font-size:.9rem}
+.saldo-bloco{margin-top:var(--e3)}
+.saldo-bloco .row:first-of-type{margin-top:0}
+.saldo-bloco .row{align-items:center;margin-top:var(--e2)}
+
+/* ---- Registrar, cronômetro, histórico ---- */
+#c-tempo{font-size:1.75rem;line-height:1.2;font-variant-numeric:tabular-nums;text-align:center}
+.reg{display:flex;align-items:center;gap:var(--e3);padding:10px 0;border-top:1px solid var(--line)}
+.reg:first-child{border-top:0;padding-top:0}
+.reg-corpo{flex:1;min-width:0}
+.reg-nome{font-weight:600;overflow-wrap:anywhere}
+.reg-meta{color:var(--mute);font-size:.8125rem}
+.reg .btns button{padding:4px 10px;font-size:.8rem}
+.mais{margin-top:var(--e2)}
+
+/* ---- gráficos: SVG na escala do celular (1 unidade ~ 1 px), texto em --ink / --mute ---- */
+.graf{display:block;width:100%;max-width:560px;height:auto;margin:0 auto}
+.graf text{font-family:inherit;font-variant-numeric:tabular-nums}
+.graf .val{font-size:12px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
+.graf .dia{font-size:11.5px;fill:var(--mute)}
+.graf .gl{font-size:12px;font-weight:700}
+.graf .gl.ok{fill:var(--ok-ink)} .graf .gl.atrasada{fill:var(--bad-ink)} .graf .gl.folga,.graf .gl.andamento{fill:var(--mute)}
+.det{margin-top:var(--e2);padding:var(--e2) 10px;border:1px solid var(--line);border-radius:var(--r-ctl);font-size:.875rem}
+[data-det]{cursor:pointer}
+[data-det]:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+/* mapa de calor: 4 degraus discretos + marcas de forma (ponto = Em dia, tracejado = Folga) */
+.hm{stroke:none}
+.hm-0{fill:var(--track)} .hm-n{fill:none}
+.hm-1{fill:color-mix(in srgb,var(--hc) 45%,var(--card))}
+.hm-2{fill:color-mix(in srgb,var(--hc) 66%,var(--card))}
+.hm-3{fill:color-mix(in srgb,var(--hc) 85%,var(--card))}
+.hm-4{fill:var(--hc)}
+.hm-f{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:2.5 2}
+.hm-pt{fill:var(--card);pointer-events:none}
+.sw{display:inline-block;position:relative;width:14px;height:14px;border-radius:3px}
+.sw0{background:var(--track)}
+.sw1{background:color-mix(in srgb,var(--hc) 45%,var(--card))}
+.sw2{background:color-mix(in srgb,var(--hc) 66%,var(--card))}
+.sw3{background:color-mix(in srgb,var(--hc) 85%,var(--card))}
+.sw4{background:var(--hc)}
+.sw4::after{content:"";position:absolute;inset:4.5px;border-radius:50%;background:var(--card)}
+.swf{border:1.5px dashed var(--mute)}
+.leg .sws{display:inline-flex;gap:2px}
+#f-sug{display:flex;align-items:center;gap:var(--e2);flex-wrap:wrap}
+.pg-tempo #f-sug button{padding:4px 12px;min-height:34px;border-radius:999px;border-color:var(--field)}
+.card.editando{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 28%,transparent)}
+.edit-info{margin:calc(-1*var(--e1)) 0 var(--e3);padding:var(--e2) 10px;border-radius:var(--r-ctl);background:color-mix(in srgb,var(--primary) 12%,var(--card));font-size:.875rem}
+.reg.editando{background:color-mix(in srgb,var(--primary) 12%,transparent);border-radius:var(--r-ctl);padding-inline:var(--e2)}
