@@ -45,7 +45,7 @@ document.addEventListener("click", (e) => {
   }
   function criar() {
     el = document.createElement("a");
-    el.className = "cron-barra"; el.href = "/"; el.hidden = true;
+    el.className = "cron-barra"; el.href = "/tempo"; el.hidden = true;
     el.innerHTML = '<span class="cb-info"></span><span aria-hidden="true">Abrir ›</span>';
     const nav = document.querySelector(".produtos");
     if (nav) nav.after(el); else document.querySelector("main").prepend(el);
