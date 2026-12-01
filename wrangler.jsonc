@@ -15,4 +15,6 @@
     "DB_LEITURA_SESSOES": "42786ad72781819ba16eef3f435d6fd7",
     "DB_LEITURA_LIVROS": "42786ad7278181d1b47dc8e00b3a2bb8"
   }
+  // Se existir o binding RATE_KV no painel (Settings > Bindings), acrescente:
+  // ,"kv_namespaces": [ { "binding": "RATE_KV", "id": "ID_DO_NAMESPACE_KV" } ]
 }
