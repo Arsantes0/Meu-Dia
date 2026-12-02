@@ -191,24 +191,52 @@ function composicao(mp, a, b) {
     <div class="leg">${PROD.map((c, i) => `<span class="mut"><i class="dot" data-bg="${COR[c]}"></i>${curto(c)} ${pct[i]}%</span>`).join("")}</div>`;
 }
 
+// ---- comparação visual: barras pareadas (atual cheia × anterior clara), chips de variação e "pips" de dias com meta ----
+function chipVar(a, na, b, nb, inv, unidade) {
+  const d = a - b;
+  if (!a && !b) return `<span class="dchip neu">—</span>`;
+  const p = b ? Math.round(((a / na) / (b / nb) - 1) * 100) : null;
+  const ref = p !== null ? p : d;
+  const cls = ref === 0 ? "neu" : (inv ? ref < 0 : ref > 0) ? "up" : "down";
+  const seta = ref === 0 ? "＝" : ref > 0 ? "▲" : "▼";
+  const txt = p !== null ? `${p > 0 ? "+" : ""}${p}%` : "novo";
+  return `<span class="dchip ${cls}" title="Variação da média por dia">${seta} ${txt}</span><span class="dabs">${d === 0 ? "igual" : (d > 0 ? "+" : "−") + fmt(Math.abs(d))}</span>`;
+}
+function linhaBarra(v, max, cor, prev) {
+  const w = v ? Math.max(2, Math.round((v / max) * 100)) : 0;
+  return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="bar cmp-b" aria-hidden="true"><i data-w="${w}" data-bg="${cor}"></i></div><span class="cmp-v">${v ? fmt(v) : "0"}</span></div>`;
+}
+function blocoBarra(nome, cor, a, b, nA, nB, max, inv) {
+  return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${cor}"></i>${nome}</span><span class="dtopo">${chipVar(a, nA, b, nB, inv)}</span></div>
+    ${linhaBarra(a, max, cor, false)}${linhaBarra(b, max, cor, true)}</div>`;
+}
+function linhaPips(t, c, prev) {
+  if (!t.n) return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="pips"></div><span class="cmp-v mut">—</span></div>`;
+  const pips = Array.from({ length: t.n }, (_, i) => (i < t.ok ? `<i data-bg="${COR[c]}"></i>` : "<i></i>")).join("");
+  return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="pips" aria-hidden="true">${pips}</div><span class="cmp-v">${t.pct}% <span class="mut">${t.ok}/${t.n}</span></span></div>`;
+}
+
 function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
   const nA = nDias(a0, a1), nB = nDias(b0, b1);
-  const linha = (n, a, b, inv) => `<tr><td>${n}</td><td>${a}</td><td>${b}</td>${dif(a - b, inv)}${varPct(a, nA, b, nB, inv)}</tr>`;
-  let l = "", totA = 0, totB = 0;
-  for (const c of PROD) { const a = soma(mp, a0, a1, c), b = soma(mp, b0, b1, c); totA += a; totB += b; l += linha(c, a, b); }
+  const vA = PROD.map((c) => soma(mp, a0, a1, c)), vB = PROD.map((c) => soma(mp, b0, b1, c));
+  const totA = vA.reduce((s, x) => s + x, 0), totB = vB.reduce((s, x) => s + x, 0);
   const mA = Math.round(totA / nA), mB = Math.round(totB / nB);
-  const cab = `<th>${rotulo(a0)}–${rotulo(a1)}</th><th>${rotulo(b0)}–${rotulo(b1)}</th>`;
+  const max = Math.max(1, ...vA, ...vB);
+  const tA = soma(mp, a0, a1, "Tela"), tB = soma(mp, b0, b1, "Tela");
+  const rA = `${rotulo(a0)}–${rotulo(a1)}`, rB = `${rotulo(b0)}–${rotulo(b1)}`;
+  const tile = (nome, x, y, chip) => `<div class="tile"><div class="mut">${nome}</div><div class="tile-v">${fmt(x)}</div><div class="tile-d">${chip}</div><div class="mut tile-ant">antes: ${fmt(y)}</div></div>`;
   const taxas = PROD.map((c) => {
     const a = taxaMeta(mp, c, a0, a1, d0, hoje), b = taxaMeta(mp, c, b0, b1, d0, hoje);
-    return `<tr><td>${c}</td><td>${txtTaxa(a)}</td><td>${txtTaxa(b)}</td>${a.n && b.n ? `<td class="${classe(a.pct - b.pct)}">${a.pct >= b.pct ? "+" : ""}${a.pct - b.pct} p.p.</td>` : `<td class="mut">—</td>`}</tr>`;
+    const chip = a.n && b.n ? (a.pct === b.pct ? `<span class="dchip neu">＝ igual</span>` : `<span class="dchip ${a.pct > b.pct ? "up" : "down"}">${a.pct > b.pct ? "▲ +" : "▼ "}${a.pct - b.pct} p.p.</span>`) : `<span class="dchip neu">—</span>`;
+    return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</span><span class="dtopo">${chip}</span></div>${linhaPips(a, c, false)}${linhaPips(b, c, true)}</div>`;
   }).join("");
   const sA = saldoTela(mp, a0, a1, d0), sB = saldoTela(mp, b0, b1, d0);
-  return `<div class="rolar"><table><tr><th></th>${cab}<th>Dif.</th><th>%/dia</th></tr>${l}
-    <tr><td><b>Total</b></td><td><b>${totA}</b></td><td><b>${totB}</b></td>${dif(totA - totB)}${varPct(totA, nA, totB, nB)}</tr>
-    <tr><td>Média/dia</td><td>${mA}</td><td>${mB}</td>${dif(mA - mB)}${varPct(totA, nA, totB, nB)}</tr>
-    ${linha("Tela (fora do total)", soma(mp, a0, a1, "Tela"), soma(mp, b0, b1, "Tela"), true)}</table></div>
-    <div class="sub">Dias com meta batida</div>
-    <div class="rolar"><table><tr><th></th>${cab}<th>Dif.</th></tr>${taxas}</table></div>
+  const cab = `<th>${rA}</th><th>${rB}</th>`;
+  return `<div class="cmp-leg"><span><i class="sw"></i>${rA}</span><span><i class="sw prev"></i>${rB}</span></div>
+    <div class="tiles">${tile("Total produtivo", totA, totB, chipVar(totA, nA, totB, nB))}${tile("Média/dia", mA, mB, chipVar(totA, nA, totB, nB))}</div>
+    ${PROD.map((c, i) => blocoBarra(c, COR[c], vA[i], vB[i], nA, nB, max)).join("")}
+    ${blocoBarra("Tela <span class=\"mut\">(fora do total)</span>", COR["Tela"], tA, tB, nA, nB, Math.max(1, tA, tB), true)}
+    <div class="sub">Dias com meta batida</div>${taxas}
     <div class="sub">Composição do tempo produtivo</div>${composicao(mp, a0, a1)}${composicao(mp, b0, b1)}
     <div class="sub">Saldo por categoria</div>
     <div class="rolar"><table><tr><th></th>${cab}<th>Dias abaixo</th></tr>

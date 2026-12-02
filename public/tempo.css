@@ -94,3 +94,32 @@ details.saldo summary{margin:0;font-size:.9rem}
 .card.editando{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 28%,transparent)}
 .edit-info{margin:calc(-1*var(--e1)) 0 var(--e3);padding:var(--e2) 10px;border-radius:var(--r-ctl);background:color-mix(in srgb,var(--primary) 12%,var(--card));font-size:.875rem}
 .reg.editando{background:color-mix(in srgb,var(--primary) 12%,transparent);border-radius:var(--r-ctl);padding-inline:var(--e2)}
+
+/* ---- Semanas/Meses: comparação visual (barras pareadas, chips de variação, pips de meta) ---- */
+.cmp-leg{display:flex;flex-wrap:wrap;gap:var(--e1) var(--e4);font-size:.8125rem;color:var(--mute);margin-bottom:var(--e3)}
+.cmp-leg>span{display:inline-flex;align-items:center;gap:6px}
+.cmp-leg .sw{display:inline-block;width:22px;height:8px;border-radius:999px;background:var(--ink)}
+.cmp-leg .sw.prev{opacity:.35}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:var(--e2);margin-bottom:var(--e2)}
+.tile{border:1px solid var(--line);border-radius:var(--r-ctl);padding:var(--e3);background:var(--track)}
+.tile-v{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums}
+.tile-d{display:flex;align-items:center;gap:var(--e2);margin:2px 0}
+.tile-ant{font-size:.8125rem}
+.cmp-cat{margin-top:var(--e3);padding-top:var(--e3);border-top:1px solid var(--line)}
+.tiles+.cmp-cat{margin-top:var(--e3)}
+.cmp-topo{display:flex;align-items:center;justify-content:space-between;gap:var(--e2);margin-bottom:var(--e1)}
+.dtopo,.tile-d{display:inline-flex;align-items:center;gap:var(--e2)}
+.dchip{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border-radius:999px;font-size:.8125rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dchip.up{background:var(--ok-bg);color:var(--ok-ink)}
+.dchip.down{background:var(--bad-bg);color:var(--bad-ink)}
+.dchip.neu{background:var(--track);color:var(--mute)}
+.dabs{font-size:.8125rem;color:var(--mute);font-variant-numeric:tabular-nums}
+.cmp-lin{display:flex;align-items:center;gap:var(--e3);margin-top:6px}
+.cmp-lin .bar,.cmp-lin .pips{flex:1;margin-top:0}
+.cmp-b{height:12px}
+.cmp-v{min-width:4.6em;text-align:right;font-size:.875rem;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmp-lin.prev .cmp-v{font-weight:500;color:var(--mute)}
+.cmp-lin.prev .bar>i{opacity:.4}
+.pips{display:flex;gap:3px;height:12px}
+.pips>i{flex:1;max-width:28px;border-radius:3px;background:var(--track)}
+.cmp-lin.prev .pips>i[data-bg]{opacity:.4}
