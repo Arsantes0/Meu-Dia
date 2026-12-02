@@ -216,6 +216,13 @@ function linhaPips(t, c, prev) {
   return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="pips" aria-hidden="true">${pips}</div><span class="cmp-v">${t.pct}% <span class="mut">${t.ok}/${t.n}</span></span></div>`;
 }
 
+function linhaSaldo(x, max, prev) {
+  if (!x.dias) return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="div"><span class="mut">—</span></div><span class="cmp-v mut">—</span></div>`;
+  const w = x.saldo ? Math.max(3, Math.round((Math.abs(x.saldo) / max) * 100)) : 0, ok = x.saldo >= 0;
+  const barra = `<i data-w="${w}" data-bg="${ok ? "var(--ok)" : "var(--bad)"}"></i>`;
+  return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="div" aria-hidden="true"><span class="neg">${ok ? "" : barra}</span><span class="pos">${ok ? barra : ""}</span></div><span class="cmp-v ${ok ? "up" : "down"}">${ok ? "+" : "−"}${fmt(Math.abs(x.saldo))}</span></div>`;
+}
+
 function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
   const nA = nDias(a0, a1), nB = nDias(b0, b1);
   const vA = PROD.map((c) => soma(mp, a0, a1, c)), vB = PROD.map((c) => soma(mp, b0, b1, c));
@@ -239,9 +246,14 @@ function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
     <div class="sub">Dias com meta batida</div>${taxas}
     <div class="sub">Composição do tempo produtivo</div>${composicao(mp, a0, a1)}${composicao(mp, b0, b1)}
     <div class="sub">Saldo por categoria</div>
-    <div class="rolar"><table><tr><th></th>${cab}<th>Dias abaixo</th></tr>
-      ${PROD.map((c) => { const x = saldoCat(mp, c, a0, a1, d0), y = saldoCat(mp, c, b0, b1, d0); return `<tr><td><i class="dot" data-bg="${COR[c]}"></i>${curto(c)}</td>${celSaldo(x)}${celSaldo(y)}<td>${x.dias ? x.abaixo : "—"}</td></tr>`; }).join("")}
-      <tr><td><i class="dot" data-bg="${COR["Tela"]}"></i>Tela</td>${celSaldo(sA)}${celSaldo(sB)}<td>${sA.dias ? sA.acima : "—"}</td></tr></table></div>
+    <div class="cmp-leg"><span class="down">◀ falta / acima do limite</span><span class="up">sobra / abaixo do limite ▶</span></div>
+    ${(() => {
+      const L = PROD.map((c) => ({ c, x: saldoCat(mp, c, a0, a1, d0), y: saldoCat(mp, c, b0, b1, d0), nome: c, falta: "abaixo" }))
+        .concat([{ c: "Tela", x: sA, y: sB, nome: "Tela", falta: "acima" }]);
+      const mx = Math.max(1, ...L.flatMap((l) => [Math.abs(l.x.saldo), Math.abs(l.y.saldo)]));
+      return L.map((l) => `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[l.c]}"></i>${l.nome}</span>${l.x.dias ? `<span class="dabs">${l.x[l.falta === "abaixo" ? "abaixo" : "acima"]} dia(s) ${l.falta} ${l.falta === "abaixo" ? "da meta" : "do limite"}</span>` : ""}</div>
+        ${linhaSaldo(l.x, mx, false)}${linhaSaldo(l.y, mx, true)}</div>`).join("");
+    })()}
     <div class="u-mt6 mut" >Estudo, Leitura e Atividade: feito − meta dos dias do período (+ = acima da meta, − = falta). Tela: limite − uso (+ = abaixo do limite). "Dias abaixo" conta os dias abaixo da meta; em Tela, os dias acima do limite. Folgas ficam de fora; dia sem registro conta como zero.</div>`;
 }
 

@@ -123,3 +123,13 @@ details.saldo summary{margin:0;font-size:.9rem}
 .pips{display:flex;gap:3px;height:12px}
 .pips>i{flex:1;max-width:28px;border-radius:3px;background:var(--track)}
 .cmp-lin.prev .pips>i[data-bg]{opacity:.4}
+
+/* saldo: barras divergentes (esquerda = falta, direita = sobra) a partir de uma linha central */
+.div{flex:1;display:flex;height:12px;position:relative}
+.div::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:var(--ink);opacity:.45}
+.div>span{flex:1;display:flex;height:100%;background:var(--track)}
+.div>.neg{justify-content:flex-end;border-radius:999px 0 0 999px}
+.div>.pos{border-radius:0 999px 999px 0}
+.div i{display:block;height:100%;border-radius:inherit}
+.cmp-lin.prev .div i{opacity:.4}
+.cmp-lin.prev .cmp-v.up,.cmp-lin.prev .cmp-v.down{opacity:.75}
