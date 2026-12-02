@@ -226,6 +226,21 @@ function linhasRitmo(p) {
   return l;
 }
 
+// Versão visual do ritmo: três barras (necessário × plano original × seu ritmo), em páginas por dia
+function ritmoVisual(p) {
+  if (p.futuro || p.passou || p.lidas >= p.meta) return null;
+  const nec = Math.ceil(p.ritmoNec * 10) / 10, mx = Math.max(nec, p.q, p.ritmoAtual, 1);
+  const lin = (rot, v, cor) => h("div", { class: "ritmo-lin" }, h("span", { class: "ritmo-r" }, rot),
+    h("div", { class: "regua ritmo-b", "aria-hidden": "true" }, h("i", { style: `width:${v ? Math.max(2, Math.round((v / mx) * 100)) : 0}%;background:${cor}` })),
+    h("b", { class: "ritmo-v" }, n1(v)));
+  return h("div", { class: "ritmo" },
+    h("div", { class: "ritmo-cab" }, h("span", { class: "mut" }, "Páginas por dia"), h("span", { class: "chip-d" }, plural(p.diasRest, "dia restante", "dias restantes"))),
+    lin("Necessário", nec, nec > p.ritmoAtual + 1e-9 ? "var(--warn)" : "var(--ok)"),
+    lin("Plano", p.q, "var(--mute)"),
+    lin("Seu ritmo", p.ritmoAtual, "var(--primary)"),
+    h("div", { class: "linha-info mut" }, `Ritmo ideal: ${Math.round(p.e0)} páginas lidas até ontem e ${Math.round(p.e1)} até hoje`));
+}
+
 // ===== Telas =====
 const regua = (pct, marca) => h("div", { class: "regua", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(0, Math.min(100, pct))}%` }), marca != null ? h("b", { class: "marca", style: `left:${Math.max(0, Math.min(100, marca))}%` }) : null);
 const numero = (n, rot, cls) => h("div", {}, h("b", { class: cls || "" }, n), h("span", {}, rot));
@@ -243,15 +258,18 @@ function painelPeriodo(titulo, sub, ini, fim, meta, pd) {
       numero(p.atrasadas, "atrasadas", p.atrasadas ? "ruim" : "zero"), numero(p.acima, "acima da meta", p.acima ? "bom" : "zero")),
     regua(Math.round((p.lidas / p.meta) * 100), (p.e1 / p.meta) * 100),
     h("div", { class: "linha-info estado " + est.nivel }, est.texto),
-    ...linhasRitmo(p).map((t) => h("div", { class: "linha-info mut" }, t)),
+    ritmoVisual(p),
     proj != null && p.lidas < p.meta ? h("div", { class: "linha-info mut" }, `Projeção no ritmo atual: ${proj} páginas no período (${proj >= p.meta ? "bate a meta" : `${pag(p.meta - proj)} a menos que a meta`})`) : null);
 }
 
 function painelHoje(pd) {
   const feitas = pd[D.hoje] || 0, dia = D.metas.dia, pct = Math.round((feitas / dia) * 100), seq = sequencia(pd);
   return h("div", { class: "painel " + (feitas >= dia ? "" : "neutro") },
-    h("div", { class: "topo" }, h("b", { class: "grande" }, `${feitas} / ${dia}`, h("small", {}, " páginas hoje")), h("span", { class: "meta" }, `${plural(seq, "dia seguido", "dias seguidos")}`)),
-    regua(pct),
+    h("div", { class: "hoje-box" },
+      h("div", { class: "anel" + (feitas >= dia ? " ok" : ""), style: `--p:${Math.min(100, pct)}`, role: "img", "aria-label": `${pct}% da meta diária` }, h("span", {}, pct + "%")),
+      h("div", { class: "hoje-txt" },
+        h("b", { class: "grande" }, `${feitas} / ${dia}`, h("small", {}, " páginas hoje")),
+        h("span", { class: "chip-d" + (seq ? " ok" : "") }, `🔥 ${plural(seq, "dia seguido", "dias seguidos")}`))),
     h("div", { class: "linha-info mut" }, feitas >= dia ? `✅ Meta diária batida${feitas > dia ? ` · +${feitas - dia}` : ""}` : `Faltam ${pag(dia - feitas)} para a meta diária`));
 }
 
@@ -281,6 +299,7 @@ function resumoEstante() {
   const linha = (a, b) => h("div", { class: "meta", style: "display:flex;justify-content:space-between;gap:8px;margin:4px 0" }, h("span", {}, a), h("span", {}, b));
   return [h("h2", {}, "Resumo da leitura"), h("div", { class: "painel neutro" },
     linha("Dias sem leitura (últimos 14, contando hoje)", h("b", {}, sem)),
+    h("div", { class: "tira", role: "img", "aria-label": `${14 - sem} de 14 dias com leitura` }, Array.from({ length: 14 }, (_, i) => { const d = somaDias(D.hoje, i - 13); return h("i", { class: pd[d] ? "on" : "", title: `${fmt(d)}: ${pag(pd[d] || 0)}` }); })),
     linha("Livros concluídos", [h("b", {}, concl), ` de ${D.livros.length}`]), regua(pL),
     linha("Páginas da estante", [h("b", {}, lidas), ` de ${tot} (${pP}%)`]), regua(pP))];
 }
@@ -349,6 +368,41 @@ function telaMetas() {
     detalhes("hist", "Páginas por mês neste ano", historicoMensal(pd)),
     detalhes("metas", "Definir metas", [formDeMetas()], !D.metas.mes || !D.metas.ano),
   ];
+}
+
+// ----- Capa do livro (envio de imagem) -----
+// Reduz a foto no próprio aparelho (lado maior 480 px, JPEG) para o envio ser leve: ~30-60 KB
+async function reduzImagem(file) {
+  if (!file || !/^image\//.test(file.type)) throw new Error("Escolha um arquivo de imagem.");
+  const bmp = typeof createImageBitmap === "function" ? await createImageBitmap(file).catch(() => null) : null;
+  let img = bmp;
+  if (!img) img = await new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = () => { URL.revokeObjectURL(u); no(new Error("Não foi possível ler a imagem.")); }; i.src = u; });
+  const w0 = img.width, h0 = img.height, k = Math.min(1, 480 / Math.max(w0, h0));
+  const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  if (bmp && bmp.close) bmp.close();
+  let q = 0.85, url = c.toDataURL("image/jpeg", q);
+  while (url.length > 700000 && q > 0.4) { q -= 0.15; url = c.toDataURL("image/jpeg", q); }
+  if (url.length > 900000) throw new Error("Imagem grande demais. Escolha uma menor.");
+  return url;
+}
+const capaSrc = (l) => `/api/capa?id=${encodeURIComponent(l.id)}&v=${encodeURIComponent(l.capa)}`;
+async function gravaCapa(l, imagem, el) {
+  if (el) { el.classList.add("enviando"); el.setAttribute("aria-busy", "true"); }
+  inicioGravacao();
+  try {
+    const r = await chamar("/api/livro/capa", { id: l.id, imagem }, "PUT");
+    l.capa = r.capa || null; salvaCache();
+  } catch (e) { if (!e.login) mostrarErro(e); }
+  finally { fimGravacao(); render(); }
+}
+function escolherCapa(l, el) {
+  const inp = h("input", { type: "file", accept: "image/*", style: "display:none" });
+  inp.addEventListener("change", async () => {
+    const f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
+    try { await gravaCapa(l, await reduzImagem(f), el); } catch (e) { mostrarErro(e); }
+  });
+  document.body.append(inp); inp.click();
 }
 
 // ----- Livros -----
@@ -428,7 +482,7 @@ function itemLivro(l, ctx) {
     nivel = { ok: "m-ok", media: "m-warn", ruim: "m-bad" }[est.nivel];
     extra.push(h("div", { class: "meta" }, `🎯 Terminar até ${fmt(meta.fim)}` + (p.futuro ? ` · começa em ${fmt(meta.inicio)}` : p.passou ? " · prazo encerrado" : ` · ${plural(p.diasRest, "dia restante", "dias restantes")}`)));
     extra.push(h("div", { class: "meta" }, h("span", { class: "estado " + est.nivel }, est.texto)));
-    for (const t of linhasRitmo(p)) extra.push(h("div", { class: "meta" }, t));
+    { const rv = ritmoVisual(p); if (rv) extra.push(rv); }
     if (p.ritmoAtual > 0 && p.falta > 0 && !p.passou && !p.futuro) {
       const fimPrev = somaDias(D.hoje, Math.ceil(p.falta / p.ritmoAtual)), dif = dias(meta.fim, fimPrev);
       extra.push(h("div", { class: "meta" }, `No seu ritmo, termina por volta de ${fmt(fimPrev)}` + (dif > 0 ? ` (${plural(dif, "dia", "dias")} depois do prazo)` : " (dentro do prazo)")));
@@ -440,13 +494,23 @@ function itemLivro(l, ctx) {
     extra.push(h("div", { class: "meta" }, ns.length > 1 ? `Termina entre ${fmt(somaDias(D.hoje, ns[0]))} e ${fmt(somaDias(D.hoje, ns[1]))} (pelo ritmo recente)` : `Termina por volta de ${fmt(somaDias(D.hoje, ns[0]))} (pelo ritmo recente)`));
   }
   const sel = h("select", { "aria-label": "Status de " + l.titulo, onchange: (e) => mudarStatus(l.id, e.target.value) }, STATUS.map((s) => h("option", { selected: s === l.status ? "" : false }, s)));
+  const hue = [...l.titulo].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
+  const ini = l.titulo.split(/\s+/).filter((w) => w.length > 2).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || l.titulo.slice(0, 1).toUpperCase();
+  const arte = l.capa
+    ? h("img", { class: "capa capa-img", src: capaSrc(l), alt: "", loading: "lazy", decoding: "async" })
+    : h("div", { class: "capa", style: `background:hsl(${hue} 45% 36%)`, "aria-hidden": "true" }, h("span", {}, ini), l.status === "Lido" ? h("small", {}, "✓") : l.status === "Lendo" ? h("small", {}, "▶") : null);
+  const capa = h("button", { type: "button", class: "capa-btn", "aria-label": (l.capa ? "Trocar capa de " : "Adicionar capa de ") + l.titulo, onclick: (e) => escolherCapa(l, e.currentTarget) }, arte, h("span", { class: "capa-cam", "aria-hidden": "true" }, "📷"));
   return h("div", { class: "item col " + nivel },
-    h("div", { class: "topo" }, h("div", { class: "nome" }, l.titulo), sel),
-    l.autor ? h("div", { class: "meta" }, l.autor) : null,
+    h("div", { class: "livro-cab" }, capa,
+      h("div", { class: "livro-info" },
+        h("div", { class: "topo" }, h("div", { class: "nome" }, l.titulo), sel),
+        l.autor ? h("div", { class: "meta" }, l.autor) : null)),
     regua(pct),
-    h("div", { class: "meta" }, `${lidas} de ${l.paginas} páginas (${pct}%)`),
+    h("div", { class: "prog-linha" }, h("span", { class: "meta" }, `${lidas} de ${l.paginas} páginas`), h("b", { class: "pct-chip" + (pct >= 100 ? " ok" : "") }, pct + "%")),
     extra.length ? h("div", { class: "meta-livro" }, extra) : null,
-    l.status !== "Lido" ? h("div", {}, h("button", { class: "btn sec peq", "aria-label": (meta ? "Editar meta de " : "Definir meta de ") + l.titulo, onclick: () => { fecharEdicao(); editLivro = l.id; render(); } }, meta ? "Editar meta" : "Definir meta")) : null);
+    (l.status !== "Lido" || l.capa) ? h("div", { class: "acoes-livro" },
+      l.status !== "Lido" ? h("button", { class: "btn sec peq", "aria-label": (meta ? "Editar meta de " : "Definir meta de ") + l.titulo, onclick: () => { fecharEdicao(); editLivro = l.id; render(); } }, meta ? "Editar meta" : "Definir meta") : null,
+      l.capa ? h("button", { class: "btn sec peq", "aria-label": "Remover capa de " + l.titulo, onclick: (e) => confirmar(e.currentTarget, () => gravaCapa(l, null)) }, "Remover capa") : null) : null);
 }
 
 function telaLivros() {
@@ -474,6 +538,12 @@ function formNovoLivro() {
       h("input", { name: "titulo", placeholder: "Título", "aria-label": "Título", required: true, maxlength: 200, style: "flex:1 1 220px" }),
       h("input", { name: "autor", placeholder: "Autor", "aria-label": "Autor", maxlength: 200, style: "flex:1 1 160px" }),
       h("input", { name: "paginas", type: "number", min: 1, max: 10000, inputmode: "numeric", placeholder: "Total de páginas", "aria-label": "Total de páginas", required: true, style: "flex:1 1 120px" }),
+      h("label", { class: "capa-novo" }, h("span", { class: "capa-prev", "aria-hidden": "true" }, "📷"), h("span", { class: "capa-txt" }, "Capa (opcional)"),
+        h("input", { name: "capa", type: "file", accept: "image/*", style: "display:none", onchange: (e) => {
+          const f = e.target.files && e.target.files[0], lab = e.target.closest("label");
+          lab.querySelector(".capa-txt").textContent = f ? f.name : "Capa (opcional)";
+          const pv = lab.querySelector(".capa-prev"); pv.textContent = f ? "✓" : "📷";
+        } })),
       h("button", { class: "btn" }, "Adicionar à estante"));
   }
   return formLivro;
@@ -485,8 +555,13 @@ async function addLivro(ev) {
   const btn = ev.target.querySelector("button"); btn.disabled = true;
   inicioGravacao();
   try {
-    await chamar("/api/livro", { titulo, autor: f.autor.value.trim(), paginas }, "POST");
+    const arq = f.capa && f.capa.files && f.capa.files[0];
+    const corpoLivro = { titulo, autor: f.autor.value.trim(), paginas };
+    if (arq) corpoLivro.imagem = await reduzImagem(arq);
+    const r = await chamar("/api/livro", corpoLivro, "POST");
     ev.target.reset(); recarregar = true; // traz o livro com o id do Notion
+    const lab = ev.target.querySelector(".capa-novo"); if (lab) { lab.querySelector(".capa-txt").textContent = "Capa (opcional)"; lab.querySelector(".capa-prev").textContent = "📷"; }
+    if (r.capaErro) mostrarErro(new Error("Livro adicionado, mas a capa não foi enviada: " + r.capaErro));
   } catch (e) { if (!e.login) { recarregar = true; mostrarErro(e); } }
   finally { btn.disabled = false; fimGravacao(); }
 }
@@ -642,11 +717,13 @@ function listaSessoes() {
   const tit = (id) => (livroPor(id) || {}).titulo || "Livro";
   const ss = [...D.sessoes].filter((s) => !String(s.id).startsWith("tmp:")).sort((a, b) => String(b.data).localeCompare(String(a.data))).slice(0, 30);
   if (!ss.length) return [h("p", { class: "vazio" }, "Nenhum registro ainda.")];
-  return ss.map((s) => (editSessao === s.id ? formEditarSessao(s) : h("div", { class: "item" },
+  return ss.map((s) => (editSessao === s.id ? formEditarSessao(s) : h("div", { class: "item sessao" },
     h("div", { class: "corpo" },
       h("div", { class: "nome" }, tit(s.livro)),
-      h("div", { class: "meta" }, fmt(String(s.data).slice(0, 10)) + " · " + pag(s.paginas) + (s.minutos ? " · " + s.minutos + " min" : ""))),
-    h("button", { class: "btn sec peq", "aria-label": "Editar registro de " + tit(s.livro), onclick: () => { fechaSess(); editSessao = s.id; render(); } }, "Editar"))));
+      h("div", { class: "meta" }, fmt(String(s.data).slice(0, 10)) + (s.minutos ? " · " + s.minutos + " min" : "")),
+      h("div", { class: "regua sess-b", "aria-hidden": "true" }, h("i", { style: `width:${Math.min(100, Math.round((s.paginas / D.metas.dia) * 100))}%;background:${s.paginas >= D.metas.dia ? "var(--ok)" : "var(--primary)"}` }))),
+    h("div", { class: "sess-lado" }, h("b", { class: "sess-pg" }, s.paginas), h("span", { class: "meta" }, s.paginas === 1 ? "pág." : "págs."),
+      h("button", { class: "btn sec peq", "aria-label": "Editar registro de " + tit(s.livro), onclick: () => { fechaSess(); editSessao = s.id; render(); } }, "Editar")))));
 }
 const _telaMetas = telaMetas;
 telaMetas = () => [..._telaMetas(), detalhes("regs", "Registros de leitura (editar ou apagar)", listaSessoes(), !!editSessao)];

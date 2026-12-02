@@ -30,3 +30,49 @@ form.metas{display:flex;flex-wrap:wrap;gap:var(--e2);align-items:flex-end}
 form.metas label{display:flex;flex-direction:column;gap:2px;font-size:.8rem;color:var(--mute);flex:1 1 120px}
 form.metas input{width:100%;padding:var(--e2) 10px}
 #estima{margin:0 0 10px}
+
+/* ---- visuais: anel do dia, ritmo em barras, tira de 14 dias, registros ---- */
+.hoje-box{display:flex;align-items:center;gap:var(--e4)}
+.anel{flex:none;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--primary) calc(var(--p)*1%),var(--track) 0)}
+.anel.ok{background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--track) 0)}
+.anel::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--card)}
+.anel span{position:relative;font-weight:700;font-size:.95rem;font-variant-numeric:tabular-nums}
+.hoje-txt{display:flex;flex-direction:column;align-items:flex-start;gap:var(--e2);min-width:0}
+.painel .hoje-txt .grande{font-size:1.5rem}
+.chip-d{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;background:var(--track);color:var(--mute);font-size:.8125rem;font-weight:600;white-space:nowrap}
+.chip-d.ok{background:var(--ok-bg);color:var(--ok-ink)}
+.numeros>div{background:var(--track);border-radius:var(--r-ctl);padding:var(--e2) var(--e1)}
+.ritmo{margin-top:var(--e3);padding-top:var(--e3);border-top:1px dashed var(--line)}
+.ritmo-cab{display:flex;align-items:center;justify-content:space-between;gap:var(--e2);margin-bottom:var(--e1);font-size:.8125rem}
+.ritmo-lin{display:flex;align-items:center;gap:var(--e3);margin-top:6px;font-size:.85rem}
+.ritmo-r{flex:none;width:5.6em;color:var(--mute)}
+.ritmo-b{flex:1;margin:0;height:10px}
+.ritmo-v{flex:none;min-width:2.6em;text-align:right;font-variant-numeric:tabular-nums}
+.tira{display:flex;gap:3px;height:14px;margin:var(--e1) 0 var(--e3)}
+.tira>i{flex:1;border-radius:3px;background:var(--track)}
+.tira>i.on{background:var(--primary)}
+.item.sessao{align-items:center;gap:var(--e3)}
+.item.sessao .corpo{flex:1;min-width:0}
+.sess-b{height:6px;margin-top:6px}
+.sess-lado{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.sess-pg{font-size:1.25rem;font-variant-numeric:tabular-nums;line-height:1.1}
+
+/* ---- cartão de livro ---- */
+.livro-cab{display:flex;gap:var(--e3);align-items:flex-start}
+.livro-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.capa{flex:none;position:relative;width:46px;height:62px;border-radius:3px 6px 6px 3px;display:grid;place-items:center;color:#fff;font-weight:700;letter-spacing:.02em;box-shadow:inset 4px 0 0 rgba(0,0,0,.25),0 1px 3px rgba(0,0,0,.3)}
+.capa small{position:absolute;right:3px;bottom:2px;font-size:.7rem;opacity:.9}
+.prog-linha{display:flex;align-items:center;justify-content:space-between;gap:var(--e2)}
+.pct-chip{padding:1px 9px;border-radius:999px;background:var(--track);font-size:.8125rem;font-variant-numeric:tabular-nums}
+.pct-chip.ok{background:var(--ok-bg);color:var(--ok-ink)}
+
+/* ---- capa enviada (imagem) ---- */
+.capa-btn{flex:none;position:relative;padding:0;border:0;background:none;cursor:pointer;border-radius:6px;width:46px;height:62px;min-height:0}
+.capa-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.capa-img{width:46px;height:62px;object-fit:cover;display:block;background:var(--track)}
+.capa-cam{position:absolute;right:-6px;bottom:-6px;width:22px;height:22px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:.7rem;line-height:1}
+.capa-btn.enviando{opacity:.5;pointer-events:none}
+.acoes-livro{display:flex;flex-wrap:wrap;gap:var(--e2)}
+.capa-novo{display:flex;align-items:center;gap:var(--e2);flex:1 1 100%;padding:var(--e2) 10px;border:1px dashed var(--field);border-radius:var(--r-ctl);cursor:pointer;color:var(--mute);font-size:.9rem;min-width:0}
+.capa-prev{flex:none;width:24px;text-align:center}
+.capa-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
