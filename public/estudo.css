@@ -88,3 +88,21 @@
 .prazo-lin .topo{margin-bottom:var(--e1)}
 .prazo-lin .nome{font-weight:600;overflow-wrap:anywhere}
 .intervalos{display:flex;flex-wrap:wrap;gap:var(--e1);margin:var(--e2) 0}
+
+/* análises */
+.e-h2{margin:0 0 var(--e2);font-size:1rem;display:flex;align-items:baseline;justify-content:space-between;gap:var(--e2)}
+.e-h2 small{font-size:.8rem;font-weight:500;color:var(--mute)}
+.e-grade{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--e2);margin-top:var(--e2)}
+.e-st{border:1px solid var(--line);border-radius:var(--r-ctl);padding:var(--e2) 10px;background:var(--track);min-width:0}
+.e-st b{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums;line-height:1.25}
+.e-st span{display:block;font-size:.75rem;color:var(--mute)}
+.e-sub{font-size:.8125rem;color:var(--mute);margin-top:6px;font-variant-numeric:tabular-nums}
+.e-lin{display:grid;grid-template-columns:42px 1fr 64px;gap:var(--e2);align-items:center;margin:6px 0;font-size:.82rem;font-variant-numeric:tabular-nums}
+.e-lin.dow{grid-template-columns:36px 1fr 64px}
+.e-rot{color:var(--mute)}
+.e-val{text-align:right;font-weight:600}
+.e-bloco{margin-top:var(--e3);padding-top:var(--e3);border-top:1px solid var(--line)}
+.e-bloco .tit{font-weight:700;font-size:.9rem;margin-bottom:var(--e1)}
+.e-parado{display:flex;align-items:center;justify-content:space-between;gap:var(--e2);padding:4px 0;font-size:.875rem}
+.e-pn{min-width:0;overflow-wrap:anywhere}
+.e-pn small{color:var(--mute)}

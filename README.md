@@ -8,8 +8,9 @@ Nenhum binding novo é necessário. A integração do Notion precisa ter permiss
 
 
 ## Estudo (/estudo)
-Página com três abas: **Estudar** (cronômetro, registro manual, últimos 7 dias, tempo por matéria), **Assuntos** (progresso por matéria e por status)
-e **Plano** (revisões pendentes, calendário de 14 dias e prazos com o ritmo necessário). Usa **duas bases novas** no Notion, ligadas à mesma integração.
+Página com quatro abas: **Estudar** (cronômetro, registro manual, últimos 7 dias, tempo por matéria), **Assuntos** (progresso por matéria e por status),
+**Plano** (revisões pendentes, calendário de 14 dias e prazos com o ritmo necessário) e **Análises** (janela de 14/30/90 dias ou tudo: tempo total, média, dias ativos,
+sequências, evolução das últimas 8 semanas, tempo por matéria, média por dia da semana, assuntos mais estudados e parados, revisões e metas de tempo). Usa **duas bases novas** no Notion, ligadas à mesma integração.
 
 **Base "Estudo — Assuntos"** (guarde o ID em `DB_ESTUDO_ASSUNTOS`):
 
