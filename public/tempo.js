@@ -389,11 +389,19 @@ function renderHistorico(mp, hoje, iniAtual) {
     const i0 = addDias(iniAtual, -7 * k), f1 = minD(addDias(i0, 6), hoje), v = PROD.map((c) => soma(mp, i0, f1, c));
     tw.push({ k, i0, f1, v, t: v.reduce((s, x) => s + x, 0) });
   }
-  $("hist").innerHTML = `<div class="u-ox"><table><tr><th>Semana</th>${PROD.map((c) => `<th>${c.replace("Atividade física", "Ativ. fís.")}</th>`).join("")}<th>Total</th><th>Média/dia</th><th>Dif.</th></tr>` +
-    tw.slice(0, NSEM).map((w, i) => { const d = w.t - tw[i + 1].t;
-      return `<tr class="clk ${w.k === -semOff ? "sel" : ""}" data-ac="irSemana" data-a="${-w.k}"><td>${rotulo(w.i0)}–${rotulo(w.f1)}</td>${w.v.map((x) => `<td>${x}</td>`).join("")}<td><b>${w.t}</b></td><td>${Math.round(w.t / nDias(w.i0, w.f1))}</td>${dif(d)}</tr>`; }).join("") +
-    `</table></div><div class="u-mt6 mut" >Minutos por semana. "Dif." compara com a semana anterior da lista.</div>`;
-
+  const mxH = Math.max(1, ...tw.slice(0, NSEM).map((w) => w.t));
+  $("hist").innerHTML = `<div class="leg hist-leg">${PROD.map((c) => `<span><i class="dot" data-bg="${COR[c]}"></i>${curto(c)}</span>`).join("")}</div>` +
+    tw.slice(0, NSEM).map((w, i) => {
+      const d = w.t - tw[i + 1].t, md = Math.round(w.t / nDias(w.i0, w.f1));
+      const chip = !w.t && !tw[i + 1].t ? "" : `<span class="dchip ${d === 0 ? "neu" : d > 0 ? "up" : "down"}">${d === 0 ? "＝" : d > 0 ? "▲" : "▼"} ${d === 0 ? "igual" : fmt(Math.abs(d))}</span>`;
+      const seg = w.v.map((x, j) => (x ? `<i data-flex="${x}" data-bg="${COR[PROD[j]]}" title="${PROD[j]}: ${fmt(x)}"></i>` : "")).join("");
+      const larg = w.t ? Math.max(2, Math.round((w.t / mxH) * 100)) : 0;
+      return `<div class="hist-lin clk ${w.k === -semOff ? "sel" : ""}" role="button" tabindex="0" data-ac="irSemana" data-a="${-w.k}">
+        <div class="hist-topo"><span class="hist-sem">${rotulo(w.i0)}–${rotulo(w.f1)}${w.k === 0 ? ` <span class="mut">(atual)</span>` : ""}</span><span class="hist-tot"><b>${w.t ? fmt(w.t) : "0"}</b> ${chip}</span></div>
+        <div class="hbar" aria-hidden="true"><div class="hstack" data-w="${larg}">${seg}</div></div>
+        <div class="hist-meta mut">${w.t ? PROD.map((c, j) => (w.v[j] ? `${curto(c)} ${fmt(w.v[j])}` : "")).filter(Boolean).join(" · ") + ` · média ${fmt(md)}/dia` : "Sem registros"}</div></div>`;
+    }).join("") +
+    `<div class="u-mt6 mut">Toque numa semana para abrir. A seta compara o total com a semana anterior da lista.</div>`;
 }
 
 function renderAnalises(mp, hoje, d0, iniAtual, datas) {
@@ -462,8 +470,12 @@ function renderAnalises(mp, hoje, d0, iniAtual, datas) {
     let bd = 0, bdd = "", wk = {};
     for (const d of datas) { const v = mp[d]?.[c] || 0; if (v > bd) { bd = v; bdd = d; } const k = inicioSemana(d); wk[k] = (wk[k] || 0) + v; }
     let bw3 = 0, bwk = ""; for (const [k, v] of Object.entries(wk)) if (v > bw3) { bw3 = v; bwk = k; }
-    const tx = taxaMeta(mp, c, d0, hoje, d0, hoje);
-    return `<tr><td><i class="dot" data-bg="${COR[c]}"></i>${c}</td><td>${bd} min <span class="mut">${bdd ? rotulo(bdd) : ""}</span></td><td>${bw3} min <span class="mut">${bwk ? rotulo(bwk) : ""}</span></td><td>${seqInfo(mp, c, d0, hoje).max} d</td><td>${txtTaxa(tx)}</td></tr>`;
+    const tx = taxaMeta(mp, c, d0, hoje, d0, hoje), sq = seqInfo(mp, c, d0, hoje).max;
+    const stat = (rot, val, sub) => `<div class="rec-st"><div class="mut rec-r">${rot}</div><div class="rec-v">${val}</div><div class="mut rec-s">${sub || "&nbsp;"}</div></div>`;
+    return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</span><span class="cmp-v">${tx.n ? `${tx.pct}% <span class="mut">${tx.ok}/${tx.n}</span>` : "—"}</span></div>
+      <div class="bar" aria-hidden="true"><i data-w="${tx.n ? tx.pct : 0}" data-bg="${COR[c]}"></i></div>
+      <div class="mut rec-leg">Consistência: dias com meta batida</div>
+      <div class="rec-grade">${stat("Melhor dia", bd ? fmt(bd) : "—", bdd ? rotulo(bdd) : "")}${stat("Melhor semana", bw3 ? fmt(bw3) : "—", bwk ? "a partir de " + rotulo(bwk) : "")}${stat("Maior sequência", sq + " d", sq === 1 ? "dia seguido" : "dias seguidos")}</div></div>`;
   }).join("");
   const pg = paginasPorDia(), dp = Object.keys(pg).filter((d) => d <= hoje).sort();
   let recP = "", cons = "";
@@ -475,10 +487,11 @@ function renderAnalises(mp, hoje, d0, iniAtual, datas) {
       if (d === hoje && !bateu) continue;
       n++; if (bateu) ok++;
     }
-    recP = `<div class="row"><span>Recorde de páginas num dia</span><span><b>${pg[melhorD]}</b> <span class="mut">${rotulo(melhorD)}/${melhorD.slice(2, 4)}</span></span></div>`;
-    if (n) cons = `<div class="row"><span>Dias com a meta de páginas (${metaPag})</span><span><b>${Math.round((ok / n) * 100)}%</b> <span class="mut">${ok}/${n}</span></span></div>`;
+    recP = `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">📖 Páginas</span><span class="cmp-v">recorde <b>${pg[melhorD]}</b> <span class="mut">${rotulo(melhorD)}/${melhorD.slice(2, 4)}</span></span></div>`;
+    if (n) cons = `<div class="bar" aria-hidden="true"><i data-w="${Math.round((ok / n) * 100)}" data-bg="var(--primary)"></i></div><div class="rec-leg"><span class="mut">Dias com a meta de ${metaPag} páginas</span> <b>${Math.round((ok / n) * 100)}%</b> <span class="mut">${ok}/${n}</span></div>`;
+    recP += cons; cons = ""; recP += `</div>`;
   }
-  $("rec").innerHTML = `<div class="rolar"><table><tr><th></th><th>Melhor dia</th><th>Melhor semana</th><th>Maior sequência</th><th>Consistência</th></tr>${lin2}</table></div>${recP}${cons}<div class="u-mt6 mut" >Calculado sobre o histórico carregado (até 400 dias). Semana indicada pelo domingo inicial. Consistência = % dos dias com meta batida (metas atuais).</div>`;
+  $("rec").innerHTML = `${lin2}${recP}${cons}<div class="u-mt6 mut" >Calculado sobre o histórico carregado (até 400 dias). Semana indicada pelo domingo inicial. Consistência = % dos dias com meta batida (metas atuais).</div>`;
   renderConsistencia(mp, hoje, d0, iniAtual);
   restauraDetalhes();
 }
@@ -610,6 +623,10 @@ document.addEventListener("click", (e) => { const el = e.target.closest?.("[data
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" && e.key !== " ") return;
   const el = e.target.closest?.("[data-det]"); if (el) { e.preventDefault(); mostraDetalhe(el); }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const el = e.target.closest?.(".hist-lin[data-ac]"); if (el) { e.preventDefault(); el.click(); }
 });
 // setas no mapa de calor (colunas = semanas, linhas = dias)
 document.addEventListener("keydown", (e) => {
