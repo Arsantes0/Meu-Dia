@@ -764,9 +764,30 @@ function aviso(t, ok) {
 function porData(id, n) { $(id).value = addDias(hojeStr(), n); }
 function usarCat(i) { $("f-cat").value = CATS[i]; $("f-min").focus(); }
 
+// Converte o texto do campo "Tempo" em minutos inteiros. Aceita: 90 · 90min · 1h · 1h28 · 1h28min · 1:28 · 1,5h · 1.5h
+// Devolve NaN se não reconhecer (ex.: "1h75", "abc").
+function lerDuracao(txt) {
+  const s = String(txt ?? "").trim().toLowerCase().replace(/\s+/g, "");
+  let m;
+  if (!s) return NaN;
+  if ((m = s.match(/^(\d+)(?:m|min|mins|minutos?)?$/))) return +m[1];
+  if ((m = s.match(/^(\d+)(?:h|hr|hrs|horas?)$/))) return +m[1] * 60;
+  if ((m = s.match(/^(\d+)(?:h|hr|hrs|horas?|:)(\d{1,2})(?:m|min|mins|minutos?)?$/))) return +m[2] < 60 ? +m[1] * 60 + +m[2] : NaN;
+  if ((m = s.match(/^(\d+)[.,](\d+)(?:h|hr|hrs|horas?)$/))) return Math.round(parseFloat(m[1] + "." + m[2]) * 60);
+  return NaN;
+}
+// Mostra embaixo do campo o que foi entendido (ex.: "1h28" -> "= 88 min")
+function atualizaPrev() {
+  const el = $("f-prev"), bruto = $("f-min").value.trim();
+  if (!bruto) { el.textContent = ""; return; }
+  const m = lerDuracao(bruto);
+  if (!Number.isFinite(m)) { el.textContent = "Formato não reconhecido. Use 90, 1h28 ou 1:28."; return; }
+  el.textContent = /^\d+$/.test(bruto) ? (m >= 60 ? "= " + fmt(m) : "") : `= ${m} min`;
+}
+
 async function registrar() {
-  const categoria = $("f-cat").value, minutos = Number($("f-min").value), data = $("f-data").value, nome = $("f-nome").value.trim();
-  if (!(minutos > 0) || minutos > 1440 || !data) { aviso("Informe a data e os minutos (de 1 a 1440).", false); return; }
+  const categoria = $("f-cat").value, minutos = lerDuracao($("f-min").value), data = $("f-data").value, nome = $("f-nome").value.trim();
+  if (!(minutos > 0) || minutos > 1440 || !data) { aviso("Informe a data e o tempo (ex.: 90, 1h28 ou 1:28; de 1 min a 24h).", false); return; }
   const v = { categoria, minutos, data, nome }, id = editId, original = id && registros.find((r) => r.id === id);
   const card = $("btn-reg").closest(".card");
   ls.set("tempo_ultcat", categoria);
@@ -788,7 +809,7 @@ async function registrar() {
     // devolve os dados ao formulário, se ele não estiver sendo usado para outra coisa
     const livre = !editId && !$("f-min").value && !$("f-nome").value;
     if (livre) {
-      $("f-cat").value = categoria; $("f-min").value = minutos; $("f-data").value = data; $("f-nome").value = nome;
+      $("f-cat").value = categoria; $("f-min").value = minutos; atualizaPrev(); $("f-data").value = data; $("f-nome").value = nome;
       if (original) { editId = id; uiEdicao(true, original); }
       card.classList.add("falhou");
     }
@@ -799,13 +820,13 @@ async function registrar() {
 function editar(id) {
   const r = registros.find((x) => x.id === id); if (!r || r.externo) return;
   if (ehTmp(r) || r.salvando) return;
-  editId = id; $("f-cat").value = r.categoria; $("f-min").value = r.minutos; $("f-data").value = r.data; $("f-nome").value = semNome(r) ? "" : r.nome;
+  editId = id; $("f-cat").value = r.categoria; $("f-min").value = r.minutos; atualizaPrev(); $("f-data").value = r.data; $("f-nome").value = semNome(r) ? "" : r.nome;
   uiEdicao(true, r); render();
   $("f-min").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 function sairEdicao() {
   editId = null; uiEdicao(false);
-  $("f-min").value = ""; $("f-nome").value = ""; $("f-data").value = hojeStr();
+  $("f-min").value = ""; atualizaPrev(); $("f-nome").value = ""; $("f-data").value = hojeStr();
 }
 
 async function rapido(i, n) {
@@ -990,7 +1011,8 @@ document.getElementById("c-nome").addEventListener("input", () => cronNome());
 // Ajustes: atualiza o texto "= 1h30" das metas e marca as folgas (0) em tempo real
 document.addEventListener("input", (e) => {
   const el = e.target;
-  if (el.id && /^m\d+$/.test(el.id)) { const f = document.getElementById("mf" + el.id.slice(1)); if (f) f.textContent = el.value > 0 ? fmt(Number(el.value)) + " por dia" : "—"; }
+  if (el.id === "f-min") atualizaPrev();
+  else if (el.id && /^m\d+$/.test(el.id)) { const f = document.getElementById("mf" + el.id.slice(1)); if (f) f.textContent = el.value > 0 ? fmt(Number(el.value)) + " por dia" : "—"; }
   else if (el.id && /^d\d+_\d+$/.test(el.id)) el.closest(".dia-cel")?.classList.toggle("folga", el.value === "0");
 });
 document.getElementById("heat-cat").addEventListener("change", () => render());
