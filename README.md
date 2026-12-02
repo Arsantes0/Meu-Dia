@@ -37,6 +37,32 @@ sequências, evolução das últimas 8 semanas, tempo por matéria, média por d
 Passos: crie as duas bases, conecte a integração do Notion nas duas (menu "..." → Conexões) e adicione `DB_ESTUDO_ASSUNTOS` e
 `DB_ESTUDO_SESSOES` nas variáveis do Worker (Settings → Variables), ou em `wrangler.jsonc` → `vars`. Sem elas, `/api/estudo` responde com um aviso.
 
-Revisões espaçadas: a primeira sessão de um assunto agenda a revisão para o dia seguinte; cada revisão feita aumenta o intervalo
-(1, 3, 7, 14, 30, 60, 120 dias). Marcar o assunto como Dominado encerra as revisões. A meta diária de estudo vem da meta de "Estudo" do Tempo
+### Desempenho nas revisões (intervalo adaptativo)
+
+Em cada revisão você avalia como foi: **😵 Errei · 😓 Difícil · 🙂 Bom · 😎 Fácil**. O intervalo até a próxima depende da nota
+(método parecido com o SM-2/Anki, com um fator de **facilidade por assunto**, que começa em 2,5):
+
+| Nota | Próximo intervalo | Facilidade do assunto |
+|---|---|---|
+| Errei | volta para 1 dia | −0,20 |
+| Difícil | ≈ +20% (no mínimo +1 dia) | −0,15 |
+| Bom | intervalo × facilidade | não muda |
+| Fácil | intervalo × facilidade × 1,3 | +0,15 |
+
+Limites: facilidade entre 1,3 e 3,2; intervalo entre 1 e 365 dias. Revisão feita com atraso e bem avaliada conta o tempo real (até 2× o intervalo).
+A nota é pedida ao tocar em **Revisei** (Assuntos e Plano, com a previsão de cada intervalo nos botões), ao concluir o cronômetro de uma
+**Revisão** e no registro manual do tipo Revisão. Cada avaliação vira uma sessão do tipo Revisão (o tempo é opcional) e alimenta o card
+**Desempenho nas revisões** em Análises (taxa de acerto, distribuição das notas, evolução semanal e assuntos que mais pedem atenção).
+
+**Propriedades novas (opcionais, tipo Número)** — sem elas o app continua funcionando, mas avisa que não consegue guardar o desempenho:
+
+| Base | Propriedade |
+|---|---|
+| Estudo — Assuntos | `Intervalo (dias)` e `Facilidade` |
+| Estudo — Sessões | `Desempenho` (1 = Errei, 2 = Difícil, 3 = Bom, 4 = Fácil) |
+
+Assuntos antigos, sem esses campos, começam pela escada anterior (1, 3, 7, 14, 30, 60, 120 dias) e passam a se adaptar a partir da próxima avaliação.
+Marcar o assunto como Dominado encerra as revisões.
+
+A primeira sessão de um assunto agenda a primeira revisão para o dia seguinte. A meta diária de estudo vem da meta de "Estudo" do Tempo
 (ou do valor definido na própria aba, guardado no aparelho).

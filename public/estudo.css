@@ -68,7 +68,7 @@
 .item.editar.form-a{flex-direction:column;align-items:stretch}
 
 /* plano */
-.rev-lin{display:flex;align-items:center;gap:var(--e3);padding:var(--e2) 0;border-top:1px solid var(--line)}
+.rev-lin{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e3);padding:var(--e2) 0;border-top:1px solid var(--line)}
 .rev-lin:first-of-type{border-top:0}
 .rev-lin .corpo{flex:1;min-width:0}
 .rev-lin .nome{font-weight:600;overflow-wrap:anywhere}
@@ -106,3 +106,17 @@
 .e-parado{display:flex;align-items:center;justify-content:space-between;gap:var(--e2);padding:4px 0;font-size:.875rem}
 .e-pn{min-width:0;overflow-wrap:anywhere}
 .e-pn small{color:var(--mute)}
+
+/* avaliação do desempenho na revisão */
+.nota-box{flex:1 0 100%;display:flex;flex-direction:column;gap:var(--e2);padding:var(--e2) 0 0}
+.notas{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--e2)}
+.btn.nota{display:flex;flex-direction:column;align-items:center;gap:2px;padding:var(--e2) 4px;min-width:0;line-height:1.15}
+.btn.nota small{font-size:.72rem;font-weight:500;color:var(--mute)}
+.btn.nota.n1{border-color:var(--bad,#d9534f)}
+.btn.nota.n2{border-color:var(--warn)}
+.btn.nota.n3,.btn.nota.n4{border-color:var(--ok)}
+.nota-min{width:100%}
+.nota-rot{min-width:5.5em}
+.intervalos{display:flex;flex-direction:column;gap:var(--e1);margin:var(--e2) 0}
+@media (max-width:380px){.notas{grid-template-columns:repeat(2,1fr)}}
+[hidden]{display:none!important}

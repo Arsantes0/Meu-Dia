@@ -302,7 +302,8 @@ async function consultaDb(env, db, filter) {
 // Variáveis: DB_ESTUDO_ASSUNTOS e DB_ESTUDO_SESSOES (as duas são necessárias para ativar o /estudo)
 const PE = {
   titulo: "Título", materia: "Matéria", status: "Status", meta: "Meta (min)", prazo: "Prazo", prox: "Próxima revisão", revs: "Revisões", // assuntos
-  sTitulo: "Nome", sData: "Data", sMin: "Minutos", sAssunto: "Assunto", sTipo: "Tipo",                                                        // sessões
+  intervalo: "Intervalo (dias)", facil: "Facilidade",                                                                                      // assuntos (desempenho nas revisões; opcionais)
+  sTitulo: "Nome", sData: "Data", sMin: "Minutos", sAssunto: "Assunto", sTipo: "Tipo", sNota: "Desempenho",                                    // sessões (Desempenho é opcional)
 };
 const STATUS_ESTUDO = ["A estudar", "Estudando", "Revisando", "Dominado"], TIPOS_ESTUDO = ["Estudo", "Revisão"];
 const INTERVALOS_REV = [1, 3, 7, 14, 30, 60, 120]; // dias até a próxima revisão: depois do estudo, da 1ª revisão, da 2ª...
@@ -316,6 +317,8 @@ const assuntoDe = (p) => ({
   prazo: p.properties[PE.prazo]?.date?.start || null,
   prox: p.properties[PE.prox]?.date?.start || null,
   revs: p.properties[PE.revs]?.number || 0,
+  intervalo: p.properties[PE.intervalo]?.number ?? null,   // último intervalo agendado (dias)
+  facil: p.properties[PE.facil]?.number ?? null,           // fator de facilidade (cresce com acertos, cai com erros)
 });
 const sessEstudoDe = (p) => ({
   id: p.id,
@@ -323,6 +326,7 @@ const sessEstudoDe = (p) => ({
   data: p.properties[PE.sData]?.date?.start,
   minutos: p.properties[PE.sMin]?.number || 0,
   tipo: p.properties[PE.sTipo]?.select?.name || "Estudo",
+  nota: p.properties[PE.sNota]?.number ?? null,            // desempenho na revisão: 1 Errei, 2 Difícil, 3 Bom, 4 Fácil
 });
 const dadosEstudoCache = (env, fresco) => comCache("estudo", fresco, async () => {
   const desde = estSoma(hojeBR(), -400);
@@ -336,6 +340,36 @@ const opcDia = (v, nome) => { if (v == null || v === "") return null; if (!dataO
 const opcMeta = (v) => { if (v == null || v === "") return null; const n = num(v); if (!Number.isFinite(n) || n <= 0 || n > 100000) throw new HttpErr(400, "Meta em minutos inválida"); return Math.round(n); };
 // Agenda a próxima revisão: depois do estudo (revs 0) +1 dia; depois da 1ª revisão +3; 2ª +7...
 const proxRevisao = (hoje, revs) => estSoma(hoje, INTERVALOS_REV[Math.min(revs, INTERVALOS_REV.length - 1)]);
+// ----- Desempenho nas revisões: o intervalo até a próxima depende da nota dada -----
+// 1 = Errei (volta para 1 dia), 2 = Difícil (cresce pouco), 3 = Bom (intervalo × facilidade), 4 = Fácil (cresce mais e a facilidade sobe).
+const NOTAS_REV = [1, 2, 3, 4], FACIL_INI = 2.5, FACIL_MIN = 1.3, FACIL_MAX = 3.2, INTERVALO_MAX = 365;
+const diasEntre = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000);
+function agendaRevisao(a, hoje, nota) {
+  const ant = a.intervalo > 0 ? a.intervalo : INTERVALOS_REV[Math.min(a.revs, INTERVALOS_REV.length - 1)]; // sem histórico: usa a escada antiga
+  const f0 = a.facil > 0 ? a.facil : FACIL_INI;
+  const real = a.prox ? ant + diasEntre(a.prox, hoje) : ant;      // dias desde a última vez (revisão atrasada conta a favor, até 2×)
+  const base = Math.min(Math.max(ant, real), ant * 2);
+  const bom = Math.max(Math.round(base * f0), ant + 1);
+  let f = f0, d;
+  if (nota === 1) { f = f0 - 0.2; d = 1; }
+  else if (nota === 2) { f = f0 - 0.15; d = Math.max(Math.ceil(ant * 1.2), ant + 1); }
+  else if (nota === 3) { d = bom; }
+  else { f = f0 + 0.15; d = Math.max(Math.round(base * f * 1.3), bom + 1); }
+  f = Math.round(Math.min(FACIL_MAX, Math.max(FACIL_MIN, f)) * 100) / 100;
+  d = Math.min(INTERVALO_MAX, Math.max(1, d));
+  return { intervalo: d, facil: f, prox: estSoma(hoje, d) };
+}
+// Grava propriedades; se a base do Notion ainda não tem as colunas opcionais, grava o resto e avisa
+const OPC_ASSUNTO = [PE.intervalo, PE.facil], OPC_SESSAO = [PE.sNota];
+const AVISO_PROPS = 'Para guardar o desempenho nas revisões, crie no Notion: "Intervalo (dias)" e "Facilidade" (Número) na base Assuntos e "Desempenho" (Número) na base Sessões.';
+async function gravaOpc(props, opc, enviar) {
+  try { return { r: await enviar(props), perdeu: false }; }
+  catch (e) {
+    if (!/is not a property that exists|property.*(does not exist|not found)/i.test(e.message) || !opc.some((k) => k in props)) throw e;
+    return { r: await enviar(Object.fromEntries(Object.entries(props).filter(([k]) => !opc.includes(k)))), perdeu: true };
+  }
+}
+const lerNota = (v) => { if (v == null || v === "") return null; const n = Math.round(num(v)); if (!NOTAS_REV.includes(n)) throw new HttpErr(400, "Desempenho inválido (1 a 4)"); return n; };
 async function assuntoValido(env, id) {
   return paginaDe(env, id, await dsDe(env, env.DB_ESTUDO_ASSUNTOS), env.DB_ESTUDO_ASSUNTOS);
 }
@@ -846,16 +880,23 @@ export default {
         }
         if (b.meta !== undefined) { const m = opcMeta(b.meta); props[PE.meta] = { number: m }; }
         if (b.prazo !== undefined) { const d = opcDia(b.prazo, "Prazo"); props[PE.prazo] = { date: d ? { start: d } : null }; }
-        if (b.prox !== undefined) { const d = opcDia(b.prox, "Data da revisão"); props[PE.prox] = { date: d ? { start: d } : null }; }
-        if (b.acao === "agendar") props[PE.prox] = { date: { start: proxRevisao(hoje, atual.revs) } };   // marca a próxima revisão pelo intervalo
-        if (b.acao === "revisar") {                                                                         // revisão feita hoje
-          const revs = atual.revs + 1;
-          props[PE.revs] = { number: revs };
-          props[PE.prox] = { date: { start: proxRevisao(hoje, revs) } };
+        if (b.prox !== undefined) {
+          const d = opcDia(b.prox, "Data da revisão"); props[PE.prox] = { date: d ? { start: d } : null };
+          if (d) props[PE.intervalo] = { number: Math.max(1, diasEntre(hoje, d)) };                           // data escolhida à mão vira o intervalo atual
+        }
+        if (b.acao === "agendar") {                                                                         // marca a próxima revisão pelo intervalo
+          const iv = atual.intervalo > 0 ? atual.intervalo : INTERVALOS_REV[Math.min(atual.revs, INTERVALOS_REV.length - 1)];
+          props[PE.prox] = { date: { start: estSoma(hoje, iv) } }; props[PE.intervalo] = { number: iv };
+        }
+        if (b.acao === "revisar") {                                                                         // revisão feita hoje (sem tempo): vale a nota, padrão Bom
+          const ag = agendaRevisao(atual, hoje, lerNota(b.nota) ?? 3);
+          props[PE.revs] = { number: atual.revs + 1 };
+          props[PE.prox] = { date: { start: ag.prox } }; props[PE.intervalo] = { number: ag.intervalo }; props[PE.facil] = { number: ag.facil };
           if (atual.status !== "Dominado") props[PE.status] = { select: { name: "Revisando" } };
         }
         if (!Object.keys(props).length) throw new HttpErr(400, "Nada para atualizar");
-        return json({ ok: true, assunto: assuntoDe(await notion(env, `/pages/${atual.id}`, "PATCH", { properties: props })) });
+        const { r, perdeu } = await gravaOpc(props, OPC_ASSUNTO, (pr) => notion(env, `/pages/${atual.id}`, "PATCH", { properties: pr }));
+        return json({ ok: true, assunto: assuntoDe(r), ...(perdeu ? { aviso: AVISO_PROPS } : {}) });
       }
       if (req.method === "DELETE" && rota === "/api/estudo/assunto") {
         const p = await assuntoValido(env, url.searchParams.get("id"));
@@ -864,32 +905,39 @@ export default {
       }
       if (req.method === "POST" && rota === "/api/estudo/sessao") {
         const b = await corpo(req), minutos = num(b.minutos), tipo = b.tipo || "Estudo";
-        if (!Number.isFinite(minutos) || minutos <= 0 || minutos > 1440) throw new HttpErr(400, "Minutos deve ser um número entre 1 e 1440");
-        if (!dataOk(b.data)) throw new HttpErr(400, "Data inválida (use AAAA-MM-DD)");
         if (!TIPOS_ESTUDO.includes(tipo)) throw new HttpErr(400, "Tipo inválido");
+        const nota = tipo === "Revisão" ? lerNota(b.nota) : null;
+        // revisão avaliada pode ficar sem tempo (0 min); o resto exige 1 a 1440 minutos
+        if (!Number.isFinite(minutos) || minutos > 1440 || (minutos <= 0 && !(nota !== null && minutos === 0))) throw new HttpErr(400, "Minutos deve ser um número entre 1 e 1440");
+        if (!dataOk(b.data)) throw new HttpErr(400, "Data inválida (use AAAA-MM-DD)");
         const atual = assuntoDe(await assuntoValido(env, b.assunto));
-        await notion(env, "/pages", "POST", {
-          parent: { type: "data_source_id", data_source_id: await dsDe(env, env.DB_ESTUDO_SESSOES) },
-          properties: {
-            [PE.sTitulo]: { title: [{ text: { content: atual.titulo.slice(0, 100) } }] },
-            [PE.sAssunto]: { relation: [{ id: atual.id }] },
-            [PE.sData]: { date: { start: b.data } },
-            [PE.sMin]: { number: Math.round(minutos) },
-            [PE.sTipo]: { select: { name: tipo } },
-          },
-        });
+        const sessProps = {
+          [PE.sTitulo]: { title: [{ text: { content: atual.titulo.slice(0, 100) } }] },
+          [PE.sAssunto]: { relation: [{ id: atual.id }] },
+          [PE.sData]: { date: { start: b.data } },
+          [PE.sMin]: { number: Math.round(minutos) },
+          [PE.sTipo]: { select: { name: tipo } },
+        };
+        if (nota !== null) sessProps[PE.sNota] = { number: nota };
+        const parent = { type: "data_source_id", data_source_id: await dsDe(env, env.DB_ESTUDO_SESSOES) };
+        const gs = await gravaOpc(sessProps, OPC_SESSAO, (pr) => notion(env, "/pages", "POST", { parent, properties: pr }));
         // a sessão já está gravada; o ajuste do assunto é um bônus: se falhar, o site só recarrega
-        let assunto = null;
+        let assunto = null, perdeu = gs.perdeu;
         try {
           const props = {}; let mudou = false;
-          if (tipo === "Revisão") { const revs = atual.revs + 1; props[PE.revs] = { number: revs }; props[PE.prox] = { date: { start: proxRevisao(b.data, revs) } }; if (atual.status !== "Dominado") props[PE.status] = { select: { name: "Revisando" } }; mudou = true; }
-          else {
+          if (tipo === "Revisão") {
+            const ag = agendaRevisao(atual, b.data, nota ?? 3);
+            props[PE.revs] = { number: atual.revs + 1 }; props[PE.prox] = { date: { start: ag.prox } };
+            props[PE.intervalo] = { number: ag.intervalo }; props[PE.facil] = { number: ag.facil };
+            if (atual.status !== "Dominado") props[PE.status] = { select: { name: "Revisando" } };
+            mudou = true;
+          } else {
             if (atual.status === "A estudar") { props[PE.status] = { select: { name: "Estudando" } }; mudou = true; }
-            if (!atual.prox && atual.revs === 0 && atual.status !== "Dominado") { props[PE.prox] = { date: { start: proxRevisao(b.data, 0) } }; mudou = true; }
+            if (!atual.prox && atual.revs === 0 && atual.status !== "Dominado") { props[PE.prox] = { date: { start: proxRevisao(b.data, 0) } }; props[PE.intervalo] = { number: 1 }; mudou = true; }
           }
-          if (mudou) assunto = assuntoDe(await notion(env, `/pages/${atual.id}`, "PATCH", { properties: props }));
+          if (mudou) { const ga = await gravaOpc(props, OPC_ASSUNTO, (pr) => notion(env, `/pages/${atual.id}`, "PATCH", { properties: pr })); assunto = assuntoDe(ga.r); perdeu = perdeu || ga.perdeu; }
         } catch {}
-        return json({ ok: true, assunto });
+        return json({ ok: true, assunto, ...(perdeu ? { aviso: AVISO_PROPS } : {}) });
       }
       if ((req.method === "PATCH" || req.method === "DELETE") && rota === "/api/estudo/sessao") {
         const p = await paginaDe(env, url.searchParams.get("id"), await dsDe(env, env.DB_ESTUDO_SESSOES), env.DB_ESTUDO_SESSOES);

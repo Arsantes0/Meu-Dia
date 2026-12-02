@@ -8,10 +8,26 @@ const DSEM = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
 // ===== Estado =====
 let D = { hoje: "", assuntos: [], sessoes: [] };
+let avalId = null; // assunto cuja avaliação de revisão está aberta
 let aba = "estudar", filtro = "Todos", editId = null, selAssunto = "", tipoSel = "Estudo", metaDia = 60;
 let logado = true, temDados = false, pendentes = 0, versao = 0, recarregar = false, seqTmp = 0, msgCarga = "";
 let IDX = { dia: {}, assunto: {} };
 const abertos = new Set();
+
+// ===== Desempenho nas revisões (mesma regra do servidor; o servidor é quem grava) =====
+const INTERVALOS = [1, 3, 7, 14, 30, 60, 120];
+const NOTAS = [[1, "😵", "Errei"], [2, "😓", "Difícil"], [3, "🙂", "Bom"], [4, "😎", "Fácil"]];
+const nomeNota = (n) => (NOTAS.find((x) => x[0] === n) || [])[2] || "";
+function agendaRevisao(a, hoje, nota) {
+  const ant = a.intervalo > 0 ? a.intervalo : INTERVALOS[Math.min(a.revs, INTERVALOS.length - 1)], f0 = a.facil > 0 ? a.facil : 2.5;
+  const real = a.prox ? ant + Math.round((Date.parse(hoje + "T00:00:00Z") - Date.parse(a.prox + "T00:00:00Z")) / 86400000) : ant;
+  const base = Math.min(Math.max(ant, real), ant * 2), bom = Math.max(Math.round(base * f0), ant + 1);
+  let f = f0, d;
+  if (nota === 1) { f = f0 - 0.2; d = 1; } else if (nota === 2) { f = f0 - 0.15; d = Math.max(Math.ceil(ant * 1.2), ant + 1); }
+  else if (nota === 3) d = bom; else { f = f0 + 0.15; d = Math.max(Math.round(base * f * 1.3), bom + 1); }
+  return { intervalo: Math.min(365, Math.max(1, d)), facil: Math.round(Math.min(3.2, Math.max(1.3, f)) * 100) / 100 };
+}
+const fmtIv = (d) => (d < 30 ? `${d} d` : d < 365 ? `${n1(d / 30)} m` : "1 ano");
 
 // ===== Utilidades =====
 const $ = (id) => document.getElementById(id);
@@ -155,11 +171,23 @@ async function op(fn) {
 const trocaAssunto = (a) => { if (a) D.assuntos = D.assuntos.map((x) => (x.id === a.id ? a : x)); };
 
 // ===== Ações =====
-const registrarSessao = (assunto, minutos, data, tipo) => op(async () => {
-  const r = await chamar(R + "/sessao", { assunto, minutos, data, tipo }, "POST");
-  D.sessoes.push({ id: "tmp:" + ++seqTmp, assunto, data, minutos: Math.round(minutos), tipo });
+const registrarSessao = (assunto, minutos, data, tipo, nota) => op(async () => {
+  const r = await chamar(R + "/sessao", { assunto, minutos, data, tipo, ...(nota ? { nota } : {}) }, "POST");
+  D.sessoes.push({ id: "tmp:" + ++seqTmp, assunto, data, minutos: Math.round(minutos), tipo, nota: nota || null });
   trocaAssunto(r.assunto); recarregar = true;
+  if (r.aviso) setTimeout(() => mostrarErro(r.aviso), 0); // depois do fim da gravação, que limpa avisos antigos
 });
+// avaliação da revisão: grava uma sessão de Revisão com a nota; o servidor calcula a data da próxima
+const avaliarRevisao = (a, nota, min) => { avalId = null; return registrarSessao(a.id, Math.max(0, Math.round(min || 0)), D.hoje, "Revisão", nota); };
+function painelNota(a, aoEscolher, pedeMin) {
+  const min = pedeMin ? h("input", { type: "number", min: 0, max: 1440, inputmode: "numeric", placeholder: "minutos (opcional)", "aria-label": "Minutos da revisão", class: "nota-min" }) : null;
+  return h("div", { class: "nota-box" },
+    h("div", { class: "meta" }, "Como foi essa revisão? A próxima será agendada conforme a sua resposta:"),
+    h("div", { class: "notas" }, NOTAS.map(([n, ic, nome]) => h("button", { type: "button", class: "btn sec nota n" + n, onclick: () => aoEscolher(n, min ? Number(min.value) : 0) },
+      h("span", {}, `${ic} ${nome}`), h("small", {}, "em " + fmtIv(agendaRevisao(a, D.hoje, n).intervalo))))),
+    min);
+}
+const alternaAval = (id) => { avalId = avalId === id ? null : id; render(); };
 const apagarSessao = (id) => op(async () => { await chamar(R + "/sessao?id=" + id, null, "DELETE"); D.sessoes = D.sessoes.filter((s) => s.id !== id); recarregar = true; });
 const mudarAssunto = (id, campos) => op(async () => { const r = await chamar(R + "/assunto", { id, ...campos }, "PATCH"); trocaAssunto(r.assunto); });
 const novoAssunto = (campos) => op(async () => { const r = await chamar(R + "/assunto", campos, "POST"); D.assuntos.push(r.assunto); recarregar = true; });
@@ -173,6 +201,7 @@ function cronIniciar() { if (!selAssunto) return; cronSalvar({ assunto: selAssun
 function cronPausa() { const c = cronLer(); if (!c) return; if (c.pausado) { c.pausado = false; c.t0 = Date.now(); } else { c.acc = cronMs(c); c.pausado = true; } cronSalvar(c); render(); }
 async function cronConcluir() {
   const c = cronLer(); if (!c) return;
+  if (c.tipo === "Revisão") { c.acc = cronMs(c); c.pausado = true; c.avaliar = true; cronSalvar(c); return render(); } // pede a nota antes de registrar
   const min = Math.max(1, Math.round(cronMs(c) / 60000));
   if (await registrarSessao(c.assunto, min, hojeBR(), c.tipo)) { cronSalvar(null); render(); }
 }
@@ -207,6 +236,14 @@ function cronometro() {
   const c = cronLer();
   if (c) {
     const a = assuntoPor(c.assunto);
+    if (c.avaliar && a) {
+      const min = Math.max(1, Math.round(cronMs(c) / 60000));
+      return h("div", { class: "painel cron pausado" },
+        h("div", { class: "topo" }, h("span", { class: "tit" }, "✅ Revisão concluída"), h("span", { class: "pill none" }, hm(min))),
+        h("div", { class: "cron-nome" }, a.titulo, a.materia ? h("small", {}, " · " + a.materia) : null),
+        painelNota(a, async (nota) => { if (await registrarSessao(c.assunto, min, hojeBR(), "Revisão", nota)) { cronSalvar(null); render(); } }, false),
+        h("div", { class: "cron-bt" }, h("button", { class: "btn sec", onclick: () => { delete c.avaliar; c.pausado = true; cronSalvar(c); render(); } }, "Voltar ao cronômetro")));
+    }
     return h("div", { class: "painel cron" + (c.pausado ? " pausado" : "") },
       h("div", { class: "topo" }, h("span", { class: "tit" }, c.pausado ? "⏸ Pausado" : "⏱ Estudando"), h("span", { class: "pill none" }, c.tipo)),
       h("div", { class: "cron-nome" }, a ? a.titulo : "Assunto removido", a && a.materia ? h("small", {}, " · " + a.materia) : null),
@@ -247,12 +284,16 @@ function formManual() {
     e.preventDefault(); const f = e.target, minutos = Number(f.minutos.value);
     if (!f.assunto.value) return mostrarErro("Escolha o assunto.");
     if (!(minutos >= 1 && minutos <= 1440)) return mostrarErro("Informe os minutos (1 a 1440).");
-    const bt = f.querySelector("button"); bt.disabled = true;
-    if (await registrarSessao(f.assunto.value, minutos, f.data.value || D.hoje, f.tipo.value)) f.minutos.value = ""; else bt.disabled = false;
+    const bt = f.querySelector("button");
+    const nota = Number(f.nota.value) || 0;
+    if (f.tipo.value === "Revisão" && !nota) return mostrarErro("Avalie como foi a revisão.");
+    bt.disabled = true;
+    if (await registrarSessao(f.assunto.value, minutos, f.data.value || D.hoje, f.tipo.value, f.tipo.value === "Revisão" ? nota : 0)) f.minutos.value = ""; else bt.disabled = false;
   } }, sel,
     h("input", { name: "minutos", type: "number", min: 1, max: 1440, inputmode: "numeric", placeholder: "Minutos", "aria-label": "Minutos" }),
     h("input", { name: "data", type: "date", value: D.hoje, max: D.hoje, "aria-label": "Data" }),
-    h("select", { name: "tipo", "aria-label": "Tipo" }, TIPOS.map((t) => h("option", { value: t }, t))),
+    h("select", { name: "tipo", "aria-label": "Tipo", onchange: (e) => { e.target.form.nota.hidden = e.target.value !== "Revisão"; } }, TIPOS.map((t) => h("option", { value: t }, t))),
+    h("select", { name: "nota", "aria-label": "Como foi a revisão", hidden: "" }, h("option", { value: "" }, "Como foi a revisão?"), NOTAS.map(([n, ic, nome]) => h("option", { value: n }, `${ic} ${nome}`))),
     h("button", { class: "btn" }, "Registrar"));
 }
 function listaSessoes() {
@@ -260,8 +301,8 @@ function listaSessoes() {
   if (!ss.length) return [h("p", { class: "vazio" }, "Nenhuma sessão ainda.")];
   return ss.map((s) => { const a = assuntoPor(s.assunto);
     return h("div", { class: "item" }, h("i", { class: "faixa", style: `background:${corMateria(a && a.materia)}` }),
-      h("div", { class: "corpo" }, h("div", { class: "nome" }, a ? a.titulo : "Assunto removido"), h("div", { class: "meta" }, `${nomeDia(s.data)}${a && a.materia ? " · " + a.materia : ""} · ${s.tipo}`)),
-      h("b", { class: "sess-min" }, hm(s.minutos)),
+      h("div", { class: "corpo" }, h("div", { class: "nome" }, a ? a.titulo : "Assunto removido"), h("div", { class: "meta" }, `${nomeDia(s.data)}${a && a.materia ? " · " + a.materia : ""} · ${s.tipo}${s.nota ? " · " + nomeNota(s.nota) : ""}`)),
+      h("b", { class: "sess-min" }, s.minutos ? hm(s.minutos) : "—"),
       String(s.id).startsWith("tmp:") ? null : h("button", { class: "btn sec peq", "aria-label": "Apagar sessão", onclick: (e) => confirmar(e.currentTarget, () => apagarSessao(s.id)) }, "Apagar")); });
 }
 function formMeta() {
@@ -298,15 +339,18 @@ function cartaoAssunto(a) {
   const min = IDX.assunto[a.id] || 0, rev = estadoRev(a), pz = estadoPrazo(a);
   const btnRev = a.status === "Dominado" ? null
     : !a.prox ? h("button", { class: "btn sec peq", onclick: () => mudarAssunto(a.id, { acao: "agendar" }) }, "Agendar revisão")
-    : h("button", { class: "btn peq" + (a.prox <= D.hoje ? "" : " sec"), onclick: () => mudarAssunto(a.id, { acao: "revisar" }) }, "Revisei");
+    : h("button", { class: "btn peq" + (a.prox <= D.hoje ? "" : " sec"), "aria-expanded": String(avalId === a.id), onclick: () => alternaAval(a.id) }, "Revisei");
   return h("div", { class: "item col" + (rev && rev[0] === "bad" ? " atraso" : "") },
     h("div", { class: "topo" }, h("div", { class: "nome" }, a.titulo),
       h("select", { "aria-label": "Status de " + a.titulo, onchange: (e) => mudarAssunto(a.id, { status: e.target.value }) }, STATUS.map((s) => h("option", { value: s, selected: s === a.status ? "" : false }, s)))),
     a.meta ? h("div", { class: "prog" }, regua((min / a.meta) * 100, "var(--primary)"), h("span", { class: "meta" }, `${hm(min)} de ${hm(a.meta)}`)) : h("div", { class: "meta" }, min ? `${hm(min)} estudados` : "Ainda sem sessões"),
-    h("div", { class: "tags" }, a.revs ? tag("neu", `🔁 ${plural(a.revs, "revisão", "revisões")}`) : null, rev ? tag(rev[0], rev[1]) : null, pz ? tag(pz[0], pz[1]) : null),
+    h("div", { class: "tags" }, a.revs ? tag("neu", `🔁 ${plural(a.revs, "revisão", "revisões")}`) : null, rev ? tag(rev[0], rev[1]) : null, pz ? tag(pz[0], pz[1]) : null,
+      a.status !== "Dominado" && a.prox && a.intervalo ? tag("neu", `⏳ intervalo ${fmtIv(a.intervalo)}`, "Intervalo atual entre revisões") : null,
+      a.facil && a.facil < 1.8 ? tag("warn", "⚠️ difícil", "Você tem errado ou achado difícil; as revisões ficam mais frequentes") : null),
     h("div", { class: "acoes-linha" }, btnRev,
       h("button", { class: "btn sec peq", onclick: () => { editId = a.id; render(); } }, "Editar"),
-      h("button", { class: "btn sec peq", onclick: (e) => confirmar(e.currentTarget, () => apagarAssunto(a.id)) }, "Apagar")));
+      h("button", { class: "btn sec peq", onclick: (e) => confirmar(e.currentTarget, () => apagarAssunto(a.id)) }, "Apagar")),
+    avalId === a.id ? painelNota(a, (n, m) => avaliarRevisao(a, n, m), true) : null);
 }
 const campo = (rot, el) => h("label", { class: "campo" }, rot, el);
 function formNovoAssunto() {
@@ -348,7 +392,8 @@ function telaPlano() {
     pend.length ? pend.map((a) => { const atraso = dias(a.prox, D.hoje);
       return h("div", { class: "rev-lin" }, h("i", { class: "faixa", style: `background:${corMateria(a.materia)}` }),
         h("div", { class: "corpo" }, h("div", { class: "nome" }, a.titulo), h("div", { class: "meta" }, `${a.materia || "Sem matéria"} · ${atraso ? `atrasada ${plural(atraso, "dia", "dias")}` : "hoje"}`)),
-        h("button", { class: "btn peq", onclick: () => mudarAssunto(a.id, { acao: "revisar" }) }, "Revisei")); })
+        h("button", { class: "btn peq", "aria-expanded": String(avalId === a.id), onclick: () => alternaAval(a.id) }, "Revisei"),
+        avalId === a.id ? painelNota(a, (n, m) => avaliarRevisao(a, n, m), true) : null); })
       : h("p", { class: "vazio" }, "✅ Nenhuma revisão pendente."));
   // calendário dos próximos 14 dias: revisões e prazos
   const ev = {};
@@ -373,11 +418,12 @@ function telaPlano() {
         a.meta ? [regua((min / a.meta) * 100, "var(--primary)"), h("div", { class: "meta" }, falta === 0 ? `✅ Meta de tempo cumprida (${hm(min)})` : d < 0 ? `Faltaram ${hm(falta)} de ${hm(a.meta)}` : `${hm(min)} de ${hm(a.meta)} · precisa de ${hm(Math.ceil(falta / (d + 1)))}/dia`)] : h("div", { class: "meta" }, "Defina uma meta de tempo no assunto para ver o ritmo necessário.")); })) : null;
   return [secPend, agenda, secPrazos, curva()];
 }
-// intervalos usados nas revisões espaçadas
+// como as revisões são agendadas
 function curva() {
-  return detalhes("como", "Como funcionam as revisões", [h("p", { class: "meta" }, "Ao registrar a primeira sessão de um assunto, a revisão é marcada para o dia seguinte. Cada vez que você marca “Revisei” (ou registra uma sessão do tipo Revisão), o intervalo até a próxima aumenta:"),
-    h("div", { class: "intervalos" }, ["1 dia", "3 dias", "7 dias", "14 dias", "30 dias", "60 dias", "120 dias"].map((t, i) => h("span", { class: "pill none" }, (i ? "→ " : "") + t))),
-    h("p", { class: "meta" }, "Marque o assunto como Dominado para encerrar as revisões dele.")]);
+  return detalhes("como", "Como funcionam as revisões", [
+    h("p", { class: "meta" }, "Ao registrar a primeira sessão de um assunto, a revisão é marcada para o dia seguinte. Em cada revisão você avalia o seu desempenho, e é isso que define o intervalo até a próxima:"),
+    h("div", { class: "intervalos" }, [["😵 Errei", "volta para 1 dia e o assunto fica marcado como difícil"], ["😓 Difícil", "intervalo cresce só um pouco (~20%)"], ["🙂 Bom", "intervalo × facilidade do assunto (começa em 2,5)"], ["😎 Fácil", "cresce mais e o assunto passa a ser revisado com menos frequência"]].map(([t, d]) => h("div", { class: "meta" }, h("b", {}, t), " — " + d))),
+    h("p", { class: "meta" }, "Cada assunto tem a própria facilidade: quem você acerta sempre espaça rápido; o que você erra volta com frequência. Revisão feita com atraso e bem avaliada conta a seu favor. Marque o assunto como Dominado para encerrar as revisões dele.")]);
 }
 
 // ===== Aba Análises =====
@@ -392,11 +438,12 @@ function telaAnalises() {
   const primeira = todas.reduce((m, s) => (dia10(s) < m ? dia10(s) : m), fim);
   const ini = janAn > 0 ? somaDias(fim, -(janAn - 1)) : primeira, nDias = Math.max(1, dias(ini, fim) + 1);
   const ss = todas.filter((s) => dia10(s) >= ini);
-  const porDia = {}; for (const s of ss) porDia[dia10(s)] = (porDia[dia10(s)] || 0) + s.minutos;
+  const ssT = ss.filter((s) => s.minutos > 0), todasT = todas.filter((s) => s.minutos > 0); // revisões avaliadas sem tempo não contam como tempo de estudo
+  const porDia = {}; for (const s of ssT) porDia[dia10(s)] = (porDia[dia10(s)] || 0) + s.minutos;
   const total = ss.reduce((t, s) => t + s.minutos, 0), minRev = ss.filter((s) => s.tipo === "Revisão").reduce((t, s) => t + s.minutos, 0);
   const diasAtivos = Object.keys(porDia).length, diasMeta = Object.values(porDia).filter((v) => v >= metaDia).length;
   // melhor sequência de dias seguidos em todo o histórico
-  const dTodos = [...new Set(todas.map(dia10))].sort(); let melhor = 0, atual = 0;
+  const dTodos = [...new Set(todasT.map(dia10))].sort(); let melhor = 0, atual = 0;
   dTodos.forEach((d, i) => { atual = i && dias(dTodos[i - 1], d) === 1 ? atual + 1 : 1; melhor = Math.max(melhor, atual); });
   const seq = sequencia();
   // período anterior de mesmo tamanho (só quando a janela é fixa)
@@ -415,7 +462,7 @@ function telaAnalises() {
     h("div", { class: "e-grade" },
       stat(hm(total), "Tempo total"), stat(hm(total / nDias), "Média por dia"), stat(`${diasAtivos}/${nDias}`, "Dias ativos"),
       stat(`${diasMeta}/${nDias}`, "Dias com meta"), stat(String(seq), "Sequência atual"), stat(String(melhor), "Melhor sequência")),
-    sub(`${plural(ss.length, "sessão", "sessões")}${ss.length ? ` · média de ${hm(total / ss.length)} por sessão` : ""} · Revisão: ${total ? Math.round((minRev / total) * 100) : 0}% do tempo${comp}`));
+    sub(`${plural(ssT.length, "sessão", "sessões")}${ssT.length ? ` · média de ${hm(total / ssT.length)} por sessão` : ""} · Revisão: ${total ? Math.round((minRev / total) * 100) : 0}% do tempo${comp}`));
 
   // últimas 8 semanas (dom–sáb)
   const dow0 = new Date(fim + "T12:00:00Z").getUTCDay(), semIni = somaDias(fim, -dow0);
@@ -457,6 +504,25 @@ function telaAnalises() {
     esquecidos.length ? h("div", { class: "e-bloco" }, h("div", { class: "tit" }, "Parados há 7 dias ou mais"),
       esquecidos.map((x) => h("div", { class: "e-parado" }, h("span", { class: "e-pn" }, x.a.titulo, x.a.materia ? h("small", {}, " · " + x.a.materia) : null), tag(x.dd === null ? "neu" : x.dd >= 21 ? "bad" : "warn", x.dd === null ? "nunca estudado" : `há ${x.dd} dias`)))) : null);
 
+  // desempenho nas revisões (notas dadas em cada revisão)
+  const av = ss.filter((s) => s.nota), pAcerto = (l) => Math.round((l.filter((s) => s.nota >= 3).length / l.length) * 100);
+  const cardDes = h("div", { class: "painel" }, h("h2", { class: "e-h2" }, "Desempenho nas revisões"),
+    av.length ? [
+      h("div", { class: "e-grade" }, stat(String(av.length), "Avaliadas"), stat(pAcerto(av) + "%", "Taxa de acerto"), stat(n1(av.reduce((t, s) => t + s.nota, 0) / av.length) + "/4", "Nota média")),
+      NOTAS.map(([n, ic, nome]) => { const q = av.filter((s) => s.nota === n).length;
+        return h("div", { class: "e-lin" }, h("span", { class: "e-rot nota-rot" }, `${ic} ${nome}`), regua((q / av.length) * 100, n >= 3 ? "var(--ok)" : n === 2 ? "var(--warn)" : "var(--bad, #d9534f)"), h("span", { class: "e-val" }, `${q} · ${Math.round((q / av.length) * 100)}%`)); }),
+      (() => { // taxa de acerto por semana (8 semanas)
+        const sems = Array.from({ length: 8 }, (_, i) => { const a = somaDias(semIni, (i - 7) * 7), b = somaDias(a, 6), l = D.sessoes.filter((s) => s.nota && dia10(s) >= a && dia10(s) <= b); return { a, l }; }).filter((x) => x.l.length);
+        return sems.length > 1 ? h("div", { class: "e-bloco" }, h("div", { class: "tit" }, "Taxa de acerto por semana"),
+          sems.map((x) => h("div", { class: "e-lin" }, h("span", { class: "e-rot" }, fmt(x.a)), regua(pAcerto(x.l), pAcerto(x.l) >= 70 ? "var(--ok)" : "var(--warn)"), h("span", { class: "e-val" }, `${pAcerto(x.l)}% · ${x.l.length}`)))) : null; })(),
+      (() => { // assuntos que mais pedem atenção: pior nota média (mín. 2 avaliações)
+        const g = {}; for (const s of av) (g[s.assunto] ||= []).push(s.nota);
+        const fracos = Object.entries(g).map(([id, l]) => ({ a: assuntoPor(id), m: l.reduce((t, x) => t + x, 0) / l.length, n: l.length, e: l.filter((x) => x === 1).length })).filter((x) => x.a && x.n >= 2 && x.m < 3).sort((x, y) => x.m - y.m).slice(0, 5);
+        return fracos.length ? h("div", { class: "e-bloco" }, h("div", { class: "tit" }, "Assuntos que mais pedem atenção"),
+          fracos.map((x) => h("div", { class: "e-parado" }, h("span", { class: "e-pn" }, x.a.titulo, x.a.materia ? h("small", {}, " · " + x.a.materia) : null), tag(x.m < 2 ? "bad" : "warn", `nota ${n1(x.m)} · ${x.e ? plural(x.e, "erro", "erros") : plural(x.n, "revisão", "revisões")}`)))) : null; })(),
+      sub("Taxa de acerto = revisões avaliadas como Bom ou Fácil. Assuntos com nota média abaixo de 3 (mín. 2 avaliações) voltam com revisões mais frequentes.")]
+    : h("p", { class: "vazio" }, "Avalie suas revisões (Errei, Difícil, Bom ou Fácil) para ver o desempenho aqui."));
+
   // revisões e metas dos assuntos
   const pend = pendentesRev(), atrasadas = pend.filter((a) => a.prox < fim).length;
   const comMeta = D.assuntos.filter((a) => a.meta), cumpridas = comMeta.filter((a) => (IDX.assunto[a.id] || 0) >= a.meta).length;
@@ -467,7 +533,7 @@ function telaAnalises() {
       stat(comMeta.length ? `${cumpridas}/${comMeta.length}` : "—", "Metas de tempo"), stat(String(venc), "Prazos vencidos"), stat(String(D.assuntos.filter((a) => a.status === "Dominado").length), "Dominados")),
     sub("Metas de tempo: assuntos com meta cadastrada que já a cumpriram (todo o histórico). Prazos vencidos: assuntos não dominados com prazo anterior a hoje."));
 
-  return [...seletor, cardRitmo, cardSemanas, cardMat, cardDow, cardAss, cardRev];
+  return [...seletor, cardRitmo, cardDes, cardSemanas, cardMat, cardDow, cardAss, cardRev];
 }
 
 // ===== Tela =====
