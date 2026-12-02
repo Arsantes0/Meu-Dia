@@ -346,6 +346,36 @@ function atualizaTipos() {
   sel.dataset.l = tipos.join("|");
 }
 
+// ===== Edição rápida (prioridade e vencimento direto na linha, sem abrir "Editar") =====
+async function editarRapido(id, campos) {
+  const t = porId(id); if (!t || t.pend) return;
+  if (Object.entries(campos).every(([k, v]) => (t[k] || null) === (v || null))) return render();
+  inicioGravacao(); anterior.delete(id); troca(id, { ...t, ...campos, pend: true }); render();
+  try {
+    const r = await chamar(R + "/editar", { id, ...campos });
+    troca(id, r.tarefa);
+  } catch (e) { troca(id, t); falhaGravacao(`editar "${t.nome}"`, e); }
+  finally { fimGravacao(); }
+}
+// Selo de prioridade que é um seletor: tocar abre a lista de prioridades
+function selPrioridade(t) {
+  const cls = { Alta: "alta", "Média": "media", Baixa: "baixa" }[t.prioridade] || "none";
+  const sel = h("select", { "aria-label": "Prioridade: " + t.nome, title: "Mudar a prioridade", disabled: t.pend ? "" : false,
+    onchange: (e) => editarRapido(t.id, { prioridade: e.target.value }) },
+    [["", "Sem prioridade"], ...PRIORIDADES.map((p) => [p, p])].map(([v, txt]) => h("option", { value: v, selected: v === (t.prioridade || "") ? "" : false }, txt)));
+  return h("span", { class: "pill rapido " + cls }, sel);
+}
+// Vencimento que é um botão: tocar abre o calendário do aparelho
+function btnVenc(t, texto, cls) {
+  const inp = h("input", { type: "date", class: "data-oculta", tabindex: "-1", "aria-hidden": "true", value: t.venc || "",
+    onchange: (e) => editarRapido(t.id, { venc: e.target.value || null }) });
+  const abrir = () => { try { inp.showPicker(); } catch { inp.focus(); inp.click(); } };
+  return h("span", { class: "venc-rapido" },
+    h("button", { type: "button", class: "prazo-btn " + (cls || ""), disabled: t.pend ? "" : false, title: "Mudar a data de vencimento",
+      "aria-label": (t.venc ? "Mudar vencimento: " : "Definir vencimento: ") + t.nome, onclick: abrir }, texto),
+    inp);
+}
+
 function itemHoje(t) {
   if (editId === t.id) return formEditar(t);
   const feito = feitaHoje(t) || t.status === "Feito";
@@ -355,9 +385,9 @@ function itemHoje(t) {
   let prazo = null;
   if (!feito && t.venc) {
     const r = dias(D.hoje, t.venc);
-    prazo = r < 0 ? h("span", { class: "prazo atraso" }, `${plural(-r, "dia", "dias")} de atraso (${fmt(t.venc)})`)
-      : r === 0 ? h("span", { class: "prazo hoje" }, "vence hoje") : h("span", {}, "vence " + fmt(t.venc));
-  }
+    prazo = r < 0 ? btnVenc(t, `${plural(-r, "dia", "dias")} de atraso (${fmt(t.venc)})`, "prazo atraso")
+      : r === 0 ? btnVenc(t, "vence hoje", "prazo hoje") : btnVenc(t, "vence " + fmt(t.venc));
+  } else if (!feito) prazo = btnVenc(t, "＋ data", "sem-data");
   const resto = [t.tipo, ...t.comodos].filter(Boolean).join(" · ");
   return h("div", { class: "item" + (feito ? " feito" : "") + (fazendo ? " fazendo" : "") + (t.pend ? " pend" : "") },
     h("button", { class: "check", disabled: antiga || t.pend ? "" : false, "aria-label": (feito ? "Desfazer: " : "Concluir: ") + t.nome, onclick: () => (feito ? desfazer(t.id) : concluir(t.id)) }, feito ? "✓" : ""),
@@ -366,7 +396,7 @@ function itemHoje(t) {
       h("div", { class: "meta" },
         fazendo ? [h("span", { class: "pill andamento" }, "Em andamento"), " "] : null,
         h("span", { class: "pill tipo" }, t.ciclo ? "↻ " + nomeCiclo(t.ciclo) : "Pontual"), " ",
-        t.prioridade ? h("span", { class: "pill " + cls }, t.prioridade) : null),
+        feito ? (t.prioridade ? h("span", { class: "pill " + cls }, t.prioridade) : null) : selPrioridade(t)),
       prazo || resto || t.pend ? h("div", { class: "meta" }, prazo, prazo && resto ? " · " : null, resto, t.pend ? " · salvando…" : null) : null),
     h("div", { class: "acoes" }, aba === "dia" ? null : btnDia(t), btnPular(t), btnEditar(t)));
 }
