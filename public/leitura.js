@@ -7,7 +7,7 @@ const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julh
 
 // ===== Estado =====
 let D = { hoje: "", livros: [], sessoes: [], metas: { dia: 20, mes: null, ano: null, livros: {} }, minPorPagina: 2 };
-let aba = "metas", statusFiltro = "Todos";
+let aba = "metas", statusFiltro = "Todos", janAnalise = 30;
 let editLivro = null, formAtual = null; // o formulário de meta do livro é reaproveitado entre redesenhos
 let formMetas = null;                  // idem para o formulário das metas gerais
 let logado = true, temDados = false;
@@ -184,15 +184,11 @@ function ritmoMinPag() {
 }
 const lidasDoLivro = (l) => (l.status === "Lido" ? l.paginas : D.sessoes.filter((s) => s.livro === l.id).reduce((a, s) => a + s.paginas, 0));
 
-// Plano linear de ini a fim (inclusive): `meta` páginas, `lidas` já lidas no período, `lidasHoje` lidas hoje.
-//  e0 = páginas que já deveriam estar lidas ao fim de ontem; e1 = ao fim de hoje.
-//  atrasadas = quanto falta para alcançar e0 (atraso de verdade; as páginas planejadas para hoje não contam como atraso)
-//  acima     = quanto passa de e1 (adiantado mesmo depois de cumprir o plano de hoje)
 function plano(ini, fim, meta, lidas, hoje, lidasHoje) {
   const total = dias(ini, fim) + 1;
   const passou = hoje > fim, futuro = hoje < ini;
-  const d = passou ? total : futuro ? 0 : dias(ini, hoje) + 1; // dias do período já corridos, contando hoje
-  const diasRest = passou ? 0 : futuro ? total : total - d + 1; // dias que ainda restam, contando hoje
+  const d = passou ? total : futuro ? 0 : dias(ini, hoje) + 1;
+  const diasRest = passou ? 0 : futuro ? total : total - d + 1;
   const q = meta / total;
   const e1 = passou ? meta : q * d, e0 = passou ? meta : q * Math.max(0, d - 1), eps = 1e-6;
   const atrasadas = Math.max(0, Math.ceil(e0 - lidas - eps));
@@ -201,12 +197,10 @@ function plano(ini, fim, meta, lidas, hoje, lidasHoje) {
   return {
     ini, fim, meta, lidas, lidasHoje, total, d, passou, futuro, diasRest, q, e0, e1, atrasadas, acima, falta,
     hojeFalta: !atrasadas && !acima && lidas < e1 ? Math.ceil(e1 - lidas - eps) : 0,
-    // páginas por dia necessárias daqui para frente (contando hoje), a partir do que estava lido ao começar o dia
     ritmoNec: diasRest ? Math.max(0, meta - (lidas - lidasHoje)) / diasRest : null,
     ritmoAtual: d > 0 ? lidas / d : 0,
   };
 }
-// nivel: ok (verde) | media (amarelo, até 2 dias de atraso) | ruim (vermelho)
 function estadoPlano(p) {
   if (p.lidas >= p.meta) return { nivel: "ok", texto: p.lidas > p.meta ? `✅ Meta cumprida · ${pag(p.lidas - p.meta)} além da meta` : "✅ Meta cumprida" };
   if (p.passou) return { nivel: "ruim", texto: `⌛ Prazo encerrado · faltaram ${pag(p.falta)}` };
@@ -215,18 +209,7 @@ function estadoPlano(p) {
   if (p.acima > 0) return { nivel: "ok", texto: `🚀 ${pag(p.acima)} acima da meta` };
   return { nivel: "ok", texto: "✅ Em dia" + (p.hojeFalta ? ` · leia ${pag(p.hojeFalta)} hoje para fechar o dia` : "") };
 }
-// Frases sobre o ritmo (iguais nos painéis e nos livros)
-function linhasRitmo(p) {
-  const l = [];
-  if (p.futuro || p.lidas >= p.meta) return l;
-  if (p.passou) return l;
-  l.push(`Para cumprir no prazo: ${n1(Math.ceil(p.ritmoNec * 10) / 10)} páginas por dia (${plural(p.diasRest, "dia restante", "dias restantes")})`);
-  l.push(`Plano original: ${n1(p.q)}/dia · seu ritmo até agora: ${n1(p.ritmoAtual)}/dia`);
-  l.push(`Ritmo ideal: ${Math.round(p.e0)} páginas lidas até ontem e ${Math.round(p.e1)} até hoje`);
-  return l;
-}
 
-// Versão visual do ritmo: três barras (necessário × plano original × seu ritmo), em páginas por dia
 function ritmoVisual(p) {
   if (p.futuro || p.passou || p.lidas >= p.meta) return null;
   const nec = Math.ceil(p.ritmoNec * 10) / 10, mx = Math.max(nec, p.q, p.ritmoAtual, 1);
@@ -242,7 +225,7 @@ function ritmoVisual(p) {
 }
 
 // ===== Telas =====
-const regua = (pct, marca) => h("div", { class: "regua", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(0, Math.min(100, pct))}%` }), marca != null ? h("b", { class: "marca", style: `left:${Math.max(0, Math.min(100, marca))}%` }) : null);
+const regua = (pct, marca) => h("div", { class: "regua", "aria-hidden": "true" }, h("i", { "data-w": String(Math.max(0, Math.min(100, pct))) }), marca != null ? h("b", { class: "marca", "data-w": String(Math.max(0, Math.min(100, marca))) }) : null);
 const numero = (n, rot, cls) => h("div", {}, h("b", { class: cls || "" }, n), h("span", {}, rot));
 
 function painelPeriodo(titulo, sub, ini, fim, meta, pd) {
@@ -277,7 +260,6 @@ function graficoDias(pd) {
   const lista = Array.from({ length: 14 }, (_, i) => somaDias(D.hoje, i - 13));
   const v = lista.map((x) => pd[x] || 0), max = Math.max(D.metas.dia, ...v), soma = v.reduce((a, x) => a + x, 0);
   const ativos = v.filter((x) => x > 0);
-  // mesmo vocabulário do Gerente de Tempo: Em dia · Atrasada · Em andamento (hoje, ainda dá tempo)
   const GL = { ok: ["✓", "Em dia", "bateu a meta"], atrasada: ["▼", "Atrasada", "abaixo da meta"], andamento: ["…", "Em andamento", "hoje"] };
   const estado = (dia, n) => (n >= D.metas.dia ? "ok" : dia === D.hoje ? "andamento" : "atrasada");
   const caixa = h("div", { class: "barras", role: "group", "aria-label": "Páginas lidas nos últimos 14 dias" },
@@ -319,7 +301,6 @@ function historicoMensal(pd) {
 
 const detalhes = (chave, titulo, filhos, abrirSempre) => h("details", { open: abertos.has(chave) || abrirSempre ? "" : false, ontoggle: (e) => { if (e.target.isConnected) e.target.open ? abertos.add(chave) : abertos.delete(chave); } }, h("summary", {}, titulo), ...filhos);
 
-// Formulário das metas gerais (diária, mensal e anual): criado uma vez, para não perder o que está sendo digitado
 function formDeMetas() {
   if (!formMetas) {
     const campoN = (rot, nome, ph) => h("label", {}, rot, h("input", { name: nome, type: "number", min: 1, max: 1000000, inputmode: "numeric", placeholder: ph, oninput: () => { formMetas.dataset.sujo = "1"; } }));
@@ -371,7 +352,6 @@ function telaMetas() {
 }
 
 // ----- Capa do livro (envio de imagem) -----
-// Reduz a foto no próprio aparelho (lado maior 480 px, JPEG) para o envio ser leve: ~30-60 KB
 async function reduzImagem(file) {
   if (!file || !/^image\//.test(file.type)) throw new Error("Escolha um arquivo de imagem.");
   const bmp = typeof createImageBitmap === "function" ? await createImageBitmap(file).catch(() => null) : null;
@@ -429,7 +409,6 @@ function formMeta(l) {
   formAtual = f;
   return f;
 }
-// Confirmação no próprio botão: 1º toque pergunta, 2º toque (em até 4 s) executa
 function confirmar(btn, fn) {
   if (btn.dataset.c === "1") { btn._desarma(); return fn(); }
   const orig = btn.textContent, fora = (e) => { if (!btn.contains(e.target)) btn._desarma(); };
@@ -460,7 +439,7 @@ const removerMeta = (id) => gravaMetaLivro(id, { fim: null }, formAtual ? formAt
 async function mudarStatus(id, status) {
   const l = livroPor(id); if (!l || l.status === status) return;
   const antes = l.status;
-  tiraPendente(id); // a escolha manual vale mais que um ajuste pendente
+  tiraPendente(id);
   inicioGravacao(); D.livros = D.livros.map((x) => (x.id === id ? { ...x, status } : x)); render();
   try { await chamar("/api/livro", { id, status }, "PATCH"); }
   catch (e) { D.livros = D.livros.map((x) => (x.id === id ? { ...x, status: antes } : x)); falhaGravacao(`mudar o status de "${l.titulo}"`, e); }
@@ -473,7 +452,6 @@ function itemLivro(l, ctx) {
   const meta = D.metas.livros[l.id] || null;
   let nivel = l.status === "Lido" ? "m-ok" : "m-prog", extra = [];
   if (l.status !== "Lido" && meta) {
-    // páginas lidas antes do início da meta não contam para o ritmo
     const ss = D.sessoes.filter((s) => s.livro === l.id);
     const base = Math.min(l.paginas, ss.filter((s) => String(s.data).slice(0, 10) < meta.inicio).reduce((a, s) => a + s.paginas, 0));
     const hojeLivro = ss.filter((s) => String(s.data).slice(0, 10) === D.hoje).reduce((a, s) => a + s.paginas, 0);
@@ -488,7 +466,6 @@ function itemLivro(l, ctx) {
       extra.push(h("div", { class: "meta" }, `No seu ritmo, termina por volta de ${fmt(fimPrev)}` + (dif > 0 ? ` (${plural(dif, "dia", "dias")} depois do prazo)` : " (dentro do prazo)")));
     }
   } else if (l.status === "Lendo" && ctx.ritmo > 0 && l.paginas > lidas) {
-    // sem meta: previsão pelo ritmo geral dos últimos 14 dias
     const falta = l.paginas - lidas;
     const ns = [...new Set([ctx.ritmoAtivo, ctx.ritmo].filter((x) => x > 0).map((x) => Math.ceil(falta / x)))].sort((a, b) => a - b);
     extra.push(h("div", { class: "meta" }, ns.length > 1 ? `Termina entre ${fmt(somaDias(D.hoje, ns[0]))} e ${fmt(somaDias(D.hoje, ns[1]))} (pelo ritmo recente)` : `Termina por volta de ${fmt(somaDias(D.hoje, ns[0]))} (pelo ritmo recente)`));
@@ -531,6 +508,102 @@ function telaLivros() {
   ];
 }
 
+// ===== Análises de leitura =====
+const JANELAS_L = [[14, "14 dias"], [30, "30 dias"], [90, "90 dias"], [0, "Tudo"]];
+const fmtMin = (m) => { const r = Math.round(m); const h0 = Math.floor(r / 60), min = r % 60; return h0 ? `${h0}h${String(min).padStart(2, "0")}` : `${min} min`; };
+
+function telaAnalises() {
+  const hoje = D.hoje;
+  const iniJan = janAnalise > 0 ? somaDias(hoje, -(janAnalise - 1)) : "0000-01-01";
+  const sessJan = D.sessoes.filter((s) => s.paginas > 0 && String(s.data).slice(0, 10) >= iniJan && String(s.data).slice(0, 10) <= hoje);
+  const totPagJan = sessJan.reduce((a, s) => a + s.paginas, 0);
+
+  const ritmoPad = ritmoMinPag();
+  let minInformados = 0, pagComMin = 0, minEstimados = 0;
+  for (const s of sessJan) {
+    if (s.minutos > 0) { minInformados += s.minutos; pagComMin += s.paginas; }
+    else minEstimados += Math.max(1, Math.round(s.paginas * ritmoPad));
+  }
+  const minTotais = minInformados + minEstimados;
+  const velPagHora = minInformados > 0 ? (pagComMin / minInformados) * 60 : (ritmoPad > 0 ? 60 / ritmoPad : 0);
+  const diasJan = janAnalise > 0 ? janAnalise : Math.max(1, dias(sessJan.reduce((m, s) => (String(s.data).slice(0, 10) < m ? String(s.data).slice(0, 10) : m), hoje), hoje) + 1);
+  const diasAtivos = new Set(sessJan.map((s) => String(s.data).slice(0, 10))).size;
+  const pd = paginasPorDia();
+  const seqAtual = sequencia(pd);
+
+  $("resumo").textContent = `${totPagJan} páginas em ${janAnalise > 0 ? `${janAnalise} dias` : "todo o histórico"} · ${fmtMin(minTotais)} · ${plural(seqAtual, "dia seguido", "dias seguidos")}`;
+
+  const seletor = [
+    h("div", { class: "filtro" }, "Janela de análise"),
+    h("div", { class: "chips", role: "group", "aria-label": "Janela de análise" },
+      JANELAS_L.map(([d, rot]) => h("button", { type: "button", class: "chip", "aria-pressed": String(d === janAnalise), onclick: () => { janAnalise = d; render(); } }, rot))),
+  ];
+
+  const cardRitmo = h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, "Ritmo, tempo e constância"),
+    h("div", { class: "l-grade" },
+      h("div", { class: "l-st" }, h("b", {}, String(totPagJan)), h("span", {}, "Páginas lidas")),
+      h("div", { class: "l-st" }, h("b", {}, (minInformados === 0 && minEstimados > 0 ? "~" : "") + fmtMin(minTotais)), h("span", {}, "Tempo total")),
+      h("div", { class: "l-st" }, h("b", {}, velPagHora > 0 ? n1(velPagHora) + " p/h" : "—"), h("span", {}, "Velocidade média")),
+      h("div", { class: "l-st" }, h("b", {}, `${diasAtivos}/${diasJan}`), h("span", {}, "Dias ativos")),
+      h("div", { class: "l-st" }, h("b", {}, n1(totPagJan / diasJan)), h("span", {}, "Págs./dia (jan.)")),
+      h("div", { class: "l-st" }, h("b", {}, String(seqAtual)), h("span", {}, "Sequência atual"))),
+    h("div", { class: "l-sub" }, `Tempo informado: ${fmtMin(minInformados)} · Tempo estimado: ${fmtMin(minEstimados)} · Ritmo base: ${n1(ritmoPad)} min/pág.`));
+
+  // Distribuição por dia da semana
+  const nomesDia = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  const somaSem = Array(7).fill(0), cntSem = Array(7).fill(0);
+  for (let d = 0; d < 7; d++) {
+    for (let k = 0; k < Math.min(diasJan, 84); k++) {
+      const dt = somaDias(hoje, -k);
+      const dow = new Date(dt + "T12:00:00Z").getUTCDay();
+      if (dow === d) { somaSem[d] += pd[dt] || 0; cntSem[d]++; }
+    }
+  }
+  const medSem = somaSem.map((v, i) => (cntSem[i] ? v / cntSem[i] : 0));
+  const mxSem = Math.max(1, ...medSem);
+  const cardSem = h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, "Média diária por dia da semana"),
+    medSem.map((m, i) => h("div", { class: "l-sem-lin" },
+      h("span", {}, nomesDia[i]),
+      h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(m > 0 ? Math.max(3, Math.round((m / mxSem) * 100)) : 0), "data-bg": "var(--primary)" })),
+      h("span", { class: "mut" }, `${n1(m)} p/d`))),
+    h("div", { class: "l-sub" }, "Calculado sobre o recorte analisado (até 12 semanas recentes); dias sem registro contam como 0."));
+
+  // Progresso, tempo e prazos por livro
+  const livrosOrd = [...D.livros].map((l) => {
+    const lidas = Math.min(l.paginas, lidasDoLivro(l));
+    const pct = l.paginas ? Math.round((lidas / l.paginas) * 100) : 0;
+    const ss = D.sessoes.filter((s) => s.livro === l.id && s.paginas > 0);
+    const pagsJan = ss.filter((s) => String(s.data).slice(0, 10) >= iniJan && String(s.data).slice(0, 10) <= hoje).reduce((a, s) => a + s.paginas, 0);
+    const minLiv = ss.reduce((a, s) => a + (s.minutos > 0 ? s.minutos : Math.max(1, Math.round(s.paginas * ritmoPad))), 0);
+    const ultData = ss.reduce((m, s) => { const d = String(s.data).slice(0, 10); return d > m ? d : m; }, "");
+    const metaLiv = D.metas.livros[l.id] || null;
+    return { l, lidas, pct, pagsJan, minLiv, ultData, metaLiv };
+  }).sort((a, b) => (a.l.status === "Lido" ? 1 : 0) - (b.l.status === "Lido" ? 1 : 0) || b.pagsJan - a.pagsJan || a.l.titulo.localeCompare(b.l.titulo, "pt-BR"));
+
+  const cardLivros = h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, "Desempenho e prazos por livro"),
+    livrosOrd.length ? livrosOrd.map((x) => {
+      const detalhesLiv = [
+        `${x.lidas}/${x.l.paginas} págs.`,
+        `${x.pagsJan} págs. na janela`,
+        `~${fmtMin(x.minLiv)}`,
+        x.ultData ? `última: ${fmt(x.ultData)}` : "sem sessão",
+      ];
+      if (x.metaLiv) detalhesLiv.push(`prazo: ${fmt(x.metaLiv.inicio)}–${fmt(x.metaLiv.fim)}`);
+      if (x.l.nota != null) detalhesLiv.push(`nota: ${x.l.nota}`);
+      return h("div", { class: "l-livro-lin" },
+        h("div", { class: "l-livro-topo" },
+          h("span", { class: "l-livro-tit" }, x.l.titulo, " ", h("span", { class: "pill tipo" }, x.l.status)),
+          h("span", { class: "l-livro-pct" + (x.pct >= 100 ? " up" : "") }, x.pct + "%")),
+        h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(x.pct), "data-bg": x.pct >= 100 ? "var(--ok)" : "var(--primary)" })),
+        h("div", { class: "l-sub" }, detalhesLiv.join(" · ")));
+    }) : h("p", { class: "vazio" }, "Nenhum livro cadastrado na estante."));
+
+  return [...seletor, cardRitmo, cardSem, cardLivros];
+}
+
 let formLivro = null;
 function formNovoLivro() {
   if (!formLivro) {
@@ -559,7 +632,7 @@ async function addLivro(ev) {
     const corpoLivro = { titulo, autor: f.autor.value.trim(), paginas };
     if (arq) corpoLivro.imagem = await reduzImagem(arq);
     const r = await chamar("/api/livro", corpoLivro, "POST");
-    ev.target.reset(); recarregar = true; // traz o livro com o id do Notion
+    ev.target.reset(); recarregar = true;
     const lab = ev.target.querySelector(".capa-novo"); if (lab) { lab.querySelector(".capa-txt").textContent = "Capa (opcional)"; lab.querySelector(".capa-prev").textContent = "📷"; }
     if (r.capaErro) mostrarErro(new Error("Livro adicionado, mas a capa não foi enviada: " + r.capaErro));
   } catch (e) { if (!e.login) { recarregar = true; mostrarErro(e); } }
@@ -577,8 +650,6 @@ function atualizaLivrosForm() {
   if (naoLidos.some((l) => l.id === atual)) sel.value = atual;
   sel.dataset.l = assinatura;
 }
-// Modo de entrada: "pag" = página em que parou · "pct" = porcentagem do livro já lida.
-// Em ambos os casos o site calcula as páginas lidas = ponto atual − o que já estava registrado no livro.
 let modo = "pag";
 function defineModo(m) {
   modo = m;
@@ -625,7 +696,7 @@ async function registrar(ev) {
   f.valor.value = ""; f.minutos.value = ""; estima(); render();
   try {
     const d = await chamar("/api/sessao", { livro, paginas, minutos, data }, "POST");
-    recarregar = true; // traz a sessão confirmada e o status do livro ajustado pelo servidor
+    recarregar = true;
     if (d.statusPendente) guardaPendente(livro, d.statusPendente);
     if (d.statusErro) mostrarErro("Leitura registrada, mas o status do livro não foi atualizado: " + d.statusErro + (d.statusPendente ? ". Vou tentar de novo." : ". Confira em Livros."));
   } catch (e) {
@@ -644,16 +715,18 @@ function render() {
   $("data").textContent = new Date(D.hoje + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   $("t-metas").setAttribute("aria-selected", aba === "metas");
   $("t-livros").setAttribute("aria-selected", aba === "livros");
+  $("t-analises").setAttribute("aria-selected", aba === "analises");
   $("novo").hidden = aba !== "metas";
   if (!$("novo").elements.data.value) $("novo").elements.data.value = D.hoje;
   atualizaLivrosForm(); estima();
-  $("app").replaceChildren(...(aba === "metas" ? telaMetas() : telaLivros()));
+  $("app").replaceChildren(...(aba === "metas" ? telaMetas() : aba === "livros" ? telaLivros() : telaAnalises()));
   if (foco && foco !== document.activeElement && foco.isConnected && $("app").contains(foco)) foco.focus({ preventScroll: true });
 }
 
 // ===== Eventos =====
 $("t-metas").onclick = () => { aba = "metas"; fecharEdicao(); render(); };
 $("t-livros").onclick = () => { aba = "livros"; fecharEdicao(); render(); };
+$("t-analises").onclick = () => { aba = "analises"; fecharEdicao(); render(); };
 $("recarregar").onclick = () => { if (!logado) return; mostrarErro(null); carregar(true); };
 $("sair").onclick = sair;
 $("novo").addEventListener("submit", registrar);
@@ -661,12 +734,11 @@ $("novo").elements.valor.addEventListener("input", estima);
 $("novo").elements.livro.addEventListener("change", estima);
 $("modo").addEventListener("click", (e) => { const b = e.target.closest("[data-modo]"); if (b) defineModo(b.dataset.modo); });
 $("novo").elements.minutos.addEventListener("input", estima);
-// virou o dia com a página aberta (ou voltou depois de um tempo): atualiza
 document.addEventListener("visibilitychange", () => { if (!document.hidden && logado) carregar(); });
 D.hoje = hojeBR();
 $("novo").elements.data.value = D.hoje;
 const guardado = lerCache();
-if (guardado) { D = { ...D, ...guardado }; temDados = true; render(); } // mostra na hora; atualiza em seguida
+if (guardado) { D = { ...D, ...guardado }; temDados = true; render(); }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 carregar();
 

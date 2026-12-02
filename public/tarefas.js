@@ -8,7 +8,7 @@ const CACHE = "tarefas_cache", ULT = "tarefas_ult_gravacao";
 
 // ===== Estado =====
 let D = { hoje: "", tarefas: [] };
-let aba = "hoje", tipoFiltro = "Todas", sitFiltro = "Todas";
+let aba = "hoje", tipoFiltro = "Todas", sitFiltro = "Todas", anEscopo = "todas";
 let editId = null, formAtual = null; // o formulário de edição é reaproveitado entre redesenhos
 let logado = true, temDados = false;
 let pendentes = 0, versao = 0, recarregar = false, seqTmp = 0, msgCarga = "";
@@ -332,9 +332,10 @@ function render() {
   $("data").textContent = new Date(D.hoje + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   $("t-hoje").setAttribute("aria-selected", aba === "hoje");
   $("t-manut").setAttribute("aria-selected", aba === "manut");
+  $("t-analises").setAttribute("aria-selected", aba === "analises");
   $("novo").hidden = aba !== "hoje";
   atualizaTipos();
-  $("app").replaceChildren(...(aba === "hoje" ? telaHoje() : telaManutencao()));
+  $("app").replaceChildren(...(aba === "hoje" ? telaHoje() : aba === "manut" ? telaManutencao() : telaAnalises()));
   if (foco && foco !== document.activeElement && foco.isConnected && $("app").contains(foco)) foco.focus({ preventScroll: true });
 }
 function atualizaTipos() {
@@ -346,36 +347,6 @@ function atualizaTipos() {
   sel.dataset.l = tipos.join("|");
 }
 
-// ===== Edição rápida (prioridade e vencimento direto na linha, sem abrir "Editar") =====
-async function editarRapido(id, campos) {
-  const t = porId(id); if (!t || t.pend) return;
-  if (Object.entries(campos).every(([k, v]) => (t[k] || null) === (v || null))) return render();
-  inicioGravacao(); anterior.delete(id); troca(id, { ...t, ...campos, pend: true }); render();
-  try {
-    const r = await chamar(R + "/editar", { id, ...campos });
-    troca(id, r.tarefa);
-  } catch (e) { troca(id, t); falhaGravacao(`editar "${t.nome}"`, e); }
-  finally { fimGravacao(); }
-}
-// Selo de prioridade que é um seletor: tocar abre a lista de prioridades
-function selPrioridade(t) {
-  const cls = { Alta: "alta", "Média": "media", Baixa: "baixa" }[t.prioridade] || "none";
-  const sel = h("select", { "aria-label": "Prioridade: " + t.nome, title: "Mudar a prioridade", disabled: t.pend ? "" : false,
-    onchange: (e) => editarRapido(t.id, { prioridade: e.target.value }) },
-    [["", "Sem prioridade"], ...PRIORIDADES.map((p) => [p, p])].map(([v, txt]) => h("option", { value: v, selected: v === (t.prioridade || "") ? "" : false }, txt)));
-  return h("span", { class: "pill rapido " + cls }, sel);
-}
-// Vencimento que é um botão: tocar abre o calendário do aparelho
-function btnVenc(t, texto, cls) {
-  const inp = h("input", { type: "date", class: "data-oculta", tabindex: "-1", "aria-hidden": "true", value: t.venc || "",
-    onchange: (e) => editarRapido(t.id, { venc: e.target.value || null }) });
-  const abrir = () => { try { inp.showPicker(); } catch { inp.focus(); inp.click(); } };
-  return h("span", { class: "venc-rapido" },
-    h("button", { type: "button", class: "prazo-btn " + (cls || ""), disabled: t.pend ? "" : false, title: "Mudar a data de vencimento",
-      "aria-label": (t.venc ? "Mudar vencimento: " : "Definir vencimento: ") + t.nome, onclick: abrir }, texto),
-    inp);
-}
-
 function itemHoje(t) {
   if (editId === t.id) return formEditar(t);
   const feito = feitaHoje(t) || t.status === "Feito";
@@ -385,9 +356,9 @@ function itemHoje(t) {
   let prazo = null;
   if (!feito && t.venc) {
     const r = dias(D.hoje, t.venc);
-    prazo = r < 0 ? btnVenc(t, `${plural(-r, "dia", "dias")} de atraso (${fmt(t.venc)})`, "prazo atraso")
-      : r === 0 ? btnVenc(t, "vence hoje", "prazo hoje") : btnVenc(t, "vence " + fmt(t.venc));
-  } else if (!feito) prazo = btnVenc(t, "＋ data", "sem-data");
+    prazo = r < 0 ? h("span", { class: "prazo atraso" }, `${plural(-r, "dia", "dias")} de atraso (${fmt(t.venc)})`)
+      : r === 0 ? h("span", { class: "prazo hoje" }, "vence hoje") : h("span", {}, "vence " + fmt(t.venc));
+  }
   const resto = [t.tipo, ...t.comodos].filter(Boolean).join(" · ");
   return h("div", { class: "item" + (feito ? " feito" : "") + (fazendo ? " fazendo" : "") + (t.pend ? " pend" : "") },
     h("button", { class: "check", disabled: antiga || t.pend ? "" : false, "aria-label": (feito ? "Desfazer: " : "Concluir: ") + t.nome, onclick: () => (feito ? desfazer(t.id) : concluir(t.id)) }, feito ? "✓" : ""),
@@ -396,7 +367,7 @@ function itemHoje(t) {
       h("div", { class: "meta" },
         fazendo ? [h("span", { class: "pill andamento" }, "Em andamento"), " "] : null,
         h("span", { class: "pill tipo" }, t.ciclo ? "↻ " + nomeCiclo(t.ciclo) : "Pontual"), " ",
-        feito ? (t.prioridade ? h("span", { class: "pill " + cls }, t.prioridade) : null) : selPrioridade(t)),
+        t.prioridade ? h("span", { class: "pill " + cls }, t.prioridade) : null),
       prazo || resto || t.pend ? h("div", { class: "meta" }, prazo, prazo && resto ? " · " : null, resto, t.pend ? " · salvando…" : null) : null),
     h("div", { class: "acoes" }, aba === "dia" ? null : btnDia(t), btnPular(t), btnEditar(t)));
 }
@@ -447,7 +418,7 @@ function painel(lista) {
       numero(lista.length, "tarefas"), numero(lista.filter(atrasada).length, "atrasadas"),
       numero(lista.filter(emBreve).length, `vencem em até ${EM_BREVE} dias`), numero(lista.filter((t) => !t.ultima).length, "nunca feitas")),
     h("div", {}, pct == null ? "Saúde do ciclo: sem tarefas com vencimento." : `Saúde do ciclo: ${{ boa: "boa", media: "pede atenção", ruim: "crítica" }[nivel]} — ${pct}% em dia (${ok} de ${ativas.length})` + (semData ? ` · ${semData} sem data` : "")),
-    h("div", { class: "regua", "aria-hidden": "true" }, h("i", { style: `width:${pct || 0}%` })));
+    h("div", { class: "regua", "aria-hidden": "true" }, h("i", { "data-w": pct || 0 })));
 }
 
 function telaManutencao() {
@@ -473,7 +444,7 @@ function telaManutencao() {
         h("div", { class: "nome" }, t.nome),
         h("div", { class: "meta" }, t.status === "Fazendo" ? [h("span", { class: "pill andamento" }, "Em andamento"), " "] : null, [t.tipo, ...t.comodos].filter(Boolean).join(" · ")),
         h("div", { class: "meta" }, h("span", { class: "sit" }, s.texto), " · ", detalhe, " · ", venc, t.pend ? " · salvando…" : null),
-        h("div", { class: "regua", "aria-hidden": "true" }, h("i", { style: `width:${s.pct}%` }))),
+        h("div", { class: "regua", "aria-hidden": "true" }, h("i", { "data-w": s.pct }))),
       h("div", { class: "acoes" },
         feitaHoje(t) ? h("button", { class: "btn sec", disabled: t.pend ? "" : false, onclick: () => desfazer(t.id) }, "Desfazer")
                      : h("button", { class: "btn", disabled: t.pend ? "" : false, onclick: () => concluir(t.id) }, "Concluí hoje"),
@@ -487,9 +458,165 @@ function telaManutencao() {
     ...(itens.length ? itens : [h("p", { class: "vazio" }, "Nenhuma tarefa com esses filtros.")])];
 }
 
+// ===== Análises de tarefas =====
+const ESCOPOS_AN = [["todas", "Todas"], ["pontuais", "Pontuais"], ["rotina", "Rotina (1–6d)"], ["manut", "Manutenção (7d+)"]];
+const filtraEscopoAn = (lista) => lista.filter((t) => anEscopo === "pontuais" ? !t.ciclo : anEscopo === "rotina" ? ehRotina(t) : anEscopo === "manut" ? ehManut(t) : true);
+
+function barraEstados(lista) {
+  const abertas = lista.filter((t) => t.status !== "Feito");
+  const atras = abertas.filter(atrasada).length;
+  const hojeC = abertas.filter((t) => t.venc === D.hoje).length;
+  const emDia = abertas.filter((t) => t.venc && t.venc > D.hoje).length;
+  const semData = abertas.filter((t) => !t.venc).length;
+  const feitas = lista.filter((t) => t.status === "Feito").length;
+  const tot = lista.length || 1;
+  const segs = [
+    [atras, "an-s-bad", "Atrasadas"],
+    [hojeC, "an-s-warn", "Vencem hoje"],
+    [emDia, "an-s-ok", "Em dia"],
+    [semData, "an-s-none", "Sem data"],
+    [feitas, "an-s-ok", "Feitas"],
+  ].filter(([n]) => n > 0);
+  return h("div", { class: "an-barra", role: "img", "aria-label": segs.map(([n, , r]) => `${r}: ${n}`).join(", ") },
+    segs.map(([n, cls, r]) => h("i", { class: cls, "data-flex": String(n), "data-w": String(Math.max(3, Math.round((n / tot) * 100))), title: `${r}: ${n}` })));
+}
+
+function blocoGrupoAn(titulo, rows) {
+  if (!rows.length) return h("div", { class: "an-bloco" }, h("div", { class: "an-topo" }, h("b", {}, titulo)), h("div", { class: "an-sub" }, "Sem dados neste recorte."));
+  const mx = Math.max(1, ...rows.map((x) => x.total));
+  return h("div", { class: "an-bloco" },
+    h("div", { class: "an-topo" }, h("b", {}, titulo), h("span", { class: "mut" }, "abertas · atrasadas")),
+    rows.map((r) => {
+      const pAtras = r.total ? Math.round((r.atrasadas / r.total) * 100) : 0;
+      const pAberta = r.total ? Math.max(0, Math.round(((r.abertas - r.atrasadas) / r.total) * 100)) : 0;
+      return h("div", { class: "an-bloco" },
+        h("div", { class: "an-topo" },
+          h("span", {}, h("b", {}, r.nome), " ", h("span", { class: "mut" }, `(${r.total})`)),
+          h("span", {}, `${r.abertas} em aberto · `, h("b", { class: r.atrasadas ? "down" : "" }, `${r.atrasadas} atrasadas`))),
+        h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(Math.round((r.total / mx) * 100)), "data-bg": r.atrasadas ? "var(--bad)" : "var(--primary)" })),
+        r.total ? h("div", { class: "an-barra", "aria-hidden": "true" },
+          r.atrasadas ? h("i", { class: "an-s-bad", "data-flex": String(r.atrasadas), "data-w": String(pAtras) }) : null,
+          r.abertas > r.atrasadas ? h("i", { class: "an-s-warn", "data-flex": String(r.abertas - r.atrasadas), "data-w": String(pAberta) }) : null,
+          r.feitas ? h("i", { class: "an-s-ok", "data-flex": String(r.feitas), "data-w": String(Math.max(0, 100 - pAtras - pAberta)) }) : null) : null);
+    }));
+}
+
+function telaAnalises() {
+  const base = filtraEscopoAn(D.tarefas);
+  const abertas = base.filter((t) => t.status !== "Feito");
+  const atras = abertas.filter(atrasada);
+  const hojeVenc = abertas.filter((t) => t.venc === D.hoje);
+  const breve = abertas.filter((t) => t.venc && t.venc > D.hoje && dias(D.hoje, t.venc) <= EM_BREVE);
+  const semData = abertas.filter((t) => !t.venc);
+  const feitas = base.filter((t) => t.status === "Feito");
+  const feitasHoje = D.tarefas.filter(feitaHoje);
+  const noDia = D.tarefas.filter((t) => t.meuDia === D.hoje);
+  const nunca = abertas.filter((t) => !t.ultima);
+
+  $("resumo").textContent = `${base.length} tarefas no recorte · ${abertas.length} em aberto · ${plural(atras.length, "atrasada", "atrasadas")}`;
+
+  const seletor = [
+    h("div", { class: "filtro" }, "Recorte analítico"),
+    h("div", { class: "chips", role: "group", "aria-label": "Recorte analítico" },
+      ESCOPOS_AN.map(([k, rot]) => h("button", { type: "button", class: "chip", "aria-pressed": String(k === anEscopo), onclick: () => { anEscopo = k; render(); } }, rot))),
+  ];
+
+  const cardResumo = h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, "Panorama e prazos"),
+    h("div", { class: "an-grade" },
+      h("div", { class: "an-st" }, h("b", {}, String(abertas.length)), h("span", {}, "Em aberto")),
+      h("div", { class: "an-st" }, h("b", { class: atras.length ? "down" : "" }, String(atras.length)), h("span", {}, "Atrasadas")),
+      h("div", { class: "an-st" }, h("b", {}, String(hojeVenc.length)), h("span", {}, "Vencem hoje")),
+      h("div", { class: "an-st" }, h("b", {}, String(breve.length)), h("span", {}, `Próx. ${EM_BREVE} dias`)),
+      h("div", { class: "an-st" }, h("b", {}, String(semData.length)), h("span", {}, "Sem data")),
+      h("div", { class: "an-st" }, h("b", {}, String(feitas.length)), h("span", {}, "Concluídas"))),
+    barraEstados(base),
+    h("div", { class: "leg" },
+      h("span", {}, h("i", { class: "dot an-s-bad" }), `Atrasadas (${atras.length})`),
+      h("span", {}, h("i", { class: "dot an-s-warn" }), `Hoje (${hojeVenc.length})`),
+      h("span", {}, h("i", { class: "dot an-s-ok" }), `Em dia / Feitas (${emDiaOrFeitasCount(abertas, feitas)})`),
+      h("span", {}, h("i", { class: "dot an-s-none" }), `Sem data (${semData.length})`)),
+    h("div", { class: "an-sub" }, `Concluídas hoje: ${feitasHoje.length} · No Meu dia hoje: ${noDia.length} · Nunca concluídas (em aberto): ${nunca.length}`));
+
+  // Recorrência e ciclos
+  const ciclos = new Map();
+  for (const t of base) if (t.ciclo > 0) {
+    const rot = nomeCiclo(t.ciclo);
+    const cur = ciclos.get(rot) || { nome: rot, total: 0, atrasadas: 0 };
+    cur.total++; if (atrasada(t)) cur.atrasadas++;
+    ciclos.set(rot, cur);
+  }
+  const pontCount = base.filter((t) => !t.ciclo).length;
+  const rotCount = base.filter(ehRotina).length;
+  const manCount = base.filter(ehManut).length;
+  const cardCiclos = h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, "Recorrência e cadência"),
+    h("div", { class: "an-tags" },
+      h("span", { class: "an-tag" }, `Pontuais: ${pontCount}`),
+      h("span", { class: "an-tag" }, `Rotina (1–6d): ${rotCount}`),
+      h("span", { class: "an-tag" }, `Manutenção (7d+): ${manCount}`)),
+    ciclos.size ? h("div", { class: "an-bloco" },
+      h("div", { class: "an-topo" }, h("b", {}, "Distribuição por ciclo"), h("span", { class: "mut" }, "total · atrasadas")),
+      h("div", { class: "an-tags" }, [...ciclos.values()].sort((a, b) => b.total - a.total).map((c) =>
+        h("span", { class: "an-tag" }, `${c.nome}: ${c.total}${c.atrasadas ? ` (${c.atrasadas} atras.)` : ""}`))))
+      : h("div", { class: "an-sub" }, "Nenhuma tarefa recorrente neste recorte."));
+
+  // Quebra por Prioridade, Tipo e Cômodo
+  const agrega = (lista, chaveFn) => {
+    const mp = new Map();
+    for (const t of lista) {
+      for (const k of chaveFn(t)) {
+        const cur = mp.get(k) || { nome: k, total: 0, abertas: 0, atrasadas: 0, feitas: 0 };
+        cur.total++;
+        if (t.status === "Feito") cur.feitas++; else cur.abertas++;
+        if (atrasada(t)) cur.atrasadas++;
+        mp.set(k, cur);
+      }
+    }
+    return [...mp.values()].sort((a, b) => b.atrasadas - a.atrasadas || b.abertas - a.abertas || a.nome.localeCompare(b.nome, "pt-BR"));
+  };
+  const prioRows = agrega(base, (t) => [t.prioridade || "Sem prioridade"]);
+  const tipoRows = agrega(base, (t) => [t.tipo || "Sem tipo"]);
+  const comodoRows = agrega(base, (t) => (t.comodos && t.comodos.length ? t.comodos : ["Sem cômodo"]));
+
+  const cardGrupos = h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, "Carga por prioridade, tipo e cômodo"),
+    blocoGrupoAn("Prioridade", prioRows),
+    blocoGrupoAn("Tipo", tipoRows),
+    blocoGrupoAn("Cômodo (tarefas com vários cômodos contam em cada um)", comodoRows));
+
+  // Gargalos: maior atraso ou nunca feitas em aberto
+  const gargalos = abertas
+    .map((t) => ({ t, s: situacao(t) }))
+    .filter(({ t, s }) => s.restantes != null && s.restantes < 0 || !t.ultima)
+    .sort((a, b) => ((a.s.restantes ?? 0) - (b.s.restantes ?? 0)) || String(a.t.ultima || "").localeCompare(String(b.t.ultima || "")))
+    .slice(0, 8);
+
+  const cardGargalos = h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, "Gargalos e nunca concluídas"),
+    gargalos.length ? gargalos.map(({ t, s }) => {
+      const partes = [];
+      if (s.restantes != null && s.restantes < 0) partes.push(`${plural(-s.restantes, "dia", "dias")} de atraso`);
+      if (!t.ultima) partes.push("nunca concluída");
+      else partes.push(`última: ${fmt(t.ultima)}`);
+      if (t.tipo) partes.push(t.tipo);
+      if (t.comodos?.length) partes.push(t.comodos.join(", "));
+      return h("div", { class: "an-lista-item" },
+        h("div", { class: "corpo" },
+          h("div", { class: "an-lista-nome" }, t.nome),
+          h("div", { class: "an-lista-meta" }, partes.join(" · "))),
+        h("button", { type: "button", class: "btn sec peq", onclick: () => { aba = "hoje"; abrirEdicao(t.id); } }, "Abrir"));
+    }) : h("p", { class: "vazio" }, "Nenhuma tarefa atrasada ou pendente de primeira conclusão neste recorte."),
+    h("div", { class: "an-aviso" }, "Nota metodológica: a base de tarefas guarda a última conclusão e o vencimento atual, sem histórico de conclusões anteriores nem tempo por tarefa."));
+
+  return [...seletor, cardResumo, cardCiclos, cardGrupos, cardGargalos];
+}
+const emDiaOrFeitasCount = (abertas, feitas) => abertas.filter((t) => t.venc && t.venc > D.hoje).length + feitas.length;
+
 // ===== Eventos =====
 $("t-hoje").onclick = () => { aba = "hoje"; fecharEdicao(); render(); };
 $("t-manut").onclick = () => { aba = "manut"; fecharEdicao(); render(); };
+$("t-analises").onclick = () => { aba = "analises"; fecharEdicao(); render(); };
 $("recarregar").onclick = () => { if (!logado) return; mostrarErro(null); carregar(true); };
 $("sair").onclick = sair;
 $("novo").addEventListener("submit", criar);
@@ -833,6 +960,7 @@ render = function () {
   $("data").textContent = new Date(D.hoje + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   $("t-hoje").setAttribute("aria-selected", "false");
   $("t-manut").setAttribute("aria-selected", "false");
+  $("t-analises").setAttribute("aria-selected", "false");
   $("novo").hidden = true;
   atualizaFormManut();
   opcoesDia();
