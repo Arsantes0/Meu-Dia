@@ -72,11 +72,12 @@
   <div class="card" data-tab="analises"><h2>Tela: estouros e relação com o produtivo</h2><div id="telaAn"></div></div>
 
   <div class="card" data-tab="ajustes">
-    <details open><summary>Metas diárias (minutos; Tela é limite máximo)</summary>
+    <details open><summary>Metas (minutos; Tela é limite máximo)</summary>
+      <div class="u-mt10 mut">Em Estudo, Leitura e Atividade você escolhe <b>Meta por dia</b> ou <b>N× por semana</b>. Na semanal, cada vez é um dia com pelo menos o mínimo de minutos, em qualquer dia da semana (dom–sáb).</div>
       <div class="u-mt10 grid" id="metas" ></div>
-      <div class="u-mt12 mut" >Exceções por dia da semana: vazio = usa a meta; 0 = folga (não quebra a sequência)</div>
+      <div class="u-mt12 mut" >Exceções por dia da semana (só nas metas por dia): vazio = usa a meta; 0 = folga (não quebra a sequência)</div>
       <div id="dias"></div>
-      <div class="u-mt8"><label class="mut" for="tol">Faltas toleradas por semana sem quebrar a sequência</label>
+      <div class="u-mt8"><label class="mut" for="tol">Faltas toleradas por semana sem quebrar a sequência (metas por dia)</label>
         <select id="tol"><option value="0">Nenhuma</option><option value="1">1 por semana</option><option value="2">2 por semana</option></select></div>
       <button class="u-mt8" data-ac="salvarMetas">Salvar (sincroniza entre aparelhos)</button>
     </details>

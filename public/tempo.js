@@ -17,8 +17,11 @@ const ls = {
 let registros = ls.get("tempo_cache", []);
 let metas = { ...METAS_PADRAO, ...ls.get("tempo_metas", {}) };
 let mesOff = 0, aba = ls.get("tempo_aba", "hoje");
-let diasMeta = ls.get("tempo_dias", {}), tol = ls.get("tempo_tol", 0), editId = null, cron = ls.get("tempo_cron", null);
-const metaDia = (c, d) => { const v = diasMeta[c]?.[dow(d)]; return v == null ? (metas[c] || 1) : v; }; // 0 = folga
+let diasMeta = ls.get("tempo_dias", {}), tol = ls.get("tempo_tol", 0), freq = ls.get("tempo_freq", {}), editId = null, cron = ls.get("tempo_cron", null);
+// freq[c] = N (1 a 6): meta SEMANAL, "N vezes por semana em qualquer dia"; vazio/0 = meta por dia.
+// Nas contas por dia, uma categoria semanal conta como folga (meta 0): não quebra sequência diária nem entra em dias esperados.
+const ehSem = (c) => (freq[c] || 0) > 0;
+const metaDia = (c, d) => { if (ehSem(c)) return 0; const v = diasMeta[c]?.[dow(d)]; return v == null ? (metas[c] || 1) : v; }; // 0 = folga
 let semOff = 0; // 0 = semana atual, -1 = semana passada, -2 = retrasada...
 
 /* ---------- gravações otimistas ---------- */
@@ -112,6 +115,44 @@ const dt = (s) => new Date(s + "T12:00:00Z");
 const addDias = (s, n) => { const d = dt(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const dow = (s) => dt(s).getUTCDay(); // 0 = domingo
 const inicioSemana = (s) => addDias(s, -dow(s));
+
+/* ---------- metas semanais (N vezes por semana, em qualquer dia; semana dom–sáb) ---------- */
+// Uma "vez" = um dia com pelo menos metas[c] minutos na categoria. Conta de s (domingo) até o sábado, ou até hoje.
+const vz = (n) => (n === 1 ? "vez" : "vezes");
+const vezesSem = (mp, c, s, hoje) => { let n = 0; for (let d = s; d <= minD(addDias(s, 6), hoje); d = addDias(d, 1)) if ((mp[d]?.[c] || 0) >= metas[c]) n++; return n; };
+const primeiroDom = (a) => addDias(a, (7 - dow(a)) % 7);
+// Vezes cumpridas / vezes na meta, nas semanas que COMEÇAM entre a e b. Semana em andamento sem a meta ainda não conta;
+// semana que começou antes do 1º registro fica de fora.
+function taxaSem(mp, c, a, b, d0, hoje) {
+  const n = freq[c]; let ok = 0, tot = 0;
+  for (let s = primeiroDom(a); s <= minD(b, hoje); s = addDias(s, 7)) {
+    if (s < d0) continue;
+    const v = Math.min(vezesSem(mp, c, s, hoje), n);
+    if (addDias(s, 6) >= hoje && v < n) continue;
+    ok += v; tot += n;
+  }
+  return { ok, n: tot, pct: tot ? Math.round((ok / tot) * 100) : null, sem: true };
+}
+// Sequência em SEMANAS cumpridas. A semana atual ainda não cumprida não quebra a sequência.
+function seqSem(mp, c, d0, hoje) {
+  const n = freq[c]; let run = 0, max = 0;
+  for (let s = primeiroDom(d0); s <= hoje; s = addDias(s, 7)) {
+    if (vezesSem(mp, c, s, hoje) >= n) { run++; if (run > max) max = run; }
+    else if (addDias(s, 6) >= hoje) continue;
+    else run = 0;
+  }
+  return { atual: run, max, un: "sem" };
+}
+function quebrasSem(mp, c, d0, hoje) {
+  const n = freq[c], q = []; let run = 0;
+  for (let s = primeiroDom(d0); s <= hoje; s = addDias(s, 7)) {
+    const v = vezesSem(mp, c, s, hoje);
+    if (v >= n) run++;
+    else if (addDias(s, 6) >= hoje) continue;
+    else { if (run > 0) q.push({ d: s, perdida: run, v, m: n, sem: true }); run = 0; }
+  }
+  return q;
+}
 const rotulo = (s) => s.slice(8, 10) + "/" + s.slice(5, 7);
 
 const fmt = (m) => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return h ? `${h}h${String(r).padStart(2, "0")}` : `${r} min`; };
@@ -147,6 +188,7 @@ const varPct = (a, na, b, nb, inv) => {
 };
 const curto = (c) => c.replace("Atividade física", "Ativ. fís.");
 const totalDia = (mp, d) => PROD.reduce((s, c) => s + (mp[d]?.[c] || 0), 0);
+const totalDiaD = (mp, d) => PROD.reduce((s, c) => s + (ehSem(c) ? 0 : (mp[d]?.[c] || 0)), 0); // só categorias com meta por dia
 
 // Dias com meta batida: ignora folgas, dias antes do 1º registro e o dia de hoje enquanto ainda não bateu
 function taxaMeta(mp, c, a, b, d0, hoje) {
@@ -160,6 +202,7 @@ function taxaMeta(mp, c, a, b, d0, hoje) {
   }
   return { ok, n, pct: n ? Math.round((ok / n) * 100) : null };
 }
+const taxa = (mp, c, a, b, d0, hoje) => (ehSem(c) ? taxaSem(mp, c, a, b, d0, hoje) : taxaMeta(mp, c, a, b, d0, hoje));
 const txtTaxa = (t) => (t.n ? `${t.pct}% <span class="mut">${t.ok}/${t.n}</span>` : `<span class="mut">—</span>`);
 
 // Saldo de Tela: limite x dias - uso (positivo = sobrou). Dia sem registro conta como zero.
@@ -173,6 +216,7 @@ const txtSaldo = (s) => `<b class="${s >= 0 ? "up" : "down"}">${fmt(Math.abs(s))
 
 // Saldo das categorias produtivas: feito - meta dos dias do período (folgas têm meta 0). Positivo = acima da meta.
 function saldoCat(mp, c, a, b, d0) {
+  if (ehSem(c)) return { feito: 0, meta: 0, dias: 0, abaixo: 0, saldo: 0 }; // meta semanal: vê-se em "Metas batidas"
   let feito = 0, meta = 0, dias = 0, abaixo = 0;
   for (let d = maxD(a, d0); d <= b; d = addDias(d, 1)) {
     const m = metaDia(c, d), v = mp[d]?.[c] || 0; feito += v; meta += m; dias++;
@@ -213,7 +257,7 @@ function blocoBarra(nome, cor, a, b, nA, nB, max, inv) {
 function linhaPips(t, c, prev) {
   if (!t.n) return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="pips"></div><span class="cmp-v mut">—</span></div>`;
   const pips = Array.from({ length: t.n }, (_, i) => (i < t.ok ? `<i data-bg="${COR[c]}"></i>` : "<i></i>")).join("");
-  return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="pips" aria-hidden="true">${pips}</div><span class="cmp-v">${t.pct}% <span class="mut">${t.ok}/${t.n}</span></span></div>`;
+  return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="pips" aria-hidden="true">${pips}</div><span class="cmp-v">${t.pct}% <span class="mut">${t.ok}/${t.n}${t.sem ? " vezes" : ""}</span></span></div>`;
 }
 
 function linhaSaldo(x, max, prev) {
@@ -233,7 +277,7 @@ function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
   const rA = `${rotulo(a0)}–${rotulo(a1)}`, rB = `${rotulo(b0)}–${rotulo(b1)}`;
   const tile = (nome, x, y, chip) => `<div class="tile"><div class="mut">${nome}</div><div class="tile-v">${fmt(x)}</div><div class="tile-d">${chip}</div><div class="mut tile-ant">antes: ${fmt(y)}</div></div>`;
   const taxas = PROD.map((c) => {
-    const a = taxaMeta(mp, c, a0, a1, d0, hoje), b = taxaMeta(mp, c, b0, b1, d0, hoje);
+    const a = taxa(mp, c, a0, a1, d0, hoje), b = taxa(mp, c, b0, b1, d0, hoje);
     const chip = a.n && b.n ? (a.pct === b.pct ? `<span class="dchip neu">＝ igual</span>` : `<span class="dchip ${a.pct > b.pct ? "up" : "down"}">${a.pct > b.pct ? "▲ +" : "▼ "}${a.pct - b.pct} p.p.</span>`) : `<span class="dchip neu">—</span>`;
     return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</span><span class="dtopo">${chip}</span></div>${linhaPips(a, c, false)}${linhaPips(b, c, true)}</div>`;
   }).join("");
@@ -243,7 +287,7 @@ function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
     <div class="tiles">${tile("Total produtivo", totA, totB, chipVar(totA, nA, totB, nB))}${tile("Média/dia", mA, mB, chipVar(totA, nA, totB, nB))}</div>
     ${PROD.map((c, i) => blocoBarra(c, COR[c], vA[i], vB[i], nA, nB, max)).join("")}
     ${blocoBarra("Tela <span class=\"mut\">(fora do total)</span>", COR["Tela"], tA, tB, nA, nB, Math.max(1, tA, tB), true)}
-    <div class="sub">Dias com meta batida</div>${taxas}
+    <div class="sub">Metas batidas${PROD.some(ehSem) ? " (dias · nas semanais, vezes na semana)" : ""}</div>${taxas}
     <div class="sub">Composição do tempo produtivo</div>${composicao(mp, a0, a1)}${composicao(mp, b0, b1)}
     <div class="sub">Saldo por categoria</div>
     <div class="cmp-leg"><span class="down">◀ falta / acima do limite</span><span class="up">sobra / abaixo do limite ▶</span></div>
@@ -254,10 +298,11 @@ function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
       return L.map((l) => `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[l.c]}"></i>${l.nome}</span>${l.x.dias ? `<span class="dabs">${l.x[l.falta === "abaixo" ? "abaixo" : "acima"]} dia(s) ${l.falta} ${l.falta === "abaixo" ? "da meta" : "do limite"}</span>` : ""}</div>
         ${linhaSaldo(l.x, mx, false)}${linhaSaldo(l.y, mx, true)}</div>`).join("");
     })()}
-    <div class="u-mt6 mut" >Estudo, Leitura e Atividade: feito − meta dos dias do período (+ = acima da meta, − = falta). Tela: limite − uso (+ = abaixo do limite). "Dias abaixo" conta os dias abaixo da meta; em Tela, os dias acima do limite. Folgas ficam de fora; dia sem registro conta como zero.</div>`;
+    <div class="u-mt6 mut" >Estudo, Leitura e Atividade: feito − meta dos dias do período (+ = acima da meta, − = falta). Tela: limite − uso (+ = abaixo do limite). "Dias abaixo" conta os dias abaixo da meta; em Tela, os dias acima do limite. Folgas ficam de fora; dia sem registro conta como zero.${PROD.some(ehSem) ? " Metas semanais (N vezes por semana) não entram no saldo: veja Metas batidas acima, onde cada vez é um dia com o mínimo." : ""}</div>`;
 }
 
 function seqInfo(mp, c, d0, hoje) {
+  if (ehSem(c)) return seqSem(mp, c, d0, hoje);
   let run = 0, max = 0, faltas = 0;
   // Se a janela começa no meio da semana, a tolerância dessa 1ª semana parcial é proporcional aos dias restantes
   if (dow(d0) !== 0) faltas = tol - Math.floor((tol * (7 - dow(d0))) / 7);
@@ -297,24 +342,42 @@ function alternaLista() { listaCompleta = !listaCompleta; render(); }
 
 function renderHoje(mp, hoje, d0, iniAtual) {
   const ini = maxD(iniAtual, d0);
-  const cats = PROD.map((c) => { const v = mp[hoje]?.[c] || 0, m = metaDia(c, hoje); return { c, v, m, k: estadoDia(v, m, hoje, hoje), seq: seqInfo(mp, c, d0, hoje) }; });
+  const cats = PROD.map((c) => {
+    const v = mp[hoje]?.[c] || 0, m = metaDia(c, hoje), seq = seqInfo(mp, c, d0, hoje);
+    if (ehSem(c)) { // meta semanal: quantas vezes já foram (dom–sáb) e se ainda cabe cumprir
+      const n = freq[c], mn = metas[c], bateu = v >= mn, cnt = vezesSem(mp, c, iniAtual, hoje), faltam = Math.max(0, n - cnt);
+      const rest = 6 - dow(hoje) + (bateu ? 0 : 1); // dias que ainda dá para usar (hoje só conta se ainda não bateu)
+      return { c, v, m: 0, k: faltam === 0 ? "ok" : faltam > rest ? "atrasada" : "andamento", seq, sem: { n, mn, bateu, cnt, faltam, rest } };
+    }
+    return { c, v, m, k: estadoDia(v, m, hoje, hoje), seq };
+  });
   const comMeta = cats.filter((x) => x.m > 0), emDia = comMeta.filter((x) => x.k === "ok").length;
+  const sems = cats.filter((x) => x.sem), semOk = sems.filter((x) => x.k === "ok").length;
   const alvoDia = comMeta.reduce((s, x) => s + x.m, 0), feitoDia = comMeta.reduce((s, x) => s + Math.min(x.v, x.m), 0);
   const lim = metas["Tela"] || 1, vt = mp[hoje]?.["Tela"] || 0, sh = saldoTela(mp, hoje, hoje, hoje), ss = saldoTela(mp, iniAtual, hoje, d0);
   const telaOk = vt <= lim;
 
   // cabeçalho compacto: metas em dia + saldo de Tela, barra de progresso e sequência
   const seg = comMeta.filter((x) => x.v > 0).map((x) => `<i data-flex="${Math.min(x.v, x.m)}" data-bg="${COR[x.c]}" title="${x.c}: ${x.v} min"></i>`).join("") + (alvoDia > feitoDia ? `<i data-flex="${alvoDia - feitoDia}"></i>` : "");
-  const titulo = comMeta.length ? `${emDia} <small>de ${comMeta.length} ${comMeta.length === 1 ? "meta em dia" : "metas em dia"}</small>` : `Folga <small>sem metas hoje</small>`;
+  const titulo = comMeta.length ? `${emDia} <small>de ${comMeta.length} ${comMeta.length === 1 ? "meta em dia" : "metas em dia"}</small>` + (sems.length ? ` <small>· ${semOk}/${sems.length} ${sems.length === 1 ? "semanal" : "semanais"}</small>` : "")
+    : sems.length ? `${semOk} <small>de ${sems.length} ${sems.length === 1 ? "meta semanal cumprida" : "metas semanais cumpridas"}</small>` : `Folga <small>sem metas hoje</small>`;
   const topo = `<div class="dia-topo"><div class="dia-metas">${titulo}</div>${pilulaTela(sh.saldo >= 0, `Tela: ${fmt(Math.abs(sh.saldo))} ${sh.saldo >= 0 ? "abaixo" : "acima"} do limite`)}</div>
     ${comMeta.length ? `<div class="comp" role="img" aria-label="Progresso das metas de hoje: ${Math.round((feitoDia / alvoDia) * 100)}%">${seg}</div>` : ""}
-    <div class="seq" title="Dias seguidos batendo a meta"><span>Sequência</span>${cats.map((x) => `<span><i class="dot" data-bg="${COR[x.c]}"></i>${curto(x.c)} <b>${x.seq.atual} d</b></span>`).join("")}</div>`;
+    <div class="seq" title="Dias seguidos batendo a meta (semanas seguidas, nas metas semanais)"><span>Sequência</span>${cats.map((x) => `<span><i class="dot" data-bg="${COR[x.c]}"></i>${curto(x.c)} <b>${x.seq.atual} ${x.seq.un || "d"}</b></span>`).join("")}</div>`;
 
   const quick = (i) => `<div class="quick">${[15, 30, 60].map((n) => `<button class="sec" aria-label="Adicionar ${n} minutos em ${CATS[i]}" data-ac="rapido" data-a="${i},${n}">+${n}</button>`).join("")}</div>`;
   const linhaCat = (c, pct, cor, valor, pill) => `<div class="cat"><div class="cat-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</span>${pill}</div>
     <div class="bar" aria-hidden="true"><i data-w="${pct}" data-bg="${cor}"></i></div>
     <div class="cat-pe"><span class="cat-valor">${valor}</span>${quick(CATS.indexOf(c))}</div></div>`;
-  const linhas = cats.map((x) => linhaCat(x.c, x.m ? Math.min(100, (x.v / x.m) * 100) : 0, COR[x.c],
+  const linhaSemanal = (x) => {
+    const s = x.sem;
+    const pill = x.k === "ok" ? pilula("ok", "Meta da semana cumprida")
+      : x.k === "atrasada" ? pilula("atrasada", `Não cabe mais: faltam ${s.faltam}`)
+      : pilula("andamento", `Faltam ${s.faltam} ${vz(s.faltam)}${s.faltam >= s.rest ? " · sem folga" : ""}`);
+    return linhaCat(x.c, Math.min(100, (s.cnt / s.n) * 100), COR[x.c],
+      `${s.cnt} de ${s.n} <span class="mut">${vz(s.n)} na semana · hoje ${fmt(x.v)}${s.bateu ? " ✓" : ` (mín. ${fmt(s.mn)})`}</span>`, pill);
+  };
+  const linhas = cats.map((x) => x.sem ? linhaSemanal(x) : linhaCat(x.c, x.m ? Math.min(100, (x.v / x.m) * 100) : 0, COR[x.c],
     x.k === "folga" ? `${fmt(x.v)} <span class="mut">· sem meta hoje</span>` : `${fmt(x.v)} <span class="mut">de ${fmt(x.m)}</span>`,
     x.k === "andamento" ? pilula("andamento", `Faltam ${fmt(x.m - x.v)}`) : pilula(x.k))).join("")
     + linhaCat("Tela", Math.min(100, (vt / lim) * 100), telaOk ? COR["Tela"] : "var(--bad)", `${fmt(vt)} <span class="mut">limite ${fmt(lim)}</span>`,
@@ -322,6 +385,11 @@ function renderHoje(mp, hoje, d0, iniAtual) {
 
   // saldo da semana e recordes: recolhido (consulta, não rotina)
   const semana = PROD.map((c) => {
+    if (ehSem(c)) {
+      const x = cats.find((y) => y.c === c), s = x.sem;
+      const txt = x.k === "ok" ? (s.cnt > s.n ? `${s.cnt} ${vz(s.cnt)} (meta ${s.n})` : "Meta cumprida") : x.k === "atrasada" ? `Não cabe mais · ${s.cnt} de ${s.n}` : `Em andamento · ${s.cnt} de ${s.n}`;
+      return `<div class="row"><span><i class="dot" data-bg="${COR[c]}"></i>${c} <span class="mut">· ${s.n}× por semana, mín. ${fmt(s.mn)}</span></span>${pilula(x.k, txt)}</div>`;
+    }
     let metaSem = 0, metaOntem = 0, feitoOntem = 0, abaixo = 0;
     for (let d = ini; d <= hoje; d = addDias(d, 1)) {
       const m = metaDia(c, d), v = mp[d]?.[c] || 0; metaSem += m;
@@ -333,7 +401,7 @@ function renderHoje(mp, hoje, d0, iniAtual) {
     return `<div class="row"><span><i class="dot" data-bg="${COR[c]}"></i>${c}${abaixo ? ` <span class="mut">· ${abaixo} dia(s) abaixo da meta</span>` : ""}</span>${pilula(k, txt)}</div>`;
   }).join("") + `<div class="row"><span><i class="dot" data-bg="${COR["Tela"]}"></i>Tela</span>${pilulaTela(ss.saldo >= 0, `${fmt(Math.abs(ss.saldo))} ${ss.saldo >= 0 ? "abaixo" : "acima"} do limite`)}</div>
     <div class="u-mt6 mut" >Limite de ${fmt(lim)} por dia · ${ss.acima} dia(s) acima na semana · dia sem registro conta como zero.</div>`;
-  const recordes = cats.map((x) => `<span><i class="dot" data-bg="${COR[x.c]}"></i>${curto(x.c)} <b>${x.seq.max} d</b></span>`).join("");
+  const recordes = cats.map((x) => `<span><i class="dot" data-bg="${COR[x.c]}"></i>${curto(x.c)} <b>${x.seq.max} ${x.seq.un || "d"}</b></span>`).join("");
   $("resumo-dia").innerHTML = `<h2>Hoje</h2>${topo}${linhas}
     <details class="saldo"><summary>Saldo da semana e recordes</summary>
       <div class="saldo-bloco"><div class="u-mt0 sub" >Semana (desde ${rotulo(ini)})</div>${semana}</div>
@@ -341,8 +409,12 @@ function renderHoje(mp, hoje, d0, iniAtual) {
     </details>`;
 
   // Sugestão de categoria: a mais distante da meta de hoje
-  const falta = PROD.map((c) => { const m = metaDia(c, hoje); return { c, p: m ? (mp[hoje]?.[c] || 0) / m : 1 }; }).filter((x) => x.p < 1).sort((a, b) => a.p - b.p)[0];
-  $("f-sug").innerHTML = falta ? `<span class="mut">Mais longe da meta hoje:</span> <button type="button" class="sec" data-ac="usarCat" data-a="${CATS.indexOf(falta.c)}">${falta.c}</button>` : "";
+  const falta = PROD.map((c) => {
+    const s = cats.find((x) => x.c === c)?.sem;
+    if (s && !s.bateu && s.faltam > 0 && s.faltam >= s.rest) return { c, p: -1, urg: true }; // meta semanal: só dá se for hoje
+    const m = metaDia(c, hoje); return { c, p: m ? (mp[hoje]?.[c] || 0) / m : 1 };
+  }).filter((x) => x.p < 1).sort((a, b) => a.p - b.p)[0];
+  $("f-sug").innerHTML = falta ? `<span class="mut">${falta.urg ? "Precisa ser hoje (meta semanal):" : "Mais longe da meta hoje:"}</span> <button type="button" class="sec" data-ac="usarCat" data-a="${CATS.indexOf(falta.c)}">${falta.c}</button>` : "";
 
   // Histórico: 6 mais recentes; "Mostrar mais" abre até 30
   const todos = [...registros].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 30), rec = listaCompleta ? todos : todos.slice(0, 6);
@@ -419,13 +491,13 @@ function renderAnalises(mp, hoje, d0, iniAtual, datas) {
 
   // Gráfico 14 dias: pilha por categoria, meta do dia e estado de cada dia (✓ Em dia · ▼ Atrasada · – Folga · … Em andamento)
   const dias = Array.from({ length: 14 }, (_, i) => addDias(hoje, i - 13));
-  const tot = dias.map((d) => totalDia(mp, d));
+  const tot = dias.map((d) => totalDia(mp, d)), totD = dias.map((d) => totalDiaD(mp, d)); // totD: só categorias com meta por dia
   const metaDoDia = (d) => PROD.reduce((s, c) => s + metaDia(c, d), 0); // meta efetiva do dia (respeita folgas e exceções)
   const metasDias = dias.map(metaDoDia);
   const max = Math.max(...metasDias, ...tot, 1), SL = 26, H = 150, BASE = 18 + H;
   let svg = `<svg class="graf" viewBox="0 0 ${SL * 14} ${BASE + 36}" role="group" aria-label="Minutos por dia nos últimos 14 dias">`;
   dias.forEach((d, i) => {
-    const x = i * SL, k = estadoDia(tot[i], metasDias[i], d, hoje), yM = BASE - (metasDias[i] / max) * H;
+    const x = i * SL, k = estadoDia(totD[i], metasDias[i], d, hoje), yM = BASE - (metasDias[i] / max) * H;
     let y = BASE;
     for (const c of PROD) { const hh = ((mp[d]?.[c] || 0) / max) * H; if (hh > 0) { svg += `<rect x="${x + 5}" y="${y - hh}" width="${SL - 10}" height="${hh}" fill="${COR[c]}" stroke="var(--card)" stroke-width="1" rx="2"/>`; y -= hh; } }
     if (metasDias[i] > 0) svg += `<line x1="${x + 1}" x2="${x + SL - 1}" y1="${yM}" y2="${yM}" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>`;
@@ -436,25 +508,26 @@ function renderAnalises(mp, hoje, d0, iniAtual, datas) {
   });
   $("grafico").innerHTML = svg + "</svg>";
   $("leg").innerHTML = PROD.map((c) => `<span><i class="dot" data-bg="${COR[c]}"></i>${c}</span>`).join("")
-    + `<span><svg width="16" height="8" aria-hidden="true"><line x1="1" x2="15" y1="4" y2="4" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>Meta do dia (soma das categorias)</span>`;
+    + `<span><svg width="16" height="8" aria-hidden="true"><line x1="1" x2="15" y1="4" y2="4" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>Meta do dia (soma das categorias com meta por dia)</span>`;
   $("leg-estados").innerHTML = [["ok", "Em dia (bateu a meta)"], ["atrasada", "Atrasada (abaixo da meta)"], ["folga", "Folga (sem meta)"], ["andamento", "Em andamento (hoje)"]]
     .map(([k, n]) => `<span><b class="gl ${k}" aria-hidden="true">${ESTADO[k].g}</b>${n}</span>`).join("");
 
   // Mapa de calor (20 semanas): degraus discretos; ponto = Em dia, tracejado = Folga
   const hc = $("heat-cat").value || "tot", NS = 20, iniH = addDias(iniAtual, -7 * (NS - 1)), X0 = 20, PAS = 17;
-  const refDia = (d) => (hc === "tot" ? metaDoDia(d) : metaDia(hc, d));
+  const refDia = (d) => (hc === "tot" ? metaDoDia(d) : ehSem(hc) ? metas[hc] : metaDia(hc, d)); // categoria semanal: "vez" = dia com o mínimo
   $("heat").style.setProperty("--hc", hc === "tot" ? "var(--primary)" : COR[hc]);
   let hm = `<svg class="graf" viewBox="0 0 ${X0 + NS * PAS} 122" role="group" aria-label="Mapa de calor">`;
   "DSTQQSS".split("").forEach((l, r) => { hm += `<text class="u-fs105 dia" x="0" y="${r * PAS + 11}" >${l}</text>`; });
   for (let w = 0; w < NS; w++) for (let r = 0; r < 7; r++) {
     const d = addDias(iniH, w * 7 + r); if (d > hoje) continue;
-    const v = hc === "tot" ? totalDia(mp, d) : (mp[d]?.[hc] || 0), ref = refDia(d), k = estadoDia(v, ref, d, hoje);
-    const cl = k === "folga" ? (v > 0 ? "hm-3 hm-f" : "hm-n hm-f") : k === "ok" ? "hm-4" : v <= 0 ? "hm-0" : "hm-" + (v / ref < 0.34 ? 1 : v / ref < 0.67 ? 2 : 3);
-    const texto = `${rotulo(d)} · ${ESTADO[k].t}: ${v} min${ref > 0 ? ` (meta ${ref})` : ""}`, cx = X0 + w * PAS, cy = r * PAS;
+    const v = hc === "tot" ? totalDia(mp, d) : (mp[d]?.[hc] || 0), vk = hc === "tot" ? totalDiaD(mp, d) : v, ref = refDia(d), k = estadoDia(vk, ref, d, hoje);
+    const cl = k === "folga" ? (v > 0 ? "hm-3 hm-f" : "hm-n hm-f") : k === "ok" ? "hm-4" : vk <= 0 ? "hm-0" : "hm-" + (vk / ref < 0.34 ? 1 : vk / ref < 0.67 ? 2 : 3);
+    const nk = ehSem(hc) ? (k === "ok" ? "Vez cumprida" : k === "atrasada" ? "Sem vez" : ESTADO[k].t) : ESTADO[k].t;
+    const texto = `${rotulo(d)} · ${nk}: ${v} min${ref > 0 ? ` (${ehSem(hc) ? "mínimo" : "meta"} ${ref})` : ""}`, cx = X0 + w * PAS, cy = r * PAS;
     hm += `<rect class="hm ${cl}" x="${cx}" y="${cy}" width="14" height="14" rx="3" tabindex="${d === hoje ? 0 : -1}" role="button" aria-pressed="false" aria-label="${texto}" data-k="${d}" data-det="${texto}"><title>${texto}</title></rect>`;
     if (k === "ok") hm += `<circle class="hm-pt" cx="${cx + 7}" cy="${cy + 7}" r="2.3"/>`;
   }
-  $("heat").innerHTML = hm + `</svg><div class="leg"><span><i class="sw sw0"></i>Sem registro</span><span><span class="sws"><i class="sw sw1"></i><i class="sw sw2"></i><i class="sw sw3"></i></span>Atrasada (mais escuro = mais perto da meta)</span><span><i class="sw sw4"></i>Em dia</span><span><i class="sw swf"></i>Folga</span></div><div class="u-mt6 mut" >Toque num quadrado para ver o dia, o estado e a meta.</div>`;
+  $("heat").innerHTML = hm + `</svg><div class="leg"><span><i class="sw sw0"></i>Sem registro</span><span><span class="sws"><i class="sw sw1"></i><i class="sw sw2"></i><i class="sw sw3"></i></span>Atrasada (mais escuro = mais perto da meta)</span><span><i class="sw sw4"></i>Em dia</span><span><i class="sw swf"></i>Folga</span></div><div class="u-mt6 mut" >Toque num quadrado para ver o dia, o estado e a meta.${PROD.some(ehSem) ? (hc === "tot" ? " No total, o estado do dia considera só as categorias com meta por dia." : ehSem(hc) ? " Meta semanal: cada quadrado em dia é uma vez (dia com o mínimo)." : "") : ""}</div>`;
 
   // Média por dia da semana
   const cnt = Array(7).fill(0), sm = Array.from({ length: 7 }, () => ({}));
@@ -476,12 +549,12 @@ function renderAnalises(mp, hoje, d0, iniAtual, datas) {
     let bd = 0, bdd = "", wk = {};
     for (const d of datas) { const v = mp[d]?.[c] || 0; if (v > bd) { bd = v; bdd = d; } const k = inicioSemana(d); wk[k] = (wk[k] || 0) + v; }
     let bw3 = 0, bwk = ""; for (const [k, v] of Object.entries(wk)) if (v > bw3) { bw3 = v; bwk = k; }
-    const tx = taxaMeta(mp, c, d0, hoje, d0, hoje), sq = seqInfo(mp, c, d0, hoje).max;
+    const sem_ = ehSem(c), tx = taxa(mp, c, d0, hoje, d0, hoje), sq = seqInfo(mp, c, d0, hoje).max;
     const stat = (rot, val, sub) => `<div class="rec-st"><div class="mut rec-r">${rot}</div><div class="rec-v">${val}</div><div class="mut rec-s">${sub || "&nbsp;"}</div></div>`;
     return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</span><span class="cmp-v">${tx.n ? `${tx.pct}% <span class="mut">${tx.ok}/${tx.n}</span>` : "—"}</span></div>
       <div class="bar" aria-hidden="true"><i data-w="${tx.n ? tx.pct : 0}" data-bg="${COR[c]}"></i></div>
-      <div class="mut rec-leg">Consistência: dias com meta batida</div>
-      <div class="rec-grade">${stat("Melhor dia", bd ? fmt(bd) : "—", bdd ? rotulo(bdd) : "")}${stat("Melhor semana", bw3 ? fmt(bw3) : "—", bwk ? "a partir de " + rotulo(bwk) : "")}${stat("Maior sequência", sq + " d", sq === 1 ? "dia seguido" : "dias seguidos")}</div></div>`;
+      <div class="mut rec-leg">${sem_ ? `Consistência: vezes cumpridas (${freq[c]}× por semana, mín. ${fmt(metas[c])})` : "Consistência: dias com meta batida"}</div>
+      <div class="rec-grade">${stat("Melhor dia", bd ? fmt(bd) : "—", bdd ? rotulo(bdd) : "")}${stat("Melhor semana", bw3 ? fmt(bw3) : "—", bwk ? "a partir de " + rotulo(bwk) : "")}${sem_ ? stat("Maior sequência", sq + " sem", sq === 1 ? "semana seguida" : "semanas seguidas") : stat("Maior sequência", sq + " d", sq === 1 ? "dia seguido" : "dias seguidos")}</div></div>`;
   }).join("");
   const pg = paginasPorDia(), dp = Object.keys(pg).filter((d) => d <= hoje).sort();
   let recP = "", cons = "";
@@ -497,7 +570,7 @@ function renderAnalises(mp, hoje, d0, iniAtual, datas) {
     if (n) cons = `<div class="bar" aria-hidden="true"><i data-w="${Math.round((ok / n) * 100)}" data-bg="var(--primary)"></i></div><div class="rec-leg"><span class="mut">Dias com a meta de ${metaPag} páginas</span> <b>${Math.round((ok / n) * 100)}%</b> <span class="mut">${ok}/${n}</span></div>`;
     recP += cons; cons = ""; recP += `</div>`;
   }
-  $("rec").innerHTML = `${lin2}${recP}${cons}<div class="u-mt6 mut" >Calculado sobre o histórico carregado (até 400 dias). Semana indicada pelo domingo inicial. Consistência = % dos dias com meta batida (metas atuais).</div>`;
+  $("rec").innerHTML = `${lin2}${recP}${cons}<div class="u-mt6 mut" >Calculado sobre o histórico carregado (até 400 dias). Semana indicada pelo domingo inicial. Consistência = % dos dias com meta batida${PROD.some(ehSem) ? " (nas metas semanais, % das vezes cumpridas)" : ""}, pelas metas atuais.</div>`;
   renderConsistencia(mp, hoje, d0, iniAtual);
   restauraDetalhes();
 }
@@ -520,6 +593,7 @@ const calc = (titulo, corpo) => `<details><summary>${titulo}</summary><div class
 
 // Mesma regra de seqInfo, mas devolve cada quebra com a causa
 function quebrasSeq(mp, c, d0, hoje) {
+  if (ehSem(c)) return quebrasSem(mp, c, d0, hoje);
   let run = 0, faltas = 0; const q = [];
   if (dow(d0) !== 0) faltas = tol - Math.floor((tol * (7 - dow(d0))) / 7);
   for (let d = d0; d <= hoje; d = addDias(d, 1)) {
@@ -534,6 +608,40 @@ function quebrasSeq(mp, c, d0, hoje) {
   return q;
 }
 
+const linhaQuebra = (b) => b.sem
+  ? `<div class="qb"><span class="qb-d">sem. ${rotulo(b.d)}</span><span>perdeu <b>${b.perdida} ${b.perdida === 1 ? "semana" : "semanas"}</b> ${b.perdida === 1 ? "seguida" : "seguidas"} · só ${b.v} de ${b.m} ${vz(b.m)}</span></div>`
+  : `<div class="qb"><span class="qb-d">${rotulo(b.d)}</span><span>perdeu <b>${b.perdida} ${b.perdida === 1 ? "dia" : "dias"}</b> seguidos · ${b.v > 0 ? `abaixo da meta (${b.v} de ${b.m} min)` : "sem registro"}</span></div>`;
+
+// Consistência de uma categoria com meta semanal: últimas semanas completas (até 8)
+function dispSem(c, mp, hoje, d0, iniAtual, nome) {
+  const n = freq[c], sem = [];
+  for (let k = 1; k <= 8; k++) { const s = addDias(iniAtual, -7 * k); if (s >= d0) sem.push({ v: vezesSem(mp, c, s, hoje), min: soma(mp, s, addDias(s, 6), c) }); }
+  const ok = sem.filter((x) => x.v >= n).length;
+  const st = (r, v) => `<div class="rec-st"><div class="mut rec-r">${r}</div><div class="rec-v">${v}</div><div class="mut rec-s">&nbsp;</div></div>`;
+  return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">${nome}</span><span class="dchip neu">${n}× por semana</span></div>
+    <div class="bar" aria-hidden="true"><i data-w="${sem.length ? Math.round((ok / sem.length) * 100) : 0}" data-bg="${COR[c]}"></i></div>
+    <div class="rec-leg mut">Semanas cumpridas: <b>${ok}/${sem.length}</b> · mín. ${fmt(metas[c])} por vez</div>
+    <div class="rec-grade g2">${st("Méd. vezes/sem", sem.length ? f1(media(sem.map((x) => x.v))) : "—")}${st("Méd. minutos/sem", sem.length ? fmt(media(sem.map((x) => x.min))) : "—")}</div></div>`;
+}
+
+// Lacunas de uma categoria com meta semanal: uma tira por semana
+function lacSem(c, mp, hoje, d0, iniL, nome) {
+  const n = freq[c], semanas = [];
+  for (let s = primeiroDom(iniL); s <= hoje; s = addDias(s, 7)) {
+    if (s < d0) continue;
+    const v = vezesSem(mp, c, s, hoje); semanas.push({ ok: v >= n, atual: addDias(s, 6) >= hoje });
+  }
+  const fechadas = semanas.filter((x) => !x.atual || x.ok), ok = fechadas.filter((x) => x.ok).length;
+  const pct = fechadas.length ? Math.round((ok / fechadas.length) * 100) : null;
+  const tira = semanas.map((x) => (x.ok ? `<i data-bg="${COR[c]}"></i>` : x.atual ? `<i class="fo"></i>` : "<i></i>")).join("");
+  const quebras = quebrasSeq(mp, c, d0, hoje).slice(-3).reverse();
+  return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">${nome}</span><span class="dchip ${pct == null ? "neu" : pct >= 75 ? "up" : pct >= 50 ? "warn" : "down"}">${pct == null ? "—" : pct + "% das semanas"}</span></div>
+    <div class="pips strip" aria-hidden="true">${tira}</div>
+    <div class="rec-leg mut">Cada quadrado é uma semana (dom–sáb; tracejado = em andamento) · ${ok} de ${fechadas.length} com ${n}× ou mais (mín. ${fmt(metas[c])})</div>
+    <div class="lac-sub mut">Quebras de sequência</div>
+    ${quebras.length ? quebras.map(linhaQuebra).join("") : `<span class="mut">nenhuma no histórico</span>`}</div>`;
+}
+
 function renderConsistencia(mp, hoje, d0, iniAtual) {
   const fim = addDias(hoje, -1); // hoje ainda está incompleto: fica de fora das médias
   const nomeCat = (c) => `<i class="dot" data-bg="${COR[c]}"></i>${curto(c)}`;
@@ -543,6 +651,7 @@ function renderConsistencia(mp, hoje, d0, iniAtual) {
   if (ini > fim) $("disp").innerHTML = `<div class="mut">Dados insuficientes: é preciso ao menos 1 dia completo registrado.</div>`;
   else {
     const linhas = PROD.map((c) => {
+      if (ehSem(c)) return dispSem(c, mp, hoje, d0, iniAtual, nomeCat(c));
       const v = [];
       for (let d = ini; d <= fim; d = addDias(d, 1)) if (metaDia(c, d) > 0) v.push(mp[d]?.[c] || 0); // folgas ficam de fora
       const n = v.length, tot = v.reduce((s, x) => s + x, 0), ativos = v.filter((x) => x > 0).length;
@@ -559,7 +668,7 @@ function renderConsistencia(mp, hoje, d0, iniAtual) {
     }).join("");
     $("disp").innerHTML = `<div class="u-mb6 mut" >${rotulo(ini)}–${rotulo(fim)} · ${nDias(ini, fim)} dias (hoje e folgas ficam de fora)</div>
       ${linhas}
-      ${calc("Ver cálculo", `<b>Méd./dia</b> = minutos ÷ dias esperados (dias com meta &gt; 0; dia sem registro conta como zero).<br><b>Méd./dia ativo</b> = minutos ÷ dias com algum registro.<br><b>Desv. pad.</b> = desvio padrão populacional dos minutos diários nos dias esperados.<br><b>CV</b> = desvio padrão ÷ média (quanto menor, mais regular). Diário: nos ${JAN_DISP} dias acima. Semanal: totais das últimas semanas completas (dom–sáb, até 8), com no mínimo 3.<br><b>Perfil</b> (pelo CV diário): &lt; 0,5 constante · 0,5 a 1 irregular · &gt; 1 picos concentrados. Os limites são uma convenção prática, não um teste estatístico.<br>Tarefas não entram: o Notion guarda só a última conclusão de cada tarefa, sem histórico.`)}`;
+      ${calc("Ver cálculo", `<b>Méd./dia</b> = minutos ÷ dias esperados (dias com meta &gt; 0; dia sem registro conta como zero).<br><b>Méd./dia ativo</b> = minutos ÷ dias com algum registro.<br><b>Desv. pad.</b> = desvio padrão populacional dos minutos diários nos dias esperados.<br><b>CV</b> = desvio padrão ÷ média (quanto menor, mais regular). Diário: nos ${JAN_DISP} dias acima. Semanal: totais das últimas semanas completas (dom–sáb, até 8), com no mínimo 3.<br><b>Perfil</b> (pelo CV diário): &lt; 0,5 constante · 0,5 a 1 irregular · &gt; 1 picos concentrados. Os limites são uma convenção prática, não um teste estatístico.<br>Metas semanais (N vezes por semana): mostram as últimas semanas completas (até 8), com quantas cumpriram a meta, a média de vezes e de minutos por semana.<br>Tarefas não entram: o Notion guarda só a última conclusão de cada tarefa, sem histórico.`)}`;
   }
 
   // 2) lacunas e quebras de sequência
@@ -567,6 +676,7 @@ function renderConsistencia(mp, hoje, d0, iniAtual) {
   if (iniL > fim) $("lac").innerHTML = `<div class="mut">Dados insuficientes.</div>`;
   else $("lac").innerHTML = `<div class="u-mb6 mut" >Lacunas: ${rotulo(iniL)}–${rotulo(fim)} · quebras: todo o histórico carregado</div>
     <div class="leg hist-leg"><span><i class="dot pr"></i>Com registro</span><span><i class="dot vz"></i>Sem registro</span><span><i class="dot fo"></i>Folga</span></div>` + PROD.map((c) => {
+    if (ehSem(c)) return lacSem(c, mp, hoje, d0, iniL, nomeCat(c));
     let run = 0, ini0 = null, ult = null, vazios = 0, esperados = 0; const gaps = [], dias = [];
     for (let d = iniL; d <= fim; d = addDias(d, 1)) {
       if (metaDia(c, d) === 0) { dias.push("f"); continue; }
@@ -587,8 +697,8 @@ function renderConsistencia(mp, hoje, d0, iniAtual) {
       <div class="lac-sub mut">Maiores lacunas (2+ dias)</div>
       <div class="gchips">${gaps.length ? gaps.slice(0, 3).map((g) => `<span class="gchip">${rotulo(g.ini)}–${rotulo(g.fim)} <b>${g.n} d</b></span>`).join("") : `<span class="mut">nenhuma</span>`}</div>
       <div class="lac-sub mut">Quebras de sequência</div>
-      ${quebras.length ? quebras.map((b) => `<div class="qb"><span class="qb-d">${rotulo(b.d)}</span><span>perdeu <b>${b.perdida} ${b.perdida === 1 ? "dia" : "dias"}</b> seguidos · ${b.v > 0 ? `abaixo da meta (${b.v} de ${b.m} min)` : "sem registro"}</span></div>`).join("") : `<span class="mut">nenhuma no histórico</span>`}</div>`;
-  }).join("") + `<div class="u-mt6 mut">${tol ? `Uma quebra só acontece depois de usar as ${tol} falta(s) tolerada(s) da semana.` : "Sem tolerância configurada."}</div>` + calc("Ver cálculo", `<b>Lacuna</b> = dias esperados (meta &gt; 0) consecutivos sem nenhum minuto na categoria; folgas não contam nem interrompem. Só aparecem lacunas de 2 dias ou mais.<br><b>Quebra de sequência</b> = mesma regra da sequência atual: um dia abaixo da meta zera a sequência quando a tolerância semanal (${tol} por semana) já foi usada. Hoje nunca quebra, porque ainda dá tempo de bater a meta.`);
+      ${quebras.length ? quebras.map(linhaQuebra).join("") : `<span class="mut">nenhuma no histórico</span>`}</div>`;
+  }).join("") + `<div class="u-mt6 mut">${tol ? `Uma quebra só acontece depois de usar as ${tol} falta(s) tolerada(s) da semana.` : "Sem tolerância configurada."}</div>` + calc("Ver cálculo", `<b>Lacuna</b> = dias esperados (meta &gt; 0) consecutivos sem nenhum minuto na categoria; folgas não contam nem interrompem. Só aparecem lacunas de 2 dias ou mais.<br><b>Quebra de sequência</b> = mesma regra da sequência atual: um dia abaixo da meta zera a sequência quando a tolerância semanal (${tol} por semana) já foi usada. Hoje nunca quebra, porque ainda dá tempo de bater a meta.<br>Metas semanais (N vezes por semana): a tira tem um quadrado por semana, e a sequência conta semanas seguidas cumpridas; a semana em andamento não quebra a sequência.`);
 
   // 3) Tela
   const iniT = maxD(d0, addDias(hoje, -(JAN_TELA - 1))), lim = metas["Tela"] || 1;
@@ -689,7 +799,8 @@ function paginasPorDia() {
 function cfgPayload() {
   const dias = {};
   for (const c of PROD) { const a = diasMeta[c]; if (Array.isArray(a) && a.some((v) => v != null)) dias[c] = a; }
-  return { metas, dias, tol };
+  const fr = {}; for (const c of PROD) if ((freq[c] || 0) > 0) fr[c] = freq[c];
+  return { metas, dias, tol, freq: fr };
 }
 
 // Confirmação inline: 1º toque pede "confirmar?", 2º toque (em até 4 s) executa
@@ -894,16 +1005,27 @@ async function cronParar() {
 /* ---------- configurações sincronizadas ---------- */
 function aplicarConfig(c) {
   if (!c) return;
-  metas = { ...METAS_PADRAO, ...c.metas }; diasMeta = c.dias || {}; tol = c.tol || 0; const dia = c.leitura?.dia || c.pag; if (dia > 0) { metaPag = dia; ls.set("tempo_metapag", metaPag); }
-  ls.set("tempo_metas", metas); ls.set("tempo_dias", diasMeta); ls.set("tempo_tol", tol); montarAjustes();
+  metas = { ...METAS_PADRAO, ...c.metas }; diasMeta = c.dias || {}; tol = c.tol || 0; freq = c.freq || {}; const dia = c.leitura?.dia || c.pag; if (dia > 0) { metaPag = dia; ls.set("tempo_metapag", metaPag); }
+  ls.set("tempo_metas", metas); ls.set("tempo_dias", diasMeta); ls.set("tempo_tol", tol); ls.set("tempo_freq", freq); montarAjustes();
 }
 const NOMES_DIA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+// Texto de apoio de cada meta e visibilidade das exceções por dia (não se aplicam a metas semanais)
+function textoMeta(i) {
+  const c = CATS[i], m = Number($("m" + i).value) || 0, f = c === "Tela" ? 0 : Number($("f" + i)?.value) || 0;
+  $("mf" + i).textContent = m > 0 ? (f ? `mín. ${fmt(m)} por vez · ${f}× por semana` : fmt(m) + " por dia") : "—";
+  const dc = $("dc" + i); if (dc) dc.hidden = f > 0;
+}
 function montarAjustes() {
-  $("metas").innerHTML = CATS.map((c, i) => `<div class="meta-c"><label for="m${i}"><i class="dot" data-bg="${COR[c]}"></i>${c === "Tela" ? "Tela (limite máx.)" : c}</label><input id="m${i}" type="number" min="1" value="${metas[c]}"><div class="mut meta-f" id="mf${i}">${fmt(metas[c])} por dia</div></div>`).join("");
-  $("dias").innerHTML = PROD.map((c, i) => `<div class="dias-c"><div class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</div><div class="dias-l">` +
+  $("metas").innerHTML = CATS.map((c, i) => {
+    const prod = c !== "Tela";
+    const sel = prod ? `<select id="f${i}" class="u-mb6" aria-label="${c}: tipo de meta">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}"${(freq[c] || 0) === n ? " selected" : ""}>${n ? n + "× por semana" : "Meta por dia"}</option>`).join("")}</select>` : "";
+    return `<div class="meta-c"><label for="m${i}"><i class="dot" data-bg="${COR[c]}"></i>${prod ? c : "Tela (limite máx.)"}</label>${sel}<input id="m${i}" type="number" min="1" value="${metas[c]}"><div class="mut meta-f" id="mf${i}"></div></div>`;
+  }).join("");
+  $("dias").innerHTML = PROD.map((c, i) => `<div class="dias-c" id="dc${i}"${(freq[c] || 0) > 0 ? " hidden" : ""}><div class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</div><div class="dias-l">` +
     [0, 1, 2, 3, 4, 5, 6].map((w) => { const v = diasMeta[c]?.[w]; return `<label class="dia-cel${v === 0 ? " folga" : ""}"><span class="mut">${["D", "S", "T", "Q", "Q", "S", "S"][w]}</span><input id="d${i}_${w}" type="number" min="0" placeholder="${metas[c]}" aria-label="${c}, ${NOMES_DIA[w]}" value="${v == null ? "" : v}"></label>`; }).join("") + `</div></div>`).join("") +
     `<div class="dias-leg mut"><span><i class="dot pr"></i>número = meta própria</span><span><i class="dot vz"></i>vazio = usa a meta</span><span><i class="dot fo"></i>0 = folga</span></div>`;
   $("tol").value = String(tol);
+  CATS.forEach((_, i) => textoMeta(i));
 }
 function apagar(id, btn) { confirmar(btn, () => apagarReg(id)); }
 async function apagarReg(id) {
@@ -945,7 +1067,8 @@ async function salvarMetas() {
   CATS.forEach((c, i) => { metas[c] = Math.max(1, Number($("m" + i).value) || METAS_PADRAO[c]); });
   PROD.forEach((c, i) => { diasMeta[c] = [0, 1, 2, 3, 4, 5, 6].map((w) => { const v = $(`d${i}_${w}`).value; return v === "" ? null : Math.max(0, Number(v) || 0); }); });
   tol = Number($("tol").value) || 0;
-  ls.set("tempo_metas", metas); ls.set("tempo_dias", diasMeta); ls.set("tempo_tol", tol); render();
+  PROD.forEach((c, i) => { freq[c] = Math.min(6, Math.max(0, Math.round(Number($("f" + i).value) || 0))); });
+  ls.set("tempo_metas", metas); ls.set("tempo_dias", diasMeta); ls.set("tempo_tol", tol); ls.set("tempo_freq", freq); render();
   try { await api("/api/config", { method: "PUT", body: JSON.stringify(cfgPayload()) }); aviso("Metas salvas e sincronizadas ✅", true); }
   catch (e) { if (e.message !== "401") aviso("Salvas só neste aparelho: " + e.message, false); }
 }
@@ -1012,7 +1135,8 @@ document.getElementById("c-nome").addEventListener("input", () => cronNome());
 document.addEventListener("input", (e) => {
   const el = e.target;
   if (el.id === "f-min") atualizaPrev();
-  else if (el.id && /^m\d+$/.test(el.id)) { const f = document.getElementById("mf" + el.id.slice(1)); if (f) f.textContent = el.value > 0 ? fmt(Number(el.value)) + " por dia" : "—"; }
+  else if (el.id && /^m\d+$/.test(el.id)) textoMeta(+el.id.slice(1));
   else if (el.id && /^d\d+_\d+$/.test(el.id)) el.closest(".dia-cel")?.classList.toggle("folga", el.value === "0");
 });
 document.getElementById("heat-cat").addEventListener("change", () => render());
+document.addEventListener("change", (e) => { const el = e.target; if (el.id && /^f\d$/.test(el.id)) textoMeta(+el.id.slice(1)); }); // tipo de meta (por dia / N× por semana)
