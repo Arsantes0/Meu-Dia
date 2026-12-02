@@ -298,6 +298,48 @@ async function consultaDb(env, db, filter) {
   } while (cursor);
   return out;
 }
+// ----- Estudo: assuntos (com revisões espaçadas) e sessões de estudo -----
+// Variáveis: DB_ESTUDO_ASSUNTOS e DB_ESTUDO_SESSOES (as duas são necessárias para ativar o /estudo)
+const PE = {
+  titulo: "Título", materia: "Matéria", status: "Status", meta: "Meta (min)", prazo: "Prazo", prox: "Próxima revisão", revs: "Revisões", // assuntos
+  sTitulo: "Nome", sData: "Data", sMin: "Minutos", sAssunto: "Assunto", sTipo: "Tipo",                                                        // sessões
+};
+const STATUS_ESTUDO = ["A estudar", "Estudando", "Revisando", "Dominado"], TIPOS_ESTUDO = ["Estudo", "Revisão"];
+const INTERVALOS_REV = [1, 3, 7, 14, 30, 60, 120]; // dias até a próxima revisão: depois do estudo, da 1ª revisão, da 2ª...
+const estSoma = (data, n) => { const d = new Date(data + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const assuntoDe = (p) => ({
+  id: p.id,
+  titulo: txt(p.properties[PE.titulo]?.title),
+  materia: p.properties[PE.materia]?.select?.name || "",
+  status: p.properties[PE.status]?.select?.name || "A estudar",
+  meta: p.properties[PE.meta]?.number ?? null,
+  prazo: p.properties[PE.prazo]?.date?.start || null,
+  prox: p.properties[PE.prox]?.date?.start || null,
+  revs: p.properties[PE.revs]?.number || 0,
+});
+const sessEstudoDe = (p) => ({
+  id: p.id,
+  assunto: p.properties[PE.sAssunto]?.relation?.[0]?.id,
+  data: p.properties[PE.sData]?.date?.start,
+  minutos: p.properties[PE.sMin]?.number || 0,
+  tipo: p.properties[PE.sTipo]?.select?.name || "Estudo",
+});
+const dadosEstudoCache = (env, fresco) => comCache("estudo", fresco, async () => {
+  const desde = estSoma(hojeBR(), -400);
+  const [a, s] = await Promise.all([
+    consultaDb(env, env.DB_ESTUDO_ASSUNTOS),
+    consultaDb(env, env.DB_ESTUDO_SESSOES, { property: PE.sData, date: { on_or_after: desde } }),
+  ]);
+  return { a, s };
+});
+const opcDia = (v, nome) => { if (v == null || v === "") return null; if (!dataOk(v)) throw new HttpErr(400, nome + " inválido (use AAAA-MM-DD)"); return v; };
+const opcMeta = (v) => { if (v == null || v === "") return null; const n = num(v); if (!Number.isFinite(n) || n <= 0 || n > 100000) throw new HttpErr(400, "Meta em minutos inválida"); return Math.round(n); };
+// Agenda a próxima revisão: depois do estudo (revs 0) +1 dia; depois da 1ª revisão +3; 2ª +7...
+const proxRevisao = (hoje, revs) => estSoma(hoje, INTERVALOS_REV[Math.min(revs, INTERVALOS_REV.length - 1)]);
+async function assuntoValido(env, id) {
+  return paginaDe(env, id, await dsDe(env, env.DB_ESTUDO_ASSUNTOS), env.DB_ESTUDO_ASSUNTOS);
+}
+
 // ----- Capa do livro: guardada como capa (cover) da página do livro no Notion -----
 const capaUrl = (p) => p.cover?.file?.url || p.cover?.external?.url || null;
 // versão estável da capa (muda só quando a imagem muda; a URL assinada do Notion expira e muda sempre)
@@ -772,6 +814,91 @@ export default {
         if (!("imagem" in b)) throw new HttpErr(400, "Informe a imagem (ou null para remover)");
         await paginaDe(env, b.id, await dsDe(env, env.DB_LEITURA_LIVROS), env.DB_LEITURA_LIVROS);
         return json({ ok: true, capa: await enviaCapa(env, b.id, b.imagem) });
+      }
+
+      // ----- Estudo (site em /estudo) -----
+      if (rota.startsWith("/api/estudo") && !(env.DB_ESTUDO_ASSUNTOS && env.DB_ESTUDO_SESSOES))
+        throw new HttpErr(400, "Configure DB_ESTUDO_ASSUNTOS e DB_ESTUDO_SESSOES no Worker.");
+
+      if (req.method === "GET" && rota === "/api/estudo") {
+        const d = await dadosEstudoCache(env, fresco);
+        return json({ hoje: hojeBR(), assuntos: d.a.map(assuntoDe).filter((x) => x.titulo), sessoes: d.s.map(sessEstudoDe).filter((x) => x.data && x.assunto) });
+      }
+      if (req.method === "POST" && rota === "/api/estudo/assunto") {
+        const b = await corpo(req), titulo = limpa(b.titulo), materia = limpa(b.materia, 60);
+        if (!titulo) throw new HttpErr(400, "Informe o nome do assunto");
+        const props = { [PE.titulo]: { title: [{ text: { content: titulo } }] }, [PE.status]: { select: { name: "A estudar" } }, [PE.revs]: { number: 0 } };
+        if (materia) props[PE.materia] = { select: { name: materia.replace(/,/g, " ") } };
+        const meta = opcMeta(b.meta), prazo = opcDia(b.prazo, "Prazo");
+        if (meta) props[PE.meta] = { number: meta };
+        if (prazo) props[PE.prazo] = { date: { start: prazo } };
+        const p = await notion(env, "/pages", "POST", { parent: { type: "data_source_id", data_source_id: await dsDe(env, env.DB_ESTUDO_ASSUNTOS) }, properties: props });
+        return json({ ok: true, assunto: assuntoDe(p) });
+      }
+      if (req.method === "PATCH" && rota === "/api/estudo/assunto") {
+        const b = await corpo(req), atual = assuntoDe(await assuntoValido(env, b.id)), props = {}, hoje = hojeBR();
+        if (b.titulo !== undefined) { const t = limpa(b.titulo); if (!t) throw new HttpErr(400, "Informe o nome do assunto"); props[PE.titulo] = { title: [{ text: { content: t } }] }; }
+        if (b.materia !== undefined) { const m = limpa(b.materia, 60).replace(/,/g, " "); props[PE.materia] = { select: m ? { name: m } : null }; }
+        if (b.status !== undefined) {
+          if (!STATUS_ESTUDO.includes(b.status)) throw new HttpErr(400, "Status inválido");
+          props[PE.status] = { select: { name: b.status } };
+          if (b.status === "Dominado") props[PE.prox] = { date: null };
+        }
+        if (b.meta !== undefined) { const m = opcMeta(b.meta); props[PE.meta] = { number: m }; }
+        if (b.prazo !== undefined) { const d = opcDia(b.prazo, "Prazo"); props[PE.prazo] = { date: d ? { start: d } : null }; }
+        if (b.prox !== undefined) { const d = opcDia(b.prox, "Data da revisão"); props[PE.prox] = { date: d ? { start: d } : null }; }
+        if (b.acao === "agendar") props[PE.prox] = { date: { start: proxRevisao(hoje, atual.revs) } };   // marca a próxima revisão pelo intervalo
+        if (b.acao === "revisar") {                                                                         // revisão feita hoje
+          const revs = atual.revs + 1;
+          props[PE.revs] = { number: revs };
+          props[PE.prox] = { date: { start: proxRevisao(hoje, revs) } };
+          if (atual.status !== "Dominado") props[PE.status] = { select: { name: "Revisando" } };
+        }
+        if (!Object.keys(props).length) throw new HttpErr(400, "Nada para atualizar");
+        return json({ ok: true, assunto: assuntoDe(await notion(env, `/pages/${atual.id}`, "PATCH", { properties: props })) });
+      }
+      if (req.method === "DELETE" && rota === "/api/estudo/assunto") {
+        const p = await assuntoValido(env, url.searchParams.get("id"));
+        await notion(env, `/pages/${p.id}`, "PATCH", { archived: true });
+        return json({ ok: true });
+      }
+      if (req.method === "POST" && rota === "/api/estudo/sessao") {
+        const b = await corpo(req), minutos = num(b.minutos), tipo = b.tipo || "Estudo";
+        if (!Number.isFinite(minutos) || minutos <= 0 || minutos > 1440) throw new HttpErr(400, "Minutos deve ser um número entre 1 e 1440");
+        if (!dataOk(b.data)) throw new HttpErr(400, "Data inválida (use AAAA-MM-DD)");
+        if (!TIPOS_ESTUDO.includes(tipo)) throw new HttpErr(400, "Tipo inválido");
+        const atual = assuntoDe(await assuntoValido(env, b.assunto));
+        await notion(env, "/pages", "POST", {
+          parent: { type: "data_source_id", data_source_id: await dsDe(env, env.DB_ESTUDO_SESSOES) },
+          properties: {
+            [PE.sTitulo]: { title: [{ text: { content: atual.titulo.slice(0, 100) } }] },
+            [PE.sAssunto]: { relation: [{ id: atual.id }] },
+            [PE.sData]: { date: { start: b.data } },
+            [PE.sMin]: { number: Math.round(minutos) },
+            [PE.sTipo]: { select: { name: tipo } },
+          },
+        });
+        // a sessão já está gravada; o ajuste do assunto é um bônus: se falhar, o site só recarrega
+        let assunto = null;
+        try {
+          const props = {}; let mudou = false;
+          if (tipo === "Revisão") { const revs = atual.revs + 1; props[PE.revs] = { number: revs }; props[PE.prox] = { date: { start: proxRevisao(b.data, revs) } }; if (atual.status !== "Dominado") props[PE.status] = { select: { name: "Revisando" } }; mudou = true; }
+          else {
+            if (atual.status === "A estudar") { props[PE.status] = { select: { name: "Estudando" } }; mudou = true; }
+            if (!atual.prox && atual.revs === 0 && atual.status !== "Dominado") { props[PE.prox] = { date: { start: proxRevisao(b.data, 0) } }; mudou = true; }
+          }
+          if (mudou) assunto = assuntoDe(await notion(env, `/pages/${atual.id}`, "PATCH", { properties: props }));
+        } catch {}
+        return json({ ok: true, assunto });
+      }
+      if ((req.method === "PATCH" || req.method === "DELETE") && rota === "/api/estudo/sessao") {
+        const p = await paginaDe(env, url.searchParams.get("id"), await dsDe(env, env.DB_ESTUDO_SESSOES), env.DB_ESTUDO_SESSOES);
+        if (req.method === "DELETE") { await notion(env, `/pages/${p.id}`, "PATCH", { archived: true }); return json({ ok: true }); }
+        const b = await corpo(req), minutos = num(b.minutos);
+        if (!Number.isFinite(minutos) || minutos <= 0 || minutos > 1440) throw new HttpErr(400, "Minutos deve ser um número entre 1 e 1440");
+        if (!dataOk(b.data)) throw new HttpErr(400, "Data inválida (use AAAA-MM-DD)");
+        await notion(env, `/pages/${p.id}`, "PATCH", { properties: { [PE.sMin]: { number: Math.round(minutos) }, [PE.sData]: { date: { start: b.data } } } });
+        return json({ ok: true });
       }
 
       // ----- Tarefas (site em /tarefas) -----

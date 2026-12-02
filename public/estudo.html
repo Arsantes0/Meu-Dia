@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estudo</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#EEF2F1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11181E" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meu Dia">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="stylesheet" href="/comum.css">
+<link rel="stylesheet" href="/estudo.css">
+</head>
+<body class="pg-estudo">
+<main>
+  <nav class="produtos" aria-label="Aplicativos">
+    <a href="/tarefas">✅ Tarefas</a>
+    <a href="/tempo">⏱️ Tempo</a>
+    <a href="/leitura">📚 Leitura</a>
+    <a href="/estudo" aria-current="page">📝 Estudo</a>
+  </nav>
+  <header>
+    <h1>📝 Estudo</h1>
+    <span class="data" id="data"></span>
+  </header>
+  <p class="resumo" id="resumo"></p>
+  <nav role="tablist">
+    <button role="tab" id="t-estudar" aria-selected="true">Estudar</button>
+    <button role="tab" id="t-assuntos" aria-selected="false">Assuntos</button>
+    <button role="tab" id="t-plano" aria-selected="false">Plano</button>
+  </nav>
+  <div id="erro"></div>
+  <div id="app"><p class="vazio">Carregando…</p></div>
+  <div class="rodape">
+    <button class="btn sec" id="recarregar">Atualizar</button>
+    <button class="btn sec" id="sair">Sair</button>
+  </div>
+</main>
+
+<script src="/estudo.js"></script>
+<script src="/comum.js"></script>
+</body>
+</html>
