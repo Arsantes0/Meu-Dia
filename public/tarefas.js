@@ -678,54 +678,64 @@ function botoesMover(t) {
     disabled: t.pend || i + delta < 0 || i + delta >= ultimaIds.length ? "" : false, "aria-label": rot + ": " + t.nome, onclick: () => mover(t.id, delta) }, txt);
   return h("div", { class: "mover" }, b(-1, "▲", "Mover para cima"), b(1, "▼", "Mover para baixo"));
 }
-/* ----- arrastar para reordenar (mouse e toque, via Pointer Events) ----- */
+/* ----- arrastar para reordenar (mouse e toque, via Pointer Events) -----
+   O item arrastado nunca sai do DOM durante o gesto (mover o nó faz o navegador perder o toque):
+   só recebe translateY; os vizinhos se deslocam; a ordem é gravada ao soltar. */
 let arrastando = false;
 function alcaArrastar(t) {
   const a = h("div", { class: "alca", role: "presentation", title: "Arrastar para reordenar", "aria-hidden": "true" }, "⠿");
   a.addEventListener("pointerdown", (ev) => iniciaArraste(ev, a.closest(".item")));
+  a.addEventListener("contextmenu", (e) => e.preventDefault());
   return a;
 }
 function iniciaArraste(ev, item) {
   if (!item || arrastando || (ev.pointerType === "mouse" && ev.button !== 0)) return;
   ev.preventDefault();
-  const alca = ev.currentTarget, caixa = item.parentElement;
-  const abertos = () => [...caixa.querySelectorAll(":scope > [data-arr]")];
-  const topo0 = item.getBoundingClientRect().top, pegada = ev.clientY - topo0;
-  let y = ev.clientY, raf = 0, moveu = false;
+  const caixa = item.parentElement, lista = [...caixa.querySelectorAll(":scope > [data-arr]")], i0 = lista.indexOf(item);
+  if (i0 < 0) return;
+  const y0 = ev.clientY, sc0 = window.scrollY, id = ev.pointerId;
+  const rs = lista.map((el) => el.getBoundingClientRect());
+  const centros = rs.map((r) => r.top + sc0 + r.height / 2);        // em coordenadas do documento
+  const desloca = rs[i0].height + (parseFloat(getComputedStyle(item).marginBottom) || 0);
+  let y = y0, alvo = i0, raf = 0;
   arrastando = true; item.classList.add("arrastado"); document.body.classList.add("arrastando");
-  try { alca.setPointerCapture(ev.pointerId); } catch {}
 
-  const posiciona = () => {
-    const alt = item.offsetHeight;
-    const quer = y - pegada;                       // topo desejado do item, na janela
-    for (;;) {                                      // troca de lugar com os vizinhos ao passar do meio deles
-      const centro = quer + alt / 2, ant = item.previousElementSibling, prox = item.nextElementSibling;
-      const rAnt = ant && ant.hasAttribute("data-arr") ? ant.getBoundingClientRect() : null;
-      const rProx = prox && prox.hasAttribute("data-arr") ? prox.getBoundingClientRect() : null;
-      if (rAnt && centro < rAnt.top + rAnt.height / 2) { caixa.insertBefore(item, ant); moveu = true; item.style.transform = ""; }
-      else if (rProx && centro > rProx.top + rProx.height / 2) { caixa.insertBefore(prox, item); moveu = true; item.style.transform = ""; }
-      else break;
-    }
-    item.style.transform = "";
-    item.style.transform = "translateY(" + (quer - item.getBoundingClientRect().top) + "px)";
+  const atualiza = () => {
+    const dy = y - y0 + (window.scrollY - sc0);
+    item.style.transform = "translateY(" + dy + "px)";
+    const c = centros[i0] + dy;
+    alvo = 0; lista.forEach((_, j) => { if (j !== i0 && centros[j] < c) alvo++; });
+    lista.forEach((el, j) => {
+      if (j === i0) return;
+      const d = i0 < alvo && j > i0 && j <= alvo ? -desloca : i0 > alvo && j >= alvo && j < i0 ? desloca : 0;
+      el.style.transform = d ? "translateY(" + d + "px)" : "";
+    });
   };
-  const loop = () => {                              // rola a página ao arrastar perto da borda
-    const borda = 70, v = y < borda ? -Math.ceil((borda - y) / 6) : y > innerHeight - borda ? Math.ceil((y - (innerHeight - borda)) / 6) : 0;
+  const loop = () => {                                               // rola a página ao arrastar perto da borda
+    const borda = 80, max = 18;
+    const v = y < borda ? -Math.ceil(max * Math.min(1, (borda - y) / borda)) : y > innerHeight - borda ? Math.ceil(max * Math.min(1, (y - (innerHeight - borda)) / borda)) : 0;
     if (v) window.scrollBy(0, v);
-    posiciona(); raf = requestAnimationFrame(loop);
+    atualiza(); raf = requestAnimationFrame(loop);
   };
-  const mover = (e) => { if (e.pointerId === ev.pointerId) y = e.clientY; };
-  const fim = (e, cancelou) => {
-    if (e.pointerId !== ev.pointerId) return;
-    cancelAnimationFrame(raf);
-    alca.removeEventListener("pointermove", mover); alca.removeEventListener("pointerup", soltou); alca.removeEventListener("pointercancel", cancelado);
-    item.classList.remove("arrastado"); item.style.transform = ""; document.body.classList.remove("arrastando");
-    arrastando = false;
-    if (!cancelou && moveu) { const ids = abertos().map((el) => el.dataset.arr); gravaOrdem(ids); ultimaIds = ids; modoOrdem = "manual"; salvaModo(); }
+  const mover = (e) => { if (e.pointerId === id) { y = e.clientY; if (e.pointerType === "mouse" && e.buttons === 0) fim(e, false); } };
+  const soltou = (e) => { if (e.pointerId === id) fim(e, false); };
+  const cancelou = (e) => { if (e.pointerId === id) fim(e, true); };
+  const fim = (e, cancela) => {
+    if (!arrastando) return;
+    arrastando = false; cancelAnimationFrame(raf);
+    window.removeEventListener("pointermove", mover); window.removeEventListener("pointerup", soltou);
+    window.removeEventListener("pointercancel", cancelou); window.removeEventListener("blur", sair);
+    lista.forEach((el) => { el.style.transform = ""; });
+    item.classList.remove("arrastado"); document.body.classList.remove("arrastando");
+    if (!cancela && alvo !== i0) {
+      const ids = lista.map((el) => el.dataset.arr); ids.splice(alvo, 0, ids.splice(i0, 1)[0]);
+      gravaOrdem(ids); ultimaIds = ids; modoOrdem = "manual"; salvaModo();
+    }
     render();
   };
-  const soltou = (e) => fim(e, false), cancelado = (e) => fim(e, true);
-  alca.addEventListener("pointermove", mover); alca.addEventListener("pointerup", soltou); alca.addEventListener("pointercancel", cancelado);
+  const sair = () => fim(null, true);
+  window.addEventListener("pointermove", mover); window.addEventListener("pointerup", soltou);
+  window.addEventListener("pointercancel", cancelou); window.addEventListener("blur", sair);
   raf = requestAnimationFrame(loop);
 }
 function barraOrdem(n) {
