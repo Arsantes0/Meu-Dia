@@ -181,7 +181,7 @@ setInterval(() => { const c = cronLer(), el = $("cron-tempo"); if (c && el) el.t
 // ===== Peças visuais =====
 const anel = (pct, ok) => h("div", { class: "anel" + (ok ? " ok" : ""), style: `--p:${Math.min(100, pct)}`, role: "img", "aria-label": `${pct}% da meta` }, h("span", {}, pct + "%"));
 const regua = (pct, cor) => h("div", { class: "regua", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(0, Math.min(100, pct))}%;background:${cor || "var(--primary)"}` }));
-const tag = (cls, txt, titulo) => h("span", { class: "tag " + cls, title: titulo || null }, txt);
+const tag = (cls, txt, titulo) => h("span", { class: "pill " + (cls === "neu" ? "none" : cls), title: titulo || null }, txt);
 const estadoRev = (a) => (!a.prox ? null : a.prox < D.hoje ? ["bad", `Revisão atrasada ${plural(dias(a.prox, D.hoje), "dia", "dias")}`] : a.prox === D.hoje ? ["warn", "Revisar hoje"] : ["neu", "Revisão " + fmt(a.prox)]);
 const estadoPrazo = (a) => { if (!a.prazo) return null; const d = dias(D.hoje, a.prazo); return [d < 0 ? "bad" : d <= 3 ? "warn" : "neu", d < 0 ? `🎯 venceu em ${fmt(a.prazo)}` : d === 0 ? "🎯 prazo hoje" : `🎯 ${fmt(a.prazo)} · ${plural(d, "dia", "dias")}`]; };
 const opcoesAssunto = (sel) => {
@@ -196,9 +196,9 @@ function telaEstudar() {
   const painel = h("div", { class: "painel" },
     h("div", { class: "hoje-box" }, anel(pct, ok),
       h("div", { class: "hoje-txt" }, h("b", { class: "grande" }, hm(feitos), h("small", {}, ` de ${hm(metaDia)} hoje`)),
-        h("span", { class: "tag " + (seq ? "ok" : "neu") }, `🔥 ${plural(seq, "dia seguido", "dias seguidos")}`))),
+        h("span", { class: "pill " + (seq ? "ok" : "none") }, `🔥 ${plural(seq, "dia seguido", "dias seguidos")}`))),
     h("div", { class: "linha-info mut" }, ok ? `✅ Meta de hoje batida${feitos > metaDia ? ` · +${hm(feitos - metaDia)}` : ""}` : `Faltam ${hm(metaDia - feitos)} para a meta`));
-  return [painel, cronometro(), semana(), porMateria(),
+  return [painel, cronometro(), ...semana(), ...(porMateria() || []),
     detalhes("manual", "Registrar manualmente", [formManual()]),
     detalhes("recentes", "Sessões recentes", listaSessoes()),
     detalhes("meta", "Meta diária de estudo", [formMeta()])];
@@ -208,7 +208,7 @@ function cronometro() {
   if (c) {
     const a = assuntoPor(c.assunto);
     return h("div", { class: "painel cron" + (c.pausado ? " pausado" : "") },
-      h("div", { class: "topo" }, h("span", { class: "tit" }, c.pausado ? "⏸ Pausado" : "⏱ Estudando"), h("span", { class: "tag neu" }, c.tipo)),
+      h("div", { class: "topo" }, h("span", { class: "tit" }, c.pausado ? "⏸ Pausado" : "⏱ Estudando"), h("span", { class: "pill none" }, c.tipo)),
       h("div", { class: "cron-nome" }, a ? a.titulo : "Assunto removido", a && a.materia ? h("small", {}, " · " + a.materia) : null),
       h("div", { class: "cron-tempo", id: "cron-tempo", role: "timer" }, fmtT(cronMs(c))),
       h("div", { class: "cron-bt" },
@@ -226,12 +226,11 @@ function cronometro() {
 function semana() {
   const dd = Array.from({ length: 7 }, (_, i) => somaDias(D.hoje, i - 6)), max = Math.max(metaDia, ...dd.map((d) => IDX.dia[d] || 0), 1);
   const total = dd.reduce((s, d) => s + (IDX.dia[d] || 0), 0), bateu = dd.filter((d) => (IDX.dia[d] || 0) >= metaDia).length;
-  return h("div", { class: "painel" },
-    h("div", { class: "topo" }, h("span", { class: "tit" }, "Últimos 7 dias"), h("span", { class: "mut" }, `${hm(total)} · ${bateu}/7 com meta`)),
+  return [h("h2", {}, "Últimos 7 dias", h("small", {}, `${hm(total)} · ${bateu}/7 com meta`)), h("div", { class: "painel" },
     h("div", { class: "sem-area", role: "img", "aria-label": "Minutos estudados por dia" },
       dd.map((d) => { const v = IDX.dia[d] || 0; return h("div", { class: "sem-col" }, h("i", { class: v >= metaDia ? "bateu" : "", style: `height:${v ? Math.max(3, (v / max) * 100) : 0}%` })); }),
       h("div", { class: "sem-meta", style: `bottom:${(metaDia / max) * 100}%`, title: "Meta diária" })),
-    h("div", { class: "sem-rot" }, dd.map((d) => h("div", { class: d === D.hoje ? "hoje" : "" }, h("b", {}, IDX.dia[d] ? hm(IDX.dia[d]).replace(" min", "m") : "–"), h("span", {}, DSEM[new Date(d + "T12:00:00").getDay()])))));
+    h("div", { class: "sem-rot" }, dd.map((d) => h("div", { class: d === D.hoje ? "hoje" : "" }, h("b", {}, IDX.dia[d] ? hm(IDX.dia[d]).replace(" min", "m") : "–"), h("span", {}, DSEM[new Date(d + "T12:00:00").getDay()])))))];
 }
 function porMateria() {
   const ini = somaDias(D.hoje, -6), m = {};
@@ -239,8 +238,8 @@ function porMateria() {
   const lista = Object.entries(m).sort((x, y) => y[1] - x[1]);
   if (!lista.length) return null;
   const mx = lista[0][1];
-  return h("div", { class: "painel" }, h("div", { class: "topo" }, h("span", { class: "tit" }, "Por matéria"), h("span", { class: "mut" }, "7 dias")),
-    lista.map(([k, v]) => h("div", { class: "mat-lin" }, h("span", { class: "mat-n" }, h("i", { class: "pt", style: `background:${corMateria(k === "Sem matéria" ? "" : k)}` }), k), regua((v / mx) * 100, corMateria(k === "Sem matéria" ? "" : k)), h("b", { class: "mat-v" }, hm(v)))));
+  return [h("h2", {}, "Por matéria", h("small", {}, "7 dias")), h("div", { class: "painel" },
+    lista.map(([k, v]) => h("div", { class: "mat-lin" }, h("span", { class: "mat-n" }, h("i", { class: "pt", style: `background:${corMateria(k === "Sem matéria" ? "" : k)}` }), k), regua((v / mx) * 100, corMateria(k === "Sem matéria" ? "" : k)), h("b", { class: "mat-v" }, hm(v)))))];
 }
 function formManual() {
   const sel = h("select", { name: "assunto", "aria-label": "Assunto", required: true }, h("option", { value: "" }, "Escolha o assunto"), opcoesAssunto(""));
@@ -276,7 +275,7 @@ async function carregaMeta() {
 // ===== Aba Assuntos =====
 function telaAssuntos() {
   const cont = { Todos: D.assuntos.length }; for (const s of STATUS) cont[s] = D.assuntos.filter((a) => a.status === s).length;
-  const filtros = h("div", { class: "chips" }, ["Todos", ...STATUS].map((s) => h("button", { type: "button", class: "chip", "aria-pressed": String(filtro === s), onclick: () => { filtro = s; render(); } }, `${s} · ${cont[s]}`)));
+  const filtros = h("div", {}, h("div", { class: "filtro" }, "Status"), h("div", { class: "chips", role: "group", "aria-label": "Filtrar por status" }, ["Todos", ...STATUS].map((s) => h("button", { type: "button", class: "chip", "aria-pressed": String(filtro === s), onclick: () => { filtro = s; render(); } }, `${s} · ${cont[s]}`))));
   const grupos = {};
   for (const a of D.assuntos) (grupos[a.materia || ""] ||= []).push(a);
   const chaves = Object.keys(grupos).sort((x, y) => (x === "" ? 1 : y === "" ? -1 : x.localeCompare(y, "pt-BR")));
@@ -286,7 +285,7 @@ function telaAssuntos() {
     const dom = todos.filter((a) => a.status === "Dominado").length, min = todos.reduce((s, a) => s + (IDX.assunto[a.id] || 0), 0);
     return h("section", { class: "materia" },
       h("div", { class: "mat-cab" }, h("span", { class: "mat-n" }, h("i", { class: "pt", style: `background:${corMateria(m)}` }), m || "Sem matéria"),
-        h("span", { class: "mut" }, `${plural(todos.length, "assunto", "assuntos")} · ${hm(min)}`), h("span", { class: "tag " + (dom === todos.length ? "ok" : "neu") }, `${Math.round((dom / todos.length) * 100)}% dominado`)),
+        h("span", { class: "mut" }, `${plural(todos.length, "assunto", "assuntos")} · ${hm(min)}`), h("span", { class: "pill " + (dom === todos.length ? "ok" : "none") }, `${Math.round((dom / todos.length) * 100)}% dominado`)),
       h("div", { class: "empilhada", role: "img", "aria-label": STATUS.map((s) => `${s}: ${todos.filter((a) => a.status === s).length}`).join(", ") },
         STATUS.map((s) => { const n = todos.filter((a) => a.status === s).length; return n ? h("i", { style: `flex:${n};background:${COR_STATUS[s]}`, title: `${s}: ${n}` }) : null; })),
       vis.sort((a, b) => a.titulo.localeCompare(b.titulo, "pt-BR")).map(cartaoAssunto));
@@ -303,9 +302,9 @@ function cartaoAssunto(a) {
   return h("div", { class: "item col" + (rev && rev[0] === "bad" ? " atraso" : "") },
     h("div", { class: "topo" }, h("div", { class: "nome" }, a.titulo),
       h("select", { "aria-label": "Status de " + a.titulo, onchange: (e) => mudarAssunto(a.id, { status: e.target.value }) }, STATUS.map((s) => h("option", { value: s, selected: s === a.status ? "" : false }, s)))),
-    a.meta ? h("div", { class: "prog" }, regua((min / a.meta) * 100, min >= a.meta ? "var(--ok)" : "var(--primary)"), h("span", { class: "meta" }, `${hm(min)} de ${hm(a.meta)}`)) : h("div", { class: "meta" }, min ? `${hm(min)} estudados` : "Ainda sem sessões"),
+    a.meta ? h("div", { class: "prog" }, regua((min / a.meta) * 100, "var(--primary)"), h("span", { class: "meta" }, `${hm(min)} de ${hm(a.meta)}`)) : h("div", { class: "meta" }, min ? `${hm(min)} estudados` : "Ainda sem sessões"),
     h("div", { class: "tags" }, a.revs ? tag("neu", `🔁 ${plural(a.revs, "revisão", "revisões")}`) : null, rev ? tag(rev[0], rev[1]) : null, pz ? tag(pz[0], pz[1]) : null),
-    h("div", { class: "acoes" }, btnRev,
+    h("div", { class: "acoes-linha" }, btnRev,
       h("button", { class: "btn sec peq", onclick: () => { editId = a.id; render(); } }, "Editar"),
       h("button", { class: "btn sec peq", onclick: (e) => confirmar(e.currentTarget, () => apagarAssunto(a.id)) }, "Apagar")));
 }
@@ -339,13 +338,13 @@ function formEditarAssunto(a) {
     campo("Meta de tempo (min)", h("input", { name: "meta", type: "number", min: 1, inputmode: "numeric", value: a.meta ?? "" })),
     campo("Prazo", h("input", { name: "prazo", type: "date", value: a.prazo || "" })),
     campo("Próxima revisão", h("input", { name: "prox", type: "date", value: a.prox || "" })),
-    h("div", { class: "acoes" }, h("button", { class: "btn" }, "Salvar"), h("button", { type: "button", class: "btn sec", onclick: () => { editId = null; render(); } }, "Cancelar")));
+    h("div", { class: "acoes-linha" }, h("button", { class: "btn" }, "Salvar"), h("button", { type: "button", class: "btn sec", onclick: () => { editId = null; render(); } }, "Cancelar")));
 }
 
 // ===== Aba Plano =====
 function telaPlano() {
   const pend = pendentesRev();
-  const secPend = h("div", { class: "painel" }, h("div", { class: "topo" }, h("span", { class: "tit" }, "Revisões pendentes"), h("span", { class: "tag " + (pend.length ? "warn" : "ok") }, String(pend.length))),
+  const secPend = h("div", { class: "painel" }, h("div", { class: "topo" }, h("span", { class: "tit" }, "Revisões pendentes"), h("span", { class: "pill " + (pend.length ? "warn" : "ok") }, String(pend.length))),
     pend.length ? pend.map((a) => { const atraso = dias(a.prox, D.hoje);
       return h("div", { class: "rev-lin" }, h("i", { class: "faixa", style: `background:${corMateria(a.materia)}` }),
         h("div", { class: "corpo" }, h("div", { class: "nome" }, a.titulo), h("div", { class: "meta" }, `${a.materia || "Sem matéria"} · ${atraso ? `atrasada ${plural(atraso, "dia", "dias")}` : "hoje"}`)),
@@ -371,13 +370,13 @@ function telaPlano() {
   const secPrazos = comPrazo.length ? h("div", { class: "painel" }, h("div", { class: "topo" }, h("span", { class: "tit" }, "Prazos")),
     comPrazo.map((a) => { const min = IDX.assunto[a.id] || 0, d = dias(D.hoje, a.prazo), pz = estadoPrazo(a), falta = a.meta ? Math.max(0, a.meta - min) : null;
       return h("div", { class: "prazo-lin" }, h("div", { class: "topo" }, h("div", { class: "nome" }, a.titulo), tag(pz[0], pz[1])),
-        a.meta ? [regua((min / a.meta) * 100, min >= a.meta ? "var(--ok)" : "var(--primary)"), h("div", { class: "meta" }, falta === 0 ? `✅ Meta de tempo cumprida (${hm(min)})` : d < 0 ? `Faltaram ${hm(falta)} de ${hm(a.meta)}` : `${hm(min)} de ${hm(a.meta)} · precisa de ${hm(Math.ceil(falta / (d + 1)))}/dia`)] : h("div", { class: "meta" }, "Defina uma meta de tempo no assunto para ver o ritmo necessário.")); })) : null;
+        a.meta ? [regua((min / a.meta) * 100, "var(--primary)"), h("div", { class: "meta" }, falta === 0 ? `✅ Meta de tempo cumprida (${hm(min)})` : d < 0 ? `Faltaram ${hm(falta)} de ${hm(a.meta)}` : `${hm(min)} de ${hm(a.meta)} · precisa de ${hm(Math.ceil(falta / (d + 1)))}/dia`)] : h("div", { class: "meta" }, "Defina uma meta de tempo no assunto para ver o ritmo necessário.")); })) : null;
   return [secPend, agenda, secPrazos, curva()];
 }
 // intervalos usados nas revisões espaçadas
 function curva() {
   return detalhes("como", "Como funcionam as revisões", [h("p", { class: "meta" }, "Ao registrar a primeira sessão de um assunto, a revisão é marcada para o dia seguinte. Cada vez que você marca “Revisei” (ou registra uma sessão do tipo Revisão), o intervalo até a próxima aumenta:"),
-    h("div", { class: "intervalos" }, ["1 dia", "3 dias", "7 dias", "14 dias", "30 dias", "60 dias", "120 dias"].map((t, i) => h("span", { class: "tag neu" }, (i ? "→ " : "") + t))),
+    h("div", { class: "intervalos" }, ["1 dia", "3 dias", "7 dias", "14 dias", "30 dias", "60 dias", "120 dias"].map((t, i) => h("span", { class: "pill none" }, (i ? "→ " : "") + t))),
     h("p", { class: "meta" }, "Marque o assunto como Dominado para encerrar as revisões dele.")]);
 }
 
