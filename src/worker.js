@@ -288,7 +288,31 @@ async function consultaDb(env, db, filter) {
   } while (cursor);
   return out;
 }
+// ----- Capa do livro: guardada como capa (cover) da página do livro no Notion -----
+const capaUrl = (p) => p.cover?.file?.url || p.cover?.external?.url || null;
+// versão estável da capa (muda só quando a imagem muda; a URL assinada do Notion expira e muda sempre)
+const capaVer = (p) => {
+  const u = capaUrl(p); if (!u) return null;
+  let s; try { s = new URL(u).pathname; } catch { s = u; }
+  let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+};
+async function enviaCapa(env, id, imagem) {
+  if (imagem === null) return capaVer(await notion(env, `/pages/${id}`, "PATCH", { cover: null }));
+  if (typeof imagem !== "string" || imagem.length > 1_000_000) throw new HttpErr(400, "Imagem inválida ou grande demais");
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(imagem);
+  if (!m) throw new HttpErr(400, "Formato de imagem inválido (use JPEG, PNG ou WebP)");
+  const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)), ext = m[1] === "image/jpeg" ? "jpg" : m[1].slice(6);
+  const up = await notion(env, "/file_uploads", "POST", { filename: `capa.${ext}`, content_type: m[1] });
+  const fd = new FormData(); fd.append("file", new Blob([bytes], { type: m[1] }), `capa.${ext}`);
+  const r = await fetch(`https://api.notion.com/v1/file_uploads/${up.id}/send`, {
+    method: "POST", headers: { Authorization: "Bearer " + env.NOTION_TOKEN, "Notion-Version": NV }, body: fd, signal: AbortSignal.timeout(20000),
+  });
+  if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.message || "Falha ao enviar a imagem ao Notion (" + r.status + ")"); }
+  return capaVer(await notion(env, `/pages/${id}`, "PATCH", { cover: { type: "file_upload", file_upload: { id: up.id } } }));
+}
 const livroDe = (p) => ({
+  capa: capaVer(p),
   id: p.id,
   titulo: txt(p.properties[PL.livroTitulo]?.title),
   autor: txt(p.properties[PL.autor]?.rich_text),
@@ -617,7 +641,7 @@ export default {
       }
 
       // ----- Leitura: estante e sessões (substitui o Worker do Diário de leitura) -----
-      if (["/api/leitura", "/api/sessao", "/api/livro"].includes(rota) && !(env.DB_LEITURA_SESSOES && env.DB_LEITURA_LIVROS))
+      if (["/api/leitura", "/api/sessao", "/api/livro", "/api/livro/capa", "/api/capa"].includes(rota) && !(env.DB_LEITURA_SESSOES && env.DB_LEITURA_LIVROS))
         throw new HttpErr(400, "Configure DB_LEITURA_SESSOES e DB_LEITURA_LIVROS no Worker.");
 
       if (req.method === "GET" && rota === "/api/leitura") {
@@ -690,7 +714,7 @@ export default {
         const b = await corpo(req), paginas = num(b.paginas), titulo = limpa(b.titulo);
         if (!titulo) throw new HttpErr(400, "Informe o título");
         if (!Number.isFinite(paginas) || paginas <= 0 || paginas > 10000) throw new HttpErr(400, "Total de páginas inválido");
-        await notion(env, "/pages", "POST", {
+        const nova = await notion(env, "/pages", "POST", {
           parent: { type: "data_source_id", data_source_id: await dsDe(env, env.DB_LEITURA_LIVROS) },
           properties: {
             [PL.livroTitulo]: { title: [{ text: { content: titulo } }] },
@@ -699,6 +723,8 @@ export default {
             [PL.status]: { select: { name: "Quero ler" } },
           },
         });
+        // capa opcional: se falhar, o livro já foi criado e o aviso volta na resposta
+        if (b.imagem) { try { await enviaCapa(env, nova.id, b.imagem); } catch (e) { return json({ ok: true, capaErro: e.message || "Não foi possível enviar a capa" }); } }
         return json({ ok: true });
       }
       if (req.method === "PATCH" && rota === "/api/livro") {
@@ -717,6 +743,22 @@ export default {
         await paginaDe(env, b.id, await dsDe(env, env.DB_LEITURA_LIVROS), env.DB_LEITURA_LIVROS); // só consulta o Notion depois de validar
         await notion(env, `/pages/${b.id}`, "PATCH", { properties: props });
         return json({ ok: true });
+      }
+
+      // Capa do livro: GET devolve a imagem (com cache longo; ?v= muda quando a capa muda)
+      if (req.method === "GET" && rota === "/api/capa") {
+        const p = await paginaDe(env, url.searchParams.get("id"), await dsDe(env, env.DB_LEITURA_LIVROS), env.DB_LEITURA_LIVROS);
+        const u = capaUrl(p); if (!u) throw new HttpErr(404, "Livro sem capa");
+        const r = await fetch(u, { signal: AbortSignal.timeout(15000) }), ct = r.headers.get("Content-Type") || "";
+        if (!r.ok || !/^image\/(jpeg|png|webp|gif)/.test(ct)) throw new HttpErr(502, "Não foi possível obter a capa");
+        return new Response(r.body, { headers: { "Content-Type": ct, "Cache-Control": "private, max-age=2592000, immutable", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'" } });
+      }
+      // PUT { id, imagem: "data:image/jpeg;base64,..." } envia/troca a capa; imagem: null remove
+      if (req.method === "PUT" && rota === "/api/livro/capa") {
+        const b = await corpo(req);
+        if (!("imagem" in b)) throw new HttpErr(400, "Informe a imagem (ou null para remover)");
+        await paginaDe(env, b.id, await dsDe(env, env.DB_LEITURA_LIVROS), env.DB_LEITURA_LIVROS);
+        return json({ ok: true, capa: await enviaCapa(env, b.id, b.imagem) });
       }
 
       // ----- Tarefas (site em /tarefas) -----
