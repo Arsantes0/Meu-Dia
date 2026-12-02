@@ -350,8 +350,9 @@ function renderHoje(mp, hoje, d0, iniAtual) {
     const rot = esc(semNome(r) ? r.categoria : r.nome);
     const acoes = r.externo ? `<span class="mut">da Leitura</span>` : ehTmp(r) || r.salvando ? `<span class="mut">salvando…</span>`
       : `<span class="btns"><button class="sec" aria-label="Editar registro de ${rot}" data-ac="editar" data-a="${r.id}">editar</button><button class="sec" aria-label="Apagar registro de ${rot}" data-ac="apagar" data-a="${r.id}">apagar</button></span>`;
-    return `<div class="reg${r.id === editId ? " editando" : ""}"><div class="reg-corpo"><div class="reg-nome"><i class="dot" data-bg="${COR[r.categoria] || "var(--mute)"}"></i>${rot}</div>
-      <div class="reg-meta">${rotulo(r.data)}${semNome(r) ? "" : " · " + esc(r.categoria)} · ${r.estimado ? "~" : ""}${r.minutos} min${r.estimado ? ", estimado pelas páginas" : ""}</div></div>${acoes}</div>`;
+    const quando = r.data === hoje ? "Hoje" : r.data === addDias(hoje, -1) ? "Ontem" : rotulo(r.data);
+    return `<div class="reg${r.id === editId ? " editando" : ""}"><i class="reg-faixa" data-bg="${COR[r.categoria] || "var(--mute)"}"></i><div class="reg-corpo"><div class="reg-nome">${rot}</div>
+      <div class="reg-meta">${quando}${semNome(r) ? "" : " · " + esc(r.categoria)}${r.estimado ? " · estimado pelas páginas" : ""}</div></div><div class="reg-lado"><span class="reg-dur">${r.estimado ? "~" : ""}${fmt(r.minutos)}</span>${acoes}</div></div>`;
   }).join("") : `<div class="mut">Nenhum registro ainda.</div>`)
     + (todos.length > 6 ? `<button class="sec mais" data-ac="alternaLista">${listaCompleta ? "Mostrar menos" : `Mostrar mais (${todos.length - 6})`}</button>` : "");
 }
@@ -407,9 +408,14 @@ function renderHistorico(mp, hoje, iniAtual) {
 function renderAnalises(mp, hoje, d0, iniAtual, datas) {
   // Janelas
   const jan = [["Hoje", hoje, hoje], ["Ontem", addDias(hoje, -1), addDias(hoje, -1)], ["Últimos 7 dias", addDias(hoje, -6), hoje], ["Últimos 30 dias", addDias(hoje, -29), hoje]];
-  $("janelas").innerHTML = `<table><tr><th></th>${PROD.map((c) => `<th>${c.replace("Atividade física", "Ativ. fís.")}</th>`).join("")}<th>Total</th></tr>` +
-    jan.map(([n, a, b]) => { const v = PROD.map((c) => soma(mp, a, b, c)); return `<tr><td>${n}</td>${v.map((x) => `<td>${x}</td>`).join("")}<td><b>${v.reduce((s, x) => s + x, 0)}</b></td></tr>`; }).join("") +
-    `</table><div class="u-mt6 mut" >Cada linha é uma janela independente; o total soma as 3 categorias (sem Tela).</div>`;
+  $("janelas").innerHTML = `<div class="leg hist-leg">${PROD.map((c) => `<span><i class="dot" data-bg="${COR[c]}"></i>${curto(c)}</span>`).join("")}</div>` +
+    jan.map(([n, a, b]) => {
+      const v = PROD.map((c) => soma(mp, a, b, c)), t = v.reduce((s, x) => s + x, 0), nd = nDias(a, b);
+      const seg = v.map((x, j) => (x ? `<i data-flex="${x}" data-bg="${COR[PROD[j]]}" title="${PROD[j]}: ${fmt(x)}"></i>` : "")).join("");
+      return `<div class="hist-lin"><div class="hist-topo"><span class="hist-sem">${n}</span><span class="hist-tot"><b>${t ? fmt(t) : "0"}</b>${nd > 1 && t ? ` <span class="mut">${fmt(t / nd)}/dia</span>` : ""}</span></div>
+        <div class="hbar" aria-hidden="true"><div class="hstack"${t ? ' data-w="100"' : ""}>${seg}</div></div>
+        <div class="hist-meta mut">${t ? PROD.map((c, j) => (v[j] ? `${curto(c)} ${fmt(v[j])}` : "")).filter(Boolean).join(" · ") : "Sem registros"}</div></div>`;
+    }).join("") + `<div class="u-mt6 mut">Cada janela é independente; a barra mostra como o total se divide entre as 3 categorias (sem Tela).</div>`;
 
   // Gráfico 14 dias: pilha por categoria, meta do dia e estado de cada dia (✓ Em dia · ▼ Atrasada · – Folga · … Em andamento)
   const dias = Array.from({ length: 14 }, (_, i) => addDias(hoje, i - 13));
@@ -544,34 +550,45 @@ function renderConsistencia(mp, hoje, d0, iniAtual) {
       const sem = [];
       for (let k = 1; k <= 8; k++) { const i0 = addDias(iniAtual, -7 * k); if (i0 >= d0) sem.push(soma(mp, i0, addDias(i0, 6), c)); }
       const mS = media(sem), cvS = sem.length >= 3 && mS > 0 ? desvio(sem) / mS : null;
-      return `<tr><td class="u-nowrap">${nomeCat(c)}</td><td>${n ? f1(m) : "—"}</td><td>${ativos ? f1(tot / ativos) : "—"}</td><td>${ativos}/${n}</td><td>${n ? f1(sd) : "—"}</td><td>${cv == null ? "—" : f2(cv)}</td><td>${cvS == null ? "—" : f2(cvS)}</td><td>${perfilCV(cv)}</td></tr>`;
+      const pc = cv == null ? "neu" : cv < 0.5 ? "up" : cv <= 1 ? "warn" : "down";
+      const st = (r, v, sub) => `<div class="rec-st"><div class="mut rec-r">${r}</div><div class="rec-v">${v}</div><div class="mut rec-s">${sub || "&nbsp;"}</div></div>`;
+      return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">${nomeCat(c)}</span><span class="dchip ${pc}">${perfilCV(cv)}</span></div>
+        <div class="bar" aria-hidden="true"><i data-w="${n ? Math.round((ativos / n) * 100) : 0}" data-bg="${COR[c]}"></i></div>
+        <div class="rec-leg mut">Dias ativos: <b>${ativos}/${n}</b></div>
+        <div class="rec-grade g2">${st("Méd./dia", n ? fmt(m) : "—", "")}${st("Méd./dia ativo", ativos ? fmt(tot / ativos) : "—", "")}${st("Desv. pad.", n ? fmt(sd) : "—", "")}${st("CV diário", cv == null ? "—" : f2(cv), cvS == null ? "" : "semanal " + f2(cvS))}</div></div>`;
     }).join("");
     $("disp").innerHTML = `<div class="u-mb6 mut" >${rotulo(ini)}–${rotulo(fim)} · ${nDias(ini, fim)} dias (hoje e folgas ficam de fora)</div>
-      <div class="rolar"><table><tr><th></th><th>Méd./dia</th><th>Méd./dia ativo</th><th>Dias ativos</th><th>Desv. pad.</th><th>CV diário</th><th>CV semanal</th><th>Perfil</th></tr>${linhas}</table></div>
+      ${linhas}
       ${calc("Ver cálculo", `<b>Méd./dia</b> = minutos ÷ dias esperados (dias com meta &gt; 0; dia sem registro conta como zero).<br><b>Méd./dia ativo</b> = minutos ÷ dias com algum registro.<br><b>Desv. pad.</b> = desvio padrão populacional dos minutos diários nos dias esperados.<br><b>CV</b> = desvio padrão ÷ média (quanto menor, mais regular). Diário: nos ${JAN_DISP} dias acima. Semanal: totais das últimas semanas completas (dom–sáb, até 8), com no mínimo 3.<br><b>Perfil</b> (pelo CV diário): &lt; 0,5 constante · 0,5 a 1 irregular · &gt; 1 picos concentrados. Os limites são uma convenção prática, não um teste estatístico.<br>Tarefas não entram: o Notion guarda só a última conclusão de cada tarefa, sem histórico.`)}`;
   }
 
   // 2) lacunas e quebras de sequência
   const iniL = maxD(d0, addDias(hoje, -(JAN_LAC - 1)));
   if (iniL > fim) $("lac").innerHTML = `<div class="mut">Dados insuficientes.</div>`;
-  else $("lac").innerHTML = `<div class="u-mb6 mut" >Lacunas: ${rotulo(iniL)}–${rotulo(fim)} · quebras: todo o histórico carregado</div>` + PROD.map((c) => {
-    let run = 0, ini0 = null, ult = null, vazios = 0, esperados = 0; const gaps = [];
+  else $("lac").innerHTML = `<div class="u-mb6 mut" >Lacunas: ${rotulo(iniL)}–${rotulo(fim)} · quebras: todo o histórico carregado</div>
+    <div class="leg hist-leg"><span><i class="dot pr"></i>Com registro</span><span><i class="dot vz"></i>Sem registro</span><span><i class="dot fo"></i>Folga</span></div>` + PROD.map((c) => {
+    let run = 0, ini0 = null, ult = null, vazios = 0, esperados = 0; const gaps = [], dias = [];
     for (let d = iniL; d <= fim; d = addDias(d, 1)) {
-      if (metaDia(c, d) === 0) continue;
+      if (metaDia(c, d) === 0) { dias.push("f"); continue; }
       esperados++;
-      if ((mp[d]?.[c] || 0) === 0) { if (!run) ini0 = d; run++; ult = d; vazios++; }
-      else { if (run >= 2) gaps.push({ ini: ini0, fim: ult, n: run }); run = 0; }
+      if ((mp[d]?.[c] || 0) === 0) { if (!run) ini0 = d; run++; ult = d; vazios++; dias.push("v"); }
+      else { if (run >= 2) gaps.push({ ini: ini0, fim: ult, n: run }); run = 0; dias.push("x"); }
     }
     const atual = run > 0 ? { ini: ini0, n: run } : null;
     if (run >= 2) gaps.push({ ini: ini0, fim: ult, n: run });
     gaps.sort((a, b) => b.n - a.n || b.fim.localeCompare(a.fim));
     const quebras = quebrasSeq(mp, c, d0, hoje).slice(-3).reverse();
-    const motivo = (b) => `${b.v > 0 ? `abaixo da meta (${b.v} de ${b.m} min)` : "sem registro"}; ${tol ? `já usou as ${tol} falta(s) tolerada(s) da semana` : "sem tolerância configurada"}`;
-    return `<div class="cat"><div class="cat-nome">${nomeCat(c)}</div>
-      <div class="mut">${vazios} de ${esperados} dias esperados sem registro (${esperados ? Math.round((vazios / esperados) * 100) : 0}%)${atual ? ` · <b>agora: ${plural1(atual.n)} seguido${atual.n === 1 ? "" : "s"} sem registro</b>` : ""}</div>
-      <div class="mut">Maiores lacunas (2+ dias): ${gaps.length ? gaps.slice(0, 3).map((g) => `${rotulo(g.ini)}–${rotulo(g.fim)} (${g.n} d)`).join(" · ") : "nenhuma"}</div>
-      <div class="mut">Quebras de sequência: ${quebras.length ? "" : "nenhuma no histórico"}</div>${quebras.map((b) => `<div class="mut">↳ ${rotulo(b.d)}: perdeu ${b.perdida} ${b.perdida === 1 ? "dia seguido" : "dias seguidos"} — ${motivo(b)}</div>`).join("")}</div>`;
-  }).join("") + calc("Ver cálculo", `<b>Lacuna</b> = dias esperados (meta &gt; 0) consecutivos sem nenhum minuto na categoria; folgas não contam nem interrompem. Só aparecem lacunas de 2 dias ou mais.<br><b>Quebra de sequência</b> = mesma regra da sequência atual: um dia abaixo da meta zera a sequência quando a tolerância semanal (${tol} por semana) já foi usada. Hoje nunca quebra, porque ainda dá tempo de bater a meta.`);
+    const pct = esperados ? Math.round((vazios / esperados) * 100) : 0;
+    const tira = dias.map((x) => (x === "x" ? `<i data-bg="${COR[c]}"></i>` : x === "f" ? `<i class="fo"></i>` : "<i></i>")).join("");
+    return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">${nomeCat(c)}</span><span class="dchip ${pct >= 50 ? "down" : pct >= 25 ? "warn" : "up"}">${pct}% sem registro</span></div>
+      <div class="pips strip" aria-hidden="true">${tira}</div>
+      <div class="rec-leg mut">${vazios} de ${esperados} dias esperados sem registro</div>
+      ${atual ? `<div class="lac-now"><span class="dchip down">Agora: ${plural1(atual.n)} seguido${atual.n === 1 ? "" : "s"} sem registro</span></div>` : ""}
+      <div class="lac-sub mut">Maiores lacunas (2+ dias)</div>
+      <div class="gchips">${gaps.length ? gaps.slice(0, 3).map((g) => `<span class="gchip">${rotulo(g.ini)}–${rotulo(g.fim)} <b>${g.n} d</b></span>`).join("") : `<span class="mut">nenhuma</span>`}</div>
+      <div class="lac-sub mut">Quebras de sequência</div>
+      ${quebras.length ? quebras.map((b) => `<div class="qb"><span class="qb-d">${rotulo(b.d)}</span><span>perdeu <b>${b.perdida} ${b.perdida === 1 ? "dia" : "dias"}</b> seguidos · ${b.v > 0 ? `abaixo da meta (${b.v} de ${b.m} min)` : "sem registro"}</span></div>`).join("") : `<span class="mut">nenhuma no histórico</span>`}</div>`;
+  }).join("") + `<div class="u-mt6 mut">${tol ? `Uma quebra só acontece depois de usar as ${tol} falta(s) tolerada(s) da semana.` : "Sem tolerância configurada."}</div>` + calc("Ver cálculo", `<b>Lacuna</b> = dias esperados (meta &gt; 0) consecutivos sem nenhum minuto na categoria; folgas não contam nem interrompem. Só aparecem lacunas de 2 dias ou mais.<br><b>Quebra de sequência</b> = mesma regra da sequência atual: um dia abaixo da meta zera a sequência quando a tolerância semanal (${tol} por semana) já foi usada. Hoje nunca quebra, porque ainda dá tempo de bater a meta.`);
 
   // 3) Tela
   const iniT = maxD(d0, addDias(hoje, -(JAN_TELA - 1))), lim = metas["Tela"] || 1;
@@ -588,15 +605,23 @@ function renderConsistencia(mp, hoje, d0, iniAtual) {
     }
     const totAc = ac.reduce((s, x) => s + x, 0), totD = cnt.reduce((s, x) => s + x, 0);
     const pior = ac.reduce((m, x, w) => ((cnt[w] ? x / cnt[w] : 0) > (cnt[m] ? ac[m] / cnt[m] : 0) ? w : m), 0);
-    const tab = cnt.map((n, w) => `<tr><td>${NOMES3[w]}</td><td>${n}</td><td>${ac[w]}</td><td>${n ? Math.round((ac[w] / n) * 100) + "%" : "—"}</td><td>${n ? f1(sm[w] / n) : "—"}</td></tr>`).join("");
+    const medW = sm.map((x, w) => (cnt[w] ? x / cnt[w] : 0)), escala = Math.max(lim, ...medW, 1), limPct = Math.round((lim / escala) * 100);
+    const tab = cnt.map((n, w) => { const m = medW[w];
+      return `<div class="tela-lin"><span class="tela-d">${NOMES3[w]}</span><div class="bar tela-b" aria-hidden="true"><i data-w="${m ? Math.max(2, Math.round((m / escala) * 100)) : 0}" data-bg="${m > lim ? "var(--bad)" : COR["Tela"]}"></i><span class="lim-mk" data-w="${limPct}"></span></div><span class="cmp-v">${n ? fmt(m) : "—"}</span><span class="tela-ac ${ac[w] ? "down" : "mut"}" title="Dias acima do limite">${ac[w]}/${n}</span></div>`; }).join("");
     const r0 = xs.length >= MIN_CORR ? pearson(xs, ys) : null, r1 = x1.length >= MIN_CORR ? pearson(x1, y1) : null;
-    const linhaR = (rot, r, n) => `<div class="row"><span>${rot}</span><span>${r == null ? `<span class="mut">${n < MIN_CORR ? `amostra insuficiente (${n} de ${MIN_CORR} dias)` : "sem variação suficiente"}</span>` : `<b>r = ${f2(r)}</b> <span class="mut">${forcaR(r)} · ${n} dias</span>`}</span></div>`;
+    const linhaR = (rot, r, n) => {
+      if (r == null) return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">${rot}</span><span class="mut">${n < MIN_CORR ? "amostra insuficiente" : "sem variação suficiente"}</span></div>${n < MIN_CORR ? `<div class="bar" aria-hidden="true"><i data-w="${Math.round((n / MIN_CORR) * 100)}" data-bg="var(--mute)"></i></div><div class="rec-leg mut">${n} de ${MIN_CORR} dias necessários</div>` : ""}</div>`;
+      const w = Math.max(2, Math.round(Math.abs(r) * 100)), neg = r < 0, bar = `<i data-w="${w}" data-bg="${neg ? "var(--bad)" : "var(--ok)"}"></i>`;
+      return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">${rot}</span><b class="cmp-v">r = ${f2(r)}</b></div><div class="cmp-lin"><div class="div" aria-hidden="true"><span class="neg">${neg ? bar : ""}</span><span class="pos">${neg ? "" : bar}</span></div></div><div class="rec-leg mut">${forcaR(r)} · ${n} dias</div></div>`;
+    };
+    const mxP = Math.max(1, acima.length ? media(acima) : 0, dentro.length ? media(dentro) : 0);
+    const barP = (rot, arr, cor) => `<div class="cmp-lin"><span class="tela-d wide">${rot}</span><div class="bar cmp-b" aria-hidden="true"><i data-w="${arr.length ? Math.max(2, Math.round((media(arr) / mxP) * 100)) : 0}" data-bg="${cor}"></i></div><span class="cmp-v">${arr.length ? fmt(media(arr)) : "—"} <span class="mut">${arr.length} d</span></span></div>`;
     $("telaAn").innerHTML = `<div class="u-mb6 mut" >${rotulo(iniT)}–${rotulo(fim)} · limite de ${fmt(lim)} por dia</div>
-      <div class="rolar"><table><tr><th></th><th>Dias</th><th>Acima do limite</th><th>% dos dias</th><th>Média (min)</th></tr>${tab}</table></div>
+      <div class="tela-leg mut">Média por dia da semana · a linha marca o limite · <span class="down">n/n</span> = dias acima do limite</div>${tab}
       <div class="u-mt6 mut" >${totAc ? `${totAc} de ${totD} dias acima do limite (${Math.round((totAc / totD) * 100)}%). Dia mais crítico: <b>${NOMES3[pior]}</b>.` : "Nenhum dia acima do limite no período."}</div>
       <div class="sub">Relação com o tempo produtivo</div>
       ${linhaR("Mesmo dia", r0, xs.length)}${linhaR("Dia seguinte", r1, x1.length)}
-      <div class="row"><span>Produtivo médio: dias acima × dentro do limite</span><span><b>${acima.length ? f1(media(acima)) : "—"}</b> (${acima.length} d) × <b>${dentro.length ? f1(media(dentro)) : "—"}</b> (${dentro.length} d)</span></div>
+      <div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">Produtivo médio por dia</span></div>${barP("Acima do limite", acima, "var(--bad)")}${barP("Dentro do limite", dentro, "var(--ok)")}</div>
       ${calc("Ver cálculo", `<b>Estouro</b> = dia com Tela acima do limite diário. <b>Média</b> = minutos de Tela ÷ dias da semana no período (dia sem registro conta como zero).<br><b>r</b> = correlação de Pearson entre os minutos de Tela e o total produtivo (Estudo + Leitura + Atividade), só em dias com algum registro. "Dia seguinte" compara a Tela de um dia com o produtivo do dia depois. Só é calculado com ${MIN_CORR}+ dias. Escala: |r| &lt; 0,2 nenhuma · &lt; 0,4 fraca · &lt; 0,6 moderada · demais forte.<br>Correlação mostra associação, não causa: um dia cheio de compromissos pode reduzir as duas coisas ao mesmo tempo.`)}`;
   }
 }
@@ -853,10 +878,10 @@ function aplicarConfig(c) {
 }
 const NOMES_DIA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 function montarAjustes() {
-  $("metas").innerHTML = CATS.map((c, i) => `<div><label for="m${i}">${c === "Tela" ? "Tela (limite máx.)" : c}</label><input id="m${i}" type="number" min="1" value="${metas[c]}"></div>`).join("");
-  $("dias").innerHTML = `<tr><th></th>${["D", "S", "T", "Q", "Q", "S", "S"].map((x) => `<th>${x}</th>`).join("")}</tr>` +
-    PROD.map((c, i) => `<tr><td class="u-tal"><i class="dot" data-bg="${COR[c]}"></i>${c.replace("Atividade física", "Ativ.")}</td>` +
-      [0, 1, 2, 3, 4, 5, 6].map((w) => { const v = diasMeta[c]?.[w]; return `<td><input id="d${i}_${w}" type="number" min="0" aria-label="${c}, ${NOMES_DIA[w]}" value="${v == null ? "" : v}"></td>`; }).join("") + `</tr>`).join("");
+  $("metas").innerHTML = CATS.map((c, i) => `<div class="meta-c"><label for="m${i}"><i class="dot" data-bg="${COR[c]}"></i>${c === "Tela" ? "Tela (limite máx.)" : c}</label><input id="m${i}" type="number" min="1" value="${metas[c]}"><div class="mut meta-f" id="mf${i}">${fmt(metas[c])} por dia</div></div>`).join("");
+  $("dias").innerHTML = PROD.map((c, i) => `<div class="dias-c"><div class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</div><div class="dias-l">` +
+    [0, 1, 2, 3, 4, 5, 6].map((w) => { const v = diasMeta[c]?.[w]; return `<label class="dia-cel${v === 0 ? " folga" : ""}"><span class="mut">${["D", "S", "T", "Q", "Q", "S", "S"][w]}</span><input id="d${i}_${w}" type="number" min="0" placeholder="${metas[c]}" aria-label="${c}, ${NOMES_DIA[w]}" value="${v == null ? "" : v}"></label>`; }).join("") + `</div></div>`).join("") +
+    `<div class="dias-leg mut"><span><i class="dot pr"></i>número = meta própria</span><span><i class="dot vz"></i>vazio = usa a meta</span><span><i class="dot fo"></i>0 = folga</span></div>`;
   $("tol").value = String(tol);
 }
 function apagar(id, btn) { confirmar(btn, () => apagarReg(id)); }
@@ -962,4 +987,10 @@ window.ACOES = {
 document.getElementById("senha").addEventListener("keydown", (e) => { if (e.key === "Enter") salvarSenha(); });
 document.getElementById("c-cat").addEventListener("change", () => cronCat());
 document.getElementById("c-nome").addEventListener("input", () => cronNome());
+// Ajustes: atualiza o texto "= 1h30" das metas e marca as folgas (0) em tempo real
+document.addEventListener("input", (e) => {
+  const el = e.target;
+  if (el.id && /^m\d+$/.test(el.id)) { const f = document.getElementById("mf" + el.id.slice(1)); if (f) f.textContent = el.value > 0 ? fmt(Number(el.value)) + " por dia" : "—"; }
+  else if (el.id && /^d\d+_\d+$/.test(el.id)) el.closest(".dia-cel")?.classList.toggle("folga", el.value === "0");
+});
 document.getElementById("heat-cat").addEventListener("change", () => render());
