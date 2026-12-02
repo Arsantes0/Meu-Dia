@@ -425,7 +425,7 @@ const fs = [{ property: P.titulo, title: { does_not_contain: PFX } }];
 
 // ====== TAREFAS: base unificada "Tarefas unificadas" (site em /tarefas, API em /api/tarefas/*) ======
 // Variável: DB_TAREFAS (ID da base). Opcional: DS_TAREFAS (ID do data source, pula a busca automática)
-const PT = { nome: "Tarefa", tipo: "Tipo", comodo: "Cômodo", prioridade: "Prioridade", ciclo: "Ciclo (dias)", ultima: "Última conclusão", venc: "Vencimento", status: "Status", meuDia: "Meu dia" };
+const PT = { nome: "Tarefa", tipo: "Tipo", comodo: "Cômodo", prioridade: "Prioridade", ciclo: "Ciclo (dias)", ultima: "Última conclusão", venc: "Vencimento", status: "Status", meuDia: "Meu dia", ordem: "Ordem do dia" };
 const STATUS_T = ["A fazer", "Fazendo", "Feito"];
 const PRIORIDADES = ["Alta", "Média", "Baixa"];
 const dsTarefas = (env) => (env.DS_TAREFAS ? env.DS_TAREFAS : dsDe(env, env.DB_TAREFAS));
@@ -461,6 +461,8 @@ function lerTarefa(pg) {
     status: p[PT.status]?.status?.name || "",
     // ausente quando a coluna "Meu dia" (tipo Data) ainda não existe no Notion
     meuDia: p[PT.meuDia] && p[PT.meuDia].date !== undefined ? p[PT.meuDia].date?.start?.slice(0, 10) || null : undefined,
+    // posição manual no Meu dia; ausente quando a coluna "Ordem do dia" (tipo Número) ainda não existe no Notion
+    ordem: p[PT.ordem]?.type === "number" ? p[PT.ordem].number : undefined,
   };
 }
 // undefined = não mexe; null = limpa o campo
@@ -475,6 +477,7 @@ function propsTarefa(t) {
   if (t.ultima !== undefined) props[PT.ultima] = { date: t.ultima ? { start: t.ultima } : null };
   if (t.venc !== undefined) props[PT.venc] = { date: t.venc ? { start: t.venc } : null };
   if (t.meuDia !== undefined) props[PT.meuDia] = { date: t.meuDia ? { start: t.meuDia } : null };
+  if (t.ordem !== undefined) props[PT.ordem] = { number: t.ordem };
   return props;
 }
 
@@ -839,8 +842,24 @@ export default {
           if (typeof c.incluir !== "boolean") throw new HttpErr(400, "Dados inválidos");
           const antes = lerTarefa(await tarefaDe(env, c.id));
           if (antes.meuDia === undefined) throw new HttpErr(400, 'Crie no Notion a coluna "Meu dia", do tipo Data.');
-          const pg = await notion(env, `/pages/${c.id}`, "PATCH", { properties: propsTarefa({ meuDia: c.incluir ? hojeBR() : null }) });
+          const pg = await notion(env, `/pages/${c.id}`, "PATCH", { properties: propsTarefa({ meuDia: c.incluir ? hojeBR() : null, ordem: antes.ordem === undefined ? undefined : null }) });
           return json({ tarefa: lerTarefa(pg) });
+        }
+
+        // Ordem manual do Meu dia: grava a posição (0, 1, 2…) das tarefas de hoje, na ordem recebida
+        if (req.method === "POST" && sub === "/ordemdia") {
+          const c = await corpo(req);
+          if (!Array.isArray(c.ids) || c.ids.length > 100 || c.ids.some((x) => typeof x !== "string")) throw new HttpErr(400, "Dados inválidos");
+          const ids = c.ids.filter((x) => ID_RE.test(x));
+          const hoje = hojeBR();
+          const todas = (await consultaTarefas(env)).map(lerTarefa);
+          if (todas.length && todas.every((t) => t.ordem === undefined)) throw new HttpErr(400, 'Crie no Notion a coluna "Ordem do dia", do tipo Número.');
+          const porId = new Map(todas.map((t) => [semTracos(t.id), t]));
+          const fila = [];
+          ids.forEach((id, i) => { const t = porId.get(semTracos(id)); if (t && t.meuDia === hoje && t.ordem !== i) fila.push([t.id, i]); });
+          for (let k = 0; k < fila.length; k += 3) // poucas por vez, por causa do limite de requisições do Notion
+            await Promise.all(fila.slice(k, k + 3).map(([id, i]) => notion(env, `/pages/${id}`, "PATCH", { properties: propsTarefa({ ordem: i }) })));
+          return json({ ok: true, gravadas: fila.length });
         }
 
         // Pular: adia uma repetida para a próxima vez, sem registrar conclusão
