@@ -221,6 +221,16 @@ function limpaConfig(c) {
     const v = a.map((x) => { if (x == null || x === "") return null; const n = num(x); if (!Number.isFinite(n) || n < 0 || n > 1440) throw new HttpErr(400, "Exceção inválida em " + k); return n; });
     if (v.some((x) => x != null)) out.dias[k] = v;
   }
+  // Metas semanais: "N vezes por semana" (1 a 6) por categoria produtiva; ausente = meta por dia
+  const fr = {};
+  for (const k of PROD) {
+    const x = c.freq?.[k];
+    if (x == null || x === "" || x === 0) continue;
+    const n = num(x);
+    if (!Number.isInteger(n) || n < 1 || n > 6) throw new HttpErr(400, "Frequência semanal inválida em " + k);
+    fr[k] = n;
+  }
+  if (Object.keys(fr).length) out.freq = fr;
   const tol = num(c.tol ?? 0), pag = num(c.pag ?? 20);
   if (!Number.isInteger(tol) || tol < 0 || tol > 2) throw new HttpErr(400, "Tolerância inválida");
   if (!Number.isFinite(pag) || pag < 1 || pag > 10000) throw new HttpErr(400, "Meta de páginas inválida");
