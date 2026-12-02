@@ -584,7 +584,7 @@ function opcoesDia() {
 
 async function marcarDia(id, incluir) {
   const t = porId(id); if (!t || t.pend) return;
-  inicioGravacao(); troca(id, { ...t, meuDia: incluir ? D.hoje : null, pend: true }); render();
+  inicioGravacao(); troca(id, { ...t, meuDia: incluir ? D.hoje : null, ...(t.ordem === undefined ? {} : { ordem: null }), pend: true }); render();
   try {
     const r = await chamar(R + "/meudia", { id, incluir });
     troca(id, r.tarefa);
@@ -635,10 +635,32 @@ const MODOS_ORDEM = [["prioridade", "Prioridade"], ["venc", "Vencimento"], ["and
 const LS_ORD = "tarefas_ordem_modo", LS_MAN = "tarefas_ordem_manual";
 let modoOrdem = (() => { try { const v = localStorage.getItem(LS_ORD); return MODOS_ORDEM.some((m) => m[0] === v) ? v : "prioridade"; } catch { return "prioridade"; } })();
 let ultimaIds = []; // tarefas em aberto do Meu dia, na ordem exibida
-const salvaModo = () => { try { localStorage.setItem(LS_ORD, modoOrdem); } catch {} };
-// a ordem manual vale só para o dia em que foi feita (o Meu dia recomeça vazio no dia seguinte)
-const ordemSalva = () => { try { const o = JSON.parse(localStorage.getItem(LS_MAN)); return o && o.hoje === D.hoje && Array.isArray(o.ids) ? o.ids : []; } catch { return []; } };
-const gravaOrdem = (ids) => { try { localStorage.setItem(LS_MAN, JSON.stringify({ hoje: D.hoje, ids })); } catch {} };
+let modoEscolhido = (() => { try { return localStorage.getItem(LS_ORD) !== null; } catch { return false; } })();
+const salvaModo = () => { modoEscolhido = true; try { localStorage.setItem(LS_ORD, modoOrdem); } catch {} };
+// a ordem manual vale só para o dia em que foi feita (o Meu dia recomeça vazio no dia seguinte).
+// Com a coluna "Ordem do dia" (Número) no Notion ela é guardada lá e vale em todos os aparelhos;
+// sem a coluna, fica só neste aparelho (localStorage).
+const ordemNoNotion = () => D.tarefas.some((t) => t.ordem !== undefined);
+const ordemSalva = () => {
+  if (ordemNoNotion()) return D.tarefas.filter((t) => noMeuDia(t) && t.ordem != null).sort((a, b) => a.ordem - b.ordem).map((t) => t.id);
+  try { const o = JSON.parse(localStorage.getItem(LS_MAN)); return o && o.hoje === D.hoje && Array.isArray(o.ids) ? o.ids : []; } catch { return []; }
+};
+let ordemFila = null, ordemEnviando = false;
+async function sincOrdem(ids) {                    // envia só a última ordem pedida, uma requisição por vez
+  ordemFila = ids;
+  if (ordemEnviando) return;
+  ordemEnviando = true; inicioGravacao();
+  try { while (ordemFila) { const x = ordemFila; ordemFila = null; await chamar(R + "/ordemdia", { ids: x }); } }
+  catch (e) { ordemFila = null; falhaGravacao("salvar a ordem do Meu dia", e); }
+  finally { ordemEnviando = false; fimGravacao(); }
+}
+function gravaOrdem(ids) {
+  ids = ids.filter((id) => !String(id).startsWith("tmp:"));
+  if (ordemNoNotion()) {
+    D.tarefas.forEach((t) => { const i = ids.indexOf(t.id); if (i >= 0 && t.ordem !== undefined) t.ordem = i; });
+    salvaCache(); sincOrdem(ids);
+  } else { try { localStorage.setItem(LS_MAN, JSON.stringify({ hoje: D.hoje, ids })); } catch {} }
+}
 
 // concluídas sempre por último; depois o critério escolhido, com desempates
 function comparador(feita, ordem) {
@@ -745,13 +767,14 @@ function barraOrdem(n) {
     h("div", { class: "chips", role: "group", "aria-label": "Ordenar o Meu dia" },
       MODOS_ORDEM.map(([v, t]) => h("button", { type: "button", class: "chip", "aria-pressed": String(v === modoOrdem), onclick: () => escolheOrdem(v) }, t))),
     modoOrdem === "manual"
-      ? h("div", { class: "meta", style: "margin:-6px 0 12px" }, "Arraste pela alça ⠿ (ou use ▲ e ▼) para mover. A ordem manual vale só para hoje e fica neste aparelho.")
+      ? h("div", { class: "meta", style: "margin:-6px 0 12px" }, "Arraste pela alça ⠿ (ou use ▲ e ▼) para mover. A ordem manual vale só para hoje" + (ordemNoNotion() ? " e é salva em todos os seus aparelhos." : ' e fica neste aparelho. Para valer em todos, crie no Notion a coluna "Ordem do dia", do tipo Número.'))
       : h("div", { style: "margin:-6px 0 12px" }, h("button", { type: "button", class: "btn sec peq", onclick: fixarOrdem }, "Usar esta ordem como manual"), h("span", { class: "meta" }, "  ou arraste uma tarefa pela alça ⠿")));
 }
 /* (o CSS que estava aqui foi para tarefas.css: a CSP não permite injetar <style>) */
 
 function telaDia() {
   const doDia = D.tarefas.filter(noMeuDia);
+  if (!modoEscolhido && ordemSalva().length) modoOrdem = "manual"; // aparelho novo: já mostra a ordem manual que existe
   const feita = (t) => feitaHoje(t) || t.status === "Feito";
   const ordem = { Alta: 0, "Média": 1, Baixa: 2 };
   doDia.sort(comparador(feita, ordem));
