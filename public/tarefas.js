@@ -678,6 +678,56 @@ function botoesMover(t) {
     disabled: t.pend || i + delta < 0 || i + delta >= ultimaIds.length ? "" : false, "aria-label": rot + ": " + t.nome, onclick: () => mover(t.id, delta) }, txt);
   return h("div", { class: "mover" }, b(-1, "▲", "Mover para cima"), b(1, "▼", "Mover para baixo"));
 }
+/* ----- arrastar para reordenar (mouse e toque, via Pointer Events) ----- */
+let arrastando = false;
+function alcaArrastar(t) {
+  const a = h("div", { class: "alca", role: "presentation", title: "Arrastar para reordenar", "aria-hidden": "true" }, "⠿");
+  a.addEventListener("pointerdown", (ev) => iniciaArraste(ev, a.closest(".item")));
+  return a;
+}
+function iniciaArraste(ev, item) {
+  if (!item || arrastando || (ev.pointerType === "mouse" && ev.button !== 0)) return;
+  ev.preventDefault();
+  const alca = ev.currentTarget, caixa = item.parentElement;
+  const abertos = () => [...caixa.querySelectorAll(":scope > [data-arr]")];
+  const topo0 = item.getBoundingClientRect().top, pegada = ev.clientY - topo0;
+  let y = ev.clientY, raf = 0, moveu = false;
+  arrastando = true; item.classList.add("arrastado"); document.body.classList.add("arrastando");
+  try { alca.setPointerCapture(ev.pointerId); } catch {}
+
+  const posiciona = () => {
+    const alt = item.offsetHeight;
+    const quer = y - pegada;                       // topo desejado do item, na janela
+    for (;;) {                                      // troca de lugar com os vizinhos ao passar do meio deles
+      const centro = quer + alt / 2, ant = item.previousElementSibling, prox = item.nextElementSibling;
+      const rAnt = ant && ant.hasAttribute("data-arr") ? ant.getBoundingClientRect() : null;
+      const rProx = prox && prox.hasAttribute("data-arr") ? prox.getBoundingClientRect() : null;
+      if (rAnt && centro < rAnt.top + rAnt.height / 2) { caixa.insertBefore(item, ant); moveu = true; item.style.transform = ""; }
+      else if (rProx && centro > rProx.top + rProx.height / 2) { caixa.insertBefore(prox, item); moveu = true; item.style.transform = ""; }
+      else break;
+    }
+    item.style.transform = "";
+    item.style.transform = "translateY(" + (quer - item.getBoundingClientRect().top) + "px)";
+  };
+  const loop = () => {                              // rola a página ao arrastar perto da borda
+    const borda = 70, v = y < borda ? -Math.ceil((borda - y) / 6) : y > innerHeight - borda ? Math.ceil((y - (innerHeight - borda)) / 6) : 0;
+    if (v) window.scrollBy(0, v);
+    posiciona(); raf = requestAnimationFrame(loop);
+  };
+  const mover = (e) => { if (e.pointerId === ev.pointerId) y = e.clientY; };
+  const fim = (e, cancelou) => {
+    if (e.pointerId !== ev.pointerId) return;
+    cancelAnimationFrame(raf);
+    alca.removeEventListener("pointermove", mover); alca.removeEventListener("pointerup", soltou); alca.removeEventListener("pointercancel", cancelado);
+    item.classList.remove("arrastado"); item.style.transform = ""; document.body.classList.remove("arrastando");
+    arrastando = false;
+    if (!cancelou && moveu) { const ids = abertos().map((el) => el.dataset.arr); gravaOrdem(ids); ultimaIds = ids; modoOrdem = "manual"; salvaModo(); }
+    render();
+  };
+  const soltou = (e) => fim(e, false), cancelado = (e) => fim(e, true);
+  alca.addEventListener("pointermove", mover); alca.addEventListener("pointerup", soltou); alca.addEventListener("pointercancel", cancelado);
+  raf = requestAnimationFrame(loop);
+}
 function barraOrdem(n) {
   if (n < 2) return null;
   return h("div", {},
@@ -685,8 +735,8 @@ function barraOrdem(n) {
     h("div", { class: "chips", role: "group", "aria-label": "Ordenar o Meu dia" },
       MODOS_ORDEM.map(([v, t]) => h("button", { type: "button", class: "chip", "aria-pressed": String(v === modoOrdem), onclick: () => escolheOrdem(v) }, t))),
     modoOrdem === "manual"
-      ? h("div", { class: "meta", style: "margin:-6px 0 12px" }, "Use ▲ e ▼ para mover. A ordem manual vale só para hoje e fica neste aparelho.")
-      : h("div", { style: "margin:-6px 0 12px" }, h("button", { type: "button", class: "btn sec peq", onclick: fixarOrdem }, "Usar esta ordem como manual")));
+      ? h("div", { class: "meta", style: "margin:-6px 0 12px" }, "Arraste pela alça ⠿ (ou use ▲ e ▼) para mover. A ordem manual vale só para hoje e fica neste aparelho.")
+      : h("div", { style: "margin:-6px 0 12px" }, h("button", { type: "button", class: "btn sec peq", onclick: fixarOrdem }, "Usar esta ordem como manual"), h("span", { class: "meta" }, "  ou arraste uma tarefa pela alça ⠿")));
 }
 /* (o CSS que estava aqui foi para tarefas.css: a CSP não permite injetar <style>) */
 
@@ -700,6 +750,8 @@ function telaDia() {
   $("resumo").textContent = doDia.length ? n + " de " + doDia.length + " do meu dia concluídas" : "Seu dia está em branco.";
   const itens = doDia.map((t) => {
     const el = itemHoje(t);
+    const aberta = editId !== t.id && !feita(t) && ultimaIds.length > 1;
+    if (aberta) { el.dataset.arr = t.id; if (!t.pend) el.prepend(alcaArrastar(t)); }
     if (editId !== t.id && modoOrdem === "manual" && !feita(t)) el.append(botoesMover(t));
     if (editId !== t.id) el.append(h("button", { type: "button", class: "btn sec peq", disabled: t.pend ? "" : false, "aria-label": "Tirar do meu dia: " + t.nome, title: "Tirar do meu dia", onclick: () => marcarDia(t.id, false) }, "✕"));
     return el;
@@ -710,7 +762,7 @@ function telaDia() {
 
 const _renderBase = render;
 render = function () {
-  if (!logado || !temDados) return;
+  if (!logado || !temDados || arrastando) return;
   const dia = aba === "dia";
   tDia.setAttribute("aria-selected", String(dia));
   caixaDia.hidden = !dia;
