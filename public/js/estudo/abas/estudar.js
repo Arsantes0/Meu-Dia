@@ -1,0 +1,74 @@
+// Aba Estudar: meta do dia, cronômetro, últimos 7 dias e registro manual.
+import { apagarSessao, registrarSessao } from "../acoes.js";
+import { DSEM, METAK, TIPOS } from "../config.js";
+import { cronometro } from "../cronometro.js";
+import { assuntoPor, corMateria, nomeDia, sequencia } from "../dados.js";
+import { D, IDX, S, renderizar } from "../estado.js";
+import { NOTAS, nomeNota } from "../revisao.js";
+import { anel, opcoesAssunto, regua } from "../ui.js";
+import { somaDias } from "../../lib/datas.js";
+import { $, confirmar, detalhes, h } from "../../lib/dom.js";
+import { mostrarErro } from "../../lib/erro.js";
+import { hm, plural } from "../../lib/formato.js";
+
+export function telaEstudar() {
+  const feitos = IDX.dia[D.hoje] || 0, pct = Math.round((feitos / S.metaDia) * 100), seq = sequencia(), ok = feitos >= S.metaDia;
+  const painel = h("div", { class: "painel" },
+    h("div", { class: "hoje-box" }, anel(pct, ok),
+      h("div", { class: "hoje-txt" }, h("b", { class: "grande" }, hm(feitos), h("small", {}, ` de ${hm(S.metaDia)} hoje`)),
+        h("span", { class: "pill " + (seq ? "ok" : "none") }, `🔥 ${plural(seq, "dia seguido", "dias seguidos")}`))),
+    h("div", { class: "linha-info mut" }, ok ? `✅ Meta de hoje batida${feitos > S.metaDia ? ` · +${hm(feitos - S.metaDia)}` : ""}` : `Faltam ${hm(S.metaDia - feitos)} para a meta`));
+  return [painel, cronometro(), ...semana(), ...(porMateria() || []),
+    detalhes("manual", "Registrar manualmente", [formManual()]),
+    detalhes("recentes", "Sessões recentes", listaSessoes()),
+    detalhes("meta", "Meta diária de estudo", [formMeta()])];
+}
+function semana() {
+  const dd = Array.from({ length: 7 }, (_, i) => somaDias(D.hoje, i - 6)), max = Math.max(S.metaDia, ...dd.map((d) => IDX.dia[d] || 0), 1);
+  const total = dd.reduce((s, d) => s + (IDX.dia[d] || 0), 0), bateu = dd.filter((d) => (IDX.dia[d] || 0) >= S.metaDia).length;
+  return [h("h2", {}, "Últimos 7 dias", h("small", {}, `${hm(total)} · ${bateu}/7 com meta`)), h("div", { class: "painel" },
+    h("div", { class: "sem-area", role: "img", "aria-label": "Minutos estudados por dia" },
+      dd.map((d) => { const v = IDX.dia[d] || 0; return h("div", { class: "sem-col" }, h("i", { class: v >= S.metaDia ? "bateu" : "", style: `height:${v ? Math.max(3, (v / max) * 100) : 0}%` })); }),
+      h("div", { class: "sem-meta", style: `bottom:${(S.metaDia / max) * 100}%`, title: "Meta diária" })),
+    h("div", { class: "sem-rot" }, dd.map((d) => h("div", { class: d === D.hoje ? "hoje" : "" }, h("b", {}, IDX.dia[d] ? hm(IDX.dia[d]).replace(" min", "m") : "–"), h("span", {}, DSEM[new Date(d + "T12:00:00").getDay()])))))];
+}
+function porMateria() {
+  const ini = somaDias(D.hoje, -6), m = {};
+  for (const s of D.sessoes) { if (s.data < ini || s.data > D.hoje) continue; const a = assuntoPor(s.assunto); if (!a) continue; const k = a.materia || "Sem matéria"; m[k] = (m[k] || 0) + s.minutos; }
+  const lista = Object.entries(m).sort((x, y) => y[1] - x[1]);
+  if (!lista.length) return null;
+  const mx = lista[0][1];
+  return [h("h2", {}, "Por matéria", h("small", {}, "7 dias")), h("div", { class: "painel" },
+    lista.map(([k, v]) => h("div", { class: "mat-lin" }, h("span", { class: "mat-n" }, h("i", { class: "pt", style: `background:${corMateria(k === "Sem matéria" ? "" : k)}` }), k), regua((v / mx) * 100, corMateria(k === "Sem matéria" ? "" : k)), h("b", { class: "mat-v" }, hm(v)))))];
+}
+function formManual() {
+  const sel = h("select", { name: "assunto", "aria-label": "Assunto", required: true }, h("option", { value: "" }, "Escolha o assunto"), opcoesAssunto(""));
+  return h("form", { class: "novo", onsubmit: async (e) => {
+    e.preventDefault(); const f = e.target, minutos = Number(f.minutos.value);
+    if (!f.assunto.value) return mostrarErro("Escolha o assunto.");
+    if (!(minutos >= 1 && minutos <= 1440)) return mostrarErro("Informe os minutos (1 a 1440).");
+    const bt = f.querySelector("button");
+    const nota = Number(f.nota.value) || 0;
+    if (f.tipo.value === "Revisão" && !nota) return mostrarErro("Avalie como foi a revisão.");
+    bt.disabled = true;
+    if (await registrarSessao(f.assunto.value, minutos, f.data.value || D.hoje, f.tipo.value, f.tipo.value === "Revisão" ? nota : 0)) f.minutos.value = ""; else bt.disabled = false;
+  } }, sel,
+    h("input", { name: "minutos", type: "number", min: 1, max: 1440, inputmode: "numeric", placeholder: "Minutos", "aria-label": "Minutos" }),
+    h("input", { name: "data", type: "date", value: D.hoje, max: D.hoje, "aria-label": "Data" }),
+    h("select", { name: "tipo", "aria-label": "Tipo", onchange: (e) => { e.target.form.nota.hidden = e.target.value !== "Revisão"; } }, TIPOS.map((t) => h("option", { value: t }, t))),
+    h("select", { name: "nota", "aria-label": "Como foi a revisão", hidden: "" }, h("option", { value: "" }, "Como foi a revisão?"), NOTAS.map(([n, ic, nome]) => h("option", { value: n }, `${ic} ${nome}`))),
+    h("button", { class: "btn" }, "Registrar"));
+}
+function listaSessoes() {
+  const ss = [...D.sessoes].sort((a, b) => String(b.data).localeCompare(String(a.data))).slice(0, 12);
+  if (!ss.length) return [h("p", { class: "vazio" }, "Nenhuma sessão ainda.")];
+  return ss.map((s) => { const a = assuntoPor(s.assunto);
+    return h("div", { class: "item" }, h("i", { class: "faixa", style: `background:${corMateria(a && a.materia)}` }),
+      h("div", { class: "corpo" }, h("div", { class: "nome" }, a ? a.titulo : "Assunto removido"), h("div", { class: "meta" }, `${nomeDia(s.data)}${a && a.materia ? " · " + a.materia : ""} · ${s.tipo}${s.nota ? " · " + nomeNota(s.nota) : ""}`)),
+      h("b", { class: "sess-min" }, s.minutos ? hm(s.minutos) : "—"),
+      String(s.id).startsWith("tmp:") ? null : h("button", { class: "btn sec peq", "aria-label": "Apagar sessão", onclick: (e) => confirmar(e.currentTarget, () => apagarSessao(s.id)) }, "Apagar")); });
+}
+function formMeta() {
+  return h("form", { class: "novo", onsubmit: (e) => { e.preventDefault(); const v = Number(e.target.meta.value); if (!(v >= 1 && v <= 1440)) return mostrarErro("Meta entre 1 e 1440 minutos."); S.metaDia = Math.round(v); try { localStorage.setItem(METAK, String(S.metaDia)); } catch {} renderizar(); } },
+    h("input", { name: "meta", type: "number", min: 1, max: 1440, value: S.metaDia, inputmode: "numeric", "aria-label": "Meta diária em minutos" }), h("span", { class: "mut" }, "minutos por dia (guardado neste aparelho)"), h("button", { class: "btn" }, "Salvar"));
+}

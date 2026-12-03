@@ -1,0 +1,49 @@
+// Aba Plano: revisões pendentes, calendário de 14 dias e prazos.
+import { avaliarRevisao } from "../acoes.js";
+import { DSEM } from "../config.js";
+import { corMateria, estadoPrazo, nomeDia, pendentesRev } from "../dados.js";
+import { D, IDX, S } from "../estado.js";
+import { alternaAval, painelNota, regua, tag } from "../ui.js";
+import { dias, somaDias } from "../../lib/datas.js";
+import { $, detalhes, h } from "../../lib/dom.js";
+import { hm, plural } from "../../lib/formato.js";
+
+export function telaPlano() {
+  const pend = pendentesRev();
+  const secPend = h("div", { class: "painel" }, h("div", { class: "topo" }, h("span", { class: "tit" }, "Revisões pendentes"), h("span", { class: "pill " + (pend.length ? "warn" : "ok") }, String(pend.length))),
+    pend.length ? pend.map((a) => { const atraso = dias(a.prox, D.hoje);
+      return h("div", { class: "rev-lin" }, h("i", { class: "faixa", style: `background:${corMateria(a.materia)}` }),
+        h("div", { class: "corpo" }, h("div", { class: "nome" }, a.titulo), h("div", { class: "meta" }, `${a.materia || "Sem matéria"} · ${atraso ? `atrasada ${plural(atraso, "dia", "dias")}` : "hoje"}`)),
+        h("button", { class: "btn peq", "aria-expanded": String(S.avalId === a.id), onclick: () => alternaAval(a.id) }, "Revisei"),
+        S.avalId === a.id ? painelNota(a, (n, m) => avaliarRevisao(a, n, m), true) : null); })
+      : h("p", { class: "vazio" }, "✅ Nenhuma revisão pendente."));
+  // calendário dos próximos 14 dias: revisões e prazos
+  const ev = {};
+  for (const a of D.assuntos) {
+    if (a.status === "Dominado") continue;
+    if (a.prox && a.prox > D.hoje) (ev[a.prox] ||= []).push({ t: "rev", a });
+    if (a.prazo && a.prazo >= D.hoje) (ev[a.prazo] ||= []).push({ t: "prazo", a });
+  }
+  const dd = Array.from({ length: 14 }, (_, i) => somaDias(D.hoje, i));
+  const cal = h("div", { class: "cal", role: "img", "aria-label": "Calendário dos próximos 14 dias" }, dd.map((d) => { const n = (ev[d] || []).length || (d === D.hoje ? pend.length : 0);
+    return h("div", { class: "cal-d" + (d === D.hoje ? " hoje" : "") + (n ? " tem" : "") }, h("span", {}, DSEM[new Date(d + "T12:00:00").getDay()]), h("b", {}, d.slice(8)), h("i", {}, n ? String(n) : "")); }));
+  const diasComEv = dd.filter((d) => ev[d]);
+  const agenda = h("div", { class: "painel" }, h("div", { class: "topo" }, h("span", { class: "tit" }, "Próximos 14 dias")), cal,
+    diasComEv.length ? diasComEv.map((d) => h("div", { class: "ag-dia" }, h("div", { class: "ag-d" }, nomeDia(d)),
+      ev[d].map((e) => h("div", { class: "ag-it" }, h("span", { class: "ag-ic" }, e.t === "rev" ? "🔁" : "🎯"), h("span", { class: "ag-t" }, e.a.titulo, h("small", {}, ` · ${e.t === "rev" ? "revisão" : "prazo"}${e.a.materia ? " · " + e.a.materia : ""}`))))))
+      : h("p", { class: "vazio" }, "Nada agendado. Registre sessões de estudo para as revisões entrarem aqui."));
+  // prazos com o ritmo necessário
+  const comPrazo = D.assuntos.filter((a) => a.prazo && a.status !== "Dominado").sort((a, b) => a.prazo.localeCompare(b.prazo));
+  const secPrazos = comPrazo.length ? h("div", { class: "painel" }, h("div", { class: "topo" }, h("span", { class: "tit" }, "Prazos")),
+    comPrazo.map((a) => { const min = IDX.assunto[a.id] || 0, d = dias(D.hoje, a.prazo), pz = estadoPrazo(a), falta = a.meta ? Math.max(0, a.meta - min) : null;
+      return h("div", { class: "prazo-lin" }, h("div", { class: "topo" }, h("div", { class: "nome" }, a.titulo), tag(pz[0], pz[1])),
+        a.meta ? [regua((min / a.meta) * 100, "var(--primary)"), h("div", { class: "meta" }, falta === 0 ? `✅ Meta de tempo cumprida (${hm(min)})` : d < 0 ? `Faltaram ${hm(falta)} de ${hm(a.meta)}` : `${hm(min)} de ${hm(a.meta)} · precisa de ${hm(Math.ceil(falta / (d + 1)))}/dia`)] : h("div", { class: "meta" }, "Defina uma meta de tempo no assunto para ver o ritmo necessário.")); })) : null;
+  return [secPend, agenda, secPrazos, curva()];
+}
+// como as revisões são agendadas
+function curva() {
+  return detalhes("como", "Como funcionam as revisões", [
+    h("p", { class: "meta" }, "Ao registrar a primeira sessão de um assunto, a revisão é marcada para o dia seguinte. Em cada revisão você avalia o seu desempenho, e é isso que define o intervalo até a próxima:"),
+    h("div", { class: "intervalos" }, [["😵 Errei", "volta para 1 dia e o assunto fica marcado como difícil"], ["😓 Difícil", "intervalo cresce só um pouco (~20%)"], ["🙂 Bom", "intervalo × facilidade do assunto (começa em 2,5)"], ["😎 Fácil", "cresce mais e o assunto passa a ser revisado com menos frequência"]].map(([t, d]) => h("div", { class: "meta" }, h("b", {}, t), " — " + d))),
+    h("p", { class: "meta" }, "Cada assunto tem a própria facilidade: quem você acerta sempre espaça rápido; o que você erra volta com frequência. Revisão feita com atraso e bem avaliada conta a seu favor. Marque o assunto como Dominado para encerrar as revisões dele.")]);
+}

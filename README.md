@@ -37,6 +37,34 @@ sequências, evolução das últimas 8 semanas, tempo por matéria, média por d
 Passos: crie as duas bases, conecte a integração do Notion nas duas (menu "..." → Conexões) e adicione `DB_ESTUDO_ASSUNTOS` e
 `DB_ESTUDO_SESSOES` nas variáveis do Worker (Settings → Variables), ou em `wrangler.jsonc` → `vars`. Sem elas, `/api/estudo` responde com um aviso.
 
+### Estrutura do código (front-end)
+
+A página de Estudo foi dividida em módulos ES (`<script type="module">`, sem etapa de build; a CSP `script-src 'self'` já os permite).
+
+```
+public/js/
+  lib/                 // compartilhado entre as páginas
+    dom.js             // $, h() (cria elementos), confirmar(), detalhes()
+    datas.js           // hojeBR, dias, somaDias, fmt
+    formato.js         // plural, hm, fmtT, n1
+    erro.js            // faixa de aviso (#erro)
+    api.js             // criaApi(): fetch com timeout, 401 → login, marca de gravação
+    login.js           // formulário de senha, entrar e sair
+  estudo/
+    main.js            // ponto de entrada: render(), eventos e inicialização
+    config.js          // constantes (rotas, chaves do localStorage, status)
+    estado.js          // D (dados), S (estado da tela), IDX, ganchos
+    revisao.js         // regra das revisões espaçadas (sem DOM)
+    dados.js           // consultas sobre os dados (pendentes, estados, índices)
+    sync.js            // carregar() e op() (controle das gravações)
+    acoes.js           // ações que gravam no servidor
+    cache.js, sessao.js, cronometro.js, ui.js
+    abas/              // estudar, assuntos, plano, analises (+ desempenho)
+```
+
+Ao criar um arquivo novo em `public/js/`, inclua-o também na lista `ASSETS` do `public/sw.js` e aumente a versão do cache.
+As demais páginas (Tempo, Tarefas e Leitura) ainda usam um único arquivo e serão migradas para `lib/` em seguida.
+
 ### Desempenho nas revisões (intervalo adaptativo)
 
 Em cada revisão você avalia como foi: **😵 Errei · 😓 Difícil · 🙂 Bom · 😎 Fácil**. O intervalo até a próxima depende da nota

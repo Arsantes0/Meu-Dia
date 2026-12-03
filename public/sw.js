@@ -1,4 +1,29 @@
-const V = "v31", ASSETS = ["/tarefas", "/tempo", "/leitura", "/estudo", "/manifest.json", "/icon-192.png", "/icon-512.png", "/comum.css", "/tempo.css", "/tarefas.css", "/leitura.css", "/estudo.css", "/comum.js", "/tempo.js", "/tarefas.js", "/leitura.js", "/estudo.js"];
+const V = "v32";
+const ASSETS = [
+  "/tarefas", "/tempo", "/leitura", "/estudo", "/manifest.json", "/icon-192.png", "/icon-512.png", "/comum.css", "/tempo.css", "/tarefas.css", "/leitura.css", "/estudo.css", "/comum.js", "/tempo.js", "/tarefas.js", "/leitura.js",
+  "/js/estudo/abas/analises.js",
+  "/js/estudo/abas/assuntos.js",
+  "/js/estudo/abas/desempenho.js",
+  "/js/estudo/abas/estudar.js",
+  "/js/estudo/abas/plano.js",
+  "/js/estudo/acoes.js",
+  "/js/estudo/cache.js",
+  "/js/estudo/config.js",
+  "/js/estudo/cronometro.js",
+  "/js/estudo/dados.js",
+  "/js/estudo/estado.js",
+  "/js/estudo/main.js",
+  "/js/estudo/revisao.js",
+  "/js/estudo/sessao.js",
+  "/js/estudo/sync.js",
+  "/js/estudo/ui.js",
+  "/js/lib/api.js",
+  "/js/lib/datas.js",
+  "/js/lib/dom.js",
+  "/js/lib/erro.js",
+  "/js/lib/formato.js",
+  "/js/lib/login.js",
+];
 const pagina = (p) => (p === "/tarefas" || p === "/tarefas/" ? "/tarefas" : p === "/leitura" || p === "/leitura/" ? "/leitura" : p === "/estudo" || p === "/estudo/" ? "/estudo" : p === "/tempo" || p === "/tempo/" ? "/tempo" : "/tarefas");
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(V).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

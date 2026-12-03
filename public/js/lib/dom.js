@@ -1,0 +1,26 @@
+// Ajudantes de DOM usados por todas as páginas.
+export const $ = (id) => document.getElementById(id);
+export function h(tag, attrs, ...filhos) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "style") { // a CSP não aceita style="..." inline: aplica pelo CSSOM (el.style), que ela permite
+      for (const d of String(v).split(";")) { const i = d.indexOf(":"); if (i > 0) el.style.setProperty(d.slice(0, i).trim(), d.slice(i + 1).trim()); }
+    }
+    else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  for (const f of filhos.flat(Infinity)) if (f != null) el.append(f.nodeType ? f : document.createTextNode(f));
+  return el;
+}
+// blocos recolhíveis que o usuário abriu (sobrevivem aos re-desenhos)
+export const abertos = new Set();
+export const detalhes = (chave, titulo, filhos, abrirSempre) => h("details", { open: abertos.has(chave) || abrirSempre ? "" : false, ontoggle: (e) => { if (e.target.isConnected) e.target.open ? abertos.add(chave) : abertos.delete(chave); } }, h("summary", {}, titulo), ...filhos);
+export function confirmar(btn, fn) {
+  if (btn.dataset.c === "1") { btn._desarma(); return fn(); }
+  const orig = btn.textContent, fora = (e) => { if (!btn.contains(e.target)) btn._desarma(); };
+  btn.dataset.c = "1"; btn.textContent = "Confirmar?"; btn.classList.add("armado");
+  btn._desarma = () => { clearTimeout(btn._t); document.removeEventListener("pointerdown", fora, true); btn.dataset.c = ""; btn.textContent = orig; btn.classList.remove("armado"); };
+  btn._t = setTimeout(btn._desarma, 6000);
+  document.addEventListener("pointerdown", fora, true);
+}
