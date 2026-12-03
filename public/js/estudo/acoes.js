@@ -17,6 +17,10 @@ export const mudarAssunto = (id, campos) => op(async () => { const r = await cha
 export const novoAssunto = (campos) => op(async () => { const r = await chamar(R + "/assunto", campos, "POST"); D.assuntos.push(r.assunto); S.recarregar = true; });
 export const apagarAssunto = (id) => op(async () => { await chamar(R + "/assunto?id=" + id, null, "DELETE"); D.assuntos = D.assuntos.filter((a) => a.id !== id); S.recarregar = true; });
 
+// A meta diária é a mesma da página Tempo (configuração sincronizada, definida na página Tempo); o valor local serve só de reserva offline.
 export async function carregaMeta() {
-  try { if (localStorage.getItem(METAK)) return; const r = await chamar("/api/config"); const m = r.config?.metas?.["Estudo"]; if (m > 0) { S.metaDia = m; renderizar(); } } catch {}
+  try {
+    const r = await chamar("/api/config"); const m = r.config?.metas?.["Estudo"];
+    if (m > 0) { S.metaDia = m; try { localStorage.setItem(METAK, String(m)); } catch {} renderizar(); }
+  } catch {}
 }

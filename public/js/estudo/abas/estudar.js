@@ -1,6 +1,6 @@
 // Aba Estudar: meta do dia, cronômetro, últimos 7 dias e registro manual.
 import { apagarSessao, registrarSessao } from "../acoes.js";
-import { DSEM, METAK, TIPOS } from "../config.js";
+import { DSEM, TIPOS } from "../config.js";
 import { cronometro } from "../cronometro.js";
 import { assuntoPor, corMateria, nomeDia, sequencia } from "../dados.js";
 import { D, IDX, S, renderizar } from "../estado.js";
@@ -20,8 +20,7 @@ export function telaEstudar() {
     h("div", { class: "linha-info mut" }, ok ? `✅ Meta de hoje batida${feitos > S.metaDia ? ` · +${hm(feitos - S.metaDia)}` : ""}` : `Faltam ${hm(S.metaDia - feitos)} para a meta`));
   return [painel, cronometro(), ...semana(), ...(porMateria() || []),
     detalhes("manual", "Registrar manualmente", [formManual()]),
-    detalhes("recentes", "Sessões recentes", listaSessoes()),
-    detalhes("meta", "Meta diária de estudo", [formMeta()])];
+    detalhes("recentes", "Sessões recentes", listaSessoes())];
 }
 function semana() {
   const dd = Array.from({ length: 7 }, (_, i) => somaDias(D.hoje, i - 6)), max = Math.max(S.metaDia, ...dd.map((d) => IDX.dia[d] || 0), 1);
@@ -67,8 +66,4 @@ function listaSessoes() {
       h("div", { class: "corpo" }, h("div", { class: "nome" }, a ? a.titulo : "Assunto removido"), h("div", { class: "meta" }, `${nomeDia(s.data)}${a && a.materia ? " · " + a.materia : ""} · ${s.tipo}${s.nota ? " · " + nomeNota(s.nota) : ""}`)),
       h("b", { class: "sess-min" }, s.minutos ? hm(s.minutos) : "—"),
       String(s.id).startsWith("tmp:") ? null : h("button", { class: "btn sec peq", "aria-label": "Apagar sessão", onclick: (e) => confirmar(e.currentTarget, () => apagarSessao(s.id)) }, "Apagar")); });
-}
-function formMeta() {
-  return h("form", { class: "novo", onsubmit: (e) => { e.preventDefault(); const v = Number(e.target.meta.value); if (!(v >= 1 && v <= 1440)) return mostrarErro("Meta entre 1 e 1440 minutos."); S.metaDia = Math.round(v); try { localStorage.setItem(METAK, String(S.metaDia)); } catch {} renderizar(); } },
-    h("input", { name: "meta", type: "number", min: 1, max: 1440, value: S.metaDia, inputmode: "numeric", "aria-label": "Meta diária em minutos" }), h("span", { class: "mut" }, "minutos por dia (guardado neste aparelho)"), h("button", { class: "btn" }, "Salvar"));
 }
