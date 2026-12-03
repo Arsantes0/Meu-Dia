@@ -1,0 +1,7 @@
+/* estilos compartilhados: ver comum.css */
+.pg-casa details#nova-caixa{margin-bottom:var(--e2)}
+.pg-casa details#nova-caixa summary{margin-top:0}
+.pg-casa .item .acoes{display:flex;flex-direction:column;gap:6px;flex:none}
+.pg-casa .item .regua{margin-top:6px}
+.pg-casa details>.item{margin-top:var(--e2)}
+.pg-casa .item .corpo{min-width:0;flex:1 1 160px}

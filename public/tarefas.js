@@ -37,14 +37,17 @@ const somaDias = (data, n) => { const d = new Date(data + "T00:00:00Z"); d.setUT
 const fmt = (iso) => (iso ? iso.split("-").reverse().slice(0, 2).join("/") : "");
 const plural = (n, s, p) => `${n} ${Math.abs(n) === 1 ? s : p}`;
 const porId = (id) => D.tarefas.find((t) => t.id === id);
-const troca = (id, nova) => { D.tarefas = D.tarefas.map((t) => (t.id === id ? nova : t)); };
+// Tarefas do tipo "Doméstica" têm página própria (/casa) e não aparecem aqui
+const ehCasa = (t) => String(t.tipo || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase() === "domestica";
+const semCasa = (lista) => lista.filter((t) => !ehCasa(t));
+const troca = (id, nova) => { D.tarefas = semCasa(D.tarefas.map((t) => (t.id === id ? nova : t))); };
 
 // ===== Cache local (só vale para o mesmo dia) =====
 function lerCache() {
   try {
     if (localStorage.getItem("tempo_logado") === "false") return null;
     const c = JSON.parse(localStorage.getItem(CACHE));
-    return c && c.hoje === hojeBR() && Array.isArray(c.tarefas) ? c : null;
+    return c && c.hoje === hojeBR() && Array.isArray(c.tarefas) ? { ...c, tarefas: semCasa(c.tarefas) } : null;
   } catch { return null; }
 }
 function salvaCache() {
@@ -119,7 +122,7 @@ async function carregar(forcar) {
     if (!logado) return;
     if (pendentes) { recarregar = true; return; }
     if (marca !== versao) return carregar(forcar);
-    D = novo; temDados = true; salvaCache();
+    D = { ...novo, tarefas: semCasa(novo.tarefas) }; temDados = true; salvaCache();
     if (erroAtual() === msgCarga) mostrarErro(null);
     render();
   } catch (e) {
@@ -633,7 +636,8 @@ carregar();
 /* ----- cadastro de tarefas de manutenção ----- */
 const PERIODOS = [["Semanal", 7], ["Quinzenal", 15], ["Mensal", 30], ["Trimestral", 90], ["Semestral", 180], ["Anual", 365]];
 
-const mTipo = h("select", { name: "tipo" }, h("option", { value: "Doméstica" }, "Doméstica"));
+const TIPO_MANUT = "Manutenção";
+const mTipo = h("select", { name: "tipo" }, h("option", { value: TIPO_MANUT }, TIPO_MANUT));
 const mComodos = h("input", { name: "comodos", placeholder: "ex.: Cozinha, Banheiro" });
 const mChips = h("div", {});
 const mCiclo = h("input", { name: "ciclo", type: "number", min: 7, max: 3650, inputmode: "numeric", required: true, value: 30 });
@@ -663,8 +667,8 @@ function atualizaFormManut() {
   caixaManut.hidden = !(logado && temDados && aba === "manut");
   if (caixaManut.hidden) return;
   mUltima.max = D.hoje;
-  const escolhido = mTipo.value || "Doméstica";
-  mTipo.replaceChildren(...[...new Set(["Doméstica", ...D.tarefas.map((t) => t.tipo).filter(Boolean)])].map((x) => h("option", { value: x }, x)));
+  const escolhido = mTipo.value || TIPO_MANUT;
+  mTipo.replaceChildren(...[...new Set([TIPO_MANUT, ...D.tarefas.map((t) => t.tipo).filter(Boolean)])].map((x) => h("option", { value: x }, x)));
   mTipo.value = escolhido;
   const assinatura = [...new Set(D.tarefas.flatMap((t) => t.comodos))].sort().join("|");
   if (assinatura !== assinaturaComodos) {
@@ -689,7 +693,7 @@ async function criarManut(ev) {
   const tmp = { id: "tmp:" + ++seqTmp, nome, tipo, comodos, prioridade: v.prioridade, ciclo, ultima: v.ultima || null, venc, status: "A fazer", pend: true };
   inicioGravacao(); D.tarefas.push(tmp);
   tipoFiltro = "Todas"; sitFiltro = "Todas"; // para a tarefa nova não ficar escondida
-  formManut.reset(); mTipo.value = "Doméstica"; render();
+  formManut.reset(); mTipo.value = TIPO_MANUT; render();
   try {
     const r = await chamar(R + "/criar", envio);
     troca(tmp.id, r.tarefa);
