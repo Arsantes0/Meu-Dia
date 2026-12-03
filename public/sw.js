@@ -1,4 +1,4 @@
-const V = "v32";
+const V = "v33";
 const ASSETS = [
   "/tarefas", "/tempo", "/leitura", "/estudo", "/manifest.json", "/icon-192.png", "/icon-512.png", "/comum.css", "/tempo.css", "/tarefas.css", "/leitura.css", "/estudo.css", "/comum.js", "/tempo.js", "/tarefas.js", "/leitura.js",
   "/js/estudo/abas/analises.js",
