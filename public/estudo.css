@@ -1,6 +1,6 @@
 /* estilos compartilhados: ver comum.css. Aqui só o que é de Estudo. */
 .painel .topo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:var(--e2)}
-.painel .tit{font-weight:700}
+.painel .tit{font-weight:600}
 .painel .grande{font-size:1.5rem;font-variant-numeric:tabular-nums}
 .painel .grande small{font-size:.85rem;font-weight:500;color:var(--mute)}
 .painel .linha-info{font-size:.88rem;margin-top:6px}
@@ -9,7 +9,7 @@
 .anel{flex:none;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--primary) calc(var(--p)*1%),var(--track) 0)}
 .anel.ok{background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--track) 0)}
 .anel::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--card)}
-.anel span{position:relative;font-weight:700;font-size:.95rem;font-variant-numeric:tabular-nums}
+.anel span{position:relative;font-weight:600;font-size:.95rem;font-variant-numeric:tabular-nums}
 .hoje-txt{display:flex;flex-direction:column;align-items:flex-start;gap:var(--e2);min-width:0}
 .painel .regua{margin:0}
 
@@ -22,7 +22,7 @@
 .cron:not(.pausado){border-color:var(--primary);box-shadow:inset 4px 0 0 var(--primary)}
 .cron-nome{font-weight:600;overflow-wrap:anywhere}
 .cron-nome small{font-weight:500;color:var(--mute)}
-.cron-tempo{font-size:2.75rem;font-weight:700;text-align:center;letter-spacing:.02em;font-variant-numeric:tabular-nums;margin:var(--e3) 0}
+.cron-tempo{font-size:2.75rem;font-weight:600;text-align:center;letter-spacing:.02em;font-variant-numeric:tabular-nums;margin:var(--e3) 0}
 .cron-bt{display:flex;flex-wrap:wrap;gap:var(--e2);justify-content:center}
 .cron-ini{width:100%;margin-top:var(--e2)}
 .painel select{width:100%}
@@ -36,7 +36,7 @@
 .sem-rot{display:flex;gap:6px;margin-top:6px;text-align:center;font-size:.72rem;color:var(--mute)}
 .sem-rot>div{flex:1;display:flex;flex-direction:column;min-width:0}
 .sem-rot b{font-size:.75rem;color:var(--ink);font-variant-numeric:tabular-nums}
-.sem-rot .hoje span{color:var(--ink);font-weight:700}
+.sem-rot .hoje span{color:var(--ink);font-weight:600}
 
 /* por matéria */
 .mat-lin{display:grid;grid-template-columns:minmax(0,9em) 1fr auto;gap:var(--e2);align-items:center;margin:6px 0;font-size:.875rem}
@@ -75,12 +75,12 @@
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:var(--e3)}
 .cal-d{display:flex;flex-direction:column;align-items:center;padding:4px 0;border-radius:var(--r-ctl);background:var(--track);font-size:.72rem;color:var(--mute);min-height:58px}
 .cal-d b{font-size:.95rem;color:var(--ink);font-variant-numeric:tabular-nums}
-.cal-d i{font-style:normal;font-size:.72rem;font-weight:700;min-height:1.2em}
+.cal-d i{font-style:normal;font-size:.72rem;font-weight:600;min-height:1.2em}
 .cal-d.tem{background:var(--warn-bg)}
 .cal-d.tem i{color:var(--warn-ink)}
 .cal-d.hoje{box-shadow:inset 0 0 0 2px var(--primary)}
 .ag-dia{padding:var(--e2) 0;border-top:1px solid var(--line)}
-.ag-d{font-weight:700;font-size:.875rem;margin-bottom:2px}
+.ag-d{font-weight:600;font-size:.875rem;margin-bottom:2px}
 .ag-it{display:flex;gap:var(--e2);align-items:baseline;padding:2px 0}
 .ag-t small{color:var(--mute)}
 .prazo-lin{padding:var(--e2) 0;border-top:1px solid var(--line)}
@@ -102,7 +102,7 @@
 .e-rot{color:var(--mute)}
 .e-val{text-align:right;font-weight:600}
 .e-bloco{margin-top:var(--e3);padding-top:var(--e3);border-top:1px solid var(--line)}
-.e-bloco .tit{font-weight:700;font-size:.9rem;margin-bottom:var(--e1)}
+.e-bloco .tit{font-weight:600;font-size:.9rem;margin-bottom:var(--e1)}
 .e-parado{display:flex;align-items:center;justify-content:space-between;gap:var(--e2);padding:4px 0;font-size:.875rem}
 .e-pn{min-width:0;overflow-wrap:anywhere}
 .e-pn small{color:var(--mute)}
