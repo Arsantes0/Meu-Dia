@@ -1,6 +1,6 @@
 /* estilos compartilhados: ver comum.css. Aqui só o que é de Leitura. */
 .painel .topo{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:var(--e2)}
-.painel .tit{font-weight:700}
+.painel .tit{font-weight:600}
 .painel .tit small{font-weight:500;color:var(--mute);margin-left:6px}
 .painel .grande{font-size:1.5rem;font-variant-numeric:tabular-nums}
 .painel .grande small{font-size:.85rem;font-weight:500;color:var(--mute)}
@@ -25,7 +25,7 @@
 .barras span.gl.ok{color:var(--ok-ink)} .barras span.gl.atrasada{color:var(--bad-ink)} .barras span.gl.andamento{color:var(--mute)}
 .mes-linha{display:grid;grid-template-columns:44px 1fr auto;gap:var(--e2);align-items:center;font-size:.85rem;margin:6px 0;font-variant-numeric:tabular-nums}
 .mes-linha .regua{margin:0}
-.mes-linha.atual{font-weight:700}
+.mes-linha.atual{font-weight:600}
 form.metas{display:flex;flex-wrap:wrap;gap:var(--e2);align-items:flex-end}
 form.metas label{display:flex;flex-direction:column;gap:2px;font-size:.8rem;color:var(--mute);flex:1 1 120px}
 form.metas input{width:100%;padding:var(--e2) 10px}
@@ -36,7 +36,7 @@ form.metas input{width:100%;padding:var(--e2) 10px}
 .anel{flex:none;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--primary) calc(var(--p)*1%),var(--track) 0)}
 .anel.ok{background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--track) 0)}
 .anel::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--card)}
-.anel span{position:relative;font-weight:700;font-size:.95rem;font-variant-numeric:tabular-nums}
+.anel span{position:relative;font-weight:600;font-size:.95rem;font-variant-numeric:tabular-nums}
 .hoje-txt{display:flex;flex-direction:column;align-items:flex-start;gap:var(--e2);min-width:0}
 .painel .hoje-txt .grande{font-size:1.5rem}
 .chip-d{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;background:var(--track);color:var(--mute);font-size:.8125rem;font-weight:600;white-space:nowrap}
@@ -60,7 +60,7 @@ form.metas input{width:100%;padding:var(--e2) 10px}
 /* ---- cartão de livro ---- */
 .livro-cab{display:flex;gap:var(--e3);align-items:flex-start}
 .livro-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.capa{flex:none;position:relative;width:46px;height:62px;border-radius:3px 6px 6px 3px;display:grid;place-items:center;color:#fff;font-weight:700;letter-spacing:.02em;box-shadow:inset 4px 0 0 rgba(0,0,0,.25),0 1px 3px rgba(0,0,0,.3)}
+.capa{flex:none;position:relative;width:46px;height:62px;border-radius:3px 6px 6px 3px;display:grid;place-items:center;color:#fff;font-weight:600;letter-spacing:.02em;box-shadow:inset 4px 0 0 rgba(0,0,0,.25),0 1px 3px rgba(0,0,0,.3)}
 .capa small{position:absolute;right:3px;bottom:2px;font-size:.7rem;opacity:.9}
 .prog-linha{display:flex;align-items:center;justify-content:space-between;gap:var(--e2)}
 .pct-chip{padding:1px 9px;border-radius:999px;background:var(--track);font-size:.8125rem;font-variant-numeric:tabular-nums}
@@ -89,7 +89,7 @@ form.metas input{width:100%;padding:var(--e2) 10px}
 .l-livro-lin{padding:10px 0;border-top:1px solid var(--line)}
 .l-livro-lin:first-child{border-top:0;padding-top:0}
 .l-livro-topo{display:flex;align-items:baseline;justify-content:space-between;gap:var(--e2);font-size:.9rem}
-.l-livro-tit{font-weight:700;overflow-wrap:anywhere}
-.l-livro-pct{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.l-livro-tit{font-weight:600;overflow-wrap:anywhere}
+.l-livro-pct{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .l-sem-lin{display:grid;grid-template-columns:36px 1fr auto;gap:var(--e2);align-items:center;margin:6px 0;font-size:.82rem;font-variant-numeric:tabular-nums}
 .l-sem-lin .bar{margin-top:0;height:8px}

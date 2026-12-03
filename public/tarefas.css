@@ -9,7 +9,7 @@
 /* arrastar para reordenar o Meu dia */
 .alca{flex:none;display:flex;align-items:center;justify-content:center;width:28px;align-self:stretch;margin:-4px 0 -4px -6px;font-size:1.25rem;line-height:1;color:var(--mute);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:8px}
 .alca:hover{color:var(--ink);background:color-mix(in srgb,var(--primary) 12%,transparent)}
-.item.arrastado{position:relative;z-index:5;cursor:grabbing;border-color:var(--primary);box-shadow:0 8px 24px rgba(0,0,0,.35);transition:none}
+.item.arrastado{position:relative;z-index:5;cursor:grabbing;border-color:var(--primary);box-shadow:0 6px 18px rgba(0,0,0,.18);transition:none}
 .item.arrastado .alca{cursor:grabbing}
 body.arrastando{user-select:none;-webkit-user-select:none;cursor:grabbing}
 body.arrastando .item[data-arr]{transition:transform .15s ease}
@@ -24,7 +24,7 @@ body.arrastando .item.arrastado[data-arr]{transition:none}
 .an-bloco{margin-top:var(--e3);padding-top:var(--e3);border-top:1px solid var(--line)}
 .an-bloco:first-child{margin-top:0;padding-top:0;border-top:0}
 .an-topo{display:flex;align-items:baseline;justify-content:space-between;gap:var(--e2);margin-bottom:4px;font-size:.9rem}
-.an-topo b{font-weight:700}
+.an-topo b{font-weight:600}
 .an-sub{font-size:.8125rem;color:var(--mute);margin-top:4px;font-variant-numeric:tabular-nums}
 .an-barra{height:10px;border-radius:999px;background:var(--track);overflow:hidden;display:flex;gap:2px;margin-top:6px}
 .an-barra>i{display:block;height:100%}
