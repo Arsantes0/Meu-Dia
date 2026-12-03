@@ -478,17 +478,6 @@ function renderHistorico(mp, hoje, iniAtual) {
 }
 
 function renderAnalises(mp, hoje, d0, iniAtual, datas) {
-  // Janelas
-  const jan = [["Hoje", hoje, hoje], ["Ontem", addDias(hoje, -1), addDias(hoje, -1)], ["Últimos 7 dias", addDias(hoje, -6), hoje], ["Últimos 30 dias", addDias(hoje, -29), hoje]];
-  $("janelas").innerHTML = `<div class="leg hist-leg">${PROD.map((c) => `<span><i class="dot" data-bg="${COR[c]}"></i>${curto(c)}</span>`).join("")}</div>` +
-    jan.map(([n, a, b]) => {
-      const v = PROD.map((c) => soma(mp, a, b, c)), t = v.reduce((s, x) => s + x, 0), nd = nDias(a, b);
-      const seg = v.map((x, j) => (x ? `<i data-flex="${x}" data-bg="${COR[PROD[j]]}" title="${PROD[j]}: ${fmt(x)}"></i>` : "")).join("");
-      return `<div class="hist-lin"><div class="hist-topo"><span class="hist-sem">${n}</span><span class="hist-tot"><b>${t ? fmt(t) : "0"}</b>${nd > 1 && t ? ` <span class="mut">${fmt(t / nd)}/dia</span>` : ""}</span></div>
-        <div class="hbar" aria-hidden="true"><div class="hstack"${t ? ' data-w="100"' : ""}>${seg}</div></div>
-        <div class="hist-meta mut">${t ? PROD.map((c, j) => (v[j] ? `${curto(c)} ${fmt(v[j])}` : "")).filter(Boolean).join(" · ") : "Sem registros"}</div></div>`;
-    }).join("") + `<div class="u-mt6 mut">Cada janela é independente; a barra mostra como o total se divide entre as 3 categorias (sem Tela).</div>`;
-
   // Gráfico 14 dias: pilha por categoria, meta do dia e estado de cada dia (✓ Em dia · ▼ Atrasada · – Folga · … Em andamento)
   const dias = Array.from({ length: 14 }, (_, i) => addDias(hoje, i - 13));
   const tot = dias.map((d) => totalDia(mp, d)), totD = dias.map((d) => totalDiaD(mp, d)); // totD: só categorias com meta por dia
@@ -656,19 +645,16 @@ function renderConsistencia(mp, hoje, d0, iniAtual) {
       for (let d = ini; d <= fim; d = addDias(d, 1)) if (metaDia(c, d) > 0) v.push(mp[d]?.[c] || 0); // folgas ficam de fora
       const n = v.length, tot = v.reduce((s, x) => s + x, 0), ativos = v.filter((x) => x > 0).length;
       const m = n ? tot / n : 0, sd = desvio(v), cv = m > 0 ? sd / m : null;
-      const sem = [];
-      for (let k = 1; k <= 8; k++) { const i0 = addDias(iniAtual, -7 * k); if (i0 >= d0) sem.push(soma(mp, i0, addDias(i0, 6), c)); }
-      const mS = media(sem), cvS = sem.length >= 3 && mS > 0 ? desvio(sem) / mS : null;
       const pc = cv == null ? "neu" : cv < 0.5 ? "up" : cv <= 1 ? "warn" : "down";
       const st = (r, v, sub) => `<div class="rec-st"><div class="mut rec-r">${r}</div><div class="rec-v">${v}</div><div class="mut rec-s">${sub || "&nbsp;"}</div></div>`;
       return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">${nomeCat(c)}</span><span class="dchip ${pc}">${perfilCV(cv)}</span></div>
         <div class="bar" aria-hidden="true"><i data-w="${n ? Math.round((ativos / n) * 100) : 0}" data-bg="${COR[c]}"></i></div>
         <div class="rec-leg mut">Dias ativos: <b>${ativos}/${n}</b></div>
-        <div class="rec-grade g2">${st("Méd./dia", n ? fmt(m) : "—", "")}${st("Méd./dia ativo", ativos ? fmt(tot / ativos) : "—", "")}${st("Desv. pad.", n ? fmt(sd) : "—", "")}${st("CV diário", cv == null ? "—" : f2(cv), cvS == null ? "" : "semanal " + f2(cvS))}</div></div>`;
+        <div class="rec-grade g2">${st("Méd./dia", n ? fmt(m) : "—", "")}${st("Méd./dia ativo", ativos ? fmt(tot / ativos) : "—", "")}</div></div>`;
     }).join("");
     $("disp").innerHTML = `<div class="u-mb6 mut" >${rotulo(ini)}–${rotulo(fim)} · ${nDias(ini, fim)} dias (hoje e folgas ficam de fora)</div>
       ${linhas}
-      ${calc("Ver cálculo", `<b>Méd./dia</b> = minutos ÷ dias esperados (dias com meta &gt; 0; dia sem registro conta como zero).<br><b>Méd./dia ativo</b> = minutos ÷ dias com algum registro.<br><b>Desv. pad.</b> = desvio padrão populacional dos minutos diários nos dias esperados.<br><b>CV</b> = desvio padrão ÷ média (quanto menor, mais regular). Diário: nos ${JAN_DISP} dias acima. Semanal: totais das últimas semanas completas (dom–sáb, até 8), com no mínimo 3.<br><b>Perfil</b> (pelo CV diário): &lt; 0,5 constante · 0,5 a 1 irregular · &gt; 1 picos concentrados. Os limites são uma convenção prática, não um teste estatístico.<br>Metas semanais (N vezes por semana): mostram as últimas semanas completas (até 8), com quantas cumpriram a meta, a média de vezes e de minutos por semana.<br>Tarefas não entram: o Notion guarda só a última conclusão de cada tarefa, sem histórico.`)}`;
+      ${calc("Ver cálculo", `<b>Méd./dia</b> = minutos ÷ dias esperados (dias com meta &gt; 0; dia sem registro conta como zero).<br><b>Méd./dia ativo</b> = minutos ÷ dias com algum registro.<br><b>CV</b> (usado só para o perfil) = desvio padrão populacional dos minutos diários nos dias esperados ÷ média; quanto menor, mais regular. Calculado nos ${JAN_DISP} dias acima.<br><b>Perfil</b> (pelo CV diário): &lt; 0,5 constante · 0,5 a 1 irregular · &gt; 1 picos concentrados. Os limites são uma convenção prática, não um teste estatístico.<br>Metas semanais (N vezes por semana): mostram as últimas semanas completas (até 8), com quantas cumpriram a meta, a média de vezes e de minutos por semana.<br>Tarefas não entram: o Notion guarda só a última conclusão de cada tarefa, sem histórico.`)}`;
   }
 
   // 2) lacunas e quebras de sequência

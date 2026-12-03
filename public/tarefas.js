@@ -486,7 +486,6 @@ function barraEstados(lista) {
 
 function blocoGrupoAn(titulo, rows) {
   if (!rows.length) return h("div", { class: "an-bloco" }, h("div", { class: "an-topo" }, h("b", {}, titulo)), h("div", { class: "an-sub" }, "Sem dados neste recorte."));
-  const mx = Math.max(1, ...rows.map((x) => x.total));
   return h("div", { class: "an-bloco" },
     h("div", { class: "an-topo" }, h("b", {}, titulo), h("span", { class: "mut" }, "abertas · atrasadas")),
     rows.map((r) => {
@@ -496,7 +495,6 @@ function blocoGrupoAn(titulo, rows) {
         h("div", { class: "an-topo" },
           h("span", {}, h("b", {}, r.nome), " ", h("span", { class: "mut" }, `(${r.total})`)),
           h("span", {}, `${r.abertas} em aberto · `, h("b", { class: r.atrasadas ? "down" : "" }, `${r.atrasadas} atrasadas`))),
-        h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(Math.round((r.total / mx) * 100)), "data-bg": r.atrasadas ? "var(--bad)" : "var(--primary)" })),
         r.total ? h("div", { class: "an-barra", "aria-hidden": "true" },
           r.atrasadas ? h("i", { class: "an-s-bad", "data-flex": String(r.atrasadas), "data-w": String(pAtras) }) : null,
           r.abertas > r.atrasadas ? h("i", { class: "an-s-warn", "data-flex": String(r.abertas - r.atrasadas), "data-w": String(pAberta) }) : null,
@@ -541,14 +539,6 @@ function telaAnalises() {
       h("span", {}, h("i", { class: "dot an-s-none" }), `Sem data (${semData.length})`)),
     h("div", { class: "an-sub" }, `Concluídas hoje: ${feitasHoje.length} · No Meu dia hoje: ${noDia.length} · Nunca concluídas (em aberto): ${nunca.length}`));
 
-  // Recorrência e ciclos
-  const ciclos = new Map();
-  for (const t of base) if (t.ciclo > 0) {
-    const rot = nomeCiclo(t.ciclo);
-    const cur = ciclos.get(rot) || { nome: rot, total: 0, atrasadas: 0 };
-    cur.total++; if (atrasada(t)) cur.atrasadas++;
-    ciclos.set(rot, cur);
-  }
   const pontCount = base.filter((t) => !t.ciclo).length;
   const rotCount = base.filter(ehRotina).length;
   const manCount = base.filter(ehManut).length;
@@ -558,11 +548,7 @@ function telaAnalises() {
       h("span", { class: "an-tag" }, `Pontuais: ${pontCount}`),
       h("span", { class: "an-tag" }, `Rotina (1–6d): ${rotCount}`),
       h("span", { class: "an-tag" }, `Manutenção (7d+): ${manCount}`)),
-    ciclos.size ? h("div", { class: "an-bloco" },
-      h("div", { class: "an-topo" }, h("b", {}, "Distribuição por ciclo"), h("span", { class: "mut" }, "total · atrasadas")),
-      h("div", { class: "an-tags" }, [...ciclos.values()].sort((a, b) => b.total - a.total).map((c) =>
-        h("span", { class: "an-tag" }, `${c.nome}: ${c.total}${c.atrasadas ? ` (${c.atrasadas} atras.)` : ""}`))))
-      : h("div", { class: "an-sub" }, "Nenhuma tarefa recorrente neste recorte."));
+    h("div", { class: "an-sub" }, "Pontuais não se repetem; rotina repete em até 6 dias; manutenção a cada 7 dias ou mais."));
 
   // Quebra por Prioridade, Tipo e Cômodo
   const agrega = (lista, chaveFn) => {

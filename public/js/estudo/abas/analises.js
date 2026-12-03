@@ -81,29 +81,21 @@ export function cardAss(ctx) {
   const minAss = {}; for (const s of ss) minAss[s.assunto] = (minAss[s.assunto] || 0) + s.minutos;
   const topo = Object.entries(minAss).map(([id, v]) => [assuntoPor(id), v]).filter(([a]) => a).sort((x, y) => y[1] - x[1]).slice(0, 5);
   const ultima = {}; for (const s of todas) if (!ultima[s.assunto] || dia10(s) > ultima[s.assunto]) ultima[s.assunto] = dia10(s);
+  const pend = pendentesRev(), atrasadas = pend.filter((a) => a.prox < fim).length;
+  const comMeta = D.assuntos.filter((a) => a.meta), cumpridas = comMeta.filter((a) => (IDX.assunto[a.id] || 0) >= a.meta).length;
+  const venc = D.assuntos.filter((a) => a.prazo && a.prazo < fim && a.status !== "Dominado").length;
   const esquecidos = D.assuntos.filter((a) => a.status !== "Dominado").map((a) => ({ a, dd: ultima[a.id] ? dias(ultima[a.id], fim) : null })).filter((x) => x.dd === null || x.dd >= 7)
     .sort((x, y) => (y.dd ?? 1e6) - (x.dd ?? 1e6)).slice(0, 6);
   return h("div", { class: "painel" }, h("h2", { class: "e-h2" }, "Assuntos"),
     nA ? [h("div", { class: "empilhada", role: "img", "aria-label": STATUS.map((st) => `${st}: ${nSt[st]}`).join(", ") }, STATUS.map((st) => (nSt[st] ? h("i", { style: `flex:${nSt[st]};background:${COR_STATUS[st]}`, title: `${st}: ${nSt[st]}` }) : null))),
       h("div", { class: "tags" }, STATUS.map((st) => tag(st === "Dominado" ? "ok" : st === "Revisando" ? "warn" : "neu", `${st} · ${nSt[st]}`))),
-      sub(`${Math.round((nSt.Dominado / nA) * 100)}% dos ${nA} assuntos dominados.`)] : h("p", { class: "vazio" }, "Nenhum assunto cadastrado."),
+      sub(`${Math.round((nSt.Dominado / nA) * 100)}% dos ${nA} assuntos dominados.`),
+      h("div", { class: "e-grade" }, stat(String(atrasadas), "Revisões atrasadas"), stat(String(venc), "Prazos vencidos"), stat(comMeta.length ? `${cumpridas}/${comMeta.length}` : "—", "Metas de tempo")),
+      sub("Metas de tempo: assuntos com meta cadastrada que já a cumpriram (todo o histórico). Prazos vencidos: assuntos não dominados com prazo anterior a hoje.")] : h("p", { class: "vazio" }, "Nenhum assunto cadastrado."),
     topo.length ? h("div", { class: "e-bloco" }, h("div", { class: "tit" }, "Mais estudados na janela"),
       topo.map(([a, v]) => h("div", { class: "mat-lin" }, h("span", { class: "mat-n" }, h("i", { class: "pt", style: `background:${corMateria(a.materia)}` }), a.titulo), regua((v / topo[0][1]) * 100, corMateria(a.materia)), h("b", { class: "mat-v" }, hm(v))))) : null,
     esquecidos.length ? h("div", { class: "e-bloco" }, h("div", { class: "tit" }, "Parados há 7 dias ou mais"),
       esquecidos.map((x) => h("div", { class: "e-parado" }, h("span", { class: "e-pn" }, x.a.titulo, x.a.materia ? h("small", {}, " · " + x.a.materia) : null), tag(x.dd === null ? "neu" : x.dd >= 21 ? "bad" : "warn", x.dd === null ? "nunca estudado" : `há ${x.dd} dias`)))) : null);
-}
-
-// Revisões e metas dos assuntos
-export function cardRev(ctx) {
-  const { fim } = ctx;
-  const pend = pendentesRev(), atrasadas = pend.filter((a) => a.prox < fim).length;
-  const comMeta = D.assuntos.filter((a) => a.meta), cumpridas = comMeta.filter((a) => (IDX.assunto[a.id] || 0) >= a.meta).length;
-  const venc = D.assuntos.filter((a) => a.prazo && a.prazo < fim && a.status !== "Dominado").length;
-  return h("div", { class: "painel" }, h("h2", { class: "e-h2" }, "Revisões e metas"),
-    h("div", { class: "e-grade" },
-      stat(String(D.assuntos.reduce((t, a) => t + a.revs, 0)), "Revisões feitas"), stat(String(pend.length), "Pendentes"), stat(String(atrasadas), "Atrasadas"),
-      stat(comMeta.length ? `${cumpridas}/${comMeta.length}` : "—", "Metas de tempo"), stat(String(venc), "Prazos vencidos"), stat(String(D.assuntos.filter((a) => a.status === "Dominado").length), "Dominados")),
-    sub("Metas de tempo: assuntos com meta cadastrada que já a cumpriram (todo o histórico). Prazos vencidos: assuntos não dominados com prazo anterior a hoje."));
 }
 
 export function telaAnalises() {
@@ -114,5 +106,5 @@ export function telaAnalises() {
     h("div", { class: "chips", role: "group", "aria-label": "Janela de análise" }, JANELAS.map(([d, rot]) => h("button", { type: "button", class: "chip", "aria-pressed": String(d === S.janAn), onclick: () => { S.janAn = d; renderizar(); } }, rot)))];
   if (!todas.length) return [...seletor, h("p", { class: "vazio" }, "Registre sessões de estudo para ver as análises.")];
 
-  return [...seletor, cardRitmo(ctx), cardDes(ctx), cardSemanas(ctx), cardMat(ctx), cardDow(ctx), cardAss(ctx), cardRev(ctx)];
+  return [...seletor, cardRitmo(ctx), cardDes(ctx), cardSemanas(ctx), cardMat(ctx), cardDow(ctx), cardAss(ctx)];
 }
