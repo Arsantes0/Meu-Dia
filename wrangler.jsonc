@@ -17,12 +17,12 @@
   },
   "previews": {
     "vars": {
-      "DB_TEMPO": "42886ad72781801299d9d2bd465f3867",
-      "DB_TAREFAS": "42886ad7278181699fb1de5d534c652e",
-      "DB_LEITURA_SESSOES": "42786ad72781819ba16eef3f435d6fd7",
-      "DB_LEITURA_LIVROS": "42786ad7278181d1b47dc8e00b3a2bb8"
+      "DB_TEMPO": "42b86ad72781804e88c3c13f303d1d80",
+      "DB_TAREFAS": "42b86ad72781804ab359e409b147eb7f",
+      "DB_LEITURA_SESSOES": "42b86ad7278180e1bb51e02a502d45df",
+      "DB_LEITURA_LIVROS": "42b86ad72781807d91c0c5d546f6c8b1",
+      "DB_ESTUDO_SESSOES": "42b86ad7278180c3be4bdffd79c8ecf8",
+      "DB_ESTUDO_ASSUNTOS": "42b86ad7278180fa8a24f73f554f290a"
     }
   }
-  // Se existir o binding RATE_KV no painel (Settings > Bindings), acrescente:
-  // ,"kv_namespaces": [ { "binding": "RATE_KV", "id": "ID_DO_NAMESPACE_KV" } ]
 }
