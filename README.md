@@ -37,6 +37,31 @@ sequências, evolução das últimas 8 semanas, tempo por matéria, média por d
 Passos: crie as duas bases, conecte a integração do Notion nas duas (menu "..." → Conexões) e adicione `DB_ESTUDO_ASSUNTOS` e
 `DB_ESTUDO_SESSOES` nas variáveis do Worker (Settings → Variables), ou em `wrangler.jsonc` → `vars`. Sem elas, `/api/estudo` responde com um aviso.
 
+### Estrutura do código (servidor)
+
+O Worker foi dividido em módulos ES (o Wrangler os empacota sozinho; `main` continua `src/worker.js`).
+
+```
+src/
+  worker.js          // roteador: login, cabeçalhos de segurança e despacho para as rotas
+  colunas.js         // nomes das colunas do Notion e listas de valores (ajuste aqui se renomear uma coluna)
+  util.js            // json(), HttpErr, validação de entrada, datas
+  notion.js          // cliente do Notion (repetição segura), data sources, cache curto, paginaDe()
+  auth.js            // senha → cookie de sessão (HMAC), limite de tentativas
+  configuracao.js    // metas e configurações (linha "__config__")
+  rotas/
+    tempo.js         // /api/tudo, /api/data, /api/registro*, /api/config, /api/schema
+    leitura.js       // /api/leitura*, /api/sessao, /api/livro*, /api/capa
+    estudo.js        // /api/estudo*
+    tarefas.js       // /api/tarefas/*
+public/js/estudo/revisao.js   // regra das revisões espaçadas, usada pelo Worker e pelo navegador
+public/js/lib/datas.js        // datas (fuso de São Paulo), também usadas pelo Worker
+```
+
+Cada arquivo de `rotas/` exporta uma função que recebe `{ req, env, url, rota, fresco }` e devolve uma `Response`
+(ou `null` se a rota não for dela). Para criar uma rota nova, escreva o handler no arquivo do assunto; para um assunto novo,
+crie `rotas/novo.js` e acrescente a função à lista `ROTAS` em `worker.js`.
+
 ### Estrutura do código (front-end)
 
 A página de Estudo foi dividida em módulos ES (`<script type="module">`, sem etapa de build; a CSP `script-src 'self'` já os permite).

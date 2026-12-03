@@ -1,0 +1,99 @@
+// Configurações (metas etc.) guardadas no Notion, numa linha especial "__config__".
+import { CATEGORIAS, P, PFX, PROD } from "./colunas.js";
+import { dsId, notion } from "./notion.js";
+import { HttpErr, ID_RE, dataOk, num, txt } from "./util.js";
+
+let cfgId = null; // id da página de configuração (não muda; evita uma consulta a cada gravação)
+
+export async function achaConfig(env) {
+  const r = await notion(env, `/data_sources/${await dsId(env)}/query`, "POST", {
+    page_size: 1, filter: { property: P.titulo, title: { starts_with: PFX } },
+  });
+  const p = r.results[0] || null;
+  cfgId = p ? p.id : null;
+  return p;
+}
+
+export async function lerConfig(env) {
+  const p = await achaConfig(env);
+  if (!p) return null;
+  try { return JSON.parse(txt(p.properties[P.titulo]?.title).slice(PFX.length)); } catch { return null; }
+}
+
+// Só guarda campos conhecidos e válidos (e compacta: dias vazios não são salvos)
+export function limpaConfig(c) {
+  if (!c || typeof c !== "object") throw new HttpErr(400, "Configuração inválida");
+  const out = { metas: {}, dias: {}, tol: 0, pag: 20 };
+  for (const k of CATEGORIAS) {
+    const v = num(c.metas?.[k]);
+    if (c.metas?.[k] != null) { if (!Number.isFinite(v) || v < 1 || v > 1440) throw new HttpErr(400, "Meta inválida em " + k); out.metas[k] = v; }
+  }
+  for (const k of PROD) {
+    const a = c.dias?.[k];
+    if (a == null) continue;
+    if (!Array.isArray(a) || a.length !== 7) throw new HttpErr(400, "Exceções por dia inválidas em " + k);
+    const v = a.map((x) => { if (x == null || x === "") return null; const n = num(x); if (!Number.isFinite(n) || n < 0 || n > 1440) throw new HttpErr(400, "Exceção inválida em " + k); return n; });
+    if (v.some((x) => x != null)) out.dias[k] = v;
+  }
+  // Metas semanais: "N vezes por semana" (1 a 6) por categoria produtiva; ausente = meta por dia
+  const fr = {};
+  for (const k of PROD) {
+    const x = c.freq?.[k];
+    if (x == null || x === "" || x === 0) continue;
+    const n = num(x);
+    if (!Number.isInteger(n) || n < 1 || n > 6) throw new HttpErr(400, "Frequência semanal inválida em " + k);
+    fr[k] = n;
+  }
+  if (Object.keys(fr).length) out.freq = fr;
+  const tol = num(c.tol ?? 0), pag = num(c.pag ?? 20);
+  if (!Number.isInteger(tol) || tol < 0 || tol > 2) throw new HttpErr(400, "Tolerância inválida");
+  if (!Number.isFinite(pag) || pag < 1 || pag > 10000) throw new HttpErr(400, "Meta de páginas inválida");
+  out.tol = tol; out.pag = Math.round(pag);
+  if (c.leitura != null) { const l = limpaLeitura(c.leitura); if (Object.keys(l).length) out.leitura = l; }
+  return out;
+}
+
+// Metas de leitura (dentro da configuração): páginas por dia/mês/ano e, opcionalmente, um prazo por livro.
+// estrito = false (dados já salvos): ignora o que estiver inválido em vez de recusar.
+export function limpaLeitura(l, estrito = true) {
+  const out = {}, erro = (m) => { if (estrito) throw new HttpErr(400, m); };
+  if (!l || typeof l !== "object" || Array.isArray(l)) { erro("Metas de leitura inválidas"); return out; }
+  for (const [k, nome] of [["dia", "diária"], ["mes", "mensal"], ["ano", "anual"]]) {
+    if (l[k] == null || l[k] === "") continue;
+    const n = num(l[k]);
+    if (!Number.isInteger(n) || n < 1 || n > 1000000) { erro("Meta " + nome + " inválida"); continue; }
+    out[k] = n;
+  }
+  const livros = {};
+  const ent = l.livros && typeof l.livros === "object" && !Array.isArray(l.livros) ? Object.entries(l.livros) : [];
+  for (const [id, m] of ent) {
+    if (!ID_RE.test(id) || !m || typeof m !== "object" || !dataOk(m.inicio) || !dataOk(m.fim) || m.fim < m.inicio) { erro("Meta de livro inválida"); continue; }
+    livros[id] = { inicio: m.inicio, fim: m.fim };
+  }
+  if (Object.keys(livros).length) out.livros = livros;
+  return out;
+}
+
+// Como as metas vão para o site de leitura (a diária cai na antiga meta de páginas se ainda não foi definida)
+export const metasDe = (c) => { const l = (c && c.leitura) || {}; return { dia: l.dia || (c && c.pag) || 20, mes: l.mes || null, ano: l.ano || null, livros: l.livros || {} }; };
+
+// Grava a configuração inteira (o Notion limita cada trecho de texto; titulosDe divide em vários)
+export async function gravaConfig(env, cfg) {
+  const str = PFX + JSON.stringify(cfg);
+  if (str.length > MAX_CFG) throw new HttpErr(400, "Configuração grande demais");
+  const propriedades = { [P.titulo]: { title: titulosDe(str) } };
+  let id = cfgId;
+  if (!id) { const p = await achaConfig(env); id = p && p.id; }
+  if (id) {
+    try { await notion(env, `/pages/${id}`, "PATCH", { properties: propriedades }); }
+    catch (e) { cfgId = null; throw e; }
+  } else {
+    const p = await notion(env, "/pages", "POST", { parent: { type: "data_source_id", data_source_id: await dsId(env) }, properties: propriedades });
+    cfgId = p.id;
+  }
+}
+
+// O Notion limita cada trecho de texto a 2000 caracteres: dividimos o JSON em vários trechos do título.
+const TRECHO = 1900, MAX_CFG = 18000;
+
+const titulosDe = (str) => { const t = []; for (let i = 0; i < str.length; i += TRECHO) t.push({ text: { content: str.slice(i, i + TRECHO) } }); return t; };

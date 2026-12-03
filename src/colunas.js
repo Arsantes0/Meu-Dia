@@ -1,0 +1,42 @@
+// Nomes das colunas do Notion e listas de valores aceitos. Se renomear uma coluna na sua base, ajuste aqui.
+// ====== AJUSTE AQUI os nomes das colunas da sua base ======
+export const P = {
+  titulo: "Nome",          // coluna de título (title)
+  categoria: "Categoria",  // select: Estudo / Leitura / Atividade física / Tela
+  data: "Data",            // date
+  minutos: "Minutos",      // number
+};
+// Categorias aceitas (devem ser iguais às do site)
+export const CATEGORIAS = ["Estudo", "Leitura", "Atividade física", "Tela"];
+export const PROD = ["Estudo", "Leitura", "Atividade física"];
+// ===========================================================
+
+export const STATUS_LIVRO = ["Quero ler", "Lendo", "Lido"];
+
+// ----- Diário de leitura: traz as sessões de leitura (minutos) para a categoria Leitura -----
+// Variáveis: DB_LEITURA_SESSOES (obrigatória para ativar) e DB_LEITURA_LIVROS (opcional, para mostrar o título do livro)
+export const PL = {
+  data: "Data", minutos: "Minutos", paginas: "Páginas lidas", livro: "Livro", sessTitulo: "Nome", // sessões
+  livroTitulo: "Título", autor: "Autor", totalPag: "Páginas", status: "Status", nota: "Nota",     // livros
+};
+
+// ----- configurações (metas etc.) guardadas no Notion, numa linha especial "__config__" -----
+export const PFX = "__config__";
+
+// ----- Estudo: assuntos (com revisões espaçadas) e sessões de estudo -----
+// Variáveis: DB_ESTUDO_ASSUNTOS e DB_ESTUDO_SESSOES (as duas são necessárias para ativar o /estudo)
+export const PE = {
+  titulo: "Título", materia: "Matéria", status: "Status", meta: "Meta (min)", prazo: "Prazo", prox: "Próxima revisão", revs: "Revisões", // assuntos
+  intervalo: "Intervalo (dias)", facil: "Facilidade",                                                                                      // assuntos (desempenho nas revisões; opcionais)
+  sTitulo: "Nome", sData: "Data", sMin: "Minutos", sAssunto: "Assunto", sTipo: "Tipo", sNota: "Desempenho",                                    // sessões (Desempenho é opcional)
+};
+
+export const STATUS_ESTUDO = ["A estudar", "Estudando", "Revisando", "Dominado"], TIPOS_ESTUDO = ["Estudo", "Revisão"];
+
+// ====== TAREFAS: base unificada "Tarefas unificadas" (site em /tarefas, API em /api/tarefas/*) ======
+// Variável: DB_TAREFAS (ID da base). Opcional: DS_TAREFAS (ID do data source, pula a busca automática)
+export const PT = { nome: "Tarefa", tipo: "Tipo", comodo: "Cômodo", prioridade: "Prioridade", ciclo: "Ciclo (dias)", ultima: "Última conclusão", venc: "Vencimento", status: "Status", meuDia: "Meu dia", ordem: "Ordem do dia" };
+
+export const STATUS_T = ["A fazer", "Fazendo", "Feito"];
+
+export const PRIORIDADES = ["Alta", "Média", "Baixa"];

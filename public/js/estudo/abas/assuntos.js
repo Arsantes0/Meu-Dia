@@ -3,8 +3,7 @@ import { apagarAssunto, avaliarRevisao, mudarAssunto, novoAssunto } from "../aco
 import { COR_STATUS, STATUS } from "../config.js";
 import { corMateria, estadoPrazo, estadoRev } from "../dados.js";
 import { D, IDX, S, renderizar } from "../estado.js";
-import { fmtIv } from "../revisao.js";
-import { alternaAval, campo, painelNota, regua, tag } from "../ui.js";
+import { alternaAval, campo, fmtIv, painelNota, regua, tag } from "../ui.js";
 import { confirmar, detalhes, h } from "../../lib/dom.js";
 import { mostrarErro } from "../../lib/erro.js";
 import { hm, plural } from "../../lib/formato.js";

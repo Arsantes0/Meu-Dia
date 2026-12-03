@@ -1,0 +1,205 @@
+// Tempo: registros de tempo, visão geral (/api/tudo) e configurações.
+import { CATEGORIAS, P, PFX } from "../colunas.js";
+import { gravaConfig, lerConfig, limpaConfig, limpaLeitura } from "../configuracao.js";
+import { comCache, dsId, notion, paginaDe } from "../notion.js";
+import { HttpErr, corpo, dataOk, hojeBR, json, limpa, num, somaDias, txt } from "../util.js";
+import { dadosLeituraCache, livroDe, minPorPagina, registrosDeLeitura, sessaoDe } from "./leitura.js";
+
+function validaRegistro(b) {
+  const minutos = num(b.minutos);
+  if (!CATEGORIAS.includes(b.categoria)) throw new HttpErr(400, "Categoria inválida");
+  if (!Number.isFinite(minutos) || minutos <= 0 || minutos > 1440) throw new HttpErr(400, "Minutos deve ser um número entre 1 e 1440");
+  if (!dataOk(b.data)) throw new HttpErr(400, "Data inválida (use AAAA-MM-DD)");
+  return { categoria: b.categoria, minutos, data: b.data, nome: limpa(b.nome) };
+}
+
+async function registroDe(env, id) {
+  const p = await paginaDe(env, id, await dsId(env), env.DB_TEMPO);
+  if (txt(p.properties[P.titulo]?.title).startsWith(PFX)) throw new HttpErr(403, "A linha de configuração não pode ser alterada por aqui");
+  return p;
+}
+
+const listaCache = (env, desde, fresco) =>
+  comCache("reg:" + (desde || ""), fresco, () => listaRegistros(env, desde)).then((l) => [...l]); // cópia: quem chama acrescenta itens
+
+function lerPagina(p) {
+  const pr = p.properties;
+  return {
+    id: p.id,
+    nome: txt(pr[P.titulo]?.title),
+    categoria: pr[P.categoria]?.select?.name || "",
+    data: pr[P.data]?.date?.start?.slice(0, 10) || "",
+    minutos: pr[P.minutos]?.number ?? 0,
+  };
+}
+
+// Lista os registros da base principal (sem a linha de configuração)
+async function listaRegistros(env, desde) {
+  const registros = [], ds = await dsId(env);
+  let cursor;
+  do {
+    /** @type {any[]} */
+const fs = [{ property: P.titulo, title: { does_not_contain: PFX } }];
+    if (desde) fs.push({ property: P.data, date: { on_or_after: desde } });
+    const body = { page_size: 100, sorts: [{ property: P.data, direction: "descending" }], filter: { and: fs } };
+    if (cursor) body.start_cursor = cursor;
+    const r = await notion(env, `/data_sources/${ds}/query`, "POST", body);
+    registros.push(...r.results.map(lerPagina));
+    cursor = r.has_more ? r.next_cursor : null;
+  } while (cursor);
+  return registros;
+}
+
+// Rotas do Tempo: /api/tudo, /api/data, /api/registro*, /api/config e /api/schema
+export async function rotasTempo(c) {
+  const { req, env, url, rota, fresco } = c;
+  // Tudo de uma vez: registros + configuração + estante e sessões (cada base é consultada uma única vez)
+  if (req.method === "GET" && rota === "/api/tudo") {
+    const desde = url.searchParams.get("desde");
+    if (desde && !dataOk(desde)) throw new HttpErr(400, "Parâmetro 'desde' inválido");
+    const temL = !!(env.DB_LEITURA_SESSOES && env.DB_LEITURA_LIVROS);
+    const [registros, config, lei] = await Promise.all([
+      listaCache(env, desde, fresco),
+      lerConfig(env).catch(() => null),
+      env.DB_LEITURA_SESSOES ? dadosLeituraCache(env, fresco).then((d) => ({ d })).catch((e) => ({ erro: e.message })) : Promise.resolve({ erro: "Configure DB_LEITURA_SESSOES e DB_LEITURA_LIVROS no Worker." }),
+    ]);
+    const out = { registros, config, minPorPagina: minPorPagina(env) };
+    if (lei.erro) out.leitura = { erro: lei.erro };
+    else {
+      registros.push(...registrosDeLeitura(env, lei.d, desde));
+      if (temL) { out.livros = lei.d.livros.map(livroDe); out.sessoes = lei.d.sess.map(sessaoDe).filter((x) => x.data && x.livro); }
+      else out.leitura = { erro: "Configure DB_LEITURA_SESSOES e DB_LEITURA_LIVROS no Worker." };
+    }
+    return json(out);
+  }
+
+  // Lista os registros a partir de ?desde=AAAA-MM-DD (mantida por compatibilidade)
+  if (req.method === "GET" && rota === "/api/data") {
+    const desde = url.searchParams.get("desde");
+    if (desde && !dataOk(desde)) throw new HttpErr(400, "Parâmetro 'desde' inválido");
+    const registros = await listaCache(env, desde, fresco);
+    let erro;
+    try { registros.push(...registrosDeLeitura(env, await dadosLeituraCache(env, fresco), desde)); } catch (e) { erro = e.message; }
+    return json({ registros, leitura: erro ? { erro } : undefined });
+  }
+
+  // Cria um registro de tempo
+  if (req.method === "POST" && rota === "/api/registro") {
+    const b0 = await corpo(req), v = validaRegistro(b0);
+    // somar: sem nome e já existe registro do mesmo dia e categoria => soma os minutos nele
+    if (b0.somar === true && !v.nome) {
+      const q = await notion(env, `/data_sources/${await dsId(env)}/query`, "POST", { page_size: 1, filter: { and: [
+        { property: P.data, date: { equals: v.data } }, { property: P.categoria, select: { equals: v.categoria } },
+        { property: P.titulo, title: { equals: `${v.categoria} ${v.data}` } } ] } });
+      if (q.results[0]) {
+        const total = lerPagina(q.results[0]).minutos + v.minutos;
+        if (total > 1440) throw new HttpErr(400, "O total do dia passaria de 1440 minutos");
+        const pg = await notion(env, `/pages/${q.results[0].id}`, "PATCH", { properties: { [P.minutos]: { number: total } } });
+        return json({ registro: lerPagina(pg), somado: true });
+      }
+    }
+    const page = await notion(env, "/pages", "POST", {
+      parent: { type: "data_source_id", data_source_id: await dsId(env) },
+      properties: {
+        [P.titulo]: { title: [{ text: { content: v.nome || `${v.categoria} ${v.data}` } }] },
+        [P.categoria]: { select: { name: v.categoria } },
+        [P.data]: { date: { start: v.data } },
+        [P.minutos]: { number: v.minutos },
+      },
+    });
+    return json({ registro: lerPagina(page) });
+  }
+
+  // Apaga (arquiva) um registro: DELETE /api/registro?id=...
+  if (req.method === "DELETE" && rota === "/api/registro") {
+    const p = await registroDe(env, url.searchParams.get("id"));
+    await notion(env, `/pages/${p.id}`, "PATCH", { archived: true });
+    return json({ ok: true });
+  }
+
+  // Soma minutos a um registro existente: POST /api/registro/somar { id, minutos }
+  if (req.method === "POST" && rota === "/api/registro/somar") {
+    const b = await corpo(req), add = num(b.minutos);
+    if (!Number.isFinite(add) || add <= 0 || add > 1440) throw new HttpErr(400, "Minutos deve ser um número entre 1 e 1440");
+    const p = await registroDe(env, b.id);
+    const total = lerPagina(p).minutos + add;
+    if (total > 1440) throw new HttpErr(400, "O total do dia passaria de 1440 minutos");
+    const pg = await notion(env, `/pages/${p.id}`, "PATCH", { properties: { [P.minutos]: { number: total } } });
+    return json({ registro: lerPagina(pg) });
+  }
+
+  // Unifica registros sem nome da mesma data e categoria: POST /api/registro/mesclar
+  // (limite de chamadas por requisição: o site repete enquanto "restantes" > 0)
+  if (req.method === "POST" && rota === "/api/registro/mesclar") {
+    const regs = await listaRegistros(env, somaDias(hojeBR(), -400));
+    const grupos = new Map();
+    for (const r of regs) {
+      if (!r.data || !CATEGORIAS.includes(r.categoria) || r.nome !== `${r.categoria} ${r.data}`) continue;
+      const k = r.data + "|" + r.categoria;
+      if (!grupos.has(k)) grupos.set(k, []);
+      grupos.get(k).push(r);
+    }
+    const ORC = 35;
+    let orcamento = ORC, arquivados = 0, restantes = 0, ignorados = 0;
+    for (const g of grupos.values()) {
+      if (g.length < 2) continue;
+      const total = g.reduce((a, r) => a + r.minutos, 0);
+      if (total > 1440) { ignorados++; continue; }
+      if (g.length > orcamento && orcamento < ORC) { restantes++; continue; }
+      const [manter, ...resto] = g;
+      await notion(env, `/pages/${manter.id}`, "PATCH", { properties: { [P.minutos]: { number: total } } });
+      let jaSomado = 0;
+      try {
+        for (const r of resto) { await notion(env, `/pages/${r.id}`, "PATCH", { archived: true }); jaSomado += r.minutos; arquivados++; }
+      } catch (e) {
+        // falhou no meio: o registro mantido fica só com o que já foi absorvido, para não duplicar minutos
+        await notion(env, `/pages/${manter.id}`, "PATCH", { properties: { [P.minutos]: { number: manter.minutos + jaSomado } } }).catch(() => {});
+        throw e;
+      }
+      orcamento -= g.length;
+    }
+    return json({ ok: true, arquivados, restantes, ignorados });
+  }
+
+  // Edita um registro: PATCH /api/registro?id=...
+  if (req.method === "PATCH" && rota === "/api/registro") {
+    const p0 = await registroDe(env, url.searchParams.get("id"));
+    const v = validaRegistro(await corpo(req));
+    const page = await notion(env, `/pages/${p0.id}`, "PATCH", {
+      properties: {
+        [P.titulo]: { title: [{ text: { content: v.nome || `${v.categoria} ${v.data}` } }] },
+        [P.categoria]: { select: { name: v.categoria } },
+        [P.data]: { date: { start: v.data } },
+        [P.minutos]: { number: v.minutos },
+      },
+    });
+    return json({ registro: lerPagina(page) });
+  }
+
+  // Lê as configurações (metas, folgas): GET /api/config
+  if (req.method === "GET" && rota === "/api/config") return json({ config: await lerConfig(env) });
+
+  // Salva as configurações: PUT /api/config
+  // O site de tempo não conhece as metas de leitura (nem a meta diária de páginas): o que já está salvo é mantido.
+  if (req.method === "PUT" && rota === "/api/config") {
+    const b = await corpo(req), novo = limpaConfig(b);
+    const atual = await lerConfig(env);
+    if (atual) {
+      if (b.pag === undefined && Number.isInteger(atual.pag) && atual.pag >= 1 && atual.pag <= 10000) novo.pag = atual.pag;
+      if (b.leitura === undefined) { const l = limpaLeitura(atual.leitura, false); if (Object.keys(l).length) novo.leitura = l; }
+    }
+    await gravaConfig(env, novo);
+    return json({ ok: true });
+  }
+
+  // Ajuda a descobrir os nomes reais das colunas: GET /api/schema
+  if (req.method === "GET" && rota === "/api/schema") {
+    const db = await notion(env, `/data_sources/${await dsId(env)}`);
+    const colunas = {};
+    for (const [nome, v] of Object.entries(db.properties)) {
+      colunas[nome] = v.type + (v.select ? " [" + v.select.options.map((o) => o.name).join(" / ") + "]" : "");
+    }
+    return json({ colunas });
+  }
+  return null;
+}
