@@ -1,0 +1,32 @@
+{
+  "name": "gerentedetempo",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "keep_vars": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
+  },
+  "vars": {
+    "DB_TEMPO": "42886ad72781801299d9d2bd465f3867",
+    "DB_TAREFAS": "42886ad7278181699fb1de5d534c652e",
+    "DB_LEITURA_SESSOES": "42786ad72781819ba16eef3f435d6fd7",
+    "DB_LEITURA_LIVROS": "42786ad7278181d1b47dc8e00b3a2bb8",
+    "DB_ESTUDO_ASSUNTOS": "42a86ad7278181a68926f9c9b4281853",
+    "DB_ESTUDO_SESSOES": "42a86ad727818134b584f25844aece07",
+    "DB_CAPTURAS": "42c86ad7278181ba9a1fe8c2871b8092"
+  },
+  "previews": {
+    "vars": {
+      "DB_TEMPO": "42b86ad72781804e88c3c13f303d1d80",
+      "DB_TAREFAS": "42b86ad72781804ab359e409b147eb7f",
+      "DB_LEITURA_SESSOES": "42b86ad7278180e1bb51e02a502d45df",
+      "DB_LEITURA_LIVROS": "42b86ad72781807d91c0c5d546f6c8b1",
+      "DB_ESTUDO_SESSOES": "42b86ad7278180c3be4bdffd79c8ecf8",
+      "DB_ESTUDO_ASSUNTOS": "42b86ad7278180fa8a24f73f554f290a",
+      "DB_CAPTURAS": "38386ad7278182a689d78113621ba3f3"
+    }
+  }
+}
