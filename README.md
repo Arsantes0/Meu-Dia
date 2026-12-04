@@ -135,3 +135,12 @@ Marcar o assunto como Dominado encerra as revisões.
 
 A primeira sessão de um assunto agenda a primeira revisão para o dia seguinte. A meta diária de estudo vem da meta de "Estudo" do Tempo
 (ou do valor definido na própria aba, guardado no aparelho).
+
+## Qualidade (rodar antes do deploy)
+
+Sem dependências nem build: tudo roda direto no Node.
+
+- **Testes** das regras puras de ordenação (mistura na trilha, delta enviado ao Notion e comparadores):
+  `node --test test/` — requer Node 22+ (em versões anteriores: `node --experimental-require-module test/ordem-core.test.mjs`)
+- **Consistência das colunas** do Notion × `src/colunas.js`: compara as bases reais de produção e de preview, acusa coluna faltante ou de tipo errado (usa a API do Notion com o mesmo token do Worker):
+  `NOTION_TOKEN=<token> node scripts/checar-colunas.mjs`

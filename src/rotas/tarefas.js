@@ -59,6 +59,17 @@ function propsTarefa(t) {
   return props;
 }
 
+// Confere se uma coluna existe lendo o schema do data source (uma chamada, guardada na memória da instância)
+const colunasDaFonte = new Map();
+async function garantirColuna(env, db, nome) {
+  const chave = db + "|" + nome;
+  if (!colunasDaFonte.has(chave)) {
+    const ds = await notion(env, `/data_sources/${await dsDe(env, db)}`);
+    colunasDaFonte.set(chave, !!ds.properties && Object.prototype.hasOwnProperty.call(ds.properties, nome));
+  }
+  if (!colunasDaFonte.get(chave)) throw new HttpErr(400, 'Crie no Notion a coluna "' + nome + '", do tipo Número.');
+}
+
 // Rotas das Tarefas: /api/tarefas/*
 export async function rotasTarefas(c) {
   const { req, env, url, rota, fresco } = c;
@@ -134,32 +145,55 @@ export async function rotasTarefas(c) {
       return json({ tarefa: lerTarefa(pg) });
     }
 
-    // Ordem manual do Meu dia: grava a posição (0, 1, 2…) das tarefas de hoje, na ordem recebida
+    // Ordem manual do Meu dia: grava a posição (0, 1, 2…) das tarefas de hoje. Com {ops:[{id,pos}]} vem
+    // só o que mudou (calculado pelo cliente) e aplicamos direto, sem reler a base; {ids:[...]} segue
+    // aceito por compatibilidade (aí sim varre a base para descobrir o que mudou).
     if (req.method === "POST" && sub === "/ordemdia") {
       const c = await corpo(req);
-      if (!Array.isArray(c.ids) || c.ids.length > 100 || c.ids.some((x) => typeof x !== "string")) throw new HttpErr(400, "Dados inválidos");
-      const ids = c.ids.filter((x) => ID_RE.test(x));
-      const hoje = hojeBR();
-      const todas = (await consultaTarefas(env)).map(lerTarefa);
-      if (todas.length && todas.every((t) => t.ordem === undefined)) throw new HttpErr(400, 'Crie no Notion a coluna "Ordem do dia", do tipo Número.');
-      const porId = new Map(todas.map((t) => [semTracos(t.id), t]));
-      const fila = [];
-      ids.forEach((id, i) => { const t = porId.get(semTracos(id)); if (t && t.meuDia === hoje && t.ordem !== i) fila.push([t.id, i]); });
+      const MAX = 100;
+      let fila = []; // [id, pos]
+      if (c.ops !== undefined) {
+        const ops = c.ops;
+        if (!Array.isArray(ops) || ops.length > MAX || ops.some((o) => !o || typeof o.id !== "string" || !ID_RE.test(o.id) || !Number.isInteger(o.pos) || o.pos < 0)) throw new HttpErr(400, "Dados inválidos");
+        await garantirColuna(env, await dsTarefas(env), PT.ordem);
+        const uniq = new Map(); // última posição ganha, caso venham itens repetidos
+        for (const o of ops) uniq.set(o.id, o.pos);
+        fila = [...uniq.entries()];
+      } else if (Array.isArray(c.ids)) {
+        if (c.ids.length > MAX || c.ids.some((x) => typeof x !== "string")) throw new HttpErr(400, "Dados inválidos");
+        const ids = c.ids.filter((x) => ID_RE.test(x));
+        const hoje = hojeBR();
+        const todas = (await consultaTarefas(env)).map(lerTarefa);
+        if (todas.length && todas.every((t) => t.ordem === undefined)) throw new HttpErr(400, 'Crie no Notion a coluna "Ordem do dia", do tipo Número.');
+        const porId = new Map(todas.map((t) => [semTracos(t.id), t]));
+        ids.forEach((id, i) => { const t = porId.get(semTracos(id)); if (t && t.meuDia === hoje && t.ordem !== i) fila.push([t.id, i]); });
+      } else throw new HttpErr(400, "Dados inválidos");
       for (let k = 0; k < fila.length; k += 3) // poucas por vez, por causa do limite de requisições do Notion
         await Promise.all(fila.slice(k, k + 3).map(([id, i]) => notion(env, `/pages/${id}`, "PATCH", { properties: propsTarefa({ ordem: i }) })));
       return json({ ok: true, gravadas: fila.length });
     }
 
     // Trilha "Minha rotina": grava a posição (0, 1, 2…) de cada tarefa, na ordem recebida. Não depende do dia.
+    // Aceita {ops:[{id,pos}]} (delta calculado pelo cliente, aplicado direto) ou {ids:[...]} por compatibilidade.
     if (req.method === "POST" && sub === "/rotinaordem") {
       const c = await corpo(req);
-      if (!Array.isArray(c.ids) || c.ids.length > 300 || c.ids.some((x) => typeof x !== "string")) throw new HttpErr(400, "Dados inválidos");
-      const ids = c.ids.filter((x) => ID_RE.test(x));
-      const todas = (await consultaTarefas(env)).map(lerTarefa);
-      if (todas.length && todas.every((t) => t.rotina === undefined)) throw new HttpErr(400, 'Crie no Notion a coluna "Ordem da rotina", do tipo Número.');
-      const porId = new Map(todas.map((t) => [semTracos(t.id), t]));
-      const fila = [];
-      ids.forEach((id, i) => { const t = porId.get(semTracos(id)); if (t && t.rotina !== i) fila.push([t.id, i]); }); // só o que mudou
+      const MAX = 300;
+      let fila = []; // [id, pos]
+      if (c.ops !== undefined) {
+        const ops = c.ops;
+        if (!Array.isArray(ops) || ops.length > MAX || ops.some((o) => !o || typeof o.id !== "string" || !ID_RE.test(o.id) || !Number.isInteger(o.pos) || o.pos < 0)) throw new HttpErr(400, "Dados inválidos");
+        await garantirColuna(env, await dsTarefas(env), PT.rotina);
+        const uniq = new Map(); // última posição ganha, caso venham itens repetidos
+        for (const o of ops) uniq.set(o.id, o.pos);
+        fila = [...uniq.entries()];
+      } else if (Array.isArray(c.ids)) {
+        if (c.ids.length > MAX || c.ids.some((x) => typeof x !== "string")) throw new HttpErr(400, "Dados inválidos");
+        const ids = c.ids.filter((x) => ID_RE.test(x));
+        const todas = (await consultaTarefas(env)).map(lerTarefa);
+        if (todas.length && todas.every((t) => t.rotina === undefined)) throw new HttpErr(400, 'Crie no Notion a coluna "Ordem da rotina", do tipo Número.');
+        const porId = new Map(todas.map((t) => [semTracos(t.id), t]));
+        ids.forEach((id, i) => { const t = porId.get(semTracos(id)); if (t && t.rotina !== i) fila.push([t.id, i]); }); // só o que mudou
+      } else throw new HttpErr(400, "Dados inválidos");
       for (let k = 0; k < fila.length; k += 3) // poucas por vez, por causa do limite de requisições do Notion
         await Promise.all(fila.slice(k, k + 3).map(([id, i]) => notion(env, `/pages/${id}`, "PATCH", { properties: propsTarefa({ rotina: i }) })));
       return json({ ok: true, gravadas: fila.length });

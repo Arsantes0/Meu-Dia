@@ -1,9 +1,10 @@
 // Ordem do Meu dia: critérios automáticos, ordem manual (▲ ▼) e arrastar para reordenar.
 import { salvaCache } from "./cache.js";
 import { LS_MAN, LS_ORD, LS_ROT, MODOS_ORDEM, R } from "./config.js";
-import { noMeuDia } from "./dados.js";
+import { noMeuDia, porId } from "./dados.js";
 import { D, S, renderizar } from "./estado.js";
 import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "./sync.js";
+import { criteriosPara, deltaOps, mesclarOrdem, montarComparador } from "./ordem-core.js";
 import { h } from "../lib/dom.js";
 
 const salvaModo = () => { S.modoEscolhido = true; try { localStorage.setItem(LS_ORD, S.modoOrdem); } catch {} };
@@ -26,28 +27,26 @@ const rotinaLocal = () => {
 export const rotinaSalva = () => rotinaNoNotion()
   ? D.tarefas.filter((t) => t.rotina != null).sort((a, b) => a.rotina - b.rotina).map((t) => t.id)
   : rotinaLocal();
-async function sincRotina(ids) {                  // envia só a última trilha pedida, uma requisição por vez
-  S.rotinaFila = ids;
+// Limites de itens por requisição nos endpoints de ordem (o Worker aplica os mesmos limites)
+const OPS_MAX_ORD = 100, OPS_MAX_ROT = 300;
+async function sincRotina(ops) {                  // envia só a última trilha pedida, uma requisição por vez
+  S.rotinaFila = ops;
   if (S.rotinaEnviando) return;
   S.rotinaEnviando = true; inicioGravacao();
-  try { while (S.rotinaFila) { const x = S.rotinaFila; S.rotinaFila = null; await chamar(R + "/rotinaordem", { ids: x }); } }
+  try { while (S.rotinaFila) { const x = S.rotinaFila; S.rotinaFila = null;
+    for (let k = 0; k < x.length; k += OPS_MAX_ROT) await chamar(R + "/rotinaordem", { ops: x.slice(k, k + OPS_MAX_ROT) }); } }
   catch (e) { S.rotinaFila = null; falhaGravacao("salvar a trilha Minha rotina", e); }
   finally { S.rotinaEnviando = false; fimGravacao(); }
 }
 export function gravaRotina(ids, adiar = false) {
   ids = [...new Set(ids.filter((id) => !String(id).startsWith("tmp:")))];
   if (!rotinaNoNotion()) { try { localStorage.setItem(LS_ROT, JSON.stringify({ ids })); } catch {} return; }
-  D.tarefas.forEach((t) => { const i = ids.indexOf(t.id); if (i >= 0 && t.rotina !== undefined) t.rotina = i; });
+  const ops = deltaOps(D.tarefas, ids, "rotina");            // só o que mudou contra o snapshot local
+  ids.forEach((id, i) => { const t = porId(id); if (t) t.rotina = i; }); // posição otimista: já vale para o próximo clique
   salvaCache();
-  if (adiar) setTimeout(() => sincRotina(ids), 0); else sincRotina(ids); // adiar: chamado durante o desenho da tela
+  if (adiar) setTimeout(() => sincRotina(ops), 0); else sincRotina(ops); // adiar: chamado durante o desenho da tela
 }
 // Reordena só as tarefas visíveis dentro da trilha: as que não estão no Meu dia de hoje mantêm o seu lugar.
-function mesclaRotina(visiveis) {
-  const cur = rotinaSalva(), naTrilha = new Set(cur);
-  const fila = visiveis.filter((id) => naTrilha.has(id)), vis = new Set(fila);
-  const out = cur.map((id) => (vis.has(id) ? fila.shift() : id));   // as visíveis ocupam, na nova ordem, os lugares que já tinham
-  return [...out, ...visiveis.filter((id) => !naTrilha.has(id))];
-}
 export function sincronizaRotina(idsVisiveis) {
   let cur = rotinaSalva(), mudou = false;
   if (rotinaNoNotion() && !cur.length) {                    // primeira vez com a coluna: leva para o Notion a trilha que estava neste aparelho
@@ -59,41 +58,30 @@ export function sincronizaRotina(idsVisiveis) {
   if (mudou) gravaRotina(cur, true);
   return cur;
 }
-async function sincOrdem(ids) {                    // envia só a última ordem pedida, uma requisição por vez
-  S.ordemFila = ids;
+async function sincOrdem(ops) {                     // envia só a última ordem pedida, uma requisição por vez
+  S.ordemFila = ops;
   if (S.ordemEnviando) return;
   S.ordemEnviando = true; inicioGravacao();
-  try { while (S.ordemFila) { const x = S.ordemFila; S.ordemFila = null; await chamar(R + "/ordemdia", { ids: x }); } }
+  try { while (S.ordemFila) { const x = S.ordemFila; S.ordemFila = null;
+    for (let k = 0; k < x.length; k += OPS_MAX_ORD) await chamar(R + "/ordemdia", { ops: x.slice(k, k + OPS_MAX_ORD) }); } }
   catch (e) { S.ordemFila = null; falhaGravacao("salvar a ordem do Meu dia", e); }
   finally { S.ordemEnviando = false; fimGravacao(); }
 }
 function gravaOrdem(ids) {
   ids = ids.filter((id) => !String(id).startsWith("tmp:"));
-  if (S.modoOrdem === "rotina") { gravaRotina(mesclaRotina(ids)); return; } // a trilha não é diária
+  if (S.modoOrdem === "rotina") { gravaRotina(mesclarOrdem(rotinaSalva(), ids)); return; } // a trilha não é diária
   if (ordemNoNotion()) {
-    D.tarefas.forEach((t) => { const i = ids.indexOf(t.id); if (i >= 0 && t.ordem !== undefined) t.ordem = i; });
-    salvaCache(); sincOrdem(ids);
+    const ops = deltaOps(D.tarefas, ids, "ordem");
+    ids.forEach((id, i) => { const t = porId(id); if (t) t.ordem = i; }); // posição otimista
+    salvaCache(); sincOrdem(ops);
   } else { try { localStorage.setItem(LS_MAN, JSON.stringify({ hoje: D.hoje, ids })); } catch {} }
 }
 
 // concluídas sempre por último; depois o critério escolhido, com desempates
 export function comparador(feita, ordem) {
-  const prio = (a, b) => (ordem[a.prioridade] ?? 3) - (ordem[b.prioridade] ?? 3);
-  const venc = (a, b) => (a.venc || "9999-99-99").localeCompare(b.venc || "9999-99-99"); // mais atrasadas primeiro; sem data por último
-  const nome = (a, b) => a.nome.localeCompare(b.nome, "pt-BR");
-  const tipo = (a, b) => (a.tipo ? 0 : 1) - (b.tipo ? 0 : 1) || a.tipo.localeCompare(b.tipo, "pt-BR");
   const man = ordemSalva(), pos = (t) => { const i = man.indexOf(t.id); return i < 0 ? 1e9 : i; };
   const rot = rotinaSalva(), posR = (t) => { const i = rot.indexOf(t.id); return i < 0 ? 1e9 : i; };
-  const criterios = {
-    prioridade: [prio, venc, nome], venc: [venc, prio, nome],
-    tipo: [tipo, prio, venc, nome], nome: [nome], manual: [(a, b) => pos(a) - pos(b), prio, venc, nome],
-    rotina: [(a, b) => posR(a) - posR(b), prio, venc, nome],
-  }[S.modoOrdem] || [prio, venc, nome];
-  return (a, b) => {
-    const f = feita(a) - feita(b); if (f) return f;
-    for (const c of criterios) { const r = c(a, b); if (r) return r; }
-    return 0;
-  };
+  return montarComparador(feita, criteriosPara(S.modoOrdem, { ordem, posManual: pos, posRotina: posR }));
 }
 function escolheOrdem(v) {
   if (v === "manual" && !ordemSalva().length) gravaOrdem(S.ultimaIds); // primeira vez: parte da ordem que está na tela
