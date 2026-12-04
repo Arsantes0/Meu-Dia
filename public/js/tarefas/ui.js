@@ -1,5 +1,5 @@
 // Peças visuais reutilizadas pelas abas.
-import { marcarDia, pular } from "./acoes.js";
+import { ajustar, marcarDia, pular } from "./acoes.js";
 import { D } from "./estado.js";
 import { confirmar, h } from "../lib/dom.js";
 
@@ -20,3 +20,15 @@ export function btnDia(t) {
     "aria-label": (dentro ? "Tirar do meu dia: " : "Adicionar ao meu dia: ") + t.nome, title: dentro ? "Tocar para tirar do meu dia" : false,
     onclick: () => marcarDia(t.id, !dentro) }, dentro ? "✓ No meu dia" : "＋ Meu dia");
 }
+
+// Controles de edição rápida nas listas: prioridade com um toque e data inline.
+export function btnPrioridade(t) {
+  const prox = { Alta: "Média", "Média": "Baixa", Baixa: "Alta" };
+  return h("button", { type: "button", class: "pill pill-prio " + ({ Alta: "alta", "Média": "media", Baixa: "baixa" }[t.prioridade] || ""),
+    disabled: t.pend ? "" : false, title: "Toque para mudar a prioridade",
+    "aria-label": "Prioridade: " + (t.prioridade || "sem prioridade") + " — toque para alterar",
+    onclick: () => ajustar(t.id, "prioridade", prox[t.prioridade] || "Alta") }, t.prioridade || "Sem prioridade");
+}
+export const campoDataRapida = (t) => h("input", { type: "date", class: "prazo-data", value: t.venc || "",
+  disabled: t.pend ? "" : false, "aria-label": "Data de vencimento de " + t.nome, title: "Deixe em branco para não ter data",
+  onchange: (e) => ajustar(t.id, "venc", e.target.value || null) });

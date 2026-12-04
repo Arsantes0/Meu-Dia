@@ -59,3 +59,14 @@ export async function excluir(id) {
   } catch (e) { botoes.forEach((b) => (b.disabled = false)); if (!e.login) { S.recarregar = true; mostrarErro(e); } }
   finally { fimGravacao(); }
 }
+
+// Edição rápida de um único campo direto da lista (prioridade, data…).
+export async function ajustar(id, campo, valor) {
+  const t = porId(id); if (!t || t.pend) return;
+  inicioGravacao(); troca(id, { ...t, [campo]: valor, pend: true }); renderizar();
+  try {
+    const r = await chamar(R + "/editar", { id, [campo]: valor });
+    troca(id, r.tarefa);
+  } catch (e) { troca(id, t); falhaGravacao(`alterar ${campo} de "${t.nome}"`, e); }
+  finally { fimGravacao(); }
+}

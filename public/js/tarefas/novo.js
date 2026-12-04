@@ -1,6 +1,6 @@
 // Formulário de topo "Nova tarefa".
 import { R } from "./config.js";
-import { troca } from "./dados.js";
+import { troca, tiposFormulario } from "./dados.js";
 import { D, S, renderizar } from "./estado.js";
 import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "./sync.js";
 import { somaDias } from "../lib/datas.js";
@@ -30,7 +30,7 @@ export async function criar(ev) {
 }
 export function ajustaData() { const f = $("novo").elements; f.data.hidden = f.quando.value !== "data"; }
 export function atualizaTipos() {
-  const sel = $("novo").elements.tipo, tipos = [...new Set(D.tarefas.map((t) => t.tipo).filter(Boolean))];
+  const sel = $("novo").elements.tipo, tipos = tiposFormulario();
   if (sel.dataset.l === tipos.join("|")) return;
   const atual = sel.value;
   sel.replaceChildren(h("option", { value: "" }, "Tipo"), ...tipos.map((x) => h("option", {}, x)));

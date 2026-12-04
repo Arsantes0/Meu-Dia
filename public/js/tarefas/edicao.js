@@ -1,7 +1,7 @@
 // Edição de uma tarefa: formulário reaproveitado entre redesenhos.
 import { excluir } from "./acoes.js";
 import { PRIORIDADES, R, STATUS } from "./config.js";
-import { troca } from "./dados.js";
+import { troca, tiposFormulario } from "./dados.js";
 import { D, S, anterior, fecharEdicao, renderizar } from "./estado.js";
 import { chamar, fimGravacao, inicioGravacao } from "./sync.js";
 import { campo } from "./ui.js";
@@ -36,7 +36,7 @@ export function chipsComodos(input) {
 }
 export function formEditar(t) {
   if (S.formAtual?.dataset.id === t.id) return S.formAtual;
-  const tipos = [...new Set(D.tarefas.map((x) => x.tipo).filter(Boolean))];
+  const tipos = tiposFormulario();
   const opc = (lista, atual, vazio) => (vazio ? [h("option", { value: "" }, vazio)] : []).concat(lista.map((v) => h("option", { value: v, selected: v === atual ? "" : false }, v)));
   const comodos = h("input", { name: "comodos", value: t.comodos.join(", ") });
   const f = h("form", { class: "item editar", "data-id": t.id },
@@ -48,10 +48,10 @@ export function formEditar(t) {
     h("datalist", { id: "lista-tipos" }, tipos.map((x) => h("option", { value: x }))),
     h("div", { class: "linha" },
       campo("Prioridade", h("select", { name: "prioridade" }, opc(PRIORIDADES, t.prioridade, "—"))),
-      campo("Status", h("select", { name: "status" }, opc(STATUS, t.status))),
+      campo("Status", h("select", { name: "status" }, opc(STATUS, t.status).concat(STATUS.includes(t.status) ? [] : [h("option", { value: t.status, selected: "" }, `${t.status} (descontinuado — escolha outro)`)]))),
       campo("Repete a cada (dias)", h("input", { name: "ciclo", type: "number", min: 1, max: 3650, inputmode: "numeric", value: t.ciclo ?? "", placeholder: "vazio = única" }))),
     h("div", { class: "linha" },
-      campo("Vencimento", h("input", { name: "venc", type: "date", value: t.venc || "" })),
+      campo("Vencimento", h("input", { name: "venc", type: "date", value: t.venc || "", title: "Deixe em branco para tarefa sem data." })),
       campo("Última conclusão", h("input", { name: "ultima", type: "date", value: t.ultima || "" }))),
     h("div", { class: "linha" },
       h("button", { class: "btn" }, "Salvar"),

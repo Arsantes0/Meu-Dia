@@ -90,10 +90,23 @@ function itemLivro(l, ctx) {
   const sel = h("select", { "aria-label": "Status de " + l.titulo, onchange: (e) => mudarStatus(l.id, e.target.value) }, STATUS.map((s) => h("option", { selected: s === l.status ? "" : false }, s)));
   const hue = [...l.titulo].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
   const ini = l.titulo.split(/\s+/).filter((w) => w.length > 2).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || l.titulo.slice(0, 1).toUpperCase();
-  const arte = l.capa
+  const temCapa = !!l.capa;
+  const arte = temCapa
     ? h("img", { class: "capa capa-img", src: capaSrc(l), alt: "", loading: "lazy", decoding: "async" })
     : h("div", { class: "capa", style: `background:hsl(${hue} 45% 36%)`, "aria-hidden": "true" }, h("span", {}, ini), l.status === "Lido" ? h("small", {}, "✓") : l.status === "Lendo" ? h("small", {}, "▶") : null);
-  const capa = h("button", { type: "button", class: "capa-btn", "aria-label": (l.capa ? "Trocar capa de " : "Adicionar capa de ") + l.titulo, onclick: (e) => escolherCapa(l, e.currentTarget) }, arte, h("span", { class: "capa-cam", "aria-hidden": "true" }, "📷"));
+  const ampliar = (e) => {
+    const btn = e.currentTarget.closest(".capa-btn"); if (!btn) return;
+    const aberta = btn.classList.toggle("aberta");
+    btn.setAttribute("aria-expanded", aberta ? "true" : "false");
+  };
+  const trocar = (e) => {
+    e.stopPropagation();
+    escolherCapa(l, e.currentTarget.closest(".capa-btn") || e.currentTarget);
+  };
+  const capa = h("button", { type: "button", class: "capa-btn" + (temCapa ? " com-foto" : ""), "aria-label": temCapa ? "Mostrar capa ampliada de " + l.titulo : "Adicionar capa de " + l.titulo, "aria-expanded": "false", onclick: temCapa ? ampliar : trocar }, arte,
+    temCapa
+      ? h("span", { class: "capa-cam", role: "button", tabindex: "0", "aria-label": "Trocar a foto da capa de " + l.titulo, title: "Trocar foto", onclick: trocar, onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); trocar(e); } } }, "📷")
+      : h("span", { class: "capa-cam", "aria-hidden": "true" }, "📷"));
   return h("div", { class: "item col " + nivel },
     h("div", { class: "livro-cab" }, capa,
       h("div", { class: "livro-info" },
