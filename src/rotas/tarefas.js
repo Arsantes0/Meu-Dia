@@ -61,11 +61,11 @@ function propsTarefa(t) {
 
 // Confere se uma coluna existe lendo o schema do data source (uma chamada, guardada na memória da instância)
 const colunasDaFonte = new Map();
-async function garantirColuna(env, db, nome) {
-  const chave = db + "|" + nome;
+async function garantirColuna(env, ds, nome) { // ds = ID do data source (já resolvido por dsTarefas)
+  const chave = ds + "|" + nome;
   if (!colunasDaFonte.has(chave)) {
-    const ds = await notion(env, `/data_sources/${await dsDe(env, db)}`);
-    colunasDaFonte.set(chave, !!ds.properties && Object.prototype.hasOwnProperty.call(ds.properties, nome));
+    const fonte = await notion(env, `/data_sources/${ds}`);
+    colunasDaFonte.set(chave, !!fonte.properties && Object.prototype.hasOwnProperty.call(fonte.properties, nome));
   }
   if (!colunasDaFonte.get(chave)) throw new HttpErr(400, 'Crie no Notion a coluna "' + nome + '", do tipo Número.');
 }
