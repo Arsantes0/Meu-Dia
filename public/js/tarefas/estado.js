@@ -14,6 +14,7 @@ export const S = {                            // estado da tela e do carregament
   modoEscolhido: (() => { try { return localStorage.getItem(LS_ORD) !== null; } catch { return false; } })(),
   ultimaIds: [],                              // tarefas em aberto do Meu dia, na ordem exibida
   ordemFila: null, ordemEnviando: false, arrastando: false,
+  rotinaFila: null, rotinaEnviando: false,   // envio da trilha "Minha rotina" ao Notion
 };
 // Ganchos preenchidos pelo main.js (evitam imports circulares entre a tela e as ações)
 export const hooks = { render: () => {}, login: () => {} };

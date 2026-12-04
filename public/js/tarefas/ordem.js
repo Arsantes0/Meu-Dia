@@ -16,14 +16,47 @@ export const ordemSalva = () => {
   try { const o = JSON.parse(localStorage.getItem(LS_MAN)); return o && o.hoje === D.hoje && Array.isArray(o.ids) ? o.ids : []; } catch { return []; }
 };
 
-// Trilha/rotina: sequência fixa que vale todos os dias (guardada neste aparelho).
-export const rotinaSalva = () => {
+// Trilha/rotina: sequência fixa que vale todos os dias.
+// Com a coluna "Ordem da rotina" (Número) no Notion ela é guardada lá e vale em todos os aparelhos;
+// sem a coluna, fica só neste aparelho (localStorage).
+const rotinaNoNotion = () => D.tarefas.some((t) => t.rotina !== undefined);
+const rotinaLocal = () => {
   try { const o = JSON.parse(localStorage.getItem(LS_ROT)); return Array.isArray(o?.ids) ? o.ids : []; } catch { return []; }
 };
-export const gravaRotina = (ids) => { try { localStorage.setItem(LS_ROT, JSON.stringify({ ids: [...new Set(ids)] })); } catch {} };
+export const rotinaSalva = () => rotinaNoNotion()
+  ? D.tarefas.filter((t) => t.rotina != null).sort((a, b) => a.rotina - b.rotina).map((t) => t.id)
+  : rotinaLocal();
+async function sincRotina(ids) {                  // envia só a última trilha pedida, uma requisição por vez
+  S.rotinaFila = ids;
+  if (S.rotinaEnviando) return;
+  S.rotinaEnviando = true; inicioGravacao();
+  try { while (S.rotinaFila) { const x = S.rotinaFila; S.rotinaFila = null; await chamar(R + "/rotinaordem", { ids: x }); } }
+  catch (e) { S.rotinaFila = null; falhaGravacao("salvar a trilha Minha rotina", e); }
+  finally { S.rotinaEnviando = false; fimGravacao(); }
+}
+export function gravaRotina(ids, adiar = false) {
+  ids = [...new Set(ids.filter((id) => !String(id).startsWith("tmp:")))];
+  if (!rotinaNoNotion()) { try { localStorage.setItem(LS_ROT, JSON.stringify({ ids })); } catch {} return; }
+  D.tarefas.forEach((t) => { const i = ids.indexOf(t.id); if (i >= 0 && t.rotina !== undefined) t.rotina = i; });
+  salvaCache();
+  if (adiar) setTimeout(() => sincRotina(ids), 0); else sincRotina(ids); // adiar: chamado durante o desenho da tela
+}
+// Reordena só as tarefas visíveis dentro da trilha: as que não estão no Meu dia de hoje mantêm o seu lugar.
+function mesclaRotina(visiveis) {
+  const cur = rotinaSalva(), naTrilha = new Set(cur);
+  const fila = visiveis.filter((id) => naTrilha.has(id)), vis = new Set(fila);
+  const out = cur.map((id) => (vis.has(id) ? fila.shift() : id));   // as visíveis ocupam, na nova ordem, os lugares que já tinham
+  return [...out, ...visiveis.filter((id) => !naTrilha.has(id))];
+}
 export function sincronizaRotina(idsVisiveis) {
-  const cur = rotinaSalva(), novos = idsVisiveis.filter((id) => !cur.includes(id));
-  if (novos.length) { cur.push(...novos); gravaRotina(cur); }
+  let cur = rotinaSalva(), mudou = false;
+  if (rotinaNoNotion() && !cur.length) {                    // primeira vez com a coluna: leva para o Notion a trilha que estava neste aparelho
+    const existentes = new Set(D.tarefas.map((t) => t.id));
+    cur = rotinaLocal().filter((id) => existentes.has(id)); mudou = cur.length > 0;
+  }
+  const novos = idsVisiveis.filter((id) => !cur.includes(id));
+  if (novos.length) { cur = [...cur, ...novos]; mudou = true; }
+  if (mudou) gravaRotina(cur, true);
   return cur;
 }
 async function sincOrdem(ids) {                    // envia só a última ordem pedida, uma requisição por vez
@@ -36,7 +69,7 @@ async function sincOrdem(ids) {                    // envia só a última ordem 
 }
 function gravaOrdem(ids) {
   ids = ids.filter((id) => !String(id).startsWith("tmp:"));
-  if (S.modoOrdem === "rotina") { gravaRotina(ids); return; } // a trilha não é diária
+  if (S.modoOrdem === "rotina") { gravaRotina(mesclaRotina(ids)); return; } // a trilha não é diária
   if (ordemNoNotion()) {
     D.tarefas.forEach((t) => { const i = ids.indexOf(t.id); if (i >= 0 && t.ordem !== undefined) t.ordem = i; });
     salvaCache(); sincOrdem(ids);
@@ -64,7 +97,7 @@ export function comparador(feita, ordem) {
 }
 function escolheOrdem(v) {
   if (v === "manual" && !ordemSalva().length) gravaOrdem(S.ultimaIds); // primeira vez: parte da ordem que está na tela
-  if (v === "rotina" && !rotinaSalva().length) gravaRotina(S.ultimaIds.slice()); // semente: ordem atual da tela
+  if (v === "rotina" && !rotinaSalva().length && !(rotinaNoNotion() && rotinaLocal().length)) gravaRotina(S.ultimaIds.slice()); // semente: ordem atual da tela (com trilha antiga neste aparelho, sincronizaRotina a leva ao Notion)
   S.modoOrdem = v; salvaModo(); renderizar();
 }
 function fixarOrdem() { gravaOrdem(S.ultimaIds); S.modoOrdem = "manual"; salvaModo(); renderizar(); }
@@ -149,6 +182,6 @@ export function barraOrdem(n, opcoes = {}) {
     S.modoOrdem === "manual"
       ? h("div", { class: "meta", style: "margin:-6px 0 12px" }, "Arraste pela alça ⠿ (ou use ▲ e ▼) para mover. A ordem manual vale só para hoje" + (ordemNoNotion() ? " e é salva em todos os seus aparelhos." : ' e fica neste aparelho. Para valer em todos, crie no Notion a coluna "Ordem do dia", do tipo Número.'))
       : S.modoOrdem === "rotina"
-        ? h("div", { class: "meta", style: "margin:-6px 0 12px" }, "A sua sequência fica gravada e vale todos os dias. Use ▲ e ▼ (ou arraste pela alça ⠿) para ajustar — a primeira tarefa é a próxima.")
+        ? h("div", { class: "meta", style: "margin:-6px 0 12px" }, "A sua sequência fica gravada e vale todos os dias" + (rotinaNoNotion() ? " e é salva em todos os seus aparelhos." : ' e fica neste aparelho. Para valer em todos, crie no Notion a coluna "Ordem da rotina", do tipo Número.') + " Use ▲ e ▼ (ou arraste pela alça ⠿) para ajustar — a primeira tarefa é a próxima.")
         : h("div", { style: "margin:-6px 0 12px" }, h("button", { type: "button", class: "btn sec peq", onclick: fixarOrdem }, "Usar esta ordem como manual"), h("span", { class: "meta" }, "  ou arraste uma tarefa pela alça ⠿")));
 }
