@@ -40,7 +40,8 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
     svg += `<text class="gl ${k}" x="${x + SL / 2}" y="${BASE + 31}" text-anchor="middle">${ESTADO[k].g}</text>`;
     svg += alvo(x, 0, SL, BASE + 36, d, `${rotulo(d)} · ${ESTADO[k].t}: ${tot[i]} min${metasDias[i] ? ` (meta ${metasDias[i]})` : ""} — ${PROD.map((c) => `${c} ${mp[d]?.[c] || 0}`).join(", ")} · Tela ${mp[d]?.["Tela"] || 0}`);
   });
-  $("grafico").innerHTML = svg + "</svg>";
+  const tab14 = `<details class="tab-det"><summary>Ver dados em tabela</summary><div class="tab-wrap"><table class="tab-simples"><thead><tr><th>Dia</th>${PROD.map((c) => `<th>${curto(c)}</th>`).join("")}<th>Total</th><th>Meta</th><th>Estado</th></tr></thead><tbody>${dias.map((d, i) => { const k = estadoDia(totD[i], metasDias[i], d, hoje); return `<tr><td>${rotulo(d)}</td>${PROD.map((c) => `<td class="num">${mp[d]?.[c] || 0}</td>`).join("")}<td class="num"><b>${tot[i]}</b></td><td class="num">${metasDias[i] || "—"}</td><td>${ESTADO[k].t}</td></tr>`; }).join("")}</tbody></table></div></details>`;
+  $("grafico").innerHTML = svg + "</svg>" + tab14;
   $("leg").innerHTML = PROD.map((c) => `<span><i class="dot" data-bg="${COR[c]}"></i>${c}</span>`).join("")
     + `<span><svg width="16" height="8" aria-hidden="true"><line x1="1" x2="15" y1="4" y2="4" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>Meta do dia (soma das categorias com meta por dia)</span>`;
   $("leg-estados").innerHTML = [["ok", "Em dia (bateu a meta)"], ["atrasada", "Atrasada (abaixo da meta)"], ["folga", "Folga (sem meta)"], ["andamento", "Em andamento (hoje)"]]
@@ -63,6 +64,24 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
   }
   $("heat").innerHTML = hm + `</svg><div class="leg"><span><i class="sw sw0"></i>Sem registro</span><span><span class="sws"><i class="sw sw1"></i><i class="sw sw2"></i><i class="sw sw3"></i></span>Abaixo da meta — quanto mais escuro, mais perto de bater</span><span><i class="sw sw4"></i>Em dia</span><span><i class="sw swf"></i>Folga</span></div><div class="u-mt6 mut" >Toque num quadrado para ver o dia, o estado e a meta.${PROD.some(ehSem) ? (hc === "tot" ? " No total, o estado do dia considera só as categorias com meta por dia." : ehSem(hc) ? " Meta semanal: cada quadrado em dia é uma vez (dia com o mínimo)." : "") : ""}</div>`;
 
+  const tabCal = (() => {
+    let s = `<details class="tab-det"><summary>Ver calendário em tabela</summary><div class="tab-wrap"><table class="tab-simples tab-cal"><thead><tr><th>Semana</th>` +
+      ["D", "S", "T", "Q", "Q", "S", "S"].map((l, i) => `<th title="${["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"][i]}">${l}</th>`).join("") +
+      `</tr></thead><tbody>`;
+    for (let w = 0; w < NS; w++) {
+      s += `<tr><td>${rotulo(addDias(iniH, w * 7))}</td>`;
+      for (let r = 0; r < 7; r++) {
+        const d = addDias(iniH, w * 7 + r);
+        if (d > hoje) { s += `<td></td>`; continue; }
+        const v = hc === "tot" ? totalDia(mp, d) : (mp[d]?.[hc] || 0), vk = hc === "tot" ? totalDiaD(mp, d) : v, ref = refDia(d), k = estadoDia(vk, ref, d, hoje);
+        s += k === "folga" ? `<td class="mut" title="Folga">–</td>` : k === "ok" ? `<td class="up" title="Em dia">✓ ${v}</td>` : v > 0 ? `<td>${v}</td>` : `<td class="mut">·</td>`;
+      }
+      s += `</tr>`;
+    }
+    return s + `</tbody></table><div class="u-mt6 mut">Números em minutos · <span class="up">✓</span> dia em dia com a meta · – folga · traço = sem registro.</div></div></details>`;
+  })();
+  $("heat").insertAdjacentHTML("beforeend", tabCal);
+
   // Média por dia da semana
   const cnt = Array(7).fill(0), sm = Array.from({ length: 7 }, () => ({}));
   for (let d = d0; d <= hoje; d = addDias(d, 1)) { const w = dow(d); cnt[w]++; for (const c of PROD) sm[w][c] = (sm[w][c] || 0) + (mp[d]?.[c] || 0); }
@@ -77,6 +96,9 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
   });
   const melhor = tv.indexOf(Math.max(...tv)), pior = tv.indexOf(Math.min(...tv));
   $("dsem").innerHTML = s2 + `</svg><div class="mut">Média de minutos (3 categorias) desde ${rotulo(d0)}. Mais forte: <b>${nomes[melhor]}</b> · mais fraco: <b>${nomes[pior]}</b>.</div>`;
+
+  const tabDsem = `<details class="tab-det"><summary>Ver dados em tabela</summary><div class="tab-wrap"><table class="tab-simples"><thead><tr><th>Dia</th>${PROD.map((c) => `<th>${curto(c)}</th>`).join("")}<th>Média total</th></tr></thead><tbody>${nomes.map((n, w) => `<tr><td>${n}</td>${av[w].map((x) => `<td class="num">${x ? Math.round(x) : "—"}</td>`).join("")}<td class="num"><b>${Math.round(tv[w])}</b></td></tr>`).join("")}</tbody></table></div></details>`;
+  $("dsem").insertAdjacentHTML("beforeend", tabDsem);
 
   // Recordes
   const lin2 = PROD.map((c) => {
