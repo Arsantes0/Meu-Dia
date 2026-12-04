@@ -1,0 +1,22 @@
+// Estado da página. Os módulos importam este objeto e o alteram por propriedade (S.x = ...).
+import { METAS_PADRAO } from "./config.js";
+import { ls } from "./ls.js";
+
+export const S = {
+  registros: ls.get("tempo_cache", []),                              // registros de tempo (inclui os "tmp:" ainda não confirmados)
+  metas: { ...METAS_PADRAO, ...ls.get("tempo_metas", {}) },         // minutos por categoria (Tela = limite)
+  diasMeta: ls.get("tempo_dias", {}),                                // exceções por dia da semana
+  tol: ls.get("tempo_tol", 0),                                       // faltas toleradas por semana
+  freq: ls.get("tempo_freq", {}),                                    // freq[c] = N (1 a 6): meta SEMANAL "N vezes por semana"; vazio/0 = meta por dia
+  aba: ls.get("tempo_aba", "hoje"), mesOff: 0, semOff: 0,            // aba atual; deslocamento de mês e de semana (0 = atual, -1 = anterior...)
+  editId: null,                                                      // registro em edição
+  cron: ls.get("tempo_cron", null),                                  // cronômetro = { cat, nome, data, t0, acc, pausado }
+  cronSalvando: false, listaCompleta: false,
+  // gravações otimistas: enquanto há gravação em andamento (ou se alguma começou depois de um carregamento), a resposta do servidor é descartada
+  pendentes: 0, versao: 0, recarregar: false, seqTmp: 0, msgCarga: "", filaSoma: Promise.resolve(),
+  leitura: ls.get("leitura_cache", { livros: [], sessoes: [] }),     // estante e sessões (só para as Análises)
+  metaPag: ls.get("tempo_metapag", 20),                              // meta diária de páginas
+};
+// Ganchos preenchidos pelo main.js (evitam imports circulares entre a tela e as ações)
+export const hooks = { render: () => {}, login: () => {} };
+export const renderizar = () => hooks.render();

@@ -1,0 +1,63 @@
+// Registros de leitura: editar e apagar.
+import { guardaPendente } from "./cache.js";
+import { livroPor } from "./dados.js";
+import { D, S, renderizar } from "./estado.js";
+import { chamar, fimGravacao, inicioGravacao } from "./sync.js";
+import { campo } from "./ui.js";
+import { fmt } from "../lib/datas.js";
+import { confirmar, h } from "../lib/dom.js";
+import { mostrarErro } from "../lib/erro.js";
+
+const fechaSess = () => { S.editSessao = null; S.formSess = null; };
+function formEditarSessao(s) {
+  if (S.formSess && S.formSess.dataset.id === s.id) return S.formSess;
+  const sel = h("select", { name: "livro" }, D.livros.map((l) => h("option", { value: l.id, selected: l.id === s.livro ? "" : false }, l.titulo)));
+  const f = h("form", { class: "item editar", "data-id": s.id },
+    campo("Livro", sel),
+    h("div", { class: "linha" },
+      campo("Páginas", h("input", { name: "paginas", type: "number", min: 1, max: 10000, required: true, value: s.paginas })),
+      campo("Minutos", h("input", { name: "minutos", type: "number", min: 0, max: 1440, value: s.minutos || "" })),
+      campo("Data", h("input", { name: "data", type: "date", required: true, value: String(s.data).slice(0, 10) }))),
+    h("div", { class: "linha" },
+      h("button", { class: "btn" }, "Salvar"),
+      h("button", { type: "button", class: "btn sec", onclick: () => { fechaSess(); renderizar(); } }, "Cancelar"),
+      h("button", { type: "button", class: "btn perigo", onclick: (e) => confirmar(e.currentTarget, () => apagarSessao(s.id)) }, "Apagar")));
+  f.addEventListener("submit", (e) => salvarSessao(e, s));
+  S.formSess = f;
+  return f;
+}
+async function salvarSessao(ev, s) {
+  ev.preventDefault();
+  const v = new FormData(ev.target), livro = v.get("livro"), paginas = Math.round(Number(v.get("paginas"))), minutos = Number(v.get("minutos")) || 0, data = v.get("data");
+  if (!(paginas > 0) || !data) return mostrarErro("Informe páginas e data.");
+  const bt = ev.target.querySelectorAll("button"); bt.forEach((b) => (b.disabled = true));
+  inicioGravacao();
+  try {
+    const d = await chamar("/api/sessao?id=" + s.id, { livro, paginas, minutos, data }, "PATCH");
+    D.sessoes = D.sessoes.map((x) => (x.id === s.id ? { ...x, livro, paginas, minutos, data } : x));
+    if (d.statusPendente) guardaPendente(livro, d.statusPendente);
+    S.recarregar = true; fechaSess();
+  } catch (e) { bt.forEach((b) => (b.disabled = false)); if (!e.login) { S.recarregar = true; mostrarErro(e); } }
+  finally { fimGravacao(); }
+}
+async function apagarSessao(id) {
+  const bt = S.formSess ? S.formSess.querySelectorAll("button") : []; bt.forEach((b) => (b.disabled = true));
+  inicioGravacao();
+  try {
+    await chamar("/api/sessao?id=" + id, null, "DELETE");
+    D.sessoes = D.sessoes.filter((x) => x.id !== id); fechaSess(); S.recarregar = true;
+  } catch (e) { bt.forEach((b) => (b.disabled = false)); if (!e.login) { S.recarregar = true; mostrarErro(e); } }
+  finally { fimGravacao(); }
+}
+export function listaSessoes() {
+  const tit = (id) => (livroPor(id) || {}).titulo || "Livro";
+  const ss = [...D.sessoes].filter((s) => !String(s.id).startsWith("tmp:")).sort((a, b) => String(b.data).localeCompare(String(a.data))).slice(0, 30);
+  if (!ss.length) return [h("p", { class: "vazio" }, "Nenhum registro ainda.")];
+  return ss.map((s) => (S.editSessao === s.id ? formEditarSessao(s) : h("div", { class: "item sessao" },
+    h("div", { class: "corpo" },
+      h("div", { class: "nome" }, tit(s.livro)),
+      h("div", { class: "meta" }, fmt(String(s.data).slice(0, 10)) + (s.minutos ? " · " + s.minutos + " min" : "")),
+      h("div", { class: "regua sess-b", "aria-hidden": "true" }, h("i", { style: `width:${Math.min(100, Math.round((s.paginas / D.metas.dia) * 100))}%;background:${s.paginas >= D.metas.dia ? "var(--ok)" : "var(--primary)"}` }))),
+    h("div", { class: "sess-lado" }, h("b", { class: "sess-pg" }, s.paginas), h("span", { class: "meta" }, s.paginas === 1 ? "pág." : "págs."),
+      h("button", { class: "btn sec peq", "aria-label": "Editar registro de " + tit(s.livro), onclick: () => { fechaSess(); S.editSessao = s.id; renderizar(); } }, "Editar")))));
+}

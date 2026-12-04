@@ -1,0 +1,134 @@
+// Aba Manutenção: tarefas de ciclo longo, filtros e cadastro de nova tarefa.
+import { concluir, desfazer } from "../acoes.js";
+import { EM_BREVE, MIN_MANUT, PERIODOS, R } from "../config.js";
+import { atrasada, ehManut, emBreve, feitaHoje, situacao, troca } from "../dados.js";
+import { btnEditar, chipsComodos, formEditar, listaComodos } from "../edicao.js";
+import { D, S, renderizar } from "../estado.js";
+import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "../sync.js";
+import { btnDia, btnPular, campo } from "../ui.js";
+import { dias, somaDias } from "../../lib/datas.js";
+import { $, h } from "../../lib/dom.js";
+import { mostrarErro } from "../../lib/erro.js";
+import { plural } from "../../lib/formato.js";
+
+const FILTROS_SIT = [["Todas", () => true], ["Atrasadas", atrasada], ["Nunca feitas", (t) => !t.ultima]];
+
+// Diagnóstico das recorrentes: saúde = parte das que têm vencimento e estão em dia
+function painel(lista) {
+  const ativas = lista.filter((t) => t.status !== "Feito" && t.venc);
+  const ok = ativas.filter((t) => !atrasada(t)).length;
+  const pct = ativas.length ? Math.round((ok / ativas.length) * 100) : null;
+  const nivel = pct == null ? "" : pct >= 80 ? "boa" : pct >= 50 ? "media" : "ruim";
+  const numero = (n, rot) => h("div", {}, h("b", {}, n), h("span", {}, rot));
+  const semData = lista.filter((t) => t.status !== "Feito" && !t.venc).length;
+  return h("div", { class: "painel " + nivel },
+    h("div", { class: "numeros" },
+      numero(lista.length, "tarefas"), numero(lista.filter(atrasada).length, "atrasadas"),
+      numero(lista.filter(emBreve).length, `vencem em até ${EM_BREVE} dias`), numero(lista.filter((t) => !t.ultima).length, "nunca feitas")),
+    h("div", {}, pct == null ? "Saúde do ciclo: sem tarefas com vencimento." : `Saúde do ciclo: ${{ boa: "boa", media: "pede atenção", ruim: "crítica" }[nivel]} — ${pct}% em dia (${ok} de ${ativas.length})` + (semData ? ` · ${semData} sem data` : "")),
+    h("div", { class: "regua", "aria-hidden": "true" }, h("i", { "data-w": pct || 0 })));
+}
+
+export function telaManutencao() {
+  const rec = D.tarefas.filter(ehManut);
+  const tipos = ["Todas", ...new Set(rec.map((t) => t.tipo).filter(Boolean))];
+  if (!tipos.includes(S.tipoFiltro)) S.tipoFiltro = "Todas";
+  const doTipo = rec.filter((t) => S.tipoFiltro === "Todas" || t.tipo === S.tipoFiltro);
+  const filtroSit = FILTROS_SIT.find(([n]) => n === S.sitFiltro)[1];
+  const lista = doTipo.filter((t) => filtroSit(t) || t.id === S.editId).map((t) => ({ t, s: situacao(t) }))
+    .sort((a, b) => (a.s.restantes ?? 1e9) - (b.s.restantes ?? 1e9));
+  const atrasadas = rec.filter(atrasada).length;
+  const nunca = rec.filter((t) => !t.ultima).length;
+  $("resumo").textContent = `${rec.length} tarefas de manutenção · ${atrasadas ? plural(atrasadas, "atrasada", "atrasadas") : "nenhuma atrasada"}` + (nunca ? ` · ${nunca} nunca feitas` : "");
+
+  const chips = (rotulo, opcoes, atual, escolher) => [h("div", { class: "filtro" }, rotulo),
+    h("div", { class: "chips", role: "group", "aria-label": rotulo }, opcoes.map(([valor, texto]) => h("button", { class: "chip", "aria-pressed": String(valor === atual), onclick: () => { escolher(valor); renderizar(); } }, texto)))];
+  const itens = lista.map(({ t, s }) => {
+    if (S.editId === t.id) return formEditar(t);
+    const detalhe = !t.ultima ? "nunca concluída" : `há ${plural(dias(t.ultima, D.hoje), "dia", "dias")}`;
+    const venc = s.restantes == null ? `ciclo de ${t.ciclo}` : `ciclo de ${t.ciclo} · ` + (s.restantes === 0 ? "vence hoje" : s.restantes > 0 ? `vence em ${plural(s.restantes, "dia", "dias")}` : `${plural(-s.restantes, "dia", "dias")} de atraso`);
+    return h("div", { class: "item " + s.cls + (t.status === "Fazendo" ? " fazendo" : "") + (t.pend ? " pend" : "") },
+      h("div", { class: "corpo" },
+        h("div", { class: "nome" }, t.nome),
+        h("div", { class: "meta" }, t.status === "Fazendo" ? [h("span", { class: "pill andamento" }, "Em andamento"), " "] : null, [t.tipo, ...t.comodos].filter(Boolean).join(" · ")),
+        h("div", { class: "meta" }, h("span", { class: "sit" }, s.texto), " · ", detalhe, " · ", venc, t.pend ? " · salvando…" : null),
+        h("div", { class: "regua", "aria-hidden": "true" }, h("i", { "data-w": s.pct }))),
+      h("div", { class: "acoes" },
+        feitaHoje(t) ? h("button", { class: "btn sec", disabled: t.pend ? "" : false, onclick: () => desfazer(t.id) }, "Desfazer")
+                     : h("button", { class: "btn", disabled: t.pend ? "" : false, onclick: () => concluir(t.id) }, "Concluí hoje"),
+        btnDia(t),
+        btnPular(t),
+        btnEditar(t)));
+  });
+  return [painel(doTipo),
+    ...chips("Tipo", tipos.map((x) => [x, x]), S.tipoFiltro, (v) => { S.tipoFiltro = v; }),
+    ...chips("Situação", FILTROS_SIT.map(([n, f]) => [n, `${n} (${doTipo.filter(f).length})`]), S.sitFiltro, (v) => { S.sitFiltro = v; }),
+    ...(itens.length ? itens : [h("p", { class: "vazio" }, "Nenhuma tarefa com esses filtros.")])];
+}
+
+const mTipo = h("select", { name: "tipo" }, h("option", { value: "Doméstica" }, "Doméstica"));
+const mComodos = h("input", { name: "comodos", placeholder: "ex.: Cozinha, Banheiro" });
+const mChips = h("div", {});
+const mCiclo = h("input", { name: "ciclo", type: "number", min: 7, max: 3650, inputmode: "numeric", required: true, value: 30 });
+const mUltima = h("input", { name: "ultima", type: "date" });
+
+const formManut = h("form", { class: "item editar" },
+  h("div", { class: "linha" }, campo("Tarefa", h("input", { name: "nome", required: true, maxlength: 200, placeholder: "ex.: Limpar filtro do ar-condicionado" }))),
+  h("div", { class: "linha" }, campo("Tipo", mTipo), campo("Cômodos (separe por vírgula)", mComodos)),
+  mChips,
+  h("div", { class: "linha" },
+    campo("Prioridade", h("select", { name: "prioridade" }, ["Média", "Alta", "Baixa"].map((p) => h("option", { value: p }, p)))),
+    campo("Repete a cada (dias)", mCiclo)),
+  h("div", { class: "chips mini", role: "group", "aria-label": "Períodos comuns" },
+    PERIODOS.map((p) => h("button", { type: "button", class: "chip", onclick: () => { mCiclo.value = p[1]; } }, p[0]))),
+  h("div", { class: "linha" },
+    campo("Última vez que fez (opcional)", mUltima),
+    campo("Próximo vencimento (opcional)", h("input", { name: "venc", type: "date" }))),
+  h("div", { class: "meta" }, "Sem vencimento: conta o ciclo a partir da última vez. Se nunca foi feita, vence hoje."),
+  h("div", { class: "linha" }, h("button", { class: "btn" }, "Adicionar tarefa")));
+
+export const caixaManut = h("details", {}, h("summary", {}, "＋ Nova tarefa de manutenção"), formManut);
+caixaManut.hidden = true;
+export function atualizaFormManut() {
+  caixaManut.hidden = !(S.logado && S.temDados && S.aba === "manut");
+  if (caixaManut.hidden) return;
+  mUltima.max = D.hoje;
+  const escolhido = mTipo.value || "Doméstica";
+  mTipo.replaceChildren(...[...new Set(["Doméstica", ...D.tarefas.map((t) => t.tipo).filter(Boolean)])].map((x) => h("option", { value: x }, x)));
+  mTipo.value = escolhido;
+  const assinatura = [...new Set(D.tarefas.flatMap((t) => t.comodos))].sort().join("|");
+  if (assinatura !== S.assinaturaComodos) {
+    S.assinaturaComodos = assinatura;
+    const chips = chipsComodos(mComodos);
+    mChips.replaceChildren(...(chips ? [chips] : []));
+  }
+}
+
+async function criarManut(ev) {
+  ev.preventDefault();
+  if (!S.temDados) return;
+  const el = formManut.elements, v = Object.fromEntries(new FormData(formManut));
+  const nome = v.nome.trim(), ciclo = Math.round(Number(v.ciclo));
+  if (!nome) return mostrarErro("Informe o nome da tarefa.");
+  if (!(ciclo >= MIN_MANUT && ciclo <= 3650)) return mostrarErro("Na manutenção, o ciclo deve ser de 7 a 3650 dias.");
+  if (v.ultima && v.ultima > D.hoje) return mostrarErro("A última conclusão não pode estar no futuro.");
+  const tipo = v.tipo;
+  const comodos = [...new Set(listaComodos(v.comodos))];
+  const venc = v.venc || (v.ultima ? somaDias(v.ultima, ciclo) : D.hoje);
+  const envio = { nome, tipo, comodos, prioridade: v.prioridade, ciclo, venc, ultima: v.ultima || undefined };
+  const tmp = { id: "tmp:" + ++S.seqTmp, nome, tipo, comodos, prioridade: v.prioridade, ciclo, ultima: v.ultima || null, venc, status: "A fazer", pend: true };
+  inicioGravacao(); D.tarefas.push(tmp);
+  S.tipoFiltro = "Todas"; S.sitFiltro = "Todas"; // para a tarefa nova não ficar escondida
+  formManut.reset(); mTipo.value = "Doméstica"; renderizar();
+  try {
+    const r = await chamar(R + "/criar", envio);
+    troca(tmp.id, r.tarefa);
+  } catch (e) {
+    D.tarefas = D.tarefas.filter((t) => t.id !== tmp.id);
+    if (!e.login && !el.nome.value) for (const [k, val] of Object.entries(v)) el[k].value = val;
+    falhaGravacao("criar a tarefa " + nome, e);
+  } finally { fimGravacao(); }
+}
+formManut.addEventListener("submit", criarManut);
+// volta ao estado inicial quando a sessão termina
+export function reiniciaManut() { formManut.reset(); caixaManut.open = false; caixaManut.hidden = true; }

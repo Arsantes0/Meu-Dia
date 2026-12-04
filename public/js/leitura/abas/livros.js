@@ -1,0 +1,159 @@
+// Aba Livros: estante, status, meta por livro e novo livro.
+import { tiraPendente } from "../cache.js";
+import { capaSrc, escolherCapa, gravaCapa, reduzImagem } from "../capa.js";
+import { R, STATUS } from "../config.js";
+import { lidasDoLivro, livroPor, paginasPorDia } from "../dados.js";
+import { D, S, renderizar } from "../estado.js";
+import { estadoPlano, plano } from "../plano.js";
+import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "../sync.js";
+import { campo, pag, regua, ritmoVisual } from "../ui.js";
+import { dias, fmt, somaDias } from "../../lib/datas.js";
+import { $, confirmar, detalhes, h } from "../../lib/dom.js";
+import { mostrarErro } from "../../lib/erro.js";
+import { plural } from "../../lib/formato.js";
+
+export const fecharEdicao = () => { S.editLivro = null; S.formAtual = null; };
+
+function formMeta(l) {
+  if (S.formAtual?.dataset.id === l.id) return S.formAtual;
+  const m = D.metas.livros[l.id];
+  const ini = h("input", { name: "inicio", type: "date", value: m?.inicio || D.hoje, required: true });
+  const fim = h("input", { name: "fim", type: "date", value: m?.fim || "", required: true });
+  const sugestoes = h("div", { class: "chips mini", role: "group", "aria-label": "Prazos sugeridos" },
+    [["1 semana", 7], ["2 semanas", 14], ["1 mês", 30], ["2 meses", 60]].map(([t, n]) => h("button", { type: "button", class: "chip", onclick: () => { fim.value = somaDias(D.hoje, n); } }, t)));
+  const f = h("form", { class: "item editar", "data-id": l.id },
+    h("div", { class: "nome" }, "Meta de leitura: " + l.titulo),
+    h("div", { class: "linha" }, campo("Começa em", ini), campo("Terminar até", fim)),
+    sugestoes,
+    h("div", { class: "meta" }, `O livro tem ${pag(l.paginas)}. As páginas lidas antes da data de início não entram no ritmo.`),
+    h("div", { class: "linha" },
+      h("button", { class: "btn" }, "Salvar meta"),
+      h("button", { type: "button", class: "btn sec", onclick: () => { fecharEdicao(); renderizar(); } }, "Cancelar"),
+      m ? h("button", { type: "button", class: "btn perigo", onclick: (e) => confirmar(e.currentTarget, () => removerMeta(l.id)) }, "Remover meta") : null));
+  f.addEventListener("submit", (e) => salvarMetaLivro(e, l.id));
+  S.formAtual = f;
+  return f;
+}
+async function gravaMetaLivro(id, livro, botoes) {
+  botoes.forEach((b) => (b.disabled = true));
+  inicioGravacao();
+  try {
+    const r = await chamar(R + "/metas", { livro: { id, ...livro } }, "PUT");
+    D.metas = r.metas; if (S.editLivro === id) fecharEdicao();
+  } catch (e) { botoes.forEach((b) => (b.disabled = false)); if (!e.login) { S.recarregar = true; mostrarErro(e); } }
+  finally { fimGravacao(); }
+}
+function salvarMetaLivro(ev, id) {
+  ev.preventDefault();
+  const v = new FormData(ev.target), inicio = v.get("inicio"), fim = v.get("fim");
+  if (!inicio || !fim) return mostrarErro("Informe a data de início e o prazo.");
+  if (fim < inicio) return mostrarErro("O prazo não pode ser antes do início.");
+  if (fim < D.hoje) return mostrarErro("O prazo não pode estar no passado.");
+  return gravaMetaLivro(id, { inicio, fim }, ev.target.querySelectorAll("button"));
+}
+const removerMeta = (id) => gravaMetaLivro(id, { fim: null }, S.formAtual ? S.formAtual.querySelectorAll("button") : []);
+
+async function mudarStatus(id, status) {
+  const l = livroPor(id); if (!l || l.status === status) return;
+  const antes = l.status;
+  tiraPendente(id);
+  inicioGravacao(); D.livros = D.livros.map((x) => (x.id === id ? { ...x, status } : x)); renderizar();
+  try { await chamar("/api/livro", { id, status }, "PATCH"); }
+  catch (e) { D.livros = D.livros.map((x) => (x.id === id ? { ...x, status: antes } : x)); falhaGravacao(`mudar o status de "${l.titulo}"`, e); }
+  finally { fimGravacao(); }
+}
+
+function itemLivro(l, ctx) {
+  if (S.editLivro === l.id) return formMeta(l);
+  const lidas = Math.min(l.paginas, lidasDoLivro(l)), pct = l.paginas ? Math.round((lidas / l.paginas) * 100) : 0;
+  const meta = D.metas.livros[l.id] || null;
+  let nivel = l.status === "Lido" ? "m-ok" : "m-prog", extra = [];
+  if (l.status !== "Lido" && meta) {
+    const ss = D.sessoes.filter((s) => s.livro === l.id);
+    const base = Math.min(l.paginas, ss.filter((s) => String(s.data).slice(0, 10) < meta.inicio).reduce((a, s) => a + s.paginas, 0));
+    const hojeLivro = ss.filter((s) => String(s.data).slice(0, 10) === D.hoje).reduce((a, s) => a + s.paginas, 0);
+    const p = plano(meta.inicio, meta.fim, Math.max(1, l.paginas - base), Math.max(0, lidas - base), D.hoje, hojeLivro);
+    const est = estadoPlano(p);
+    nivel = { ok: "m-ok", media: "m-warn", ruim: "m-bad" }[est.nivel];
+    extra.push(h("div", { class: "meta" }, `🎯 Terminar até ${fmt(meta.fim)}` + (p.futuro ? ` · começa em ${fmt(meta.inicio)}` : p.passou ? " · prazo encerrado" : ` · ${plural(p.diasRest, "dia restante", "dias restantes")}`)));
+    extra.push(h("div", { class: "meta" }, h("span", { class: "estado " + est.nivel }, est.texto)));
+    { const rv = ritmoVisual(p); if (rv) extra.push(rv); }
+    if (p.ritmoAtual > 0 && p.falta > 0 && !p.passou && !p.futuro) {
+      const fimPrev = somaDias(D.hoje, Math.ceil(p.falta / p.ritmoAtual)), dif = dias(meta.fim, fimPrev);
+      extra.push(h("div", { class: "meta" }, `No seu ritmo, termina por volta de ${fmt(fimPrev)}` + (dif > 0 ? ` (${plural(dif, "dia", "dias")} depois do prazo)` : " (dentro do prazo)")));
+    }
+  } else if (l.status === "Lendo" && ctx.ritmo > 0 && l.paginas > lidas) {
+    const falta = l.paginas - lidas;
+    const ns = [...new Set([ctx.ritmoAtivo, ctx.ritmo].filter((x) => x > 0).map((x) => Math.ceil(falta / x)))].sort((a, b) => a - b);
+    extra.push(h("div", { class: "meta" }, ns.length > 1 ? `Termina entre ${fmt(somaDias(D.hoje, ns[0]))} e ${fmt(somaDias(D.hoje, ns[1]))} (pelo ritmo recente)` : `Termina por volta de ${fmt(somaDias(D.hoje, ns[0]))} (pelo ritmo recente)`));
+  }
+  const sel = h("select", { "aria-label": "Status de " + l.titulo, onchange: (e) => mudarStatus(l.id, e.target.value) }, STATUS.map((s) => h("option", { selected: s === l.status ? "" : false }, s)));
+  const hue = [...l.titulo].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
+  const ini = l.titulo.split(/\s+/).filter((w) => w.length > 2).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || l.titulo.slice(0, 1).toUpperCase();
+  const arte = l.capa
+    ? h("img", { class: "capa capa-img", src: capaSrc(l), alt: "", loading: "lazy", decoding: "async" })
+    : h("div", { class: "capa", style: `background:hsl(${hue} 45% 36%)`, "aria-hidden": "true" }, h("span", {}, ini), l.status === "Lido" ? h("small", {}, "✓") : l.status === "Lendo" ? h("small", {}, "▶") : null);
+  const capa = h("button", { type: "button", class: "capa-btn", "aria-label": (l.capa ? "Trocar capa de " : "Adicionar capa de ") + l.titulo, onclick: (e) => escolherCapa(l, e.currentTarget) }, arte, h("span", { class: "capa-cam", "aria-hidden": "true" }, "📷"));
+  return h("div", { class: "item col " + nivel },
+    h("div", { class: "livro-cab" }, capa,
+      h("div", { class: "livro-info" },
+        h("div", { class: "topo" }, h("div", { class: "nome" }, l.titulo), sel),
+        l.autor ? h("div", { class: "meta" }, l.autor) : null)),
+    regua(pct),
+    h("div", { class: "prog-linha" }, h("span", { class: "meta" }, `${lidas} de ${l.paginas} páginas`), h("b", { class: "pct-chip" + (pct >= 100 ? " ok" : "") }, pct + "%")),
+    extra.length ? h("div", { class: "meta-livro" }, extra) : null,
+    (l.status !== "Lido" || l.capa) ? h("div", { class: "acoes-livro" },
+      l.status !== "Lido" ? h("button", { class: "btn sec peq", "aria-label": (meta ? "Editar meta de " : "Definir meta de ") + l.titulo, onclick: () => { fecharEdicao(); S.editLivro = l.id; renderizar(); } }, meta ? "Editar meta" : "Definir meta") : null,
+      l.capa ? h("button", { class: "btn sec peq", "aria-label": "Remover capa de " + l.titulo, onclick: (e) => confirmar(e.currentTarget, () => gravaCapa(l, null)) }, "Remover capa") : null) : null);
+}
+
+export function telaLivros() {
+  const ordem = { Lendo: 0, "Quero ler": 1, Lido: 2 };
+  const contagem = (s) => D.livros.filter((l) => s === "Todos" || l.status === s).length;
+  const pd = paginasPorDia();
+  const v14 = Array.from({ length: 14 }, (_, i) => pd[somaDias(D.hoje, i - 13)] || 0), soma = v14.reduce((a, x) => a + x, 0), ativos = v14.filter((x) => x > 0);
+  const ctx = { ritmo: soma / 14, ritmoAtivo: ativos.length ? soma / ativos.length : 0 };
+  $("resumo").textContent = `${contagem("Lendo")} lendo · ${contagem("Quero ler")} para ler · ${contagem("Lido")} lidos`;
+  const filtros = ["Todos", ...STATUS];
+  const lista = [...D.livros].filter((l) => S.statusFiltro === "Todos" || l.status === S.statusFiltro || l.id === S.editLivro)
+    .sort((a, b) => (ordem[a.status] ?? 9) - (ordem[b.status] ?? 9) || a.titulo.localeCompare(b.titulo, "pt-BR"));
+  return [
+    h("div", { class: "filtro" }, "Status"),
+    h("div", { class: "chips", role: "group", "aria-label": "Status" }, filtros.map((s) => h("button", { class: "chip", "aria-pressed": String(s === S.statusFiltro), onclick: () => { S.statusFiltro = s; renderizar(); } }, `${s} (${contagem(s)})`))),
+    ...(lista.length ? lista.map((l) => itemLivro(l, ctx)) : [h("p", { class: "vazio" }, D.livros.length ? "Nenhum livro com esse status." : "Sua estante está vazia. Adicione um livro abaixo.")]),
+    detalhes("novoLivro", "Adicionar livro", [formNovoLivro()], !D.livros.length),
+  ];
+}
+function formNovoLivro() {
+  if (!S.formLivro) {
+    S.formLivro = h("form", { class: "novo", onsubmit: addLivro },
+      h("input", { name: "titulo", placeholder: "Título", "aria-label": "Título", required: true, maxlength: 200, style: "flex:1 1 220px" }),
+      h("input", { name: "autor", placeholder: "Autor", "aria-label": "Autor", maxlength: 200, style: "flex:1 1 160px" }),
+      h("input", { name: "paginas", type: "number", min: 1, max: 10000, inputmode: "numeric", placeholder: "Total de páginas", "aria-label": "Total de páginas", required: true, style: "flex:1 1 120px" }),
+      h("label", { class: "capa-novo" }, h("span", { class: "capa-prev", "aria-hidden": "true" }, "📷"), h("span", { class: "capa-txt" }, "Capa (opcional)"),
+        h("input", { name: "capa", type: "file", accept: "image/*", style: "display:none", onchange: (e) => {
+          const f = e.target.files && e.target.files[0], lab = e.target.closest("label");
+          lab.querySelector(".capa-txt").textContent = f ? f.name : "Capa (opcional)";
+          const pv = lab.querySelector(".capa-prev"); pv.textContent = f ? "✓" : "📷";
+        } })),
+      h("button", { class: "btn" }, "Adicionar à estante"));
+  }
+  return S.formLivro;
+}
+async function addLivro(ev) {
+  ev.preventDefault();
+  const f = ev.target.elements, titulo = f.titulo.value.trim(), paginas = Math.round(Number(f.paginas.value));
+  if (!titulo || !(paginas > 0)) return mostrarErro("Informe o título e o total de páginas.");
+  const btn = ev.target.querySelector("button"); btn.disabled = true;
+  inicioGravacao();
+  try {
+    const arq = f.capa && f.capa.files && f.capa.files[0];
+    const corpoLivro = { titulo, autor: f.autor.value.trim(), paginas };
+    if (arq) corpoLivro.imagem = await reduzImagem(arq);
+    const r = await chamar("/api/livro", corpoLivro, "POST");
+    ev.target.reset(); S.recarregar = true;
+    const lab = ev.target.querySelector(".capa-novo"); if (lab) { lab.querySelector(".capa-txt").textContent = "Capa (opcional)"; lab.querySelector(".capa-prev").textContent = "📷"; }
+    if (r.capaErro) mostrarErro(new Error("Livro adicionado, mas a capa não foi enviada: " + r.capaErro));
+  } catch (e) { if (!e.login) { S.recarregar = true; mostrarErro(e); } }
+  finally { btn.disabled = false; fimGravacao(); }
+}

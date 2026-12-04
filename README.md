@@ -7,16 +7,6 @@ usando a API de envio de arquivos (`/v1/file_uploads`). A imagem é servida por 
 Nenhum binding novo é necessário. A integração do Notion precisa ter permissão de editar conteúdo nas páginas dos livros.
 
 
-## Casa (/casa)
-Página das **tarefas domésticas**, com três abas: **Hoje** (atrasadas, vence hoje, concluídas hoje e, recolhidos, próximos 7 dias, mais adiante e sem data),
-**Cômodos** (um bloco por cômodo, com a barra do ciclo, o que está atrasado e o % em dia) e **Todas** (lista única com filtros por cômodo e por situação:
-atrasadas, nunca feitas, repetem, pontuais). Dá para criar, concluir (com desfazer), pular, editar e excluir.
-
-Não usa base nova: lê a mesma base "Tarefas unificadas" (`DB_TAREFAS`) e as mesmas rotas `/api/tarefas/*`, e mostra só as linhas com **Tipo = "Doméstica"**
-(sem diferenciar maiúsculas e acentos). Tarefas criadas por aqui já saem com esse tipo e com os **Cômodos** informados (os de sempre ficam como sugestão: Cozinha, Sala, Quarto,
-Banheiro, Lavanderia, Quintal, Garagem, Varanda, mais os que já existem na base). As tarefas "Doméstica" **não aparecem** na página de Tarefas (nem em Manutenção, Análises e Meu dia): ficam só em Casa. O formulário de manutenção das Tarefas usa o tipo "Manutenção" por padrão.
-Para trocar o nome do tipo, mude `TIPO` em `public/js/casa/main.js`.
-
 ## Estudo (/estudo)
 Página com quatro abas: **Estudar** (cronômetro, registro manual, últimos 7 dias, tempo por matéria), **Assuntos** (progresso por matéria e por status),
 **Plano** (revisões pendentes, calendário de 14 dias e prazos com o ritmo necessário) e **Análises** (janela de 14/30/90 dias ou tudo: tempo total, média, dias ativos,
@@ -63,7 +53,7 @@ src/
     tempo.js         // /api/tudo, /api/data, /api/registro*, /api/config, /api/schema
     leitura.js       // /api/leitura*, /api/sessao, /api/livro*, /api/capa
     estudo.js        // /api/estudo*
-    tarefas.js       // /api/tarefas/* (usado por /tarefas e /casa)
+    tarefas.js       // /api/tarefas/*
 public/js/estudo/revisao.js   // regra das revisões espaçadas, usada pelo Worker e pelo navegador
 public/js/lib/datas.js        // datas (fuso de São Paulo), também usadas pelo Worker
 ```
@@ -74,7 +64,8 @@ crie `rotas/novo.js` e acrescente a função à lista `ROTAS` em `worker.js`.
 
 ### Estrutura do código (front-end)
 
-A página de Estudo foi dividida em módulos ES (`<script type="module">`, sem etapa de build; a CSP `script-src 'self'` já os permite).
+Todas as páginas são módulos ES (`<script type="module">`, sem etapa de build; a CSP `script-src 'self'` já os permite).
+Cada página tem uma pasta com `main.js` como ponto de entrada e as mesmas peças básicas:
 
 ```
 public/js/
@@ -85,22 +76,23 @@ public/js/
     erro.js            // faixa de aviso (#erro)
     api.js             // criaApi(): fetch com timeout, 401 → login, marca de gravação
     login.js           // formulário de senha, entrar e sair
-  estudo/
+  estudo/ leitura/ tarefas/ tempo/
     main.js            // ponto de entrada: render(), eventos e inicialização
-    config.js          // constantes (rotas, chaves do localStorage, status)
-    estado.js          // D (dados), S (estado da tela), IDX, ganchos
-    revisao.js         // regra das revisões espaçadas (sem DOM)
-    dados.js           // consultas sobre os dados (pendentes, estados, índices)
-    sync.js            // carregar() e op() (controle das gravações)
-    acoes.js           // ações que gravam no servidor
-    cache.js, sessao.js, cronometro.js, ui.js
-    abas/              // estudar, assuntos, plano, analises (+ desempenho)
-  casa/
-    main.js            // página Casa (tarefas domésticas por cômodo), módulo único
+    config.js          // constantes (rotas, chaves do localStorage, status, categorias)
+    estado.js          // D (dados) e S (estado da tela); no Tempo só S. Ganchos hooks.render e hooks.login
+    dados.js           // consultas sobre os dados carregados
+    sync.js            // carregar() e controle das gravações em andamento
+    cache.js, sessao.js, ui.js
+    abas/              // uma tela por aba
 ```
 
+Cada página acrescenta o que é só dela: `estudo/revisao.js` (regra das revisões espaçadas, sem DOM), `leitura/plano.js`
+(plano de leitura), `tarefas/ordem.js` (ordem do Meu dia), `tempo/metas.js` (regras das metas e sequências),
+`tempo/comparacao.js` (semana × semana, mês × mês) e `tempo/cronometro.js`.
+
+Regras que valem para todas: os módulos importam `D` e `S` e os alteram por propriedade (`S.aba = "livros"`), e quem precisa
+redesenhar chama `renderizar()` (de `estado.js`), que chama o `render()` registrado pelo `main.js`; assim as ações não importam a tela.
 Ao criar um arquivo novo em `public/js/`, inclua-o também na lista `ASSETS` do `public/sw.js` e aumente a versão do cache.
-As demais páginas (Tempo, Tarefas e Leitura) ainda usam um único arquivo e serão migradas para `lib/` em seguida.
 
 ### Desempenho nas revisões (intervalo adaptativo)
 

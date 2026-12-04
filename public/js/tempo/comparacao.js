@@ -1,0 +1,82 @@
+// Comparação de dois períodos (semana × semana, mês × mês): barras pareadas, metas batidas, composição e saldos.
+import { COR, PROD } from "./config.js";
+import { soma } from "./dados.js";
+import { nDias, rotulo } from "./datas.js";
+import { fmt } from "./formato.js";
+import { ehSem, saldoCat, saldoTela, taxa } from "./metas.js";
+import { curto } from "./ui.js";
+
+function composicao(mp, a, b) {
+  const v = PROD.map((c) => soma(mp, a, b, c)), t = v.reduce((s, x) => s + x, 0);
+  const cab = `<div class="u-mt6 row" ><span class="mut">${rotulo(a)}–${rotulo(b)}</span></div>`;
+  if (!t) return cab + `<div class="comp"></div><div class="mut">Sem minutos no período.</div>`;
+  const pct = v.map((x) => Math.round((x / t) * 100));
+  return cab + `<div class="comp" role="img" aria-label="${PROD.map((c, i) => `${c} ${pct[i]}%`).join(", ")}">${PROD.map((c, i) => v[i] ? `<i data-flex="${v[i]}" data-bg="${COR[c]}" title="${c}: ${v[i]} min (${pct[i]}%)"></i>` : "").join("")}</div>
+    <div class="leg">${PROD.map((c, i) => `<span class="mut"><i class="dot" data-bg="${COR[c]}"></i>${curto(c)} ${pct[i]}%</span>`).join("")}</div>`;
+}
+
+// ---- comparação visual: barras pareadas (atual cheia × anterior clara), chips de variação e "pips" de dias com meta ----
+function chipVar(a, na, b, nb, inv, unidade) {
+  const d = a - b;
+  if (!a && !b) return `<span class="dchip neu">—</span>`;
+  const p = b ? Math.round(((a / na) / (b / nb) - 1) * 100) : null;
+  const ref = p !== null ? p : d;
+  const cls = ref === 0 ? "neu" : (inv ? ref < 0 : ref > 0) ? "up" : "down";
+  const seta = ref === 0 ? "＝" : ref > 0 ? "▲" : "▼";
+  const txt = p !== null ? `${p > 0 ? "+" : ""}${p}%` : "novo";
+  return `<span class="dchip ${cls}" title="Variação da média por dia">${seta} ${txt}</span><span class="dabs">${d === 0 ? "igual" : (d > 0 ? "+" : "−") + fmt(Math.abs(d))}</span>`;
+}
+function linhaBarra(v, max, cor, prev) {
+  const w = v ? Math.max(2, Math.round((v / max) * 100)) : 0;
+  return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="bar cmp-b" aria-hidden="true"><i data-w="${w}" data-bg="${cor}"></i></div><span class="cmp-v">${v ? fmt(v) : "0"}</span></div>`;
+}
+function blocoBarra(nome, cor, a, b, nA, nB, max, inv) {
+  return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${cor}"></i>${nome}</span><span class="dtopo">${chipVar(a, nA, b, nB, inv)}</span></div>
+    ${linhaBarra(a, max, cor, false)}${linhaBarra(b, max, cor, true)}</div>`;
+}
+function linhaPips(t, c, prev) {
+  if (!t.n) return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="pips"></div><span class="cmp-v mut">—</span></div>`;
+  const pips = Array.from({ length: t.n }, (_, i) => (i < t.ok ? `<i data-bg="${COR[c]}"></i>` : "<i></i>")).join("");
+  return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="pips" aria-hidden="true">${pips}</div><span class="cmp-v">${t.pct}% <span class="mut">${t.ok}/${t.n}${t.sem ? " vezes" : ""}</span></span></div>`;
+}
+
+function linhaSaldo(x, max, prev) {
+  if (!x.dias) return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="div"><span class="mut">—</span></div><span class="cmp-v mut">—</span></div>`;
+  const w = x.saldo ? Math.max(3, Math.round((Math.abs(x.saldo) / max) * 100)) : 0, ok = x.saldo >= 0;
+  const barra = `<i data-w="${w}" data-bg="${ok ? "var(--ok)" : "var(--bad)"}"></i>`;
+  return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="div" aria-hidden="true"><span class="neg">${ok ? "" : barra}</span><span class="pos">${ok ? barra : ""}</span></div><span class="cmp-v ${ok ? "up" : "down"}">${ok ? "+" : "−"}${fmt(Math.abs(x.saldo))}</span></div>`;
+}
+
+export function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
+  const nA = nDias(a0, a1), nB = nDias(b0, b1);
+  const vA = PROD.map((c) => soma(mp, a0, a1, c)), vB = PROD.map((c) => soma(mp, b0, b1, c));
+  const totA = vA.reduce((s, x) => s + x, 0), totB = vB.reduce((s, x) => s + x, 0);
+  const mA = Math.round(totA / nA), mB = Math.round(totB / nB);
+  const max = Math.max(1, ...vA, ...vB);
+  const tA = soma(mp, a0, a1, "Tela"), tB = soma(mp, b0, b1, "Tela");
+  const rA = `${rotulo(a0)}–${rotulo(a1)}`, rB = `${rotulo(b0)}–${rotulo(b1)}`;
+  const tile = (nome, x, y, chip) => `<div class="tile"><div class="mut">${nome}</div><div class="tile-v">${fmt(x)}</div><div class="tile-d">${chip}</div><div class="mut tile-ant">antes: ${fmt(y)}</div></div>`;
+  const taxas = PROD.map((c) => {
+    const a = taxa(mp, c, a0, a1, d0, hoje), b = taxa(mp, c, b0, b1, d0, hoje);
+    const chip = a.n && b.n ? (a.pct === b.pct ? `<span class="dchip neu">＝ igual</span>` : `<span class="dchip ${a.pct > b.pct ? "up" : "down"}">${a.pct > b.pct ? "▲ +" : "▼ "}${a.pct - b.pct} p.p.</span>`) : `<span class="dchip neu">—</span>`;
+    return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</span><span class="dtopo">${chip}</span></div>${linhaPips(a, c, false)}${linhaPips(b, c, true)}</div>`;
+  }).join("");
+  const sA = saldoTela(mp, a0, a1, d0), sB = saldoTela(mp, b0, b1, d0);
+  const cab = `<th>${rA}</th><th>${rB}</th>`;
+  return `<div class="cmp-leg"><span><i class="sw"></i>${rA}</span><span><i class="sw prev"></i>${rB}</span></div>
+    <div class="tiles">${tile("Total produtivo", totA, totB, chipVar(totA, nA, totB, nB))}${tile("Média/dia", mA, mB, chipVar(totA, nA, totB, nB))}</div>
+    ${PROD.map((c, i) => blocoBarra(c, COR[c], vA[i], vB[i], nA, nB, max)).join("")}
+    ${blocoBarra("Tela <span class=\"mut\">(fora do total)</span>", COR["Tela"], tA, tB, nA, nB, Math.max(1, tA, tB), true)}
+    <div class="sub">Metas batidas${PROD.some(ehSem) ? " (dias · nas semanais, vezes na semana)" : ""}</div>${taxas}
+    <div class="sub">Composição do tempo produtivo</div>${composicao(mp, a0, a1)}${composicao(mp, b0, b1)}
+    <div class="sub">Saldo por categoria</div>
+    <div class="cmp-leg"><span class="down">◀ falta / acima do limite</span><span class="up">sobra / abaixo do limite ▶</span></div>
+    ${(() => {
+      const L = PROD.map((c) => ({ c, x: saldoCat(mp, c, a0, a1, d0), y: saldoCat(mp, c, b0, b1, d0), nome: c, falta: "abaixo" }))
+        .concat([{ c: "Tela", x: sA, y: sB, nome: "Tela", falta: "acima" }]);
+      const mx = Math.max(1, ...L.flatMap((l) => [Math.abs(l.x.saldo), Math.abs(l.y.saldo)]));
+      return L.map((l) => `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[l.c]}"></i>${l.nome}</span>${l.x.dias ? `<span class="dabs">${l.x[l.falta === "abaixo" ? "abaixo" : "acima"]} dia(s) ${l.falta} ${l.falta === "abaixo" ? "da meta" : "do limite"}</span>` : ""}</div>
+        ${linhaSaldo(l.x, mx, false)}${linhaSaldo(l.y, mx, true)}</div>`).join("");
+    })()}
+    <div class="u-mt6 mut" >Estudo, Leitura e Atividade: feito − meta dos dias do período (+ = acima da meta, − = falta). Tela: limite − uso (+ = abaixo do limite). "Dias abaixo" conta os dias abaixo da meta; em Tela, os dias acima do limite. Folgas ficam de fora; dia sem registro conta como zero.${PROD.some(ehSem) ? " Metas semanais (N vezes por semana) não entram no saldo: veja Metas batidas acima, onde cada vez é um dia com o mínimo." : ""}</div>`;
+}

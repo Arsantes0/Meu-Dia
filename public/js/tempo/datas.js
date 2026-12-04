@@ -1,0 +1,13 @@
+// Datas no calendário de Brasília (AAAA-MM-DD). hojeStr e addDias são as funções da lib com os nomes usados nesta página.
+import { hojeBR, somaDias } from "../lib/datas.js";
+
+export const hojeStr = hojeBR;
+export const addDias = somaDias;
+const dt = (s) => new Date(s + "T12:00:00Z");
+export const dow = (s) => dt(s).getUTCDay(); // 0 = domingo
+export const inicioSemana = (s) => addDias(s, -dow(s));
+export const rotulo = (s) => s.slice(8, 10) + "/" + s.slice(5, 7);
+export const addMes = (s, n) => { const d = dt(s.slice(0, 8) + "01"); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10); };
+export const nDias = (a, b) => Math.round((dt(b) - dt(a)) / 864e5) + 1;
+export const minD = (a, b) => (a < b ? a : b);
+export const maxD = (a, b) => (a > b ? a : b);

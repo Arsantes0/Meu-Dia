@@ -16,10 +16,11 @@ export function h(tag, attrs, ...filhos) {
 // blocos recolhíveis que o usuário abriu (sobrevivem aos re-desenhos)
 export const abertos = new Set();
 export const detalhes = (chave, titulo, filhos, abrirSempre) => h("details", { open: abertos.has(chave) || abrirSempre ? "" : false, ontoggle: (e) => { if (e.target.isConnected) e.target.open ? abertos.add(chave) : abertos.delete(chave); } }, h("summary", {}, titulo), ...filhos);
-export function confirmar(btn, fn) {
+// Confirmação no próprio botão: 1º toque pergunta (texto opcional), 2º toque (em até 6 s) executa; tocar fora cancela.
+export function confirmar(btn, fn, texto = "Confirmar?") {
   if (btn.dataset.c === "1") { btn._desarma(); return fn(); }
   const orig = btn.textContent, fora = (e) => { if (!btn.contains(e.target)) btn._desarma(); };
-  btn.dataset.c = "1"; btn.textContent = "Confirmar?"; btn.classList.add("armado");
+  btn.dataset.c = "1"; btn.textContent = texto; btn.classList.add("armado");
   btn._desarma = () => { clearTimeout(btn._t); document.removeEventListener("pointerdown", fora, true); btn.dataset.c = ""; btn.textContent = orig; btn.classList.remove("armado"); };
   btn._t = setTimeout(btn._desarma, 6000);
   document.addEventListener("pointerdown", fora, true);
