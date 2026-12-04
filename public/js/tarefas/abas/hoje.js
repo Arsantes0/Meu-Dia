@@ -2,7 +2,7 @@
 import { concluir, desfazer } from "../acoes.js";
 import { ehManut, ehRotina, feitaHoje, nomeCiclo } from "../dados.js";
 import { btnEditar, formEditar } from "../edicao.js";
-import { D, S } from "../estado.js";
+import { D, S, renderizar } from "../estado.js";
 import { comparador } from "../ordem.js";
 import { LS_ORD } from "../config.js";
 import { btnDia, btnPular, btnPrioridade, campoDataRapida } from "../ui.js";
