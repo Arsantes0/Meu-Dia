@@ -4,7 +4,7 @@ import { alternaLista, renderHoje } from "./abas/hoje.js";
 import { mudarMes, renderMeses } from "./abas/meses.js";
 import { irSemana, mudarSemana, renderSemanas } from "./abas/semanas.js";
 import { salvarMetas, textoMeta } from "./ajustes.js";
-import { DIAS_BUSCA } from "./config.js";
+import { COR, DIAS_BUSCA, ESTADO, PROD } from "./config.js";
 import { cronCat, cronDescartar, cronIniciar, cronNome, cronParar, cronPausar } from "./cronometro.js";
 import { porDia } from "./dados.js";
 import { addDias, hojeStr, inicioSemana, maxD } from "./datas.js";
@@ -15,7 +15,7 @@ import { irAba } from "./navegacao.js";
 import { unificar } from "./registros.js";
 import { iniciar, mostrarLogin, sair, salvarSenha } from "./sessao.js";
 import { $, confirmar } from "../lib/dom.js";
-import { exportarGraficosZip } from "../lib/exportar.js";
+import { cor, exportarGraficosZip } from "../lib/exportar.js";
 
 function render() {
   const mp = porDia(), hoje = hojeStr();
@@ -73,8 +73,21 @@ window.ACOES = {
   cronIniciar: () => cronIniciar(),
   exportarGraficos: async (el) => {
     const m = $("exp-msg"), dica = (t) => { m.textContent = t; m.hidden = !t; };
-    const lista = [["ultimos-14-dias", "#grafico svg"], ["mapa-de-calor", "#heat svg"], ["media-por-dia-da-semana", "#dsem svg"]]
-      .map(([nome, sel]) => ({ nome, svg: document.querySelector(sel) })).filter((g) => g.svg);
+    const catQ = PROD.map((c) => ({ tipo: "quad", cor: cor(COR[c]), texto: c }));
+    const glifo = { ok: "--ok-ink", atrasada: "--bad-ink", folga: "--mute", andamento: "--mute" };
+    const estados = Object.entries(ESTADO).map(([k, v]) => ({ tipo: "glifo", g: v.g, cor: cor(`var(${glifo[k]})`), texto: v.t }));
+    const sw = (c) => cor(getComputedStyle(document.querySelector("#heat " + c)).backgroundColor);
+    const catHeat = $("heat-cat").selectedOptions[0]?.textContent || "Total";
+    const defs = [
+      { nome: "ultimos-14-dias", sel: "#grafico svg", titulo: "Minutos por dia — últimos 14 dias", unidade: "Unidade: minutos por dia (número sobre a barra = total do dia)",
+        legenda: [...catQ, { tipo: "linha", texto: "Meta do dia" }, ...estados], nota: ["Barras empilhadas por categoria; a linha marca a meta do dia.", "Tela fica de fora (não entra no total produtivo)."] },
+      { nome: "mapa-de-calor", sel: "#heat svg", titulo: "Mapa de calor — 20 semanas (" + catHeat + ")", unidade: "Cada quadrado = 1 dia, em minutos · colunas = semanas · linhas = D S T Q Q S S",
+        legenda: [{ tipo: "quad", cor: sw(".sw0"), texto: "Sem registro" }, { tipo: "quad", cor: sw(".sw1"), texto: "Abaixo da meta (claro)" }, { tipo: "quad", cor: sw(".sw3"), texto: "Abaixo da meta (escuro)" }, { tipo: "quadPonto", cor: sw(".sw4"), texto: "Em dia" }, { tipo: "quadTrac", texto: "Folga" }],
+        nota: ["Quanto mais escuro, mais perto de bater a meta."] },
+      { nome: "media-por-dia-da-semana", sel: "#dsem svg", titulo: "Média por dia da semana", unidade: "Unidade: média de minutos por dia (número sobre a barra = total das 3 categorias)",
+        legenda: catQ, nota: ["Média calculada desde o início do histórico carregado."] },
+    ];
+    const lista = defs.map((d) => ({ ...d, svg: document.querySelector(d.sel) })).filter((g) => g.svg);
     el.disabled = true; dica("Gerando arquivos…");
     try {
       const n = await exportarGraficosZip(lista, `graficos-${hojeStr()}.zip`);
