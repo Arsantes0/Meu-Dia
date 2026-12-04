@@ -14,6 +14,7 @@ export function itemHoje(t) {
   if (S.editId === t.id) return formEditar(t);
   const feito = feitaHoje(t) || t.status === "Feito";
   const antiga = t.status === "Feito" && !feitaHoje(t);
+  const fazendo = !feito && t.status === "Fazendo";
   const cls = { Alta: "alta", "Média": "media", Baixa: "baixa" }[t.prioridade];
   let prazo = null;
   if (!feito && t.venc) {
@@ -27,6 +28,7 @@ export function itemHoje(t) {
     h("div", { class: "corpo" },
       h("div", { class: "nome" }, t.nome),
       h("div", { class: "meta" },
+        fazendo ? [h("span", { class: "pill andamento" }, "Em andamento"), " "] : null,
         h("span", { class: "pill tipo" }, t.ciclo ? "↻ " + nomeCiclo(t.ciclo) : "Pontual"), " ",
         feito ? (t.prioridade ? h("span", { class: "pill " + cls }, t.prioridade) : null) : btnPrioridade(t)),
       h("div", { class: "meta" },
