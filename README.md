@@ -6,6 +6,15 @@ Toque na capa de um livro (ou use "Capa (opcional)" ao adicionar) para enviar um
 usando a API de envio de arquivos (`/v1/file_uploads`). A imagem é servida por `GET /api/capa?id=...` (exige login e fica em cache no aparelho).
 Nenhum binding novo é necessário. A integração do Notion precisa ter permissão de editar conteúdo nas páginas dos livros.
 
+## Casa (/casa)
+Página das **tarefas domésticas**, com três abas: **Hoje** (atrasadas, vence hoje, concluídas hoje e, recolhidos, próximos 7 dias, mais adiante e sem data),
+**Cômodos** (um bloco por cômodo, com a barra do ciclo, o que está atrasado e o % em dia) e **Todas** (lista única com filtros por cômodo e por situação:
+atrasadas, nunca feitas, repetem, pontuais). Dá para criar, concluir (com desfazer), pular, editar e excluir.
+
+Não usa base nova: lê a mesma base "Tarefas unificadas" (`DB_TAREFAS`) e as mesmas rotas `/api/tarefas/*`, e mostra só as linhas com **Tipo = "Doméstica"**
+(sem diferenciar maiúsculas e acentos). Tarefas criadas por aqui já saem com esse tipo e com os **Cômodos** informados (os de sempre ficam como sugestão: Cozinha, Sala, Quarto,
+Banheiro, Lavanderia, Quintal, Garagem, Varanda, mais os que já existem na base). As tarefas "Doméstica" **não aparecem** na página de Tarefas (nem em Manutenção, Análises e Meu dia): ficam só em Casa. O formulário de manutenção das Tarefas usa o tipo "Manutenção" por padrão.
+Para trocar o nome do tipo, mude `TIPO` em `public/js/casa/main.js`.
 
 ## Estudo (/estudo)
 Página com quatro abas: **Estudar** (cronômetro, registro manual, últimos 7 dias, tempo por matéria), **Assuntos** (progresso por matéria e por status),
@@ -53,7 +62,7 @@ src/
     tempo.js         // /api/tudo, /api/data, /api/registro*, /api/config, /api/schema
     leitura.js       // /api/leitura*, /api/sessao, /api/livro*, /api/capa
     estudo.js        // /api/estudo*
-    tarefas.js       // /api/tarefas/*
+    tarefas.js       // /api/tarefas/* (usado por /tarefas e /casa)
 public/js/estudo/revisao.js   // regra das revisões espaçadas, usada pelo Worker e pelo navegador
 public/js/lib/datas.js        // datas (fuso de São Paulo), também usadas pelo Worker
 ```
@@ -84,6 +93,9 @@ public/js/
     sync.js            // carregar() e controle das gravações em andamento
     cache.js, sessao.js, ui.js
     abas/              // uma tela por aba
+
+  casa/
+    main.js            // página Casa (tarefas domésticas por cômodo), módulo único
 ```
 
 Cada página acrescenta o que é só dela: `estudo/revisao.js` (regra das revisões espaçadas, sem DOM), `leitura/plano.js`
