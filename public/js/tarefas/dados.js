@@ -1,5 +1,5 @@
 // Regras e consultas sobre as tarefas carregadas (situação, atraso, ciclo).
-import { ATRASO_LEVE, EM_BREVE, MIN_MANUT } from "./config.js";
+import { ATRASO_LEVE, EM_BREVE, MIN_MANUT, TIPOS_SUGERIDOS } from "./config.js";
 import { D } from "./estado.js";
 import { dias } from "../lib/datas.js";
 
@@ -22,3 +22,10 @@ export const emBreve = (t) => { const r = situacao(t).restantes; return r != nul
 export const nomeCiclo = (c) => (c === 1 ? "diária" : c === 7 ? "semanal" : c === 30 ? "mensal" : `a cada ${c} dias`);
 export const noMeuDia = (t) => t.meuDia === D.hoje;
 export const temColuna = () => !D.tarefas.length || D.tarefas.some((t) => t.meuDia !== undefined);
+
+// Lista de tipos para os formulários: sugestões fixas primeiro, depois as já usadas.
+export const tiposFormulario = () => {
+  const base = [...new Set(D.tarefas.map((t) => t.tipo).filter(Boolean))];
+  const outros = base.filter((x) => !TIPOS_SUGERIDOS.includes(x)).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  return [...TIPOS_SUGERIDOS, ...outros];
+};

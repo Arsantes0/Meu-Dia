@@ -99,7 +99,7 @@ public/js/
 ```
 
 Cada página acrescenta o que é só dela: `estudo/revisao.js` (regra das revisões espaçadas, sem DOM), `leitura/plano.js`
-(plano de leitura), `tarefas/ordem.js` (ordem do Meu dia), `tempo/metas.js` (regras das metas e sequências),
+(plano de leitura), `tarefas/ordem.js` (ordem do Meu dia e trilha "Minha rotina"; colunas Número "Ordem do dia" e "Ordem da rotina" no Notion), `tempo/metas.js` (regras das metas e sequências),
 `tempo/comparacao.js` (semana × semana, mês × mês) e `tempo/cronometro.js`.
 
 Regras que valem para todas: os módulos importam `D` e `S` e os alteram por propriedade (`S.aba = "livros"`), e quem precisa

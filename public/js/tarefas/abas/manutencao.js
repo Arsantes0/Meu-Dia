@@ -1,11 +1,11 @@
 // Aba Manutenção: tarefas de ciclo longo, filtros e cadastro de nova tarefa.
 import { concluir, desfazer } from "../acoes.js";
 import { EM_BREVE, MIN_MANUT, PERIODOS, R } from "../config.js";
-import { atrasada, ehManut, emBreve, feitaHoje, situacao, troca } from "../dados.js";
+import { atrasada, ehManut, emBreve, feitaHoje, situacao, troca, tiposFormulario } from "../dados.js";
 import { btnEditar, chipsComodos, formEditar, listaComodos } from "../edicao.js";
 import { D, S, renderizar } from "../estado.js";
 import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "../sync.js";
-import { btnDia, btnPular, campo } from "../ui.js";
+import { btnDia, btnPular, btnPrioridade, campo, campoDataRapida } from "../ui.js";
 import { dias, somaDias } from "../../lib/datas.js";
 import { $, h } from "../../lib/dom.js";
 import { mostrarErro } from "../../lib/erro.js";
@@ -31,7 +31,7 @@ function painel(lista) {
 
 export function telaManutencao() {
   const rec = D.tarefas.filter(ehManut);
-  const tipos = ["Todas", ...new Set(rec.map((t) => t.tipo).filter(Boolean))];
+  const tipos = ["Todas", ...tiposFormulario()];
   if (!tipos.includes(S.tipoFiltro)) S.tipoFiltro = "Todas";
   const doTipo = rec.filter((t) => S.tipoFiltro === "Todas" || t.tipo === S.tipoFiltro);
   const filtroSit = FILTROS_SIT.find(([n]) => n === S.sitFiltro)[1];
@@ -47,11 +47,11 @@ export function telaManutencao() {
     if (S.editId === t.id) return formEditar(t);
     const detalhe = !t.ultima ? "nunca concluída" : `há ${plural(dias(t.ultima, D.hoje), "dia", "dias")}`;
     const venc = s.restantes == null ? `ciclo de ${t.ciclo}` : `ciclo de ${t.ciclo} · ` + (s.restantes === 0 ? "vence hoje" : s.restantes > 0 ? `vence em ${plural(s.restantes, "dia", "dias")}` : `${plural(-s.restantes, "dia", "dias")} de atraso`);
-    return h("div", { class: "item " + s.cls + (t.status === "Fazendo" ? " fazendo" : "") + (t.pend ? " pend" : "") },
+    return h("div", { class: "item " + s.cls + (t.pend ? " pend" : "") },
       h("div", { class: "corpo" },
         h("div", { class: "nome" }, t.nome),
-        h("div", { class: "meta" }, t.status === "Fazendo" ? [h("span", { class: "pill andamento" }, "Em andamento"), " "] : null, [t.tipo, ...t.comodos].filter(Boolean).join(" · ")),
-        h("div", { class: "meta" }, h("span", { class: "sit" }, s.texto), " · ", detalhe, " · ", venc, t.pend ? " · salvando…" : null),
+        h("div", { class: "meta" }, [t.tipo, ...t.comodos].filter(Boolean).join(" · "), " ", btnPrioridade(t)),
+        h("div", { class: "meta" }, campoDataRapida(t), " · ", h("span", { class: "sit" }, s.texto), " · ", detalhe, " · ", venc, t.pend ? " · salvando…" : null),
         h("div", { class: "regua", "aria-hidden": "true" }, h("i", { "data-w": s.pct }))),
       h("div", { class: "acoes" },
         feitaHoje(t) ? h("button", { class: "btn sec", disabled: t.pend ? "" : false, onclick: () => desfazer(t.id) }, "Desfazer")
@@ -94,7 +94,7 @@ export function atualizaFormManut() {
   if (caixaManut.hidden) return;
   mUltima.max = D.hoje;
   const escolhido = mTipo.value || "Doméstica";
-  mTipo.replaceChildren(...[...new Set(["Doméstica", ...D.tarefas.map((t) => t.tipo).filter(Boolean)])].map((x) => h("option", { value: x }, x)));
+  mTipo.replaceChildren(...tiposFormulario().map((x) => h("option", { value: x }, x)));
   mTipo.value = escolhido;
   const assinatura = [...new Set(D.tarefas.flatMap((t) => t.comodos))].sort().join("|");
   if (assinatura !== S.assinaturaComodos) {
