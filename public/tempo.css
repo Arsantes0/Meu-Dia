@@ -11,7 +11,7 @@ table{width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric
 th,td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left}
 tr.clk{cursor:pointer} tr.sel td{background:var(--track)}
-.rolar{overflow-x:auto}
+.rolar{overflow-x:auto;-webkit-overflow-scrolling:touch}
 #rec table,#disp table,#telaAn table{font-size:.75rem}
 .card.falhou{border-color:var(--bad)}
 #msg{background:var(--bad-bg);color:var(--bad-ink)}
@@ -28,7 +28,7 @@ tr.clk{cursor:pointer} tr.sel td{background:var(--track)}
 
 /* chips de minutos (+15, +30, +60, Hoje, Ontem) */
 .quick{display:flex;gap:6px;margin:var(--e2) 0 2px}
-.pg-tempo .quick button{width:auto;min-height:34px;padding:4px 12px;border-radius:999px;font-size:.875rem;border-color:var(--field)}
+.pg-tempo .quick button{width:auto;min-height:40px;padding:4px 12px;border-radius:999px;font-size:.875rem;border-color:var(--field)}
 
 /* ---- Hoje: resumo do dia (progresso + saldo + sequência) e uma linha por categoria ---- */
 .dia-topo{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--e2) var(--e3)}
@@ -56,7 +56,7 @@ details.saldo summary{margin:0;font-size:.9rem}
 .reg-corpo{flex:1;min-width:0}
 .reg-nome{font-weight:600;overflow-wrap:anywhere}
 .reg-meta{color:var(--mute);font-size:.8125rem}
-.reg .btns button{padding:4px 10px;font-size:.8rem}
+.reg .btns button{min-height:34px;padding:4px 10px;font-size:.8rem}
 .mais{margin-top:var(--e2)}
 
 /* ---- gráficos: SVG na escala do celular (1 unidade ~ 1 px), texto em --ink / --mute ---- */
