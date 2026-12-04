@@ -5,6 +5,7 @@ import { D, S, renderizar } from "../estado.js";
 import { dias, fmt, somaDias } from "../../lib/datas.js";
 import { $, h } from "../../lib/dom.js";
 import { hm, n1, plural } from "../../lib/formato.js";
+import { mediana } from "../../lib/estat.js";
 
 export function telaAnalises() {
   const hoje = D.hoje;
@@ -24,6 +25,13 @@ export function telaAnalises() {
   const diasAtivos = new Set(sessJan.map((s) => String(s.data).slice(0, 10))).size;
   const pd = paginasPorDia();
   const seqAtual = sequencia(pd);
+  // mediana diária (só dias com registro), sessões com tempo informado e base textual da janela semanal
+  const pagPorDiaMap = {};
+  for (const s of sessJan) { const k = String(s.data).slice(0, 10); pagPorDiaMap[k] = (pagPorDiaMap[k] || 0) + s.paginas; }
+  const medPagArr = Object.values(pagPorDiaMap);
+  const infSess = sessJan.filter((s) => s.minutos > 0).length;
+  const capDow = Math.min(diasJan, 84);
+  const baseDow = S.janAnalise > 0 ? `os ${capDow} dias mais recentes do recorte` : "até 84 dias recentes";
 
   $("resumo").textContent = `${totPagJan} páginas em ${S.janAnalise > 0 ? `${S.janAnalise} dias` : "todo o histórico"} · ${hm(minTotais)} · ${plural(seqAtual, "dia seguido", "dias seguidos")}`;
 
@@ -41,8 +49,9 @@ export function telaAnalises() {
       h("div", { class: "l-st" }, h("b", {}, velPagHora > 0 ? n1(velPagHora) + " p/h" : "—"), h("span", {}, "Velocidade média")),
       h("div", { class: "l-st" }, h("b", {}, `${diasAtivos}/${diasJan}`), h("span", {}, "Dias ativos")),
       h("div", { class: "l-st" }, h("b", {}, n1(totPagJan / diasJan)), h("span", {}, "Págs./dia (jan.)")),
+      h("div", { class: "l-st" }, h("b", {}, medPagArr.length ? n1(mediana(medPagArr)) : "—"), h("span", {}, "Mediana/dia")),
       h("div", { class: "l-st" }, h("b", {}, String(seqAtual)), h("span", {}, "Sequência atual"))),
-    h("div", { class: "l-sub" }, `Tempo informado: ${hm(minInformados)} · Tempo estimado: ${hm(minEstimados)} · Ritmo base: ${n1(ritmoPad)} min/pág.`));
+    h("div", { class: "l-sub" }, `Tempo informado: ${hm(minInformados)} · Tempo estimado: ${hm(minEstimados)} · Ritmo base: ${n1(ritmoPad)} min/pág.` + (medPagArr.length ? " A mediana/dia considera apenas os dias com registro." : "") + (minInformados > 0 && infSess < 5 ? " Velocidade estimada a partir de poucas sessões — sujeita a variação." : "")));
 
   // Distribuição por dia da semana
   const nomesDia = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -62,7 +71,7 @@ export function telaAnalises() {
       h("span", {}, nomesDia[i]),
       h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(m > 0 ? Math.max(3, Math.round((m / mxSem) * 100)) : 0), "data-bg": "var(--primary)" })),
       h("span", { class: "mut" }, `${n1(m)} p/d`))),
-    h("div", { class: "l-sub" }, "Calculado sobre o recorte analisado (até 12 semanas recentes); dias sem registro contam como 0."));
+    h("div", { class: "l-sub" }, `Calculado sobre ${baseDow}; dias sem registro contam como 0.`));
 
   // Progresso, tempo e prazos por livro
   const livrosOrd = [...D.livros].map((l) => {
