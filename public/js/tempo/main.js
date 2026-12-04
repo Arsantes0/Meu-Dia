@@ -15,6 +15,7 @@ import { irAba } from "./navegacao.js";
 import { unificar } from "./registros.js";
 import { iniciar, mostrarLogin, sair, salvarSenha } from "./sessao.js";
 import { $, confirmar } from "../lib/dom.js";
+import { exportarGraficosZip } from "../lib/exportar.js";
 
 function render() {
   const mp = porDia(), hoje = hojeStr();
@@ -70,6 +71,17 @@ window.ACOES = {
   cronParar: () => cronParar(),
   cronDescartar: (el) => cronDescartar(el),
   cronIniciar: () => cronIniciar(),
+  exportarGraficos: async (el) => {
+    const m = $("exp-msg"), dica = (t) => { m.textContent = t; m.hidden = !t; };
+    const lista = [["ultimos-14-dias", "#grafico svg"], ["mapa-de-calor", "#heat svg"], ["media-por-dia-da-semana", "#dsem svg"]]
+      .map(([nome, sel]) => ({ nome, svg: document.querySelector(sel) })).filter((g) => g.svg);
+    el.disabled = true; dica("Gerando arquivos…");
+    try {
+      const n = await exportarGraficosZip(lista, `graficos-${hojeStr()}.zip`);
+      dica(`Pronto: ${n} arquivos no .zip (SVG e PNG de ${lista.length} gráficos). Veja a pasta de downloads.`);
+    } catch (e) { dica("Falha ao exportar: " + e.message); }
+    finally { el.disabled = false; }
+  },
 };
 // o comum.js chama window.irAba quando a barra do cronômetro é tocada nesta página
 window.irAba = irAba;
