@@ -29,29 +29,66 @@ export function criarZip(arquivos) { // arquivos: [{ nome, dados: Uint8Array }]
   return new Blob([...partes, ...central, new Uint8Array(fim.buffer)], { type: "application/zip" });
 }
 
+// Normaliza qualquer cor CSS (var(--x), color-mix, etc.) para um valor que o SVG-como-imagem entende
+function cor(v) {
+  const t = document.createElement("i"); t.style.color = v; document.body.appendChild(t);
+  const c = getComputedStyle(t).color; t.remove();
+  const cv = document.createElement("canvas").getContext("2d"); cv.fillStyle = "#000"; cv.fillStyle = c;
+  return cv.fillStyle;
+}
+const esc = (x) => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 // Clona o SVG copiando os estilos calculados (resolve var(--x) e classes CSS, que não existem fora da página)
-function svgAutonomo(svg) {
+function miolo(svg) {
   const clone = svg.cloneNode(true), o = [svg, ...svg.querySelectorAll("*")], c = [clone, ...clone.querySelectorAll("*")];
   o.forEach((el, i) => {
-    const cs = getComputedStyle(el), alvo = c[i];
+    const alvo = c[i];
+    if (el === svg) return;
+    if (el.tagName === "title") { alvo.remove(); return; }
+    const cs = getComputedStyle(el);
     alvo.removeAttribute("class"); alvo.removeAttribute("tabindex"); alvo.removeAttribute("role");
     for (const a of [...alvo.attributes]) if (/^(aria-|data-)/.test(a.name)) alvo.removeAttribute(a.name);
-    if (el !== svg && !/^(rect|text|line|circle|path|g)$/i.test(el.tagName)) return;
-    if (el === svg) return;
-    const st = PROPS.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(";");
+    if (!/^(rect|text|line|circle|path|g)$/i.test(el.tagName)) return;
     alvo.removeAttribute("fill"); alvo.removeAttribute("stroke"); alvo.removeAttribute("stroke-width");
-    alvo.setAttribute("style", st);
+    alvo.setAttribute("style", PROPS.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(";"));
   });
-  clone.querySelectorAll("rect[width='0'],title").forEach((x) => { if (x.tagName === "title") x.remove(); });
-  const vb = svg.viewBox.baseVal, esc = 3;
-  const w = vb.width, h = vb.height;
-  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-  clone.setAttribute("width", w * esc); clone.setAttribute("height", h * esc);
-  const bg = getComputedStyle(document.body).backgroundColor;
-  const fundo = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-  fundo.setAttribute("x", vb.x); fundo.setAttribute("y", vb.y); fundo.setAttribute("width", w); fundo.setAttribute("height", h); fundo.setAttribute("style", `fill:${bg}`);
-  clone.insertBefore(fundo, clone.firstChild);
-  return { xml: new XMLSerializer().serializeToString(clone), w: w * esc, h: h * esc };
+  const vb = svg.viewBox.baseVal;
+  return { corpo: new XMLSerializer().serializeToString(clone), vw: vb.width, vh: vb.height, vx: vb.x, vy: vb.y };
+}
+
+// Monta o SVG final: título, unidade, gráfico, legenda e nota
+function montar(svg, meta) {
+  const { corpo, vw, vh, vx, vy } = miolo(svg), W = 600, P = 16, ESC = 2;
+  const tinta = cor("var(--ink)"), mute = cor("var(--mute)"), fundo = getComputedStyle(document.body).backgroundColor;
+  const larg = W - 2 * P, alt = (vh / vw) * larg, yG = 66;
+  const ext = corpo.replace(/^<svg[^>]*>/, (t) => `<svg x="${P}" y="${yG}" width="${larg}" height="${alt}" viewBox="${vx} ${vy} ${vw} ${vh}" preserveAspectRatio="xMidYMid meet">`);
+  // legenda em linhas que quebram
+  let x = P, y = yG + alt + 22, itens = "";
+  const FONTE = 12.5, LH = 22;
+  for (const it of meta.legenda || []) {
+    const tw = it.texto.length * 6.4 + (it.tipo === "glifo" ? 16 : 24) + 14;
+    if (x + tw > W - P && x > P) { x = P; y += LH; }
+    const cy = y - 4;
+    if (it.tipo === "quad") itens += `<rect x="${x}" y="${cy - 6}" width="12" height="12" rx="3" fill="${it.cor}"/>`;
+    else if (it.tipo === "quadPonto") itens += `<rect x="${x}" y="${cy - 6}" width="12" height="12" rx="3" fill="${it.cor}"/><circle cx="${x + 6}" cy="${cy}" r="2.3" fill="${cor("var(--card)")}"/>`;
+    else if (it.tipo === "quadTrac") itens += `<rect x="${x + .75}" y="${cy - 5.25}" width="10.5" height="10.5" rx="3" fill="none" stroke="${mute}" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+    else if (it.tipo === "linha") itens += `<line x1="${x}" x2="${x + 14}" y1="${cy}" y2="${cy}" stroke="${tinta}" stroke-width="2" stroke-linecap="round"/>`;
+    else if (it.tipo === "glifo") itens += `<text x="${x}" y="${y}" font-size="13" font-weight="700" fill="${it.cor}">${esc(it.g)}</text>`;
+    const dx = it.tipo === "glifo" ? 16 : it.tipo === "linha" ? 20 : 18;
+    itens += `<text x="${x + dx}" y="${y}" font-size="${FONTE}" fill="${tinta}">${esc(it.texto)}</text>`;
+    x += tw;
+  }
+  y += 10;
+  let nota = "";
+  for (const l of meta.nota || []) { y += 17; nota += `<text x="${P}" y="${y}" font-size="11.5" fill="${mute}">${esc(l)}</text>`; }
+  const H = y + P;
+  const fam = "system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+  const xml = `<svg xmlns="http://www.w3.org/2000/svg" width="${W * ESC}" height="${H * ESC}" viewBox="0 0 ${W} ${H}" font-family="${fam}">`
+    + `<rect width="${W}" height="${H}" fill="${fundo}"/>`
+    + `<text x="${P}" y="30" font-size="18" font-weight="700" fill="${tinta}">${esc(meta.titulo)}</text>`
+    + `<text x="${P}" y="50" font-size="12.5" fill="${mute}">${esc(meta.unidade)}</text>`
+    + ext + itens + nota + `</svg>`;
+  return { xml, w: W * ESC, h: H * ESC };
 }
 
 function paraPng({ xml, w, h }) {
@@ -67,11 +104,13 @@ function paraPng({ xml, w, h }) {
   });
 }
 
-// graficos: [{ nome: "ultimos-14-dias", svg: <elemento svg> }]
+export { cor };
+
+// graficos: [{ nome, svg, titulo, unidade, legenda: [{tipo, cor?, g?, texto}], nota?: [linhas] }]
 export async function exportarGraficosZip(graficos, nomeZip) {
   const enc = new TextEncoder(), arqs = [];
   for (const g of graficos) {
-    const s = svgAutonomo(g.svg);
+    const s = montar(g.svg, g);
     arqs.push({ nome: `${g.nome}.svg`, dados: enc.encode(`<?xml version="1.0" encoding="UTF-8"?>\n${s.xml}`) });
     try { arqs.push({ nome: `${g.nome}.png`, dados: await paraPng(s) }); } catch {}
   }
