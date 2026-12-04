@@ -51,18 +51,23 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
   const hc = $("heat-cat").value || "tot", NS = 20, iniH = addDias(iniAtual, -7 * (NS - 1)), X0 = 20, PAS = 17;
   const refDia = (d) => (hc === "tot" ? metaDoDia(d) : ehSem(hc) ? S.metas[hc] : metaDia(hc, d)); // categoria semanal: "vez" = dia com o mínimo
   $("heat").style.setProperty("--hc", hc === "tot" ? "var(--primary)" : COR[hc]);
+  // Sem nenhuma meta diária (as 3 categorias são semanais), o total não tem referência por dia: pinta pela quantidade de minutos
+  const modoMin = hc === "tot" && PROD.every(ehSem);
+  $("heat").dataset.modo = modoMin ? "min" : "";
+  let maxV = 1;
+  if (modoMin) for (let i = 0; i < NS * 7; i++) { const d = addDias(iniH, i); if (d <= hoje) maxV = Math.max(maxV, totalDia(mp, d)); }
   let hm = `<svg class="graf" viewBox="0 0 ${X0 + NS * PAS} 122" role="group" aria-label="Mapa de calor">`;
   "DSTQQSS".split("").forEach((l, r) => { hm += `<text class="u-fs105 dia" x="0" y="${r * PAS + 11}" >${l}</text>`; });
   for (let w = 0; w < NS; w++) for (let r = 0; r < 7; r++) {
     const d = addDias(iniH, w * 7 + r); if (d > hoje) continue;
     const v = hc === "tot" ? totalDia(mp, d) : (mp[d]?.[hc] || 0), vk = hc === "tot" ? totalDiaD(mp, d) : v, ref = refDia(d), k = estadoDia(vk, ref, d, hoje);
-    const cl = k === "folga" ? (v > 0 ? "hm-3 hm-f" : "hm-n hm-f") : k === "ok" ? "hm-4" : vk <= 0 ? "hm-0" : "hm-" + (vk / ref < 0.34 ? 1 : vk / ref < 0.67 ? 2 : 3);
+    const cl = modoMin ? (v <= 0 ? "hm-0" : "hm-" + (v / maxV < 0.34 ? 1 : v / maxV < 0.67 ? 2 : 3)) : k === "folga" ? (v > 0 ? "hm-3 hm-f" : "hm-n hm-f") : k === "ok" ? "hm-4" : vk <= 0 ? "hm-0" : "hm-" + (vk / ref < 0.34 ? 1 : vk / ref < 0.67 ? 2 : 3);
     const nk = ehSem(hc) ? (k === "ok" ? "Vez cumprida" : k === "atrasada" ? "Sem vez" : ESTADO[k].t) : ESTADO[k].t;
-    const texto = `${rotulo(d)} · ${nk}: ${v} min${ref > 0 ? ` (${ehSem(hc) ? "mínimo" : "meta"} ${ref})` : ""}`, cx = X0 + w * PAS, cy = r * PAS;
+    const texto = modoMin ? `${rotulo(d)}: ${v} min` : `${rotulo(d)} · ${nk}: ${v} min${ref > 0 ? ` (${ehSem(hc) ? "mínimo" : "meta"} ${ref})` : ""}`, cx = X0 + w * PAS, cy = r * PAS;
     hm += `<rect class="hm ${cl}" x="${cx}" y="${cy}" width="14" height="14" rx="3" tabindex="${d === hoje ? 0 : -1}" role="button" aria-pressed="false" aria-label="${texto}" data-k="${d}" data-det="${texto}"><title>${texto}</title></rect>`;
-    if (k === "ok") hm += `<circle class="hm-pt" cx="${cx + 7}" cy="${cy + 7}" r="2.3"/>`;
+    if (!modoMin && k === "ok") hm += `<circle class="hm-pt" cx="${cx + 7}" cy="${cy + 7}" r="2.3"/>`;
   }
-  $("heat").innerHTML = hm + `</svg><div class="leg"><span><i class="sw sw0"></i>Sem registro</span><span><span class="sws"><i class="sw sw1"></i><i class="sw sw2"></i><i class="sw sw3"></i></span>Abaixo da meta — quanto mais escuro, mais perto de bater</span><span><i class="sw sw4"></i>Em dia</span><span><i class="sw swf"></i>Folga</span></div><div class="u-mt6 mut" >Toque num quadrado para ver o dia, o estado e a meta.${PROD.some(ehSem) ? (hc === "tot" ? " No total, o estado do dia considera só as categorias com meta por dia." : ehSem(hc) ? " Meta semanal: cada quadrado em dia é uma vez (dia com o mínimo)." : "") : ""}</div>`;
+  $("heat").innerHTML = hm + `</svg><div class="leg"><span><i class="sw sw0"></i>Sem registro</span>${modoMin ? `<span><span class="sws"><i class="sw sw1"></i><i class="sw sw2"></i><i class="sw sw3"></i></span>Minutos no dia — quanto mais escuro, mais minutos (em relação ao melhor dia)</span>` : `<span><span class="sws"><i class="sw sw1"></i><i class="sw sw2"></i><i class="sw sw3"></i></span>Abaixo da meta — quanto mais escuro, mais perto de bater</span><span><i class="sw sw4"></i>Em dia</span><span><i class="sw swf"></i>Folga</span>`}</div><div class="u-mt6 mut" >${modoMin ? "Todas as categorias têm meta semanal, então o total é mostrado por minutos no dia (melhor dia = " + maxV + " min). Toque num quadrado para ver o dia." : "Toque num quadrado para ver o dia, o estado e a meta."}${modoMin ? "" : PROD.some(ehSem) ? (hc === "tot" ? " No total, o estado do dia considera só as categorias com meta por dia." : ehSem(hc) ? " Meta semanal: cada quadrado em dia é uma vez (dia com o mínimo)." : "") : ""}</div>`;
 
   const tabCal = (() => {
     let s = `<details class="tab-det"><summary>Ver calendário em tabela</summary><div class="tab-wrap"><table class="tab-simples tab-cal"><thead><tr><th>Semana</th>` +
@@ -74,7 +79,7 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
         const d = addDias(iniH, w * 7 + r);
         if (d > hoje) { s += `<td></td>`; continue; }
         const v = hc === "tot" ? totalDia(mp, d) : (mp[d]?.[hc] || 0), vk = hc === "tot" ? totalDiaD(mp, d) : v, ref = refDia(d), k = estadoDia(vk, ref, d, hoje);
-        s += k === "folga" ? `<td class="mut" title="Folga">–</td>` : k === "ok" ? `<td class="up" title="Em dia">✓ ${v}</td>` : v > 0 ? `<td>${v}</td>` : `<td class="mut">·</td>`;
+        s += modoMin ? (v > 0 ? `<td>${v}</td>` : `<td class="mut">·</td>`) : k === "folga" ? `<td class="mut" title="Folga">–</td>` : k === "ok" ? `<td class="up" title="Em dia">✓ ${v}</td>` : v > 0 ? `<td>${v}</td>` : `<td class="mut">·</td>`;
       }
       s += `</tr>`;
     }
