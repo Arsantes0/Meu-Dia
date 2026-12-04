@@ -1,0 +1,75 @@
+// Formulário de topo "Registrar leitura" (página atual ou porcentagem).
+import { guardaPendente } from "./cache.js";
+import { lidasDoLivro, livroPor, ritmoMinPag } from "./dados.js";
+import { D, S, renderizar } from "./estado.js";
+import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "./sync.js";
+import { pag } from "./ui.js";
+import { $, h } from "../lib/dom.js";
+import { mostrarErro } from "../lib/erro.js";
+
+export function atualizaLivrosForm() {
+  const sel = $("novo").elements.livro;
+  const naoLidos = D.livros.filter((l) => l.status !== "Lido").sort((a, b) => (a.status === "Lendo" ? 0 : 1) - (b.status === "Lendo" ? 0 : 1) || a.titulo.localeCompare(b.titulo, "pt-BR"));
+  const assinatura = naoLidos.map((l) => l.id + l.titulo).join("|");
+  if (sel.dataset.l === assinatura) return;
+  const atual = sel.value;
+  sel.replaceChildren(...naoLidos.map((l) => h("option", { value: l.id }, l.titulo)));
+  if (naoLidos.some((l) => l.id === atual)) sel.value = atual;
+  sel.dataset.l = assinatura;
+}
+export function defineModo(m) {
+  S.modo = m;
+  const el = $("novo").elements.valor, pct = m === "pct";
+  el.placeholder = el.ariaLabel = pct ? "% do livro lida" : "Página em que parou";
+  el.setAttribute("aria-label", el.placeholder);
+  el.max = pct ? 100 : 10000; el.step = pct ? "any" : 1; el.min = pct ? 0.1 : 1; el.inputMode = pct ? "decimal" : "numeric";
+  $("modo").querySelectorAll("[data-modo]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modo === m)));
+  estima();
+}
+function calcLeitura() {
+  const f = $("novo").elements, l = livroPor(f.livro.value), v = Number(String(f.valor.value).replace(",", "."));
+  if (!l || !(v > 0)) return null;
+  const antes = Math.min(l.paginas, lidasDoLivro(l));
+  const atual = S.modo === "pct" ? Math.round((v / 100) * l.paginas) : Math.round(v);
+  return { l, antes, atual, lidas: atual - antes, v };
+}
+export function estima() {
+  const f = $("novo").elements, el = $("estima"), c = calcLeitura();
+  el.hidden = S.aba !== "metas" || !c;
+  if (el.hidden) return;
+  const ate = `${pag(c.atual)} de ${c.l.paginas} (${Math.round((c.atual / c.l.paginas) * 100)}%)`;
+  if (c.atual > c.l.paginas) el.textContent = `Este livro tem ${pag(c.l.paginas)}.`;
+  else if (c.lidas <= 0) el.textContent = `Você já estava na página ${c.antes}. Informe um ponto depois dela.`;
+  else {
+    el.textContent = `Estava na página ${c.antes} → vai para ${ate}: +${pag(c.lidas)} lidas.` +
+      (f.minutos.value === "" ? ` Estimativa: ~${Math.max(1, Math.round(c.lidas * ritmoMinPag()))} min (deixe Minutos em branco para usar).` : "");
+  }
+}
+export async function registrar(ev) {
+  ev.preventDefault();
+  if (!S.temDados) return;
+  const f = ev.target.elements;
+  const livro = f.livro.value, c = calcLeitura(), paginas = c ? c.lidas : 0, minutos = Number(f.minutos.value) || 0, data = f.data.value;
+  if (!livro) return mostrarErro("Escolha um livro (ou adicione um na aba Livros).");
+  if (!c) return mostrarErro(S.modo === "pct" ? "Informe a porcentagem do livro em que você parou." : "Informe a página em que você parou.");
+  if (S.modo === "pct" && c.v > 100) return mostrarErro("A porcentagem não pode passar de 100%.");
+  if (c.atual > c.l.paginas) return mostrarErro(`Este livro tem ${pag(c.l.paginas)}. Informe um ponto até lá.`);
+  if (!(paginas > 0)) return mostrarErro(`Você já estava na página ${c.antes}. Informe um ponto depois dela.`);
+  if (!data) return mostrarErro("Informe a data da leitura.");
+  const tmp = { id: "tmp:" + ++S.seqTmp, livro, data, paginas, minutos };
+  const valores = { valor: f.valor.value, minutos: f.minutos.value };
+  inicioGravacao(); D.sessoes = [...D.sessoes, tmp];
+  f.valor.value = ""; f.minutos.value = ""; estima(); renderizar();
+  try {
+    const d = await chamar("/api/sessao", { livro, paginas, minutos, data }, "POST");
+    S.recarregar = true;
+    if (d.statusPendente) guardaPendente(livro, d.statusPendente);
+    if (d.statusErro) mostrarErro("Leitura registrada, mas o status do livro não foi atualizado: " + d.statusErro + (d.statusPendente ? ". Vou tentar de novo." : ". Confira em Livros."));
+  } catch (e) {
+    D.sessoes = D.sessoes.filter((s) => s.id !== tmp.id);
+    if (!e.login) {
+      if (!f.valor.value && !f.minutos.value) { f.valor.value = valores.valor; f.minutos.value = valores.minutos; estima(); }
+      falhaGravacao("registrar a leitura", e);
+    }
+  } finally { fimGravacao(); }
+}

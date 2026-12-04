@@ -25,6 +25,6 @@ export function cardDes(ctx) {
         const fracos = Object.entries(g).map(([id, l]) => ({ a: assuntoPor(id), m: l.reduce((t, x) => t + x, 0) / l.length, n: l.length, e: l.filter((x) => x === 1).length })).filter((x) => x.a && x.n >= 2 && x.m < 3).sort((x, y) => x.m - y.m).slice(0, 5);
         return fracos.length ? h("div", { class: "e-bloco" }, h("div", { class: "tit" }, "Assuntos que mais pedem atenção"),
           fracos.map((x) => h("div", { class: "e-parado" }, h("span", { class: "e-pn" }, x.a.titulo, x.a.materia ? h("small", {}, " · " + x.a.materia) : null), tag(x.m < 2 ? "bad" : "warn", `nota ${n1(x.m)} · ${x.e ? plural(x.e, "erro", "erros") : plural(x.n, "revisão", "revisões")}`)))) : null; })(),
-      sub("Taxa de acerto = revisões avaliadas como Bom ou Fácil. Assuntos com nota média abaixo de 3 (mín. 2 avaliações) voltam com revisões mais frequentes.")]
+      sub((av.length < 10 ? "Amostra pequena (" + av.length + " avaliações): leia as taxas com cautela. " : "") + "Taxa de acerto = revisões avaliadas como Bom ou Fácil. Assuntos com nota média abaixo de 3 (mín. 2 avaliações) voltam com revisões mais frequentes.")]
     : h("p", { class: "vazio" }, "Avalie suas revisões (Errei, Difícil, Bom ou Fácil) para ver o desempenho aqui."));
 }

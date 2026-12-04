@@ -203,3 +203,17 @@ details.saldo summary{margin:0;font-size:.9rem}
 .dia-cel.folga input{border-style:dashed;background:var(--track);color:var(--mute)}
 .dias-leg{display:flex;flex-wrap:wrap;gap:var(--e1) var(--e4);margin-top:var(--e3);font-size:.8125rem}
 .dias-leg>span{display:inline-flex;align-items:center}
+
+
+/* Tabelas acessíveis: alternativa textual aos gráficos SVG (Análises) */
+.tab-det{margin-top:6px}
+.tab-det summary{cursor:pointer;color:var(--mute);font-size:.85rem;font-weight:600}
+.tab-det summary:hover{color:var(--ink)}
+.tab-wrap{overflow-x:auto;margin-top:6px}
+table.tab-simples{width:100%;border-collapse:collapse;font-size:.85rem}
+.tab-simples th,.tab-simples td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tab-simples th{color:var(--mute);font-weight:600}
+.tab-simples td.num{text-align:right;font-variant-numeric:tabular-nums}
+.tab-simples tbody tr:hover{background:var(--subtle)}
+.tab-simples td.up{color:var(--ok);font-weight:600}
+.tab-simples td.mut{color:var(--mute)}

@@ -1,0 +1,75 @@
+// Página Tarefas: desenha a aba atual e liga os eventos. Ponto de entrada (carregado como módulo).
+import { telaAnalises } from "./abas/analises.js";
+import { caixaDia, opcoesDia, tDia, telaDia } from "./abas/dia.js";
+import { telaHoje } from "./abas/hoje.js";
+import { atualizaFormManut, caixaManut, telaManutencao } from "./abas/manutencao.js";
+import { lerCache } from "./cache.js";
+import { REPETE } from "./config.js";
+import { D, S, fecharEdicao, hooks, renderizar } from "./estado.js";
+import { ajustaData, atualizaTipos, criar } from "./novo.js";
+import { mostrarLogin, sair } from "./sessao.js";
+import { carregar } from "./sync.js";
+import { hojeBR } from "../lib/datas.js";
+import { $, h } from "../lib/dom.js";
+import { mostrarErro } from "../lib/erro.js";
+
+function renderAbas() {
+  const foco = document.activeElement;
+  $("data").textContent = new Date(D.hoje + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  $("t-hoje").setAttribute("aria-selected", S.aba === "hoje");
+  $("t-manut").setAttribute("aria-selected", S.aba === "manut");
+  $("t-analises").setAttribute("aria-selected", S.aba === "analises");
+  $("novo").hidden = S.aba !== "hoje";
+  atualizaTipos();
+  $("app").replaceChildren(...(S.aba === "hoje" ? telaHoje() : S.aba === "manut" ? telaManutencao() : telaAnalises()));
+  if (foco && foco !== document.activeElement && foco.isConnected && $("app").contains(foco)) foco.focus({ preventScroll: true });
+  atualizaFormManut();
+}
+function renderDia() {
+  $("data").textContent = new Date(D.hoje + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  $("t-hoje").setAttribute("aria-selected", "false");
+  $("t-manut").setAttribute("aria-selected", "false");
+  $("t-analises").setAttribute("aria-selected", "false");
+  $("novo").hidden = true;
+  atualizaFormManut();
+  opcoesDia();
+  $("app").replaceChildren(...telaDia());
+}
+function render() {
+  if (!S.logado || !S.temDados || S.arrastando) return;
+  const dia = S.aba === "dia";
+  tDia.setAttribute("aria-selected", String(dia));
+  caixaDia.hidden = !dia;
+  if (dia) renderDia(); else renderAbas();
+}
+// ===== Eventos =====
+hooks.render = render;
+hooks.login = mostrarLogin;
+// blocos que as abas Manutenção e Meu dia acrescentam à página (nesta ordem)
+$("t-hoje").before(tDia);
+$("app").before(caixaManut);
+$("app").before(caixaDia);
+
+$("t-hoje").onclick = () => { S.aba = "hoje"; fecharEdicao(); renderizar(); };
+$("t-manut").onclick = () => { S.aba = "manut"; fecharEdicao(); renderizar(); };
+$("t-analises").onclick = () => { S.aba = "analises"; fecharEdicao(); renderizar(); };
+$("recarregar").onclick = () => { if (!S.logado) return; mostrarErro(null); carregar(true); };
+$("sair").onclick = sair;
+$("novo").addEventListener("submit", criar);
+$("novo").elements.quando.addEventListener("change", ajustaData);
+$("novo").elements.ciclo.replaceChildren(...REPETE.map(([n, v]) => h("option", { value: v }, n)));
+// virou o dia com a página aberta (ou voltou depois de um tempo): atualiza
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S.logado) carregar(); });
+// virou o dia com a página aberta: recarrega, e o Meu dia começa vazio
+setInterval(() => { if (S.logado && S.temDados && D.hoje !== hojeBR()) carregar(true); }, 60000);
+
+D.hoje = hojeBR();
+const guardado = lerCache();
+if (guardado) { Object.assign(D, guardado); S.temDados = true; atualizaTipos(); renderizar(); } // mostra na hora; atualiza em seguida
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+// o Meu dia é a aba inicial
+tDia.setAttribute("aria-selected", "true");
+$("t-hoje").setAttribute("aria-selected", "false");
+render();
+carregar();

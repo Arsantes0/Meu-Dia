@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gerente de Tempo</title>
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#09090B" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#EEF2F1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11181E" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Meu Dia">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -68,6 +68,7 @@
     <select id="heat-cat" aria-label="Categoria do mapa de calor"  class="u-mb8"></select><div id="heat"></div><div class="det" id="det-heat" aria-live="polite" hidden></div></div>
   <div class="card" data-tab="analises"><h2>Média por dia da semana</h2><div id="dsem"></div><div class="det" id="det-dsem" aria-live="polite" hidden></div></div>
   <div class="card" data-tab="analises"><h2>Recordes</h2><div id="rec"></div></div>
+  <div class="card" data-tab="analises"><h2>Janelas de tempo (soma, em minutos)</h2><div id="janelas"></div></div>
   <div class="card" data-tab="analises"><h2>Consistência (últimos 28 dias)</h2><div id="disp"></div></div>
   <div class="card" data-tab="analises"><h2>Lacunas e quebras de sequência</h2><div id="lac"></div></div>
   <div class="card" data-tab="analises"><h2>Tela: estouros e relação com o produtivo</h2><div id="telaAn"></div></div>
@@ -93,7 +94,7 @@
 </div>
 </main>
 
-<script src="/tempo.js"></script>
+<script type="module" src="/js/tempo/main.js"></script>
 <script src="/comum.js"></script>
 </body>
 </html>

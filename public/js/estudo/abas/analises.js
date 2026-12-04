@@ -4,6 +4,7 @@ import { COR_STATUS, DSEM, JANELAS, STATUS } from "../config.js";
 import { assuntoPor, corMateria, dia10, pendentesRev, sequencia } from "../dados.js";
 import { D, IDX, S, renderizar } from "../estado.js";
 import { regua, stat, sub, tag } from "../ui.js";
+import { mediana } from "../../lib/estat.js";
 import { dias, fmt, somaDias } from "../../lib/datas.js";
 import { $, h } from "../../lib/dom.js";
 import { hm, plural } from "../../lib/formato.js";
@@ -37,7 +38,7 @@ export function cardRitmo(ctx) {
   const { total, nDias, diasAtivos, diasMeta, seq, melhor, ssT, minRev, comp } = ctx;
   return h("div", { class: "painel" }, h("h2", { class: "e-h2" }, "Ritmo e constância"),
     h("div", { class: "e-grade" },
-      stat(hm(total), "Tempo total"), stat(hm(total / nDias), "Média por dia"), stat(`${diasAtivos}/${nDias}`, "Dias ativos"),
+      stat(hm(total), "Tempo total"), stat(hm(total / nDias), "Média por dia"), stat(ssT.length ? hm(Math.round(mediana(ssT.map((s) => s.minutos)))) : "—", "Mediana/sessão"), stat(`${diasAtivos}/${nDias}`, "Dias ativos"),
       stat(`${diasMeta}/${nDias}`, "Dias com meta"), stat(String(seq), "Sequência atual"), stat(String(melhor), "Melhor sequência")),
     sub(`${plural(ssT.length, "sessão", "sessões")}${ssT.length ? ` · média de ${hm(total / ssT.length)} por sessão` : ""} · Revisão: ${total ? Math.round((minRev / total) * 100) : 0}% do tempo${comp}`));
 }
@@ -91,6 +92,7 @@ export function cardAss(ctx) {
       h("div", { class: "tags" }, STATUS.map((st) => tag(st === "Dominado" ? "ok" : st === "Revisando" ? "warn" : "neu", `${st} · ${nSt[st]}`))),
       sub(`${Math.round((nSt.Dominado / nA) * 100)}% dos ${nA} assuntos dominados.`),
       h("div", { class: "e-grade" }, stat(String(atrasadas), "Revisões atrasadas"), stat(String(venc), "Prazos vencidos"), stat(comMeta.length ? `${cumpridas}/${comMeta.length}` : "—", "Metas de tempo")),
+      atrasadas > 0 ? h("div", { class: "tags" }, tag("warn", `${atrasadas} ${atrasadas === 1 ? "revisão atrasada" : "revisões atrasadas"} — passe pelo Plano para regularizar`)) : null,
       sub("Metas de tempo: assuntos com meta cadastrada que já a cumpriram (todo o histórico). Prazos vencidos: assuntos não dominados com prazo anterior a hoje.")] : h("p", { class: "vazio" }, "Nenhum assunto cadastrado."),
     topo.length ? h("div", { class: "e-bloco" }, h("div", { class: "tit" }, "Mais estudados na janela"),
       topo.map(([a, v]) => h("div", { class: "mat-lin" }, h("span", { class: "mat-n" }, h("i", { class: "pt", style: `background:${corMateria(a.materia)}` }), a.titulo), regua((v / topo[0][1]) * 100, corMateria(a.materia)), h("b", { class: "mat-v" }, hm(v))))) : null,
@@ -100,7 +102,10 @@ export function cardAss(ctx) {
 
 export function telaAnalises() {
   const ctx = contextoAnalise(), { fim, todas, ini, nDias, total, porDia, diasAtivos, seq } = ctx;
-  $("resumo").textContent = `${hm(total)} em ${S.janAn > 0 ? S.janAn + " dias" : "todo o histórico"} · ${diasAtivos}/${nDias} dias ativos · ${plural(seq, "dia seguido", "dias seguidos")}`;
+  {
+    const atr = pendentesRev().filter((a) => a.prox < fim).length;
+    $("resumo").textContent = `${hm(total)} em ${S.janAn > 0 ? S.janAn + " dias" : "todo o histórico"} · ${diasAtivos}/${nDias} dias ativos · ${plural(seq, "dia seguido", "dias seguidos")}${atr > 0 ? ` · atenção: ${plural(atr, "revisão atrasada", "revisões atrasadas")}` : ""}`;
+  }
 
   const seletor = [h("div", { class: "filtro" }, "Janela de análise"),
     h("div", { class: "chips", role: "group", "aria-label": "Janela de análise" }, JANELAS.map(([d, rot]) => h("button", { type: "button", class: "chip", "aria-pressed": String(d === S.janAn), onclick: () => { S.janAn = d; renderizar(); } }, rot)))];

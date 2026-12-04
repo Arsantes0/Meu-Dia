@@ -1,0 +1,61 @@
+// Ações do usuário que gravam no servidor (concluir, desfazer, pular, Meu dia, excluir).
+import { R } from "./config.js";
+import { porId, troca } from "./dados.js";
+import { D, S, anterior, fecharEdicao, renderizar } from "./estado.js";
+import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "./sync.js";
+import { somaDias } from "../lib/datas.js";
+import { mostrarErro } from "../lib/erro.js";
+
+export async function concluir(id) {
+  const t = porId(id); if (!t || t.pend) return;
+  const antes = { ultima: t.ultima, venc: t.venc, status: t.status };
+  // mesma regra do servidor, aplicada na hora
+  const previsto = t.ciclo > 0 ? { ultima: D.hoje, venc: somaDias(D.hoje, t.ciclo), status: "A fazer" } : { ultima: D.hoje, status: "Feito" };
+  inicioGravacao(); troca(id, { ...t, ...previsto, pend: true }); renderizar();
+  try {
+    const r = await chamar(R + "/concluir", { id });
+    anterior.set(id, r.anterior); troca(id, r.tarefa);
+  } catch (e) { troca(id, t); falhaGravacao(`concluir "${t.nome}"`, e); }
+  finally { fimGravacao(); }
+}
+export async function desfazer(id) {
+  const t = porId(id), p = anterior.get(id); if (!t || t.pend) return;
+  if (!p) return mostrarErro("O desfazer só funciona até recarregar a página. Corrija a data em Editar.");
+  inicioGravacao(); troca(id, { ...t, ...p, pend: true }); renderizar();
+  try {
+    await chamar(R + "/restaurar", { id, ...p });
+    troca(id, { ...t, ...p }); anterior.delete(id);
+  } catch (e) { troca(id, t); falhaGravacao(`desfazer "${t.nome}"`, e); }
+  finally { fimGravacao(); }
+}
+export async function pular(id) {
+  const t = porId(id); if (!t || t.pend) return;
+  const base = t.venc && t.venc > D.hoje ? t.venc : D.hoje;
+  inicioGravacao(); anterior.delete(id);
+  troca(id, { ...t, venc: somaDias(base, t.ciclo), status: "A fazer", ...(t.meuDia === undefined ? {} : { meuDia: null }), pend: true }); renderizar();
+  try {
+    const r = await chamar(R + "/pular", { id });
+    troca(id, r.tarefa);
+  } catch (e) { troca(id, t); falhaGravacao(`pular "${t.nome}"`, e); }
+  finally { fimGravacao(); }
+}
+
+export async function marcarDia(id, incluir) {
+  const t = porId(id); if (!t || t.pend) return;
+  inicioGravacao(); troca(id, { ...t, meuDia: incluir ? D.hoje : null, ...(t.ordem === undefined ? {} : { ordem: null }), pend: true }); renderizar();
+  try {
+    const r = await chamar(R + "/meudia", { id, incluir });
+    troca(id, r.tarefa);
+  } catch (e) { troca(id, t); falhaGravacao("atualizar o Meu dia (" + t.nome + ")", e); }
+  finally { fimGravacao(); }
+}
+export async function excluir(id) {
+  const botoes = S.formAtual ? S.formAtual.querySelectorAll("button") : [];
+  botoes.forEach((b) => (b.disabled = true));
+  inicioGravacao();
+  try {
+    await chamar(R + "/excluir", { id });
+    D.tarefas = D.tarefas.filter((x) => x.id !== id); anterior.delete(id); fecharEdicao();
+  } catch (e) { botoes.forEach((b) => (b.disabled = false)); if (!e.login) { S.recarregar = true; mostrarErro(e); } }
+  finally { fimGravacao(); }
+}
