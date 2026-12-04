@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gerente de Tempo</title>
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#EEF2F6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0B0F14" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#EEF2F1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11181E" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Meu Dia">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -63,6 +63,7 @@
 
   <div class="card" data-tab="meses"><h2>Mês × mês anterior</h2><div id="mes"></div></div>
 
+  <div class="card" data-tab="analises"><div class="grid"><button class="sec" id="btn-exp" data-ac="exportarGraficos">Exportar gráficos (.zip)</button></div><div class="mut u-mt10" id="exp-msg" aria-live="polite" hidden></div></div>
   <div class="card" data-tab="analises"><h2>Últimos 14 dias</h2><div id="grafico"></div><div class="det" id="det-grafico" aria-live="polite" hidden></div><div class="leg" id="leg"></div><div class="leg" id="leg-estados"></div></div>
   <div class="card" data-tab="analises"><h2>Mapa de calor (20 semanas)</h2>
     <select id="heat-cat" aria-label="Categoria do mapa de calor"  class="u-mb8"></select><div id="heat"></div><div class="det" id="det-heat" aria-live="polite" hidden></div></div>
