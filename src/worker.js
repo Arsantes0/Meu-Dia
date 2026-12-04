@@ -6,6 +6,7 @@
 // Tarefas (site em /tarefas): DB_TAREFAS (ID da base "Tarefas unificadas"); opcional: DS_TAREFAS (ID do data source)
 // Leitura (site em /leitura): usa DB_LEITURA_SESSOES e DB_LEITURA_LIVROS; as metas (diária, mensal, anual e por livro)
 //        ficam na linha "__config__" da base de tempo, junto das outras configurações (nenhuma variável nova)
+// Estudo (site em /estudo): DB_ESTUDO_ASSUNTOS e DB_ESTUDO_SESSOES (as duas juntas ativam as rotas /api/estudo/*)
 // Datas: sempre "AAAA-MM-DD" no calendário de Brasília. Quem decide o "hoje" é o site (America/Sao_Paulo);
 //        o Worker só confere se a data existe e nunca converte fuso.
 // O site (index.html, tarefas.html, leitura.html) e os arquivos do app (PWA) ficam na pasta public/ (Static Assets);
