@@ -217,3 +217,10 @@ table.tab-simples{width:100%;border-collapse:collapse;font-size:.85rem}
 .tab-simples tbody tr:hover{background:var(--subtle)}
 .tab-simples td.up{color:var(--ok);font-weight:600}
 .tab-simples td.mut{color:var(--mute)}
+
+/* Barra de exportação das análises (botão Exportar gráficos) */
+.exporta-card{padding:8px 12px}
+.exporta-bar{display:flex;align-items:center;gap:var(--e2);flex-wrap:wrap}
+.exporta-bar .exp-msg{flex:1;min-width:160px;font-size:.8125rem}
+.exporta-bar .erro{background:none;border:1px solid var(--bad);border-radius:var(--r-ctl);padding:6px 10px;margin:0;color:var(--bad-ink)}
+.exporta-bar button{flex:0 0 auto}

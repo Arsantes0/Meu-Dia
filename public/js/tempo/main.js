@@ -72,31 +72,46 @@ window.ACOES = {
   cronDescartar: (el) => cronDescartar(el),
   cronIniciar: () => cronIniciar(),
   exportarGraficos: async (el) => {
-    const m = $("exp-msg"), dica = (t) => { m.textContent = t; m.hidden = !t; };
-    const catQ = PROD.map((c) => ({ tipo: "quad", cor: cor(COR[c]), texto: c }));
-    const glifo = { ok: "--ok-ink", atrasada: "--bad-ink", folga: "--mute", andamento: "--mute" };
-    const estados = Object.entries(ESTADO).map(([k, v]) => ({ tipo: "glifo", g: v.g, cor: cor(`var(${glifo[k]})`), texto: v.t }));
-    const sw = (c) => cor(getComputedStyle(document.querySelector("#heat " + c)).backgroundColor);
-    const catHeat = $("heat-cat").selectedOptions[0]?.textContent || "Total";
-    const heatMin = $("heat").dataset.modo === "min";
-    const defs = [
-      { nome: "ultimos-14-dias", sel: "#grafico svg", titulo: "Minutos por dia — últimos 14 dias", unidade: "Unidade: minutos por dia (número sobre a barra = total do dia)",
-        legenda: [...catQ, { tipo: "linha", texto: "Meta do dia" }, ...estados], nota: ["Barras empilhadas por categoria; a linha marca a meta do dia.", "Tela fica de fora (não entra no total produtivo)."] },
-      { nome: "mapa-de-calor", sel: "#heat svg", titulo: "Mapa de calor — 20 semanas (" + catHeat + ")", unidade: "Cada quadrado = 1 dia, em minutos · colunas = semanas · linhas = D S T Q Q S S",
-        legenda: heatMin
-          ? [{ tipo: "quad", cor: sw(".sw0"), texto: "Sem registro" }, { tipo: "quad", cor: sw(".sw1"), texto: "Poucos minutos" }, { tipo: "quad", cor: sw(".sw2"), texto: "Médio" }, { tipo: "quad", cor: sw(".sw3"), texto: "Muitos minutos" }]
-          : [{ tipo: "quad", cor: sw(".sw0"), texto: "Sem registro" }, { tipo: "quad", cor: sw(".sw1"), texto: "Abaixo da meta (claro)" }, { tipo: "quad", cor: sw(".sw3"), texto: "Abaixo da meta (escuro)" }, { tipo: "quadPonto", cor: sw(".sw4"), texto: "Em dia" }, { tipo: "quadTrac", texto: "Folga" }],
-        nota: [heatMin ? "Sem meta diária (todas semanais): quanto mais escuro, mais minutos no dia, em relação ao melhor dia." : "Quanto mais escuro, mais perto de bater a meta."] },
-      { nome: "media-por-dia-da-semana", sel: "#dsem svg", titulo: "Média por dia da semana", unidade: "Unidade: média de minutos por dia (número sobre a barra = total das 3 categorias)",
-        legenda: catQ, nota: ["Média calculada desde o início do histórico carregado."] },
-    ];
-    const lista = defs.map((d) => ({ ...d, svg: document.querySelector(d.sel) })).filter((g) => g.svg);
-    el.disabled = true; dica("Gerando arquivos…");
+    const m = $("exp-msg");
+    const dica = (t, tipo) => {
+      if (!m) return;
+      m.textContent = t;
+      m.hidden = !t;
+      m.classList.toggle("erro", tipo === "err");
+      m.classList.toggle("mut", tipo !== "err");
+    };
+    el.disabled = true;
+    dica("Gerando arquivos…");
     try {
+      const catQ = PROD.map((c) => ({ tipo: "quad", cor: cor(COR[c]), texto: c }));
+      const glifo = { ok: "--ok-ink", atrasada: "--bad-ink", folga: "--mute", andamento: "--mute" };
+      const estados = Object.entries(ESTADO).map(([k, v]) => ({ tipo: "glifo", g: v.g, cor: cor(`var(${glifo[k]})`), texto: v.t }));
+      const sw = (c) => {
+        const ref = document.querySelector("#heat " + c);
+        return ref ? cor(getComputedStyle(ref).backgroundColor) : cor("var(--mute)");
+      };
+      const catHeat = $("heat-cat").selectedOptions[0]?.textContent || "Total";
+      const heatMin = $("heat").dataset.modo === "min";
+      const defs = [
+        { nome: "ultimos-14-dias", sel: "#grafico svg", titulo: "Minutos por dia — últimos 14 dias", unidade: "Unidade: minutos por dia (número sobre a barra = total do dia)",
+          legenda: [...catQ, { tipo: "linha", texto: "Meta do dia" }, ...estados], nota: ["Barras empilhadas por categoria; a linha marca a meta do dia.", "Tela fica de fora (não entra no total produtivo)."] },
+        { nome: "mapa-de-calor", sel: "#heat svg", titulo: "Mapa de calor — 20 semanas (" + catHeat + ")", unidade: "Cada quadrado = 1 dia, em minutos · colunas = semanas · linhas = D S T Q Q S S",
+          legenda: heatMin
+            ? [{ tipo: "quad", cor: sw(".sw0"), texto: "Sem registro" }, { tipo: "quad", cor: sw(".sw1"), texto: "Poucos minutos" }, { tipo: "quad", cor: sw(".sw2"), texto: "Médio" }, { tipo: "quad", cor: sw(".sw3"), texto: "Muitos minutos" }]
+            : [{ tipo: "quad", cor: sw(".sw0"), texto: "Sem registro" }, { tipo: "quad", cor: sw(".sw1"), texto: "Abaixo da meta (claro)" }, { tipo: "quad", cor: sw(".sw3"), texto: "Abaixo da meta (escuro)" }, { tipo: "quadPonto", cor: sw(".sw4"), texto: "Em dia" }, { tipo: "quadTrac", texto: "Folga" }],
+          nota: [heatMin ? "Sem meta diária (todas semanais): quanto mais escuro, mais minutos no dia, em relação ao melhor dia." : "Quanto mais escuro, mais perto de bater a meta."] },
+        { nome: "media-por-dia-da-semana", sel: "#dsem svg", titulo: "Média por dia da semana", unidade: "Unidade: média de minutos por dia (número sobre a barra = total das 3 categorias)",
+          legenda: catQ, nota: ["Média calculada desde o início do histórico carregado."] },
+      ];
+      const lista = defs.map((d) => ({ ...d, svg: document.querySelector(d.sel) })).filter((g) => g.svg);
+      if (!lista.length) throw new Error("Nenhum gráfico encontrado na tela.");
       const n = await exportarGraficosZip(lista, `graficos-${hojeStr()}.zip`);
-      dica(`Pronto: ${n} arquivos no .zip (SVG e PNG de ${lista.length} gráficos). Veja a pasta de downloads.`);
-    } catch (e) { dica("Falha ao exportar: " + e.message); }
-    finally { el.disabled = false; }
+      dica(`Pronto: ${n} arquivo(s) no .zip (SVG e PNG de ${lista.length} gráfico(s)). Veja a pasta de downloads.`);
+    } catch (e) {
+      dica("Falha ao exportar: " + e.message, "err");
+    } finally {
+      el.disabled = false;
+    }
   },
 };
 // o comum.js chama window.irAba quando a barra do cronômetro é tocada nesta página

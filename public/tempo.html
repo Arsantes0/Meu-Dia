@@ -37,6 +37,13 @@
 <div id="app" hidden>
   <div class="tabs" id="tabs"></div>
 
+  <div class="card exporta-card" data-tab="analises">
+    <div class="exporta-bar">
+      <button type="button" data-ac="exportarGraficos" aria-describedby="exp-msg">⬇ Exportar gráficos (.zip)</button>
+      <span class="mut exp-msg" id="exp-msg" role="status" aria-live="polite" hidden></span>
+    </div>
+  </div>
+
   <div class="card dia" data-tab="hoje" id="resumo-dia" aria-label="Resumo do dia"></div>
   <div class="card" data-tab="hoje"><h2>Cronômetro</h2>
     <div class="grid"><div><select id="c-cat" aria-label="Categoria do cronômetro" ></select></div><div id="c-tempo">00:00</div>
