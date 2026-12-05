@@ -7,7 +7,7 @@ import { D, S, renderizar } from "../estado.js";
 import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "../sync.js";
 import { btnDia, btnPular, btnPrioridade, campo, campoDataRapida } from "../ui.js";
 import { dias, somaDias } from "../../lib/datas.js";
-import { $, h } from "../../lib/dom.js";
+import { $, botaoLimpar, h } from "../../lib/dom.js";
 import { mostrarErro } from "../../lib/erro.js";
 import { plural } from "../../lib/formato.js";
 
@@ -71,6 +71,7 @@ const mComodos = h("input", { name: "comodos", placeholder: "ex.: Cozinha, Banhe
 const mChips = h("div", {});
 const mCiclo = h("input", { name: "ciclo", type: "number", min: 7, max: 3650, inputmode: "numeric", required: true, value: 30 });
 const mUltima = h("input", { name: "ultima", type: "date" });
+const mVencInp = h("input", { name: "venc", type: "date" });
 
 const formManut = h("form", { class: "item editar" },
   h("div", { class: "linha" }, campo("Tarefa", h("input", { name: "nome", required: true, maxlength: 200, placeholder: "ex.: Limpar filtro do ar-condicionado" }))),
@@ -82,8 +83,8 @@ const formManut = h("form", { class: "item editar" },
   h("div", { class: "chips mini", role: "group", "aria-label": "Períodos comuns" },
     PERIODOS.map((p) => h("button", { type: "button", class: "chip", onclick: () => { mCiclo.value = p[1]; } }, p[0]))),
   h("div", { class: "linha" },
-    campo("Última vez que fez (opcional)", mUltima),
-    campo("Próximo vencimento (opcional)", h("input", { name: "venc", type: "date" }))),
+    campo("Última vez que fez (opcional)", h("span", { class: "campo-com-limpar" }, mUltima, botaoLimpar(mUltima, "a última vez"))),
+    campo("Próximo vencimento (opcional)", h("span", { class: "campo-com-limpar" }, mVencInp, botaoLimpar(mVencInp, "o vencimento")))),
   h("div", { class: "meta" }, "Sem vencimento: conta o ciclo a partir da última vez. Se nunca foi feita, vence hoje."),
   h("div", { class: "linha" }, h("button", { class: "btn" }, "Adicionar tarefa")));
 

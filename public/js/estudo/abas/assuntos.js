@@ -4,7 +4,7 @@ import { COR_STATUS, STATUS } from "../config.js";
 import { corMateria, estadoPrazo, estadoRev } from "../dados.js";
 import { D, IDX, S, renderizar } from "../estado.js";
 import { alternaAval, campo, fmtIv, painelNota, regua, tag } from "../ui.js";
-import { confirmar, detalhes, h } from "../../lib/dom.js";
+import { campoDataLimpavel, confirmar, detalhes, h } from "../../lib/dom.js";
 import { mostrarErro } from "../../lib/erro.js";
 import { hm, plural } from "../../lib/formato.js";
 
@@ -58,7 +58,7 @@ function formNovoAssunto() {
     h("input", { name: "materia", placeholder: "Matéria (ex.: Matemática)", "aria-label": "Matéria", list: "lista-mat", maxlength: 60 }),
     h("datalist", { id: "lista-mat" }, mats.map((m) => h("option", { value: m }))),
     campo("Meta de tempo (min)", h("input", { name: "meta", type: "number", min: 1, inputmode: "numeric", placeholder: "opcional" })),
-    campo("Prazo", h("input", { name: "prazo", type: "date", min: D.hoje })),
+    campo("Prazo", campoDataLimpavel({ name: "prazo", min: D.hoje })),
     h("button", { class: "btn" }, "Adicionar"));
 }
 function formEditarAssunto(a) {
@@ -73,7 +73,7 @@ function formEditarAssunto(a) {
     campo("Assunto", h("input", { name: "titulo", value: a.titulo, maxlength: 200, required: true })),
     campo("Matéria", h("input", { name: "materia", value: a.materia, maxlength: 60, list: "lista-mat" })),
     campo("Meta de tempo (min)", h("input", { name: "meta", type: "number", min: 1, inputmode: "numeric", value: a.meta ?? "" })),
-    campo("Prazo", h("input", { name: "prazo", type: "date", value: a.prazo || "" })),
-    campo("Próxima revisão", h("input", { name: "prox", type: "date", value: a.prox || "" })),
+    campo("Prazo", campoDataLimpavel({ name: "prazo", value: a.prazo || "" })),
+    campo("Próxima revisão", campoDataLimpavel({ name: "prox", value: a.prox || "" })),
     h("div", { class: "acoes-linha" }, h("button", { class: "btn" }, "Salvar"), h("button", { type: "button", class: "btn sec", onclick: () => { S.editId = null; renderizar(); } }, "Cancelar")));
 }
