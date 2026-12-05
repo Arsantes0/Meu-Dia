@@ -45,7 +45,7 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
   $("grafico").innerHTML = svg + "</svg>" + tab14 + nota14;
   $("leg").innerHTML = PROD.map((c) => `<span><i class="dot" data-bg="${COR[c]}"></i>${c}</span>`).join("")
     + `<span><svg width="16" height="8" aria-hidden="true"><line x1="1" x2="15" y1="4" y2="4" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>Meta do dia (soma das categorias com meta por dia)</span>`;
-  $("leg-estados").innerHTML = [["ok", "Em dia (bateu a meta)"], ["atrasada", "Atrasada (abaixo da meta)"], ["folga", "Folga (sem meta)"], ["andamento", "Em andamento (hoje)"]]
+  $("leg-estados").innerHTML = [["ok", "Em dia (bateu a meta)"], ["atrasada", "Atrasada (abaixo da meta)"], ["folga", "Folga (sem meta)"], ["andamento", "Em andamento (só hoje)"]]
     .map(([k, n]) => `<span><b class="gl ${k}" aria-hidden="true">${ESTADO[k].g}</b>${n}</span>`).join("");
 
   // Mapa de calor (20 semanas): degraus discretos; ponto = Em dia, tracejado = Folga
