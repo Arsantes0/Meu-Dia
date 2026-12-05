@@ -122,7 +122,10 @@ function iniciaArraste(ev, item) {
   let y = y0, alvo = i0, raf = 0;
   S.arrastando = true; item.classList.add("arrastado"); document.body.classList.add("arrastando");
 
+  let ultY = NaN, ultSc = NaN, tBorda = 0, tAnt = 0, resto = 0;
   const atualiza = () => {
+    if (y === ultY && window.scrollY === ultSc) return;               // nada mudou: não refaz o layout
+    ultY = y; ultSc = window.scrollY;
     const dy = y - y0 + (window.scrollY - sc0);
     item.style.transform = "translateY(" + dy + "px)";
     const c = centros[i0] + dy;
@@ -133,10 +136,17 @@ function iniciaArraste(ev, item) {
       el.style.transform = d ? "translateY(" + d + "px)" : "";
     });
   };
-  const loop = () => {                                               // rola a página ao arrastar perto da borda
-    const borda = 80, max = 18;
-    const v = y < borda ? -Math.ceil(max * Math.min(1, (borda - y) / borda)) : y > innerHeight - borda ? Math.ceil(max * Math.min(1, (y - (innerHeight - borda)) / borda)) : 0;
-    if (v) window.scrollBy(0, v);
+  const loop = (agora) => {                                          // rola a página ao arrastar perto da borda
+    const dt = Math.min(0.05, tAnt ? (agora - tAnt) / 1000 : 0.016); tAnt = agora;   // independe da taxa de quadros
+    const borda = Math.min(170, Math.max(90, innerHeight * 0.22));     // zona de rolagem maior
+    const prof = y < borda ? Math.min(1.4, (borda - y) / borda) : y > innerHeight - borda ? Math.min(1.4, (y - (innerHeight - borda)) / borda) : 0;
+    if (prof) {
+      tBorda = Math.min(1.2, tBorda + dt);                             // acelera enquanto o dedo fica na borda
+      const vel = (350 + 2600 * prof) * (1 + 1.6 * (tBorda / 1.2));    // px/s (até ~11 mil px/s no extremo)
+      resto += (y < borda ? -1 : 1) * vel * dt;
+      const px = Math.trunc(resto); resto -= px;
+      if (px) window.scrollBy({ top: px, left: 0, behavior: "instant" });   // sem o scroll-behavior:smooth do CSS, que deixava a rolagem lenta
+    } else { tBorda = 0; resto = 0; }
     atualiza(); raf = requestAnimationFrame(loop);
   };
   const mover = (e) => { if (e.pointerId === id) { y = e.clientY; if (e.pointerType === "mouse" && e.buttons === 0) fim(e, false); } };
