@@ -37,6 +37,14 @@ export function itemHoje(t) {
     h("div", { class: "acoes" }, S.aba === "dia" ? null : btnDia(t), btnPular(t), btnEditar(t)));
 }
 
+// Grupo recolhível (<details>); lembra se está aberto entre redesenhos. `chave` identifica o grupo.
+export function grupoRecolhido(chave, elementos, comEdicao = false) {
+  if (!elementos.length) return [];
+  const aberto = abertos.has(chave) || comEdicao;
+  return [h("details", { class: "recolhido", open: aberto ? "" : false, ontoggle: (e) => { if (e.target.isConnected) e.target.open ? abertos.add(chave) : abertos.delete(chave); } },
+    h("summary", {}, `${chave} (${elementos.length})`), ...elementos)];
+}
+
 export function telaHoje() {
   const ordem = { Alta: 0, "Média": 1, Baixa: 2 };
   const cmp = comparador(() => 0, ordem);
@@ -61,12 +69,7 @@ export function telaHoje() {
     h("div", { class: "chips", role: "group", "aria-label": "Ordenar listas" },
       ORDENS_HOJE.map(([v, t]) => h("button", { type: "button", class: "chip", "aria-pressed": String(v === S.modoOrdem), onclick: () => { S.modoOrdem = v; try { localStorage.setItem(LS_ORD, v); } catch {} renderizar(); } }, t)))) : null;
   const bloco = (titulo, lista) => (lista.length ? [h("h2", {}, titulo, h("small", {}, lista.length)), ...lista.map(itemHoje)] : []);
-  const recolhido = (titulo, lista) => {
-    if (!lista.length) return [];
-    const aberto = abertos.has(titulo) || lista.some((t) => t.id === S.editId);
-    return [h("details", { open: aberto ? "" : false, ontoggle: (e) => { if (e.target.isConnected) e.target.open ? abertos.add(titulo) : abertos.delete(titulo); } },
-      h("summary", {}, `${titulo} (${lista.length})`), ...lista.map(itemHoje))];
-  };
+  const recolhido = (titulo, lista) => grupoRecolhido(titulo, lista.map(itemHoje), lista.some((t) => t.id === S.editId));
 
-  return [...(ordensChips ? [ordensChips] : []), ...bloco("Atrasadas pontuais", pontuais), ...bloco("Rotina em atraso", rotina), ...bloco("Manutenção em atraso", manut), ...bloco("Vence hoje", hoje), ...bloco("Concluídas hoje", feitas), ...recolhido("Sem data", semData), ...recolhido("Próximas", proximas), ...recolhido("Concluídas antes", feitasAntes)];
+  return [...(ordensChips ? [ordensChips] : []), ...bloco("Atrasadas pontuais", pontuais), ...bloco("Rotina em atraso", rotina), ...bloco("Manutenção em atraso", manut), ...bloco("Vence hoje", hoje), ...recolhido("Concluídas hoje", feitas), ...recolhido("Sem data", semData), ...recolhido("Próximas", proximas), ...recolhido("Concluídas antes", feitasAntes)];
 }

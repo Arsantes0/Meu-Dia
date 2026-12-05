@@ -1,5 +1,5 @@
 // Aba Meu dia: o que é prioridade hoje, busca/criação, ordenação e gráfico em dia × atrasadas.
-import { itemHoje } from "./hoje.js";
+import { grupoRecolhido, itemHoje } from "./hoje.js";
 import { marcarDia } from "../acoes.js";
 import { atrasada, ehManut, ehRotina, feitaHoje, noMeuDia, rotuloRepete, temColuna } from "../dados.js";
 import { D, S, fecharEdicao, renderizar } from "../estado.js";
@@ -67,16 +67,19 @@ export function telaDia() {
   const n = doDia.filter(feita).length;
   const abertaPrimeira = doDia.find((t) => !feita(t));
   $("resumo").textContent = (doDia.length ? n + " de " + doDia.length + " do meu dia concluídas" : "Seu dia está em branco") + (abertaPrimeira && S.modoOrdem === "rotina" ? " · próxima: " + abertaPrimeira.nome : "");
-  const itens = doDia.map((t) => {
+  const elDe = (t) => {
     const el = itemHoje(t);
     const aberta = S.editId !== t.id && !feita(t) && S.ultimaIds.length > 1;
     if (aberta) { el.dataset.arr = t.id; if (!t.pend) el.prepend(alcaArrastar(t)); }
     if (S.editId !== t.id && S.modoOrdem === "manual" && !feita(t)) el.append(botoesMover(t));
     if (S.editId !== t.id) el.append(h("button", { type: "button", class: "btn sec peq tirar-dia", disabled: t.pend ? "" : false, "aria-label": "Tirar do meu dia: " + t.nome, title: "Tirar do meu dia", onclick: () => marcarDia(t.id, false) }, "✕"));
     return el;
-  });
+  };
+  const itens = doDia.filter((t) => !feita(t)).map(elDe);
+  const concluidas = doDia.filter(feita);
+  const grupoFeitas = grupoRecolhido("Concluídas do dia", concluidas.map(elDe), concluidas.some((t) => t.id === S.editId));
   const aviso = temColuna() ? null : h("div", { class: "erro" }, 'Para usar o Meu dia, crie na base de tarefas do Notion uma coluna chamada "Meu dia", do tipo Data. Depois toque em Atualizar.');
-  return [aviso, barraOrdem(doDia.length), ...(itens.length ? itens : [h("p", { class: "vazio" }, "Toque em ＋ Meu dia nas tarefas para adicioná-las aqui.")]), grafico()].filter(Boolean);
+  return [aviso, barraOrdem(doDia.length), ...(itens.length ? itens : [h("p", { class: "vazio" }, doDia.length ? "Tudo concluído por hoje. 🎉" : "Toque em ＋ Meu dia nas tarefas para adicioná-las aqui.")]), ...grupoFeitas, grafico()].filter(Boolean);
 }
 tDia.onclick = () => { S.aba = "dia"; fecharEdicao(); renderizar(); };
 diaBusca.addEventListener("input", opcoesDia);
