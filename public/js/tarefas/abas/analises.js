@@ -127,11 +127,13 @@ export function telaAnalises() {
   const tipoRows = agrega(base, (t) => [t.tipo || "Sem tipo"]);
   const comodoRows = agrega(base, (t) => (t.comodos && t.comodos.length ? t.comodos : ["Sem cômodo"]));
 
-  const cardGrupos = h("div", { class: "card" },
-    h("h2", { class: "u-mt0" }, "Carga por prioridade, tipo e cômodo"),
-    blocoGrupoAn("Prioridade", prioRows),
-    blocoGrupoAn("Tipo", tipoRows),
-    blocoGrupoAn("Cômodo (tarefas com vários cômodos contam em cada um)", comodoRows));
+  // Um cartão para cada recorte (antes eram três blocos dentro de um só cartão)
+  const cartaoGrupo = (titulo, rows) => h("div", { class: "card" }, h("h2", { class: "u-mt0" }, titulo), blocoGrupoAn("Abertas e pendentes", rows));
+  const cardsGrupos = [
+    cartaoGrupo("Carga por prioridade", prioRows),
+    cartaoGrupo("Carga por tipo", tipoRows),
+    cartaoGrupo("Carga por cômodo (tarefa com vários cômodos conta em cada um)", comodoRows),
+  ];
 
   // Gargalos: maior atraso ou nunca feitas em aberto
   const gargalos = abertas
@@ -162,6 +164,6 @@ export function telaAnalises() {
     atras.length ? `${plural(atras.length, "tarefa está", "tarefas estão")} com a data já passada. Vale reagendar ou escolher uma para fazer hoje.` : "Nenhuma tarefa está com a data passada. O que está aberto cabe no calendário.",
     feitasHoje.length ? `Hoje você já concluiu ${plural(feitasHoje.length, "tarefa", "tarefas")}.` : hojeVenc.length ? `${plural(hojeVenc.length, "tarefa vence", "tarefas vencem")} hoje.` : "Nada vence hoje.",
   ];
-  return [...seletor, caixaResumo(frases), cardResumo, cardCiclos, cardGrupos, cardGargalos].filter(Boolean);
+  return [...seletor, caixaResumo(frases), cardResumo, cardCiclos, ...cardsGrupos, cardGargalos].filter(Boolean);
 }
 const emDiaOrFeitasCount = (abertas, feitas) => abertas.filter((t) => t.venc && t.venc > D.hoje).length + feitas.length;
