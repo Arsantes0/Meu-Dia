@@ -46,6 +46,24 @@ sequências, evolução das últimas 8 semanas, tempo por matéria, média por d
 Passos: crie as duas bases, conecte a integração do Notion nas duas (menu "..." → Conexões) e adicione `DB_ESTUDO_ASSUNTOS` e
 `DB_ESTUDO_SESSOES` nas variáveis do Worker (Settings → Variables), ou em `wrangler.jsonc` → `vars`. Sem elas, `/api/estudo` responde com um aviso.
 
+## Dados para IA (/dados)
+Página para **exportar tudo o que o site guarda** (Tempo, Leitura, Estudo, Tarefas e Casa) em arquivos prontos para uma IA analisar (Gemini, ChatGPT, Claude etc.).
+Acesso pelo botão **Exportar dados** no rodapé de Tarefas, Casa, Leitura e Estudo, e por **Exportar dados para IA** nas Análises do Tempo.
+Escolha as áreas e o período (todo o histórico, último ano, 6 meses, 90 ou 30 dias), toque em **Preparar dados** e use uma das saídas:
+
+| Saída | Conteúdo |
+|---|---|
+| **Arquivo único (.md)** / **Copiar texto** / **Compartilhar…** | LEIAME para a IA + todas as tabelas em CSV + metas, num só texto. É o caminho mais simples: anexe o arquivo (ou cole o texto) na conversa. |
+| **Planilhas (.zip)** | Um CSV por tabela, `configuracao.json`, `dados-completos.json` e o `LEIAME-para-IA.md`. Melhor para IAs com análise de dados/código (gráficos e contas). |
+
+Tabelas geradas: `tempo_registros` (um lançamento por linha), `tempo_diario` (todos os dias do período, com zeros, metas efetivas de cada dia e limite de Tela; é a base do gráfico de 14 dias, do mapa de calor e da média por dia da semana),
+`tempo_semanal` e `tempo_mensal` (soma por categoria, dias ativos e "vezes" que a meta foi batida), `leitura_livros`, `leitura_sessoes`, `estudo_assuntos`, `estudo_sessoes` e `tarefas` (com a área Casa/Tarefas, situação e dias de atraso calculados).
+O LEIAME explica cada coluna, o fuso (Brasília), a semana de domingo a sábado, o papel da Tela (limite, fora do total), as leituras com minutos estimados e as limitações (Tarefas e Casa guardam só a última conclusão; as sessões de Estudo vêm dos últimos ~400 dias).
+
+A página só **lê** (GET nas rotas que o site já usa: `/api/tudo`, `/api/estudo`, `/api/tarefas/dados`; não há rota nova no Worker) e monta os arquivos no próprio aparelho: nada é enviado a nenhuma IA a partir do site.
+Se uma área não estiver configurada no Worker (ex.: sem `DB_ESTUDO_*`), ela é pulada com um aviso e o resto sai normalmente. Registros com data depois de hoje ficam em `tempo_registros` e fora das séries (também geram aviso).
+Código em `public/js/dados/`: `coletar.js` (busca), `montar.js` (tabelas, CSV, LEIAME; módulo puro, com testes em `test/dados-montar.test.mjs`) e `main.js` (tela).
+
 ### Estrutura do código (servidor)
 
 O Worker foi dividido em módulos ES (o Wrangler os empacota sozinho; `main` continua `src/worker.js`).
@@ -85,7 +103,7 @@ public/js/
     erro.js            // faixa de aviso (#erro)
     api.js             // criaApi(): fetch com timeout, 401 → login, marca de gravação
     login.js           // formulário de senha, entrar e sair
-  estudo/ leitura/ tarefas/ tempo/
+  estudo/ leitura/ tarefas/ tempo/ dados/
     main.js            // ponto de entrada: render(), eventos e inicialização
     config.js          // constantes (rotas, chaves do localStorage, status, categorias)
     estado.js          // D (dados) e S (estado da tela); no Tempo só S. Ganchos hooks.render e hooks.login
@@ -140,7 +158,7 @@ A primeira sessão de um assunto agenda a primeira revisão para o dia seguinte.
 
 Sem dependências nem build: tudo roda direto no Node.
 
-- **Testes** das regras puras de ordenação (mistura na trilha, delta enviado ao Notion e comparadores):
-  `node --test test/` — requer Node 22+ (em versões anteriores: `node --experimental-require-module test/ordem-core.test.mjs`)
+- **Testes** das regras puras de ordenação (mistura na trilha, delta enviado ao Notion e comparadores) e da exportação para IA (tabelas, somas, períodos, avisos):
+  `node --test` (na raiz do projeto; ele acha a pasta `test/` sozinho. `node --test test/` não funciona no Node 22) — requer Node 22+ (em versões anteriores: `node --experimental-require-module test/*.test.mjs`)
 - **Consistência das colunas** do Notion × `src/colunas.js`: compara as bases reais de produção e de preview, acusa coluna faltante ou de tipo errado (usa a API do Notion com o mesmo token do Worker):
   `NOTION_TOKEN=<token> node scripts/checar-colunas.mjs`

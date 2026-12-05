@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dados para IA</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#EEF2F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0F14" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meu Dia">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="stylesheet" href="/comum.css">
+<link rel="stylesheet" href="/dados.css">
+</head>
+<body class="pg-dados">
+<main>
+  <nav class="produtos" aria-label="Aplicativos">
+    <a href="/tarefas">Tarefas</a>
+    <a href="/casa">Casa</a>
+    <a href="/tempo">Tempo</a>
+    <a href="/leitura">Leitura</a>
+    <a href="/estudo">Estudo</a>
+  </nav>
+  <header>
+    <h1>Dados para IA</h1>
+  </header>
+  <p class="resumo">Reúna tudo o que o site guarda (Tempo, Leitura, Estudo, Tarefas e Casa) em arquivos prontos para uma IA analisar.</p>
+  <div id="erro"></div>
+  <div id="app"><p class="vazio">Carregando…</p></div>
+  <div class="rodape">
+    <button class="btn sec" id="sair">Sair</button>
+  </div>
+</main>
+
+<script type="module" src="/js/dados/main.js"></script>
+<script src="/comum.js"></script>
+</body>
+</html>

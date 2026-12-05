@@ -1,0 +1,11 @@
+/* Página Dados (/dados): exportação para IA */
+.pg-dados .opcoes{display:flex;flex-wrap:wrap;gap:var(--e2) var(--e5);margin:var(--e2) 0 var(--e3)}
+.pg-dados label.chk{display:flex;align-items:center;gap:var(--e2);min-height:44px;cursor:pointer}
+.pg-dados label.chk input{min-height:0;width:20px;height:20px;accent-color:var(--primary)}
+.pg-dados label.campo{display:flex;flex-direction:column;gap:var(--e1);margin-bottom:var(--e3)}
+.pg-dados label.campo select{max-width:320px}
+.pg-dados .tabela-dados{width:100%;border-collapse:collapse;font-size:.9375rem;margin-bottom:var(--e3)}
+.pg-dados .tabela-dados td{padding:var(--e2) var(--e1);border-bottom:1px solid var(--line)}
+.pg-dados .tabela-dados td.n{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pg-dados .acoes{display:flex;flex-wrap:wrap;gap:var(--e2);margin:var(--e3) 0}
+.pg-dados .passos{margin:var(--e2) 0 var(--e3);padding-left:var(--e5);display:flex;flex-direction:column;gap:var(--e2)}

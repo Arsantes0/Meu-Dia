@@ -116,6 +116,7 @@ form.novo input[name=nome]{flex:1 1 200px}
 .btn.peq{padding:5px 10px;min-height:36px;font-size:.8rem}
 .btn.perigo,.pg-tempo button.perigo{background:none;color:var(--bad-ink);border:1px solid var(--bad)}
 .btn:disabled,.pg-tempo button:disabled{opacity:.5;cursor:wait}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 @media (max-width:480px){.item .btn{padding:8px 10px;font-size:.85rem}}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
 .chip{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:40px;font:inherit;font-size:.88rem;line-height:1.2;cursor:pointer;transition:background var(--tr-fast),color var(--tr-fast),border-color var(--tr-fast)}
