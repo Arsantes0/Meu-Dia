@@ -1,6 +1,6 @@
 // Regras das metas: dias e semanas cumpridas, sequências, quebras, saldos e estado de cada dia.
 import { PROD } from "./config.js";
-import { addDias, dow, maxD, minD } from "./datas.js";
+import { addDias, dow, inicioSemana, maxD, minD } from "./datas.js";
 import { S } from "./estado.js";
 
 // freq[c] = N (1 a 6): meta SEMANAL, "N vezes por semana em qualquer dia"; vazio/0 = meta por dia.
@@ -113,6 +113,33 @@ export function quebrasSeq(mp, c, d0, hoje) {
 }
 // meta de um dia: folga (meta 0) · em dia (bateu) · em andamento (hoje, ainda dá tempo) · atrasada
 export const estadoDia = (v, ref, d, hoje) => (ref === 0 ? "folga" : v >= ref ? "ok" : d === hoje ? "andamento" : "atrasada");
+
+// Estado SEMANAL de uma categoria "N× por semana": olha o progresso dentro da semana
+// (mesma regra da aba Hoje): conta as vezes cumpridas até o dia e verifica se ainda cabe cumprir.
+export const estadoSemanaCat = (mp, c, d, hoje) => {
+  const n = S.freq[c] || 1, mn = S.metas[c] || 1;
+  const ini = inicioSemana(d), fim = addDias(ini, 6);   // domingo a sábado
+  const fechado = fim < hoje;                          // semana já encerrou antes de hoje?
+  const ate = fechado ? fim : d < hoje ? d : hoje;
+  let cnt = 0;
+  for (let x = ini; x <= ate; x = addDias(x, 1)) if ((mp[x]?.[c] || 0) >= mn) cnt++;
+  if (fechado) return cnt >= n ? "ok" : "atrasada";    // semana fechada: vale o resultado final
+  const faltam = Math.max(0, n - cnt);
+  const restoDias = 6 - dow(d) + ((mp[d]?.[c] || 0) >= mn ? 0 : 1);
+  return faltam === 0 ? "ok" : faltam > restoDias ? "atrasada" : "andamento";
+};
+
+// Junta o estado da soma das metas por dia (sem mudança para quem usa meta diária) com o
+// estado das categorias semanais (N×/semana): prevalece o mais grave (atrasada > andamento > ok > folga).
+export const estadoDiaCombinado = (base, mp, d, hoje) => {
+  const peso = { atrasada: 3, andamento: 2, ok: 1, folga: 0 };
+  let k = base;
+  for (const c of PROD) if (ehSem(c)) {
+    const s = estadoSemanaCat(mp, c, d, hoje);
+    if (peso[s] > peso[k]) k = s;
+  }
+  return k;
+};
 // Configuração enviada ao servidor (compacta: só guarda exceções por dia que existem).
 // A meta diária de páginas e as metas de leitura não vão aqui: o servidor mantém o que já está salvo.
 export function cfgPayload() {
