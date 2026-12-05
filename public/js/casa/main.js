@@ -211,10 +211,10 @@ function chipsComodos(input, caixa = h("div", { class: "chips mini", role: "grou
 }
 function formEditar(t) {
   if (S.formAtual?.dataset.id === t.id) return S.formAtual;
-  const comodos = h("input", { name: "comodos", value: t.comodos.join(", "), maxlength: 120 });
+  const comodos = h("input", { name: "comodos", value: t.comodos.join(", "), maxlength: 120, placeholder: "Separe por vírgula" });
   const f = h("form", { class: "item editar", "data-id": t.id },
     h("div", { class: "linha" }, campo("Tarefa", h("input", { name: "nome", value: t.nome, required: true, maxlength: 200 }))),
-    h("div", { class: "linha" }, campo("Cômodos (separe por vírgula)", comodos)),
+    h("div", { class: "linha" }, campo("Cômodos", comodos)),
     chipsComodos(comodos),
     h("div", { class: "linha" },
       campo("Prioridade", h("select", { name: "prioridade" }, [h("option", { value: "" }, "—"), ...PRIORIDADES.map((p) => h("option", { value: p, selected: p === t.prioridade ? "" : false }, p))])),
