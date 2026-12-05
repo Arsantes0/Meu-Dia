@@ -48,6 +48,9 @@
   <div class="card dia" data-tab="hoje" id="resumo-dia" aria-label="Resumo do dia"></div>
   <div class="card" data-tab="hoje"><h2>Cronômetro</h2>
     <div class="grid"><div><select id="c-cat" aria-label="Categoria do cronômetro" ></select></div><div id="c-tempo">00:00</div>
+      <div class="full" id="c-alvo-box"><label for="c-alvo">Tipo de contagem</label><select id="c-alvo" aria-describedby="c-alvo-dica"></select><div class="mut" id="c-alvo-dica">Com contagem regressiva você vê o tempo acabando e recebe um aviso suave no fim.</div></div>
+      <div class="full regress" id="c-regress" hidden aria-hidden="true"><i></i></div>
+      <div class="full" id="c-legenda" hidden aria-live="off"></div>
       <div class="full"><input id="c-nome" type="text" maxlength="200" placeholder="Nome (opcional)" aria-label="Nome do registro do cronômetro" ></div>
       <div class="full" id="c-btns"></div></div></div>
   <div class="card" data-tab="hoje">
@@ -105,5 +108,6 @@
 
 <script type="module" src="/js/tempo/main.js"></script>
 <script src="/comum.js"></script>
+<script type="module" src="/js/lembretes/main.js"></script>
 </body>
 </html>

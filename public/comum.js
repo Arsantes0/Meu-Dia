@@ -70,8 +70,14 @@ document.addEventListener("click", (e) => {
     const ms = (c.acc || 0) + (c.pausado ? 0 : Date.now() - c.t0);
     el.classList.toggle("pausado", !!c.pausado);
     el.firstChild.textContent = "";
-    const b = document.createElement("b"); b.textContent = (c.pausado ? "⏸ " : "⏱ ") + fmtT(ms);
+    const b = document.createElement("b"), alvo = c.alvo > 0 ? c.alvo : 0, resta = alvo - ms;
+    // com contagem regressiva mostra o que falta (e uma faixa que encolhe); sem ela, o tempo que passou, como sempre
+    b.textContent = (c.pausado ? "⏸ " : alvo ? "⏳ " : "⏱ ") + (alvo ? (resta > 0 ? fmtT(resta) + " restantes" : "tempo concluído · +" + fmtT(-resta)) : fmtT(ms));
     el.firstChild.append(b, " · " + c.cat + (c.nome ? " · " + c.nome : ""));
+    let tr = el.querySelector(".cb-trilho");
+    if (alvo && !tr) { tr = document.createElement("span"); tr.className = "cb-trilho"; tr.setAttribute("aria-hidden", "true"); tr.append(document.createElement("i")); el.firstChild.after(tr); }
+    if (!alvo && tr) tr.remove();
+    if (tr) tr.firstChild.style.width = Math.max(0, Math.min(100, (resta / alvo) * 100)) + "%";
     el.hidden = false;
     document.documentElement.style.setProperty("--cron-h", "48px"); // 40px da barra + 8px de margem
   }

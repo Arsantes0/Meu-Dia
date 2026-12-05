@@ -19,7 +19,7 @@ export async function salvarSenha() {
     const d = await r.json().catch(() => ({}));
     if (r.ok) { $("senha").value = ""; ls.set("tempo_logado", true); $("msg").textContent = ""; iniciar(); }
     else mostrarLogin(d.erro || "Erro " + r.status);
-  } catch { mostrarLogin("Sem conexão com o servidor."); }
+  } catch { mostrarLogin("Sem conexão com a internet agora. Tente entrar de novo quando ela voltar."); }
   btn.disabled = false;
 }
 export async function sair() {

@@ -296,3 +296,42 @@ html.essencial #t-manut,html.essencial #t-analises,html.essencial #t-comodos,htm
 html.essencial #tabs button[data-a=semanas],html.essencial #tabs button[data-a=meses],html.essencial #tabs button[data-a=analises]{display:none!important}
 /* "Ocultar contagens": pendências em número, sequências de dias e o resumo do topo */
 html.sem-contagens p.resumo,html.sem-contagens .cnt,html.sem-contagens .seq{display:none!important}
+
+/* ==========================================================================
+   FASE 2: contagem regressiva, avisos e lembretes
+   ========================================================================== */
+/* faixa que encolhe: mostra o tempo acabando (a largura é aplicada por JS via CSSOM) */
+.regress{height:10px;border-radius:999px;background:var(--track);overflow:hidden}
+.regress>i{display:block;height:100%;width:100%;border-radius:999px;background:var(--primary);transition:width 1s linear}
+@media (prefers-reduced-motion:reduce){.regress>i{transition:none}}
+#c-tempo.acabou,.cron-tempo.acabou{color:var(--warn-ink)}
+.cron-legenda{margin:0 0 var(--e2);text-align:center;color:var(--mute);font-size:var(--fs-sm)}
+#c-legenda{text-align:center;color:var(--mute);font-size:var(--fs-sm)}
+.cron-barra .cb-trilho{flex:none;width:56px;height:6px;border-radius:999px;background:color-mix(in srgb,var(--bg) 30%,transparent);overflow:hidden}
+.cron-barra .cb-trilho>i{display:block;height:100%;background:var(--bg)}
+
+/* aviso suave dentro da página (fim do tempo, lembrete): sem vermelho, sem culpa */
+.aviso-suave{display:flex;align-items:center;gap:var(--e3);margin:0 0 var(--e3);padding:var(--e3) var(--e4);border:1px solid var(--line);border-left:4px solid var(--primary);border-radius:var(--r-ctl);background:var(--card);color:var(--ink)}
+.aviso-suave>span{flex:1;min-width:0;overflow-wrap:anywhere}
+div.aviso-suave a,div.aviso-suave button{flex:none;min-height:40px;padding:6px 12px;width:auto;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:.875rem;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer;box-shadow:none}
+div.aviso-suave a:hover,div.aviso-suave button:hover{border-color:var(--ink)}
+
+/* painel de lembretes */
+dialog.lembretes{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--line);border-radius:var(--r-card,16px);background:var(--card);color:var(--ink);overflow:auto}
+dialog.lembretes::backdrop{background:color-mix(in srgb,var(--ink) 45%,transparent)}
+.lem-corpo{padding:var(--e4);display:flex;flex-direction:column;gap:var(--e3)}
+.lem-corpo h2{margin:0;font-size:1.125rem}
+.lem-corpo h3{margin:var(--e3) 0 0;font-size:.9375rem}
+.lem-corpo p{margin:0;font-size:var(--fs-sm);color:var(--mute);line-height:var(--lh-relaxed,1.5)}
+.lem-lista{display:flex;flex-direction:column;gap:var(--e2)}
+.lem-linha{display:grid;grid-template-columns:auto 6.5rem 1fr auto;gap:var(--e2);align-items:center}
+.lem-linha .lem-dias{grid-column:2/4}
+.lem-linha input[type=text],.lem-linha input[type=time],.lem-linha select{min-height:44px;width:100%;box-sizing:border-box}
+.lem-linha input[type=checkbox],.lem-opcao input[type=checkbox]{width:22px;height:22px;flex:none}
+.lem-opcao{display:flex;align-items:center;gap:var(--e2);min-height:44px}
+.lem-opcao label{flex:1}
+.lem-acoes{display:flex;flex-wrap:wrap;gap:var(--e2)}
+dialog.lembretes button{width:auto;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;box-shadow:none}
+dialog.lembretes button.principal{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+dialog.lembretes button:hover{border-color:var(--ink)}
+@media (max-width:480px){.lem-linha{grid-template-columns:auto 1fr auto}.lem-linha .lem-texto{grid-column:1/-1}.lem-linha .lem-dias{grid-column:1/-1}}

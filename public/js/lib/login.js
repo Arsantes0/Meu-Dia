@@ -20,7 +20,7 @@ export async function tentarEntrar(ev) {
     if (!r.ok) { btn.disabled = false; return { ok: false, erro: d.erro || "Erro " + r.status }; }
     try { localStorage.setItem("tempo_logado", "true"); } catch {} // mantém os outros sites cientes da sessão
     return { ok: true };
-  } catch { btn.disabled = false; return { ok: false, erro: "Sem conexão com o servidor." }; }
+  } catch { btn.disabled = false; return { ok: false, erro: "Sem conexão com a internet agora. Tente entrar de novo quando ela voltar." }; }
 }
 export async function encerrarSessao() {
   try { await fetch("/api/sair", { method: "POST", credentials: "same-origin" }); } catch {}

@@ -1,4 +1,4 @@
-const V = "v57";
+const V = "v58";
 const ASSETS = [
   "/tarefas", "/casa", "/tempo", "/leitura", "/estudo", "/capturas", "/manifest.json", "/icon-192.png", "/icon-512.png", "/comum.css", "/tempo.css", "/casa.css", "/tarefas.css", "/leitura.css", "/estudo.css", "/capturas.css", "/comum.js",
   "/js/casa/main.js",
@@ -39,6 +39,13 @@ const ASSETS = [
   "/js/lib/datas.js",
   "/js/lib/dom.js",
   "/js/lib/erro.js",
+  "/js/lib/erro-humano.js",
+  "/js/lib/regressiva.js",
+  "/js/lembretes/main.js",
+  "/js/lembretes/core.js",
+  "/js/lembretes/cfg.js",
+  "/js/lembretes/avisos.js",
+  "/js/lembretes/alarme.js",
   "/js/lib/estat.js",
   "/js/lib/exportar.js",
   "/js/lib/formato.js",
@@ -122,5 +129,16 @@ self.addEventListener("fetch", (e) => {
     });
     if (hit) { e.waitUntil(rede.catch(() => {})); return hit; }
     return rede.catch(() => new Response("", { status: 504 }));
+  }));
+});
+
+// toque na notificação: foca o app (ou abre a página do lembrete)
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "/tarefas";
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((ws) => {
+    const w = ws.find((x) => new URL(x.url).pathname.replace(/\/$/, "") === url);
+    if (w) return w.focus();
+    return ws.length && ws[0].navigate ? ws[0].navigate(url).then((x) => x && x.focus()) : clients.openWindow(url);
   }));
 });

@@ -5,7 +5,7 @@ import { mudarMes, renderMeses } from "./abas/meses.js";
 import { irSemana, mudarSemana, renderSemanas } from "./abas/semanas.js";
 import { salvarMetas, textoMeta } from "./ajustes.js";
 import { COR, DIAS_BUSCA, ESTADO, PROD } from "./config.js";
-import { cronCat, cronDescartar, cronIniciar, cronNome, cronParar, cronPausar } from "./cronometro.js";
+import { cronAlvo, cronCat, cronDescartar, cronIniciar, cronNome, cronParar, cronPausar } from "./cronometro.js";
 import { porDia } from "./dados.js";
 import { addDias, hojeStr, inicioSemana, maxD } from "./datas.js";
 import { S, hooks, renderizar } from "./estado.js";
@@ -119,6 +119,7 @@ window.irAba = irAba;
 document.getElementById("senha").addEventListener("keydown", (e) => { if (e.key === "Enter") salvarSenha(); });
 document.getElementById("c-cat").addEventListener("change", () => cronCat());
 document.getElementById("c-nome").addEventListener("input", () => cronNome());
+document.getElementById("c-alvo").addEventListener("change", () => cronAlvo());
 // Ajustes: atualiza o texto "= 1h30" das metas e marca as folgas (0) em tempo real
 document.addEventListener("input", (e) => {
   const el = e.target;

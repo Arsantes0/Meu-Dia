@@ -6,13 +6,15 @@ import { ls } from "./ls.js";
 import { criarRegistro, somarTempo } from "./registros.js";
 import { $, confirmar } from "../lib/dom.js";
 import { fmtT } from "../lib/formato.js";
+import { OPCOES_ALVO, alvoMs, estadoRegressiva, legendaTempo, rotuloAlvo, textoTempo } from "../lib/regressiva.js";
 
-// cron = { cat, nome, data, t0 (início do trecho atual), acc (ms já acumulados), pausado }
+// cron = { cat, nome, data, t0 (início do trecho atual), acc (ms já acumulados), pausado, alvo (ms da contagem regressiva; 0 = contar para cima) }
 const TITULO = document.title;
 const decorrido = () => (S.cron.acc || 0) + (S.cron.pausado ? 0 : Date.now() - S.cron.t0);
 const guardaCron = () => { ls.set("tempo_cron", S.cron); if (window.cronBarra) window.cronBarra(); };
 export function cronUI() {
   const run = !!S.cron; $("c-cat").disabled = run;
+  montaAlvo(run);
   if (run) { $("c-cat").value = S.cron.cat; $("c-nome").value = S.cron.nome || ""; }
   const dis = S.cronSalvando ? " disabled" : "";
   $("c-btns").innerHTML = run
@@ -20,16 +22,36 @@ export function cronUI() {
     : `<button data-ac="cronIniciar">Iniciar</button>`;
   cronTick();
 }
+// opções de contagem: só dá para trocar antes de iniciar
+function montaAlvo(run) {
+  const sel = $("c-alvo");
+  if (!sel.options.length) {
+    sel.innerHTML = OPCOES_ALVO.map((m) => `<option value="${m}">${rotuloAlvo(m)}</option>`).join("");
+    sel.value = String(ls.get("tempo_ultalvo", 0));
+    if (sel.value === "") sel.value = "0";
+  }
+  if (run) { const m = Math.round((S.cron.alvo || 0) / 60000); if (![...sel.options].some((o) => +o.value === m)) sel.add(new Option(rotuloAlvo(m), String(m))); sel.value = String(m); }
+  sel.disabled = run;
+}
+export function cronAlvo() { ls.set("tempo_ultalvo", Number($("c-alvo").value) || 0); }
 function cronTick() {
-  if (!S.cron) { $("c-tempo").textContent = "00:00"; document.title = TITULO; return; }
-  const t = fmtT(decorrido());
+  const reg = $("c-regress"), leg = $("c-legenda");
+  if (!S.cron) { $("c-tempo").textContent = "00:00"; $("c-tempo").classList.remove("acabou"); reg.hidden = true; leg.hidden = true; document.title = TITULO; return; }
+  const d = decorrido(), alvo = S.cron.alvo || 0, e = estadoRegressiva(alvo, d);
+  const t = textoTempo(alvo, d);
   $("c-tempo").textContent = t;
-  document.title = `${S.cron.pausado ? "⏸" : "⏱"} ${t} · ${S.cron.cat}`;
+  $("c-tempo").classList.toggle("acabou", e.regressivo && e.acabou);
+  reg.hidden = !e.regressivo;
+  if (e.regressivo) reg.firstElementChild.style.width = e.pct + "%"; // CSSOM: a CSP não deixa style="..."
+  const txt = legendaTempo(alvo, d);
+  if (leg.textContent !== txt) leg.textContent = txt;
+  leg.hidden = !txt;
+  document.title = `${S.cron.pausado ? "⏸" : e.regressivo ? "⏳" : "⏱"} ${t} · ${S.cron.cat}`;
 }
 setInterval(cronTick, 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) cronTick(); });
 export function cronIniciar() {
-  S.cron = { cat: $("c-cat").value, nome: $("c-nome").value.trim(), t0: Date.now(), acc: 0, pausado: false, data: hojeStr() };
+  S.cron = { id: Date.now(), cat: $("c-cat").value, nome: $("c-nome").value.trim(), t0: Date.now(), acc: 0, pausado: false, data: hojeStr(), alvo: alvoMs($("c-alvo").value) };
   ls.set("tempo_ultcat", S.cron.cat); guardaCron(); cronUI();
 }
 export function cronCat() { ls.set("tempo_ultcat", $("c-cat").value); }

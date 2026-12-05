@@ -10,5 +10,4 @@ export const { chamar } = criaApi({
     try { localStorage.removeItem("tarefas_cache"); localStorage.removeItem("leitura_pag_cache"); } catch {}
     hooks.login(msg);
   },
-  mensagemHttp: (status) => "Erro " + status,
 });
