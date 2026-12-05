@@ -72,7 +72,7 @@ export function telaDia() {
     const aberta = S.editId !== t.id && !feita(t) && S.ultimaIds.length > 1;
     if (aberta) { el.dataset.arr = t.id; if (!t.pend) el.prepend(alcaArrastar(t)); }
     if (S.editId !== t.id && S.modoOrdem === "manual" && !feita(t)) el.append(botoesMover(t));
-    if (S.editId !== t.id) el.append(h("button", { type: "button", class: "btn sec peq", disabled: t.pend ? "" : false, "aria-label": "Tirar do meu dia: " + t.nome, title: "Tirar do meu dia", onclick: () => marcarDia(t.id, false) }, "✕"));
+    if (S.editId !== t.id) el.append(h("button", { type: "button", class: "btn sec peq tirar-dia", disabled: t.pend ? "" : false, "aria-label": "Tirar do meu dia: " + t.nome, title: "Tirar do meu dia", onclick: () => marcarDia(t.id, false) }, "✕"));
     return el;
   });
   const aviso = temColuna() ? null : h("div", { class: "erro" }, 'Para usar o Meu dia, crie na base de tarefas do Notion uma coluna chamada "Meu dia", do tipo Data. Depois toque em Atualizar.');
