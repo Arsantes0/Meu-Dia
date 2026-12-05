@@ -12,7 +12,7 @@ export const TIPOS_SUGERIDOS = ["Doméstica", "Outros"];
 // Manutenção = repete a cada 7 dias ou mais. Rotina = repete a cada 1 a 6 dias.
 export const MIN_MANUT = 7;
 
-export const ESCOPOS_AN = [["todas", "Todas"], ["pontuais", "Pontuais"], ["rotina", "Rotina (1–6d)"], ["manut", "Manutenção (7d+)"]];
+export const ESCOPOS_AN = [["todas", "Todas"], ["pontuais", "Uma vez só"], ["rotina", "Rotina (1–6d)"], ["manut", "Manutenção (7d+)"]];
 
 export const PERIODOS = [["Semanal", 7], ["Quinzenal", 15], ["Mensal", 30], ["Trimestral", 90], ["Semestral", 180], ["Anual", 365]];
 

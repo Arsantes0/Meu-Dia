@@ -1,4 +1,4 @@
-const V = "v58";
+const V = "v59";
 const ASSETS = [
   "/tarefas", "/casa", "/tempo", "/leitura", "/estudo", "/capturas", "/manifest.json", "/icon-192.png", "/icon-512.png", "/comum.css", "/tempo.css", "/casa.css", "/tarefas.css", "/leitura.css", "/estudo.css", "/capturas.css", "/comum.js",
   "/js/casa/main.js",
@@ -41,6 +41,8 @@ const ASSETS = [
   "/js/lib/erro.js",
   "/js/lib/erro-humano.js",
   "/js/lib/regressiva.js",
+  "/js/guia/main.js",
+  "/js/guia/conteudo.js",
   "/js/lembretes/main.js",
   "/js/lembretes/core.js",
   "/js/lembretes/cfg.js",

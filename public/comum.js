@@ -100,6 +100,18 @@ document.addEventListener("click", (e) => {
   ];
   const le = (k) => { try { return localStorage.getItem(k) === "1"; } catch { return false; } };
   const grava = (k, v) => { try { if (v) localStorage.setItem(k, "1"); else localStorage.removeItem(k); } catch {} };
+  /* Aparência (tamanho do texto, espaçamento, animações): valores em localStorage, classes em <html>.
+     O painel "Ajuda e aparência" (js/guia/main.js) grava e chama window.aplicaApresentacao(). */
+  const AP = { pref_fonte: ["", "fonte-g", "fonte-gg"], pref_densidade: ["", "dens-folgada", "dens-compacta"] };
+  function aplicaApresentacao() {
+    for (const [k, classes] of Object.entries(AP)) {
+      let v = ""; try { v = localStorage.getItem(k) || ""; } catch {}
+      classes.forEach((c) => c && raiz.classList.toggle(c, c === v));
+    }
+    raiz.classList.toggle("sem-animacao", le("pref_animacao"));
+  }
+  window.aplicaApresentacao = aplicaApresentacao;
+  aplicaApresentacao();
   const aplica = () => PREFS.forEach(([cls, k]) => raiz.classList.toggle(cls, le(k)));
   aplica();
 
@@ -167,7 +179,7 @@ document.addEventListener("click", (e) => {
   atualizaBtns();
   nav.after(barra);
   mostra();
-  window.addEventListener("storage", (e) => { if (PREFS.some((p) => p[1] === e.key)) { aplica(); atualizaBtns(); garanteAba(); } });
+  window.addEventListener("storage", (e) => { if (PREFS.some((p) => p[1] === e.key)) { aplica(); atualizaBtns(); garanteAba(); } if (e.key && (e.key in AP || e.key === "pref_animacao")) aplicaApresentacao(); });
   // páginas redesenham as abas o tempo todo: se a aba aberta sumiu por causa do modo essencial, troca de aba
   let agendado = false;
   const main = document.querySelector("main");

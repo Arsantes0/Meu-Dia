@@ -19,7 +19,7 @@ const REPETE = [["Única", ""], ["Diária", "1"], ["Semanal", "7"], ["Quinzenal"
 const NOMES_CICLO = { 1: "diária", 7: "semanal", 15: "quinzenal", 30: "mensal", 90: "trimestral", 180: "semestral", 365: "anual" };
 const SUGESTOES = ["Cozinha", "Sala", "Quarto", "Banheiro", "Lavanderia", "Quintal", "Garagem", "Varanda"];
 const SEM_COMODO = "Sem cômodo";
-const FILTROS_SIT = [["Todas", () => true], ["Pendentes", (t) => atrasada(t)], ["Nunca feitas", (t) => !t.ultima], ["Repetem", (t) => t.ciclo > 0], ["Pontuais", (t) => !t.ciclo]];
+const FILTROS_SIT = [["Todas", () => true], ["Pendentes", (t) => atrasada(t)], ["Nunca feitas", (t) => !t.ultima], ["Repetem", (t) => t.ciclo > 0], ["Uma vez só", (t) => !t.ciclo]];
 
 // ===== Estado =====
 let D = { hoje: hojeBR(), tarefas: [] }; // só tarefas domésticas
@@ -280,7 +280,7 @@ function item(t, { regua = false, mostraComodos = true } = {}) {
       h("div", { class: "nome" }, t.nome),
       h("div", { class: "meta" },
         fazendo ? [h("span", { class: "pill andamento" }, "Em andamento"), " "] : null,
-        h("span", { class: "pill tipo" }, t.ciclo ? "↻ " + rotuloRepete(t) : "Pontual"), " ",
+        h("span", { class: "pill tipo" }, t.ciclo ? "↻ " + rotuloRepete(t) : "Uma vez só"), " ",
         t.prioridade ? h("span", { class: "pill " + cls }, t.prioridade) : null,
         regua && !feito ? [" ", h("span", { class: "sit" }, s.texto)] : null),
       linhaDetalhe.length ? h("div", { class: "meta" }, linhaDetalhe) : null,

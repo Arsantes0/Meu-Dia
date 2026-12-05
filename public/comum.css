@@ -54,7 +54,7 @@
 /* ---------- base ---------- */
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:var(--fw-normal) 16px/var(--lh-normal) var(--f-family);letter-spacing:var(--ls-normal);-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fw-normal) 1rem/var(--lh-normal) var(--f-family);letter-spacing:var(--ls-normal);-webkit-font-smoothing:antialiased}
 ::selection{background:color-mix(in srgb,var(--accent) 30%,transparent);color:var(--ink)}
 :root{--barra-h:env(safe-area-inset-top,0px)}
 @media (min-width:768px){:root{--barra-h:calc(60px + env(safe-area-inset-top,0px))}}
@@ -335,3 +335,30 @@ dialog.lembretes button{width:auto;min-height:44px;padding:8px 16px;border-radiu
 dialog.lembretes button.principal{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
 dialog.lembretes button:hover{border-color:var(--ink)}
 @media (max-width:480px){.lem-linha{grid-template-columns:auto 1fr auto}.lem-linha .lem-texto{grid-column:1/-1}.lem-linha .lem-dias{grid-column:1/-1}}
+
+/* ---------- Aparência: tamanho do texto, espaçamento, animações ---------- */
+html.fonte-g{font-size:112.5%}
+html.fonte-gg{font-size:125%}
+html.dens-folgada{--e2:10px;--e3:16px;--e4:20px;--e5:32px;--e6:40px}
+html.dens-compacta{--e2:6px;--e3:9px;--e4:12px;--e5:18px;--e6:24px}
+html.sem-animacao,html.sem-animacao *,html.sem-animacao *::before,html.sem-animacao *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+
+/* ---------- Ajuda e aparência / passo a passo ---------- */
+dialog.guia{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--line);border-radius:var(--r-card,16px);background:var(--card);color:var(--ink);overflow:auto}
+dialog.guia::backdrop{background:color-mix(in srgb,var(--ink) 45%,transparent)}
+dialog.guia button{width:auto;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;box-shadow:none}
+dialog.guia button.principal{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+dialog.guia button[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+dialog.guia button:hover{border-color:var(--ink)}
+.guia-corpo{padding:var(--e4);display:flex;flex-direction:column;gap:var(--e3)}
+.guia-corpo h2{margin:0;font-size:1.125rem}
+.guia-corpo h3{margin:var(--e3) 0 0;font-size:.9375rem}
+.guia-corpo p,.guia-corpo li,.guia-corpo dd{font-size:var(--fs-md);line-height:var(--lh-relaxed);margin:0}
+.guia-corpo ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:var(--e1)}
+.guia-corpo dl{margin:0;display:flex;flex-direction:column;gap:var(--e2)}
+.guia-corpo dt{font-weight:600}
+.guia-corpo dd{color:var(--mute)}
+.guia-passo{font-size:var(--fs-sm);color:var(--mute)}
+.guia-grupo{display:flex;flex-wrap:wrap;gap:var(--e2)}
+.guia-acoes{display:flex;flex-wrap:wrap;gap:var(--e2);justify-content:space-between}
+.guia-acoes .guia-grupo{margin-left:auto}

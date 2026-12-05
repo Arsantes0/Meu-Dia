@@ -27,7 +27,7 @@ export function opcoesDia() {
     .sort((a, b) => (a.venc || "9999").localeCompare(b.venc || "9999"));
   diaOpcoes.replaceChildren(...(lista.length ? lista.map((t) => h("div", { class: "item dia-op" },
     h("div", { class: "corpo" }, h("div", { class: "nome" }, t.nome),
-      h("div", { class: "meta" }, [t.ciclo ? "↻ " + rotuloRepete(t) : "Pontual", t.venc ? (atrasada(t) ? "pendente desde " : "vence ") + fmt(t.venc) : "sem data", t.tipo, ...t.comodos].filter(Boolean).join(" · "))),
+      h("div", { class: "meta" }, [t.ciclo ? "↻ " + rotuloRepete(t) : "Uma vez só", t.venc ? (atrasada(t) ? "pendente desde " : "vence ") + fmt(t.venc) : "sem data", t.tipo, ...t.comodos].filter(Boolean).join(" · "))),
     h("button", { type: "button", class: "btn sec peq", "aria-label": "Adicionar ao meu dia: " + t.nome, onclick: () => marcarDia(t.id, true) }, "＋ Meu dia")))
     : [h("p", { class: "vazio" }, q ? "Nenhuma tarefa encontrada." : "Não há mais tarefas para adicionar.")]));
 }
@@ -51,7 +51,7 @@ function grafico() {
   return h("section", { class: "painel grafico" },
     h("h2", {}, "Em dia × pendentes"),
     h("div", { class: "meta" }, "Tarefas em aberto com vencimento" + (semData ? " · " + semData + " sem data fora do gráfico" : "")),
-    comData.length ? [linha("Todas", comData), linha("Rotina", comData.filter(ehRotina)), linha("Manutenção", comData.filter(ehManut)), linha("Pontuais", comData.filter((t) => !t.ciclo))]
+    comData.length ? [linha("Todas", comData), linha("Rotina", comData.filter(ehRotina)), linha("Manutenção", comData.filter(ehManut)), linha("Uma vez só", comData.filter((t) => !t.ciclo))]
       : h("p", { class: "vazio" }, "Nenhuma tarefa com vencimento."));
 }
 /* (o CSS que estava aqui foi para tarefas.css: a CSP não permite injetar <style>) */

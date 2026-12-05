@@ -30,7 +30,7 @@ export function itemHoje(t) {
       h("div", { class: "nome" }, t.nome),
       h("div", { class: "meta" },
         fazendo ? [h("span", { class: "pill andamento" }, "Em andamento"), " "] : null,
-        h("span", { class: "pill tipo" }, t.ciclo ? "↻ " + rotuloRepete(t) : "Pontual"), " ",
+        h("span", { class: "pill tipo" }, t.ciclo ? "↻ " + rotuloRepete(t) : "Uma vez só"), " ",
         feito ? (t.prioridade ? h("span", { class: "pill " + cls }, t.prioridade) : null) : btnPrioridade(t)),
       h("div", { class: "meta" },
         !feito ? [campoDataRapida(t), " "] : (prazo ? [prazo, " "] : null),
@@ -72,5 +72,5 @@ export function telaHoje() {
   const bloco = (titulo, lista) => (lista.length ? [h("h2", {}, titulo, h("small", {}, lista.length)), ...lista.map(itemHoje)] : []);
   const recolhido = (titulo, lista) => grupoRecolhido(titulo, lista.map(itemHoje), lista.some((t) => t.id === S.editId));
 
-  return [...(ordensChips ? [ordensChips] : []), ...bloco("Pontuais pendentes", pontuais), ...bloco("Rotina pendente", rotina), ...bloco("Manutenção pendente", manut), ...bloco("Vence hoje", hoje), ...recolhido("Concluídas hoje", feitas), ...recolhido("Sem data", semData), ...recolhido("Próximas", proximas), ...recolhido("Concluídas antes", feitasAntes)];
+  return [...(ordensChips ? [ordensChips] : []), ...bloco("Uma vez só · pendentes", pontuais), ...bloco("Rotina (repete em 1 a 6 dias) · pendente", rotina), ...bloco("Manutenção (repete em 7 dias ou mais) · pendente", manut), ...bloco("Vence hoje", hoje), ...recolhido("Concluídas hoje", feitas), ...recolhido("Sem data", semData), ...recolhido("Próximas", proximas), ...recolhido("Concluídas antes", feitasAntes)];
 }

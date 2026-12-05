@@ -100,7 +100,7 @@ export function telaAnalises() {
   const cardCiclos = h("div", { class: "card" },
     h("h2", { class: "u-mt0" }, "Recorrência e cadência"),
     h("div", { class: "an-tags" },
-      h("span", { class: "an-tag" }, `Pontuais: ${pontCount}`),
+      h("span", { class: "an-tag" }, `Uma vez só: ${pontCount}`),
       h("span", { class: "an-tag" }, `Rotina (1–6d): ${rotCount}`),
       h("span", { class: "an-tag" }, `Manutenção (7d+): ${manCount}`)),
     ciclos.size ? h("div", { class: "an-bloco" },
