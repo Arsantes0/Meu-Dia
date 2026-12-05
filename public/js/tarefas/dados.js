@@ -19,7 +19,9 @@ export function situacao(t) {
 }
 export const atrasada = (t) => ["m-warn", "m-bad"].includes(situacao(t).cls);
 export const emBreve = (t) => { const r = situacao(t).restantes; return r != null && r >= 0 && r <= EM_BREVE; };
+import { rotuloRepete as rotuloRepeteBase } from "../lib/repeticao.js";
 export const nomeCiclo = (c) => (c === 1 ? "diária" : c === 7 ? "semanal" : c === 30 ? "mensal" : `a cada ${c} dias`);
+export const rotuloRepete = (t) => rotuloRepeteBase(t, nomeCiclo); // inclui "toda quinta", "a cada 2 semanas · seg"…
 export const noMeuDia = (t) => t.meuDia === D.hoje;
 export const temColuna = () => !D.tarefas.length || D.tarefas.some((t) => t.meuDia !== undefined);
 

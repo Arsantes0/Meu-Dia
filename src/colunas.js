@@ -35,7 +35,7 @@ export const STATUS_ESTUDO = ["A estudar", "Estudando", "Revisando", "Dominado"]
 
 // ====== TAREFAS: base unificada "Tarefas unificadas" (site em /tarefas, API em /api/tarefas/*) ======
 // Variável: DB_TAREFAS (ID da base). Opcional: DS_TAREFAS (ID do data source, pula a busca automática)
-export const PT = { nome: "Tarefa", tipo: "Tipo", comodo: "Cômodo", prioridade: "Prioridade", ciclo: "Ciclo (dias)", ultima: "Última conclusão", venc: "Vencimento", status: "Status", meuDia: "Meu dia", ordem: "Ordem do dia", rotina: "Ordem da rotina" };
+export const PT = { nome: "Tarefa", tipo: "Tipo", comodo: "Cômodo", prioridade: "Prioridade", ciclo: "Ciclo (dias)", repete: "Repetição", ultima: "Última conclusão", venc: "Vencimento", status: "Status", meuDia: "Meu dia", ordem: "Ordem do dia", rotina: "Ordem da rotina" };
 
 export const STATUS_T = ["A fazer", "Fazendo", "Feito"];
 

@@ -1,6 +1,6 @@
 // Aba Análises: panorama, recorrência, carga por grupo e gargalos.
 import { EM_BREVE, ESCOPOS_AN } from "../config.js";
-import { atrasada, ehManut, ehRotina, feitaHoje, nomeCiclo, situacao } from "../dados.js";
+import { atrasada, ehManut, ehRotina, feitaHoje, rotuloRepete, situacao } from "../dados.js";
 import { abrirEdicao } from "../edicao.js";
 import { D, S, renderizar } from "../estado.js";
 import { dias, fmt } from "../../lib/datas.js";
@@ -88,7 +88,7 @@ export function telaAnalises() {
   // Recorrência e ciclos
   const ciclos = new Map();
   for (const t of base) if (t.ciclo > 0) {
-    const rot = nomeCiclo(t.ciclo);
+    const rot = rotuloRepete(t);
     const cur = ciclos.get(rot) || { nome: rot, total: 0, atrasadas: 0 };
     cur.total++; if (atrasada(t)) cur.atrasadas++;
     ciclos.set(rot, cur);

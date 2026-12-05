@@ -10,6 +10,7 @@ import { ajustaData, atualizaTipos, criar } from "./novo.js";
 import { mostrarLogin, sair } from "./sessao.js";
 import { carregar } from "./sync.js";
 import { hojeBR } from "../lib/datas.js";
+import { repeteRapido } from "../lib/repeticao-ui.js";
 import { $, h } from "../lib/dom.js";
 import { mostrarErro } from "../lib/erro.js";
 
@@ -58,6 +59,7 @@ $("sair").onclick = sair;
 $("novo").addEventListener("submit", criar);
 $("novo").elements.quando.addEventListener("change", ajustaData);
 $("novo").elements.ciclo.replaceChildren(...REPETE.map(([n, v]) => h("option", { value: v }, n)));
+repeteRapido($("novo").elements.ciclo); // acrescenta "Dias da semana…"
 // virou o dia com a página aberta (ou voltou depois de um tempo): atualiza
 document.addEventListener("visibilitychange", () => { if (!document.hidden && S.logado) carregar(); });
 // virou o dia com a página aberta: recarrega, e o Meu dia começa vazio

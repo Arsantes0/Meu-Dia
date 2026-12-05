@@ -1,7 +1,7 @@
 // Aba Manutenção: tarefas de ciclo longo, filtros e cadastro de nova tarefa.
 import { concluir, desfazer } from "../acoes.js";
 import { EM_BREVE, MIN_MANUT, PERIODOS, R } from "../config.js";
-import { atrasada, ehManut, emBreve, feitaHoje, situacao, troca, tiposFormulario } from "../dados.js";
+import { atrasada, ehManut, emBreve, feitaHoje, rotuloRepete, situacao, troca, tiposFormulario } from "../dados.js";
 import { btnEditar, chipsComodos, formEditar, listaComodos } from "../edicao.js";
 import { D, S, renderizar } from "../estado.js";
 import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "../sync.js";
@@ -46,7 +46,8 @@ export function telaManutencao() {
   const itens = lista.map(({ t, s }) => {
     if (S.editId === t.id) return formEditar(t);
     const detalhe = !t.ultima ? "nunca concluída" : `há ${plural(dias(t.ultima, D.hoje), "dia", "dias")}`;
-    const venc = s.restantes == null ? `ciclo de ${t.ciclo}` : `ciclo de ${t.ciclo} · ` + (s.restantes === 0 ? "vence hoje" : s.restantes > 0 ? `vence em ${plural(s.restantes, "dia", "dias")}` : `${plural(-s.restantes, "dia", "dias")} de atraso`);
+    const cic = t.repete ? rotuloRepete(t) : `ciclo de ${t.ciclo}`;
+    const venc = s.restantes == null ? cic : `${cic} · ` + (s.restantes === 0 ? "vence hoje" : s.restantes > 0 ? `vence em ${plural(s.restantes, "dia", "dias")}` : `${plural(-s.restantes, "dia", "dias")} de atraso`);
     return h("div", { class: "item " + s.cls + (t.pend ? " pend" : "") },
       h("div", { class: "corpo" },
         h("div", { class: "nome" }, t.nome),

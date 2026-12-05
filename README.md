@@ -6,6 +6,20 @@ Toque na capa de um livro (ou use "Capa (opcional)" ao adicionar) para enviar um
 usando a API de envio de arquivos (`/v1/file_uploads`). A imagem é servida por `GET /api/capa?id=...` (exige login e fica em cache no aparelho).
 Nenhum binding novo é necessário. A integração do Notion precisa ter permissão de editar conteúdo nas páginas dos livros.
 
+## Repetição por dia da semana (Tarefas e Casa)
+Além de "a cada N dias", uma tarefa pode repetir em **dias da semana**: toda quinta, segunda e quinta, segunda a sexta, todo dia, ou
+**a cada 2, 3 ou 4 semanas** em certos dias (ex.: a cada 15 dias na segunda = "A cada 2 semanas" + seg). Nos formulários, escolha
+**Dias da semana…** (Nova tarefa) ou **Em dias da semana** (Editar), marque os dias e a frequência.
+
+Ao concluir (ou pular), o novo vencimento é o próximo dia da regra depois de hoje (ou do vencimento, se foi concluída antes da hora).
+A semana em que você concluiu conta como semana ativa: em "a cada 2 semanas", concluir na segunda leva à segunda 14 dias depois;
+em "seg e qui", concluir na segunda leva à quinta da mesma semana.
+
+**Coluna nova no Notion (uma vez):** na base de tarefas crie **Repetição**, do tipo **Texto**. Sem ela o app avisa ao salvar uma regra por dia da semana.
+A regra fica guardada como texto: `S<semanas>:<dias>` com dias 0 = domingo … 6 = sábado (`S1:4` toda quinta, `S1:1,4` segunda e quinta,
+`S2:1` a cada 2 semanas na segunda). O campo **Ciclo (dias)** continua preenchido com o intervalo médio, para o resto do app tratar a tarefa como repetida.
+Lógica pura em `public/js/lib/repeticao.js` (usada também pelo Worker), seletor em `public/js/lib/repeticao-ui.js`, testes em `test/repeticao.test.mjs`.
+
 ## Casa (/casa)
 Página das **tarefas domésticas**, com três abas: **Hoje** (atrasadas, vence hoje, concluídas hoje e, recolhidos, próximos 7 dias, mais adiante e sem data),
 **Cômodos** (um bloco por cômodo, com a barra do ciclo, o que está atrasado e o % em dia) e **Todas** (lista única com filtros por cômodo e por situação:

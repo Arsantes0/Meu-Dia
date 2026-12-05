@@ -1,6 +1,7 @@
 // Tarefas: base unificada de tarefas domésticas e pessoais.
 import { PRIORIDADES, PT, STATUS_T } from "../colunas.js";
 import { comCache, dsDe, notion, paginaDe } from "../notion.js";
+import { cicloDeRegra, normalizaRegra, proximaDe } from "../../public/js/lib/repeticao.js";
 import { HttpErr, ID_RE, corpo, dataOk, hojeBR, json, limpa, semTracos, somaDias, txt } from "../util.js";
 
 const dsTarefas = (env) => (env.DS_TAREFAS ? env.DS_TAREFAS : dsDe(env, env.DB_TAREFAS));
@@ -30,6 +31,8 @@ function lerTarefa(pg) {
     comodos: (p[PT.comodo]?.multi_select || []).map((o) => o.name),
     prioridade: p[PT.prioridade]?.select?.name || "",
     ciclo: p[PT.ciclo]?.number ?? null,
+    // repetição por dia da semana (ex.: "S1:1,4"); null = sem regra; ausente quando a coluna "Repetição" (tipo Texto) não existe
+    repete: p[PT.repete]?.type === "rich_text" ? txt(p[PT.repete].rich_text) || null : undefined,
     ultima: p[PT.ultima]?.date?.start?.slice(0, 10) || null,
     venc: p[PT.venc]?.date?.start?.slice(0, 10) || null,
     status: p[PT.status]?.status?.name || "",
@@ -50,6 +53,7 @@ function propsTarefa(t) {
   if (t.prioridade !== undefined) props[PT.prioridade] = { select: t.prioridade ? { name: t.prioridade } : null };
   if (t.comodos !== undefined) props[PT.comodo] = { multi_select: t.comodos.map((name) => ({ name })) };
   if (t.ciclo !== undefined) props[PT.ciclo] = { number: t.ciclo };
+  if (t.repete !== undefined) props[PT.repete] = { rich_text: t.repete ? [{ text: { content: t.repete } }] : [] };
   if (t.status) props[PT.status] = { status: { name: t.status } };
   if (t.ultima !== undefined) props[PT.ultima] = { date: t.ultima ? { start: t.ultima } : null };
   if (t.venc !== undefined) props[PT.venc] = { date: t.venc ? { start: t.venc } : null };
@@ -61,13 +65,13 @@ function propsTarefa(t) {
 
 // Confere se uma coluna existe lendo o schema do data source (uma chamada, guardada na memória da instância)
 const colunasDaFonte = new Map();
-async function garantirColuna(env, ds, nome) { // ds = ID do data source (já resolvido por dsTarefas)
+async function garantirColuna(env, ds, nome, tipo = "Número") { // ds = ID do data source (já resolvido por dsTarefas)
   const chave = ds + "|" + nome;
   if (!colunasDaFonte.has(chave)) {
     const fonte = await notion(env, `/data_sources/${ds}`);
     colunasDaFonte.set(chave, !!fonte.properties && Object.prototype.hasOwnProperty.call(fonte.properties, nome));
   }
-  if (!colunasDaFonte.get(chave)) throw new HttpErr(400, 'Crie no Notion a coluna "' + nome + '", do tipo Número.');
+  if (!colunasDaFonte.get(chave)) throw new HttpErr(400, 'Crie no Notion a coluna "' + nome + '", do tipo ' + tipo + '.');
 }
 
 // Rotas das Tarefas: /api/tarefas/*
@@ -97,7 +101,10 @@ export async function rotasTarefas(c) {
       const c = await corpo(req);
       const antes = lerTarefa(await tarefaDe(env, c.id));
       const hoje = hojeBR();
-      const novo = antes.ciclo > 0
+      // por dia da semana: conta a partir de hoje (ou do vencimento, se foi concluída antes da hora)
+      const base = antes.venc && antes.venc > hoje ? antes.venc : hoje;
+      const novo = antes.repete ? { ultima: hoje, venc: proximaDe(antes, base), status: "A fazer" }
+        : antes.ciclo > 0
         ? { ultima: hoje, venc: somaDias(hoje, antes.ciclo), status: "A fazer" }
         : { ultima: hoje, status: "Feito" };
       const pg = await notion(env, `/pages/${c.id}`, "PATCH", { properties: propsTarefa(novo) });
@@ -124,13 +131,19 @@ export async function rotasTarefas(c) {
       const lista = c.comodos ?? [];
       if (!Array.isArray(lista) || lista.length > 10 || lista.some((x) => typeof x !== "string" || x.length > 40)) throw new HttpErr(400, "Cômodos inválidos");
       const comodos = [...new Set(lista.map((x) => x.replace(/,/g, " ").trim()).filter(Boolean))];
-      const ciclo = c.ciclo ? Math.round(Number(c.ciclo)) : null;
+      let ciclo = c.ciclo ? Math.round(Number(c.ciclo)) : null, repete;
       if (ciclo !== null && !(ciclo >= 1 && ciclo <= 3650)) throw new HttpErr(400, "Ciclo inválido");
+      if (c.repete) {
+        repete = normalizaRegra(c.repete);
+        if (!repete) throw new HttpErr(400, "Repetição inválida");
+        await garantirColuna(env, await dsTarefas(env), PT.repete, "Texto");
+        ciclo = cicloDeRegra(repete);
+      }
       if (c.venc && !dataOk(c.venc)) throw new HttpErr(400, "Data inválida");
       if (c.ultima && (!dataOk(c.ultima) || c.ultima > hojeBR())) throw new HttpErr(400, "Última conclusão inválida");
       const pg = await notion(env, "/pages", "POST", {
         parent: { type: "data_source_id", data_source_id: await dsTarefas(env) },
-        properties: propsTarefa({ nome, tipo: c.tipo, comodos, prioridade: c.prioridade, ciclo, venc: c.venc || undefined, ultima: c.ultima || undefined, status: "A fazer", meuDia: c.meuDia === true ? hojeBR() : undefined }),
+        properties: propsTarefa({ nome, tipo: c.tipo, comodos, prioridade: c.prioridade, ciclo, repete, venc: c.venc || undefined, ultima: c.ultima || undefined, status: "A fazer", meuDia: c.meuDia === true ? hojeBR() : undefined }),
       });
       return json({ tarefa: lerTarefa(pg) });
     }
@@ -207,7 +220,7 @@ export async function rotasTarefas(c) {
       const hoje = hojeBR();
       // atrasada ou de hoje: conta a partir de hoje; futura: pula a ocorrência marcada
       const base = antes.venc && antes.venc > hoje ? antes.venc : hoje;
-      const novo = { venc: somaDias(base, antes.ciclo), status: "A fazer", meuDia: antes.meuDia === undefined ? undefined : null };
+      const novo = { venc: proximaDe(antes, base), status: "A fazer", meuDia: antes.meuDia === undefined ? undefined : null };
       const pg = await notion(env, `/pages/${c.id}`, "PATCH", { properties: propsTarefa(novo) });
       return json({ tarefa: lerTarefa(pg) });
     }
@@ -215,7 +228,7 @@ export async function rotasTarefas(c) {
     // Editar: só mexe nos campos enviados (vazio limpa tipo, prioridade, ciclo e datas)
     if (req.method === "POST" && sub === "/editar") {
       const c = await corpo(req);
-      await tarefaDe(env, c.id);
+      const antes = lerTarefa(await tarefaDe(env, c.id));
       const novo = {};
       if (c.nome !== undefined) { const nome = limpa(c.nome); if (!nome) throw new HttpErr(400, "Falta o nome da tarefa"); novo.nome = nome; }
       if (c.tipo !== undefined) { if (typeof c.tipo !== "string" || c.tipo.length > 40) throw new HttpErr(400, "Tipo inválido"); novo.tipo = c.tipo.trim(); }
@@ -224,9 +237,18 @@ export async function rotasTarefas(c) {
         if (!Array.isArray(c.comodos) || c.comodos.length > 10 || c.comodos.some((x) => typeof x !== "string" || x.length > 40)) throw new HttpErr(400, "Cômodos inválidos");
         novo.comodos = [...new Set(c.comodos.map((x) => x.replace(/,/g, " ").trim()).filter(Boolean))];
       }
-      if (c.ciclo !== undefined) {
+      if (c.repete !== undefined && c.repete !== null && c.repete !== "") {
+        // regra por dia da semana: o ciclo (intervalo médio) acompanha e vale no lugar do que vier em c.ciclo
+        const r = normalizaRegra(c.repete);
+        if (!r) throw new HttpErr(400, "Repetição inválida");
+        if (antes.repete === undefined) throw new HttpErr(400, 'Crie no Notion a coluna "' + PT.repete + '", do tipo Texto.');
+        novo.repete = r; novo.ciclo = cicloDeRegra(r);
+      } else {
+        if (c.repete !== undefined && antes.repete !== undefined) novo.repete = ""; // limpa a regra
+        if (c.ciclo !== undefined) {
         if (c.ciclo === null || c.ciclo === "") novo.ciclo = null;
         else { const n = Math.round(Number(c.ciclo)); if (!(n >= 1 && n <= 3650)) throw new HttpErr(400, "Ciclo inválido"); novo.ciclo = n; }
+        }
       }
       for (const k of ["venc", "ultima"]) {
         if (c[k] === undefined) continue;

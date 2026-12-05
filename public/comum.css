@@ -244,3 +244,13 @@ main:has(#cfg:not([hidden])) #msg:not(:empty),main:has(#app input[type=password]
 
 /* ===== acessibilidade: quem prefere menos movimento não vê animação nem transição ===== */
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* repetição por dia da semana (seletor de dias + a cada N semanas) */
+.semana-painel{display:flex;flex-direction:column;gap:8px;margin:2px 0}
+.semana-painel[hidden],.campo-repete input[hidden]{display:none}
+.semana-dias{display:flex;flex-wrap:nowrap;gap:6px}
+.semana-dias .chip.dia-sem{flex:1 1 0;min-width:0;padding:8px 0;text-align:center;justify-content:center}
+.semana-linha{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.semana-linha select{flex:1 1 150px;min-width:0}
+.sem-resumo:empty{display:none}
+.campo-repete{display:flex;flex-direction:column;gap:8px}

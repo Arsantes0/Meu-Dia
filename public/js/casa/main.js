@@ -5,6 +5,8 @@ import { dias, fmt, hojeBR, somaDias } from "../lib/datas.js";
 import { $, campoDataLimpavel, confirmar, detalhes, h } from "../lib/dom.js";
 import { erroAtual, mostrarErro } from "../lib/erro.js";
 import { plural } from "../lib/formato.js";
+import { primeiraData, proximaDe, rotuloRepete as rotuloRepeteBase } from "../lib/repeticao.js";
+import { campoRepete, repeteDoForm, repeteDoRapido, repeteRapido } from "../lib/repeticao-ui.js";
 import { encerrarSessao, mostrarFormLogin, tentarEntrar } from "../lib/login.js";
 
 // ===== Configuração =====
@@ -117,6 +119,7 @@ function situacao(t) {
 }
 const atrasada = (t) => t.status !== "Feito" && ["m-warn", "m-bad"].includes(situacao(t).cls);
 const nomeCiclo = (c) => NOMES_CICLO[c] || `a cada ${c} dias`;
+const rotuloRepete = (t) => rotuloRepeteBase(t, nomeCiclo);
 const urgencia = (a, b) => (situacao(a).restantes ?? 1e9) - (situacao(b).restantes ?? 1e9) || (ORDEM_PRIO[a.prioridade] ?? 3) - (ORDEM_PRIO[b.prioridade] ?? 3);
 const andamento = (t) => (t.status === "Fazendo" ? 0 : 1);
 const porPrio = (a, b) => andamento(a) - andamento(b) || (ORDEM_PRIO[a.prioridade] ?? 3) - (ORDEM_PRIO[b.prioridade] ?? 3) || pt(a.nome, b.nome);
@@ -131,7 +134,9 @@ const todosComodos = () => [...new Set([...SUGESTOES, ...D.tarefas.flatMap((t) =
 async function concluir(id) {
   const t = porId(id); if (!t || t.pend) return;
   // mesma regra do servidor, aplicada na hora
-  const previsto = t.ciclo > 0 ? { ultima: D.hoje, venc: somaDias(D.hoje, t.ciclo), status: "A fazer" } : { ultima: D.hoje, status: "Feito" };
+  const baseRep = t.venc && t.venc > D.hoje ? t.venc : D.hoje;
+  const previsto = t.repete ? { ultima: D.hoje, venc: proximaDe(t, baseRep), status: "A fazer" }
+    : t.ciclo > 0 ? { ultima: D.hoje, venc: somaDias(D.hoje, t.ciclo), status: "A fazer" } : { ultima: D.hoje, status: "Feito" };
   troca(id, { ...t, ...previsto, pend: true });
   await gravar(`concluir "${t.nome}"`, () => troca(id, t), async () => {
     const r = await post("/concluir", { id });
@@ -151,7 +156,7 @@ async function pular(id) {
   const t = porId(id); if (!t || t.pend) return;
   const base = t.venc && t.venc > D.hoje ? t.venc : D.hoje;
   anterior.delete(id);
-  troca(id, { ...t, venc: somaDias(base, t.ciclo), status: "A fazer", pend: true });
+  troca(id, { ...t, venc: proximaDe(t, base), status: "A fazer", pend: true });
   await gravar(`pular "${t.nome}"`, () => troca(id, t), async () => { troca(id, (await post("/pular", { id })).tarefa); });
 }
 async function criar(ev) {
@@ -160,16 +165,19 @@ async function criar(ev) {
   const form = ev.target, v = Object.fromEntries(new FormData(form));
   const nome = v.nome.trim(); if (!nome) return;
   if (v.quando === "data" && !v.data) return mostrarErro("Escolha a data de vencimento.");
-  const venc = { hoje: D.hoje, amanha: somaDias(D.hoje, 1), sem: "", data: v.data }[v.quando];
-  const ciclo = v.ciclo ? Number(v.ciclo) : null, comodos = [...new Set(listaComodos(v.comodos))];
-  const tmp = { id: "tmp:" + ++S.seq, nome, tipo: TIPO, comodos, prioridade: v.prioridade, ciclo, ultima: null, venc: venc || null, status: "A fazer", pend: true };
+  const rep = repeteDoRapido(v);
+  if (v.ciclo === "sem" && !rep.repete) return mostrarErro("Marque ao menos um dia da semana.");
+  let venc = { hoje: D.hoje, amanha: somaDias(D.hoje, 1), sem: "", data: v.data }[v.quando];
+  if (!venc && rep.repete) venc = primeiraData(rep.repete, D.hoje); // "sem data" + dias da semana: vence na primeira ocorrência
+  const ciclo = rep.ciclo, comodos = [...new Set(listaComodos(v.comodos))];
+  const tmp = { id: "tmp:" + ++S.seq, nome, tipo: TIPO, comodos, prioridade: v.prioridade, ciclo, repete: rep.repete, ultima: null, venc: venc || null, status: "A fazer", pend: true };
   D.tarefas.push(tmp);
   form.elements.nome.value = "";
   await gravar(`criar "${nome}"`, () => {
     D.tarefas = D.tarefas.filter((t) => t.id !== tmp.id);
     if (!form.elements.nome.value) form.elements.nome.value = nome;
   }, async () => {
-    const r = await post("/criar", { nome, tipo: TIPO, comodos, prioridade: v.prioridade, ciclo: ciclo || undefined, venc: venc || undefined });
+    const r = await post("/criar", { nome, tipo: TIPO, comodos, prioridade: v.prioridade, ...(rep.repete ? { repete: rep.repete } : { ciclo: ciclo || undefined }), venc: venc || undefined });
     troca(tmp.id, r.tarefa);
   });
 }
@@ -186,7 +194,7 @@ const abrirEdicao = (id) => { fecharEdicao(); S.editId = id; render(); };
 const campo = (rot, el) => h("label", {}, rot, el);
 const valoresDo = (f) => {
   const v = new FormData(f);
-  return { nome: v.get("nome").trim(), comodos: listaComodos(v.get("comodos")), prioridade: v.get("prioridade"), ciclo: v.get("ciclo") || null, venc: v.get("venc") || null, ultima: v.get("ultima") || null };
+  return { nome: v.get("nome").trim(), comodos: listaComodos(v.get("comodos")), prioridade: v.get("prioridade"), ...repeteDoForm(v), venc: v.get("venc") || null, ultima: v.get("ultima") || null };
 };
 // Sugestões de cômodos: tocar liga ou desliga o nome no campo de texto
 function chipsComodos(input, caixa = h("div", { class: "chips mini", role: "group", "aria-label": "Cômodos sugeridos" })) {
@@ -210,7 +218,8 @@ function formEditar(t) {
     chipsComodos(comodos),
     h("div", { class: "linha" },
       campo("Prioridade", h("select", { name: "prioridade" }, [h("option", { value: "" }, "—"), ...PRIORIDADES.map((p) => h("option", { value: p, selected: p === t.prioridade ? "" : false }, p))])),
-      campo("Repete a cada (dias)", h("input", { name: "ciclo", type: "number", min: 1, max: 3650, inputmode: "numeric", value: t.ciclo ?? "", placeholder: "vazio = única" }))),
+      ),
+    campoRepete(t),
     h("div", { class: "linha" },
       campo("Vencimento", campoDataLimpavel({ name: "venc", value: t.venc || "" })),
       campo("Última conclusão", campoDataLimpavel({ name: "ultima", value: t.ultima || "", max: D.hoje }))),
@@ -270,7 +279,7 @@ function item(t, { regua = false, mostraComodos = true } = {}) {
       h("div", { class: "nome" }, t.nome),
       h("div", { class: "meta" },
         fazendo ? [h("span", { class: "pill andamento" }, "Em andamento"), " "] : null,
-        h("span", { class: "pill tipo" }, t.ciclo ? "↻ " + nomeCiclo(t.ciclo) : "Pontual"), " ",
+        h("span", { class: "pill tipo" }, t.ciclo ? "↻ " + rotuloRepete(t) : "Pontual"), " ",
         t.prioridade ? h("span", { class: "pill " + cls }, t.prioridade) : null,
         regua && !feito ? [" ", h("span", { class: "sit" }, s.texto)] : null),
       linhaDetalhe.length ? h("div", { class: "meta" }, linhaDetalhe) : null,
@@ -360,6 +369,7 @@ $("sair").onclick = sair;
 $("nova").addEventListener("submit", criar);
 $("nova").elements.quando.addEventListener("change", () => { $("nova").elements.data.hidden = $("nova").elements.quando.value !== "data"; });
 $("nova").elements.ciclo.replaceChildren(...REPETE.map(([n, v]) => h("option", { value: v }, n)));
+repeteRapido($("nova").elements.ciclo); // acrescenta "Dias da semana…"
 document.addEventListener("visibilitychange", () => { if (!document.hidden && S.logado) carregar(); });
 setInterval(() => { if (S.logado && S.temDados && D.hoje !== hojeBR()) carregar(true); }, 60000); // virou o dia com a página aberta
 const guardado = lerCache();

@@ -1,7 +1,7 @@
 // Aba Meu dia: o que é prioridade hoje, busca/criação, ordenação e gráfico em dia × atrasadas.
 import { itemHoje } from "./hoje.js";
 import { marcarDia } from "../acoes.js";
-import { atrasada, ehManut, ehRotina, feitaHoje, noMeuDia, nomeCiclo, temColuna } from "../dados.js";
+import { atrasada, ehManut, ehRotina, feitaHoje, noMeuDia, rotuloRepete, temColuna } from "../dados.js";
 import { D, S, fecharEdicao, renderizar } from "../estado.js";
 import { alcaArrastar, barraOrdem, botoesMover, comparador, ordemSalva, sincronizaRotina } from "../ordem.js";
 import { fmt } from "../../lib/datas.js";
@@ -27,7 +27,7 @@ export function opcoesDia() {
     .sort((a, b) => (a.venc || "9999").localeCompare(b.venc || "9999"));
   diaOpcoes.replaceChildren(...(lista.length ? lista.map((t) => h("div", { class: "item dia-op" },
     h("div", { class: "corpo" }, h("div", { class: "nome" }, t.nome),
-      h("div", { class: "meta" }, [t.ciclo ? "↻ " + nomeCiclo(t.ciclo) : "Pontual", t.venc ? (atrasada(t) ? "atrasada desde " : "vence ") + fmt(t.venc) : "sem data", t.tipo, ...t.comodos].filter(Boolean).join(" · "))),
+      h("div", { class: "meta" }, [t.ciclo ? "↻ " + rotuloRepete(t) : "Pontual", t.venc ? (atrasada(t) ? "atrasada desde " : "vence ") + fmt(t.venc) : "sem data", t.tipo, ...t.comodos].filter(Boolean).join(" · "))),
     h("button", { type: "button", class: "btn sec peq", "aria-label": "Adicionar ao meu dia: " + t.nome, onclick: () => marcarDia(t.id, true) }, "＋ Meu dia")))
     : [h("p", { class: "vazio" }, q ? "Nenhuma tarefa encontrada." : "Não há mais tarefas para adicionar.")]));
 }

@@ -1,6 +1,6 @@
 // Aba Tarefas: atrasadas, vencem hoje, concluídas e listas recolhidas.
 import { concluir, desfazer } from "../acoes.js";
-import { ehManut, ehRotina, feitaHoje, nomeCiclo } from "../dados.js";
+import { ehManut, ehRotina, feitaHoje, rotuloRepete } from "../dados.js";
 import { btnEditar, formEditar } from "../edicao.js";
 import { D, S, renderizar } from "../estado.js";
 import { comparador } from "../ordem.js";
@@ -29,7 +29,7 @@ export function itemHoje(t) {
       h("div", { class: "nome" }, t.nome),
       h("div", { class: "meta" },
         fazendo ? [h("span", { class: "pill andamento" }, "Em andamento"), " "] : null,
-        h("span", { class: "pill tipo" }, t.ciclo ? "↻ " + nomeCiclo(t.ciclo) : "Pontual"), " ",
+        h("span", { class: "pill tipo" }, t.ciclo ? "↻ " + rotuloRepete(t) : "Pontual"), " ",
         feito ? (t.prioridade ? h("span", { class: "pill " + cls }, t.prioridade) : null) : btnPrioridade(t)),
       h("div", { class: "meta" },
         !feito ? [campoDataRapida(t), " "] : (prazo ? [prazo, " "] : null),

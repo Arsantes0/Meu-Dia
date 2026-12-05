@@ -4,13 +4,16 @@ import { porId, troca } from "./dados.js";
 import { D, S, anterior, fecharEdicao, renderizar } from "./estado.js";
 import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "./sync.js";
 import { somaDias } from "../lib/datas.js";
+import { proximaDe } from "../lib/repeticao.js";
 import { mostrarErro } from "../lib/erro.js";
 
 export async function concluir(id) {
   const t = porId(id); if (!t || t.pend) return;
   const antes = { ultima: t.ultima, venc: t.venc, status: t.status };
   // mesma regra do servidor, aplicada na hora
-  const previsto = t.ciclo > 0 ? { ultima: D.hoje, venc: somaDias(D.hoje, t.ciclo), status: "A fazer" } : { ultima: D.hoje, status: "Feito" };
+  const baseRep = t.venc && t.venc > D.hoje ? t.venc : D.hoje; // por dia da semana: conta do vencimento se foi feita antes da hora
+  const previsto = t.repete ? { ultima: D.hoje, venc: proximaDe(t, baseRep), status: "A fazer" }
+    : t.ciclo > 0 ? { ultima: D.hoje, venc: somaDias(D.hoje, t.ciclo), status: "A fazer" } : { ultima: D.hoje, status: "Feito" };
   inicioGravacao(); troca(id, { ...t, ...previsto, pend: true }); renderizar();
   try {
     const r = await chamar(R + "/concluir", { id });
@@ -32,7 +35,7 @@ export async function pular(id) {
   const t = porId(id); if (!t || t.pend) return;
   const base = t.venc && t.venc > D.hoje ? t.venc : D.hoje;
   inicioGravacao(); anterior.delete(id);
-  troca(id, { ...t, venc: somaDias(base, t.ciclo), status: "A fazer", ...(t.meuDia === undefined ? {} : { meuDia: null }), pend: true }); renderizar();
+  troca(id, { ...t, venc: proximaDe(t, base), status: "A fazer", ...(t.meuDia === undefined ? {} : { meuDia: null }), pend: true }); renderizar();
   try {
     const r = await chamar(R + "/pular", { id });
     troca(id, r.tarefa);

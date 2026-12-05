@@ -7,6 +7,7 @@ import { chamar, fimGravacao, inicioGravacao } from "./sync.js";
 import { campo } from "./ui.js";
 import { botaoLimpar, campoDataLimpavel, confirmar, h } from "../lib/dom.js";
 import { mostrarErro } from "../lib/erro.js";
+import { campoRepete, repeteDoForm } from "../lib/repeticao-ui.js";
 
 export const abrirEdicao = (id) => { fecharEdicao(); S.editId = id; renderizar(); };
 export const btnEditar = (t) => h("button", { class: "btn sec peq", disabled: t.pend ? "" : false, "aria-label": "Editar: " + t.nome, onclick: () => abrirEdicao(t.id) }, "Editar");
@@ -16,7 +17,7 @@ function valoresDo(f) {
   return {
     nome: v.get("nome").trim(), tipo: v.get("tipo").trim(), comodos: listaComodos(v.get("comodos")),
     prioridade: v.get("prioridade"), status: v.get("status"),
-    ciclo: v.get("ciclo") || null, venc: v.get("venc") || null, ultima: v.get("ultima") || null,
+    ...repeteDoForm(v), venc: v.get("venc") || null, ultima: v.get("ultima") || null,
   };
 }
 // Sugestões de cômodos já usados: tocar liga ou desliga no campo de texto
@@ -49,7 +50,8 @@ export function formEditar(t) {
     h("div", { class: "linha" },
       campo("Prioridade", h("select", { name: "prioridade" }, opc(PRIORIDADES, t.prioridade, "—"))),
       campo("Status", h("select", { name: "status" }, opc(STATUS, t.status).concat(STATUS.includes(t.status) ? [] : [h("option", { value: t.status, selected: "" }, `${t.status} (descontinuado — escolha outro)`)]))),
-      campo("Repete a cada (dias)", h("input", { name: "ciclo", type: "number", min: 1, max: 3650, inputmode: "numeric", value: t.ciclo ?? "", placeholder: "vazio = única" }))),
+      ),
+    campoRepete(t),
     h("div", { class: "linha" },
       campo("Vencimento", campoDataLimpavel({ name: "venc", value: t.venc || "", title: "Deixe em branco para tarefa sem data." })),
       campo("Última conclusão", campoDataLimpavel({ name: "ultima", value: t.ultima || "" }))),
