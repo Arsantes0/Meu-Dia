@@ -48,12 +48,19 @@ export function rotuloRegra(regra) {
   const r = typeof regra === "string" ? lerRegra(regra) : regra;
   if (!r) return "";
   const nomes = r.dias.map((d) => DIAS_CURTO[d]);
+  const mesmos = (a) => a.length === r.dias.length && a.every((d, i) => d === r.dias[i]);
+  // atalhos curtos e, quando a maioria dos dias está marcada, a lista de exceções ("todo dia, exceto sáb")
+  const falta = [0, 1, 2, 3, 4, 5, 6].filter((d) => !r.dias.includes(d)).map((d) => DIAS_CURTO[d]);
+  const dias = mesmos([1, 2, 3, 4, 5]) ? "dias úteis" : mesmos([0, 6]) ? "fins de semana" : null;
   if (r.n === 1) {
     if (r.dias.length === 7) return "todo dia";
+    if (dias) return dias;
     if (r.dias.length === 1) { const d = r.dias[0]; return (d === 0 || d === 6 ? "todo " : "toda ") + DIAS_LONGO[d]; }
+    if (r.dias.length >= 4) return "todo dia, exceto " + lista(falta);
     return "toda " + lista(nomes);
   }
-  return (r.dias.length === 7 ? `a cada ${r.n} semanas` : `a cada ${r.n} semanas · ${lista(nomes)}`);
+  if (r.dias.length === 7) return `a cada ${r.n} semanas`;
+  return `a cada ${r.n} semanas · ` + (dias || (r.dias.length >= 4 ? "exceto " + lista(falta) : lista(nomes)));
 }
 
 // Próximo vencimento de uma tarefa que se repete, contado a partir de `base`

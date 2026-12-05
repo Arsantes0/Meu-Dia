@@ -1,6 +1,6 @@
 // Seletor de repetição por dia da semana (chips D S T Q Q S S + "a cada N semanas").
 // Guarda a regra num <input type="hidden" name="repete">, então funciona com FormData.
-import { DIAS_CURTO, DIAS_LONGO, MAX_SEMANAS, cicloDeRegra, lerRegra, textoRegra } from "./repeticao.js";
+import { DIAS_CURTO, DIAS_LONGO, MAX_SEMANAS, cicloDeRegra, lerRegra, rotuloRegra, textoRegra } from "./repeticao.js";
 import { h } from "./dom.js";
 
 const INICIAL = ["D", "S", "T", "Q", "Q", "S", "S"];
@@ -22,13 +22,15 @@ export function painelSemana(regraInicial = "") {
   function sincroniza(avisa) {
     botoes.forEach((b, d) => b.setAttribute("aria-pressed", String(marcados.has(d))));
     oculto.value = valor();
-    resumo.textContent = marcados.size ? "" : "Marque ao menos um dia da semana.";
+    resumo.textContent = !marcados.size ? "Marque ao menos um dia da semana."
+      : marcados.size === 7 ? "Todo dia. Toque num dia para tirá-lo (ex.: todo dia, exceto sáb)."
+      : "Repete " + rotuloRegra({ n: Number(semanas.value), dias: [...marcados] }) + ".";
     if (avisa) oculto.dispatchEvent(new Event("change", { bubbles: true }));
   }
   semanas.addEventListener("change", () => sincroniza(true));
   const el = h("div", { class: "semana-painel u-fx100p" },
     h("div", { class: "chips semana-dias", role: "group", "aria-label": "Dias da semana" }, botoes),
-    h("div", { class: "semana-linha" }, semanas, atalho("Dias úteis", [1, 2, 3, 4, 5]), atalho("Fim de semana", [0, 6]), atalho("Todo dia", [0, 1, 2, 3, 4, 5, 6])),
+    h("div", { class: "semana-linha" }, semanas, atalho("Dias úteis", [1, 2, 3, 4, 5]), atalho("Fim de semana", [0, 6]), atalho("Todo dia, exceto…", [0, 1, 2, 3, 4, 5, 6])),
     resumo, oculto);
   sincroniza(false);
   return {
