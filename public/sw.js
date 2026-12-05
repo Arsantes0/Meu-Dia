@@ -1,9 +1,10 @@
-const V = "v48";
+const V = "v44";
 const ASSETS = [
-  "/tarefas", "/casa", "/tempo", "/leitura", "/estudo", "/capturas", "/manifest.json", "/icon-192.png", "/icon-512.png", "/comum.css", "/tempo.css", "/casa.css", "/tarefas.css", "/leitura.css", "/estudo.css", "/capturas.css", "/comum.js",
+  "/tarefas", "/casa", "/tempo", "/leitura", "/estudo", "/dados", "/manifest.json", "/icon-192.png", "/icon-512.png", "/comum.css", "/tempo.css", "/casa.css", "/tarefas.css", "/leitura.css", "/estudo.css", "/dados.css", "/comum.js",
   "/js/casa/main.js",
-  "/js/capturas/core.js",
-  "/js/capturas/main.js",
+  "/js/dados/coletar.js",
+  "/js/dados/main.js",
+  "/js/dados/montar.js",
   "/js/estudo/abas/analises.js",
   "/js/estudo/abas/assuntos.js",
   "/js/estudo/abas/desempenho.js",
@@ -56,7 +57,6 @@ const ASSETS = [
   "/js/tarefas/main.js",
   "/js/tarefas/novo.js",
   "/js/tarefas/ordem.js",
-  "/js/tarefas/ordem-core.js",
   "/js/tarefas/sessao.js",
   "/js/tarefas/sync.js",
   "/js/tarefas/ui.js",
@@ -86,7 +86,7 @@ const ASSETS = [
   "/js/tempo/sync.js",
   "/js/tempo/ui.js",
 ];
-const pagina = (p) => (p === "/tarefas" || p === "/tarefas/" ? "/tarefas" : p === "/casa" || p === "/casa/" ? "/casa" : p === "/leitura" || p === "/leitura/" ? "/leitura" : p === "/estudo" || p === "/estudo/" ? "/estudo" : p === "/tempo" || p === "/tempo/" ? "/tempo" : p === "/capturas" || p === "/capturas/" ? "/capturas" : "/tarefas");
+const pagina = (p) => (p === "/tarefas" || p === "/tarefas/" ? "/tarefas" : p === "/casa" || p === "/casa/" ? "/casa" : p === "/leitura" || p === "/leitura/" ? "/leitura" : p === "/estudo" || p === "/estudo/" ? "/estudo" : p === "/dados" || p === "/dados/" ? "/dados" : p === "/tempo" || p === "/tempo/" ? "/tempo" : "/tarefas");
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(V).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
