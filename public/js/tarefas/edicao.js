@@ -39,12 +39,12 @@ export function formEditar(t) {
   if (S.formAtual?.dataset.id === t.id) return S.formAtual;
   const tipos = tiposFormulario();
   const opc = (lista, atual, vazio) => (vazio ? [h("option", { value: "" }, vazio)] : []).concat(lista.map((v) => h("option", { value: v, selected: v === atual ? "" : false }, v)));
-  const comodos = h("input", { name: "comodos", value: t.comodos.join(", ") });
+  const comodos = h("input", { name: "comodos", value: t.comodos.join(", "), placeholder: "Separe por vírgula" });
   const f = h("form", { class: "item editar", "data-id": t.id },
     campo("Tarefa", h("input", { name: "nome", value: t.nome, required: true, maxlength: 200 })),
     h("div", { class: "linha" },
       campo("Tipo", h("input", { name: "tipo", value: t.tipo, list: "lista-tipos", maxlength: 40 })),
-      campo("Cômodos (separe por vírgula)", comodos)),
+      campo("Cômodos", comodos)),
     chipsComodos(comodos),
     h("datalist", { id: "lista-tipos" }, tipos.map((x) => h("option", { value: x }))),
     h("div", { class: "linha" },
