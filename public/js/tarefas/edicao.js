@@ -5,7 +5,7 @@ import { troca, tiposFormulario } from "./dados.js";
 import { D, S, anterior, fecharEdicao, renderizar } from "./estado.js";
 import { chamar, fimGravacao, inicioGravacao } from "./sync.js";
 import { campo } from "./ui.js";
-import { confirmar, h } from "../lib/dom.js";
+import { botaoLimpar, campoDataLimpavel, confirmar, h } from "../lib/dom.js";
 import { mostrarErro } from "../lib/erro.js";
 
 export const abrirEdicao = (id) => { fecharEdicao(); S.editId = id; renderizar(); };
@@ -51,8 +51,8 @@ export function formEditar(t) {
       campo("Status", h("select", { name: "status" }, opc(STATUS, t.status).concat(STATUS.includes(t.status) ? [] : [h("option", { value: t.status, selected: "" }, `${t.status} (descontinuado — escolha outro)`)]))),
       campo("Repete a cada (dias)", h("input", { name: "ciclo", type: "number", min: 1, max: 3650, inputmode: "numeric", value: t.ciclo ?? "", placeholder: "vazio = única" }))),
     h("div", { class: "linha" },
-      campo("Vencimento", h("input", { name: "venc", type: "date", value: t.venc || "", title: "Deixe em branco para tarefa sem data." })),
-      campo("Última conclusão", h("input", { name: "ultima", type: "date", value: t.ultima || "" }))),
+      campo("Vencimento", campoDataLimpavel({ name: "venc", value: t.venc || "", title: "Deixe em branco para tarefa sem data." })),
+      campo("Última conclusão", campoDataLimpavel({ name: "ultima", value: t.ultima || "" }))),
     h("div", { class: "linha" },
       h("button", { class: "btn" }, "Salvar"),
       h("button", { type: "button", class: "btn sec", onclick: () => { fecharEdicao(); renderizar(); } }, "Cancelar"),

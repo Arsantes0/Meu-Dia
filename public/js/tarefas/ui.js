@@ -1,7 +1,7 @@
 // Peças visuais reutilizadas pelas abas.
 import { ajustar, marcarDia, pular } from "./acoes.js";
 import { D } from "./estado.js";
-import { confirmar, h } from "../lib/dom.js";
+import { botaoLimpar, confirmar, h } from "../lib/dom.js";
 
 export const campo = (rot, el) => h("label", {}, rot, el);
 
@@ -29,6 +29,10 @@ export function btnPrioridade(t) {
     "aria-label": "Prioridade: " + (t.prioridade || "sem prioridade") + " — toque para alterar",
     onclick: () => ajustar(t.id, "prioridade", prox[t.prioridade] || "Alta") }, t.prioridade || "Sem prioridade");
 }
-export const campoDataRapida = (t) => h("input", { type: "date", class: "prazo-data", value: t.venc || "",
-  disabled: t.pend ? "" : false, "aria-label": "Data de vencimento de " + t.nome, title: "Deixe em branco para não ter data",
-  onchange: (e) => ajustar(t.id, "venc", e.target.value || null) });
+export const campoDataRapida = (t) => {
+  const inp = h("input", { type: "date", class: "prazo-data", value: t.venc || "",
+    disabled: t.pend ? "" : false, "aria-label": "Data de vencimento de " + t.nome, title: "Toque para escolher; deixe em branco para sem data",
+    onchange: (e) => ajustar(t.id, "venc", e.target.value || null) });
+  const limpar = t.venc && !t.pend ? botaoLimpar(inp, "a data de " + t.nome) : null;
+  return h("span", { class: "prazo-rapido" }, inp, limpar);
+};

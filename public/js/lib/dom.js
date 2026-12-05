@@ -25,3 +25,15 @@ export function confirmar(btn, fn, texto = "Confirmar?") {
   btn._t = setTimeout(btn._desarma, 6000);
   document.addEventListener("pointerdown", fora, true);
 }
+
+// Botão "✕" que esvazia um campo (em campos de data, apagar pelo teclado/toque é difícil) e dispara o change do app.
+export function botaoLimpar(inp, rotulo = "a data") {
+  return h("button", { type: "button", class: "btn-limpar-campo", title: "Limpar data", "aria-label": "Limpar " + rotulo,
+    onclick: (ev) => { ev.preventDefault(); inp.value = ""; inp.dispatchEvent(new Event("change", { bubbles: true })); } }, "✕");
+}
+// Campo de data com botão de limpar, pronto para colocar dentro de um label/campo.
+export function campoDataLimpavel(attrs) {
+  const inp = h("input", Object.assign({ type: "date" }, attrs));
+  const btn = attrs && attrs.disabled ? null : botaoLimpar(inp, "a data");
+  return h("span", { class: "campo-com-limpar" }, inp, btn);
+}

@@ -2,7 +2,7 @@
 // mostrando só as tarefas do tipo "Doméstica", organizadas por cômodo. Ponto de entrada (módulo).
 import { criaApi } from "../lib/api.js";
 import { dias, fmt, hojeBR, somaDias } from "../lib/datas.js";
-import { $, confirmar, detalhes, h } from "../lib/dom.js";
+import { $, campoDataLimpavel, confirmar, detalhes, h } from "../lib/dom.js";
 import { erroAtual, mostrarErro } from "../lib/erro.js";
 import { plural } from "../lib/formato.js";
 import { encerrarSessao, mostrarFormLogin, tentarEntrar } from "../lib/login.js";
@@ -212,8 +212,8 @@ function formEditar(t) {
       campo("Prioridade", h("select", { name: "prioridade" }, [h("option", { value: "" }, "—"), ...PRIORIDADES.map((p) => h("option", { value: p, selected: p === t.prioridade ? "" : false }, p))])),
       campo("Repete a cada (dias)", h("input", { name: "ciclo", type: "number", min: 1, max: 3650, inputmode: "numeric", value: t.ciclo ?? "", placeholder: "vazio = única" }))),
     h("div", { class: "linha" },
-      campo("Vencimento", h("input", { name: "venc", type: "date", value: t.venc || "" })),
-      campo("Última conclusão", h("input", { name: "ultima", type: "date", value: t.ultima || "", max: D.hoje }))),
+      campo("Vencimento", campoDataLimpavel({ name: "venc", value: t.venc || "" })),
+      campo("Última conclusão", campoDataLimpavel({ name: "ultima", value: t.ultima || "", max: D.hoje }))),
     h("div", { class: "linha" },
       h("button", { class: "btn" }, "Salvar"),
       h("button", { type: "button", class: "btn sec", onclick: () => { fecharEdicao(); render(); } }, "Cancelar"),
