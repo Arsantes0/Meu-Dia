@@ -276,6 +276,10 @@ main:has(#cfg:not([hidden])) #msg:not(:empty),main:has(#app input[type=password]
 .sync[data-estado=falhou],.sync[data-estado=offline]{color:var(--pend-ink)}
 .calma-btns{display:flex;flex-wrap:wrap;gap:var(--e1)}
 .calma .chip{min-height:40px;padding:6px 12px;font-size:.8125rem}
+/* Tempo tem uma regra global ".pg-tempo button" (fundo primário, largura 100%) que ganha de .chip; aqui o botão da faixa volta a ser igual ao das outras páginas */
+.pg-tempo .calma .chip{width:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;font-weight:400;letter-spacing:normal;box-shadow:none}
+.pg-tempo .calma .chip:hover{border-color:var(--ink)}
+.pg-tempo .calma .chip[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
 /* na tela de entrada (senha) a faixa não faz sentido */
 main:has(#cfg:not([hidden])) .calma,main:has(#app input[type=password]) .calma{display:none}
 
