@@ -120,6 +120,9 @@ export const estadoSemanaCat = (mp, c, d, hoje) => {
   const n = S.freq[c] || 1, mn = S.metas[c] || 1;
   const ini = inicioSemana(d), fim = addDias(ini, 6);   // domingo a sábado
   const fechado = fim < hoje;                          // semana já encerrou antes de hoje?
+  // dia passado da semana corrente: nunca fica "em andamento" — vale o resultado até agora;
+  // se a meta semanal ainda é alcançável, ela não pesa no estado desse dia (vale a meta diária)
+  if (!fechado && d < hoje) { const r = estadoSemanaCat(mp, c, hoje, hoje); return r === "andamento" ? "folga" : r; }
   const ate = fechado ? fim : d < hoje ? d : hoje;
   let cnt = 0;
   for (let x = ini; x <= ate; x = addDias(x, 1)) if ((mp[x]?.[c] || 0) >= mn) cnt++;
