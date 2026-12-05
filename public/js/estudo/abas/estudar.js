@@ -3,7 +3,7 @@ import { apagarSessao, registrarSessao } from "../acoes.js";
 import { DSEM, TIPOS } from "../config.js";
 import { cronometro } from "../cronometro.js";
 import { assuntoPor, corMateria, nomeDia, sequencia } from "../dados.js";
-import { D, IDX, S, renderizar } from "../estado.js";
+import { D, IDX, S } from "../estado.js";
 import { NOTAS, nomeNota } from "../revisao.js";
 import { anel, opcoesAssunto, regua } from "../ui.js";
 import { somaDias } from "../../lib/datas.js";

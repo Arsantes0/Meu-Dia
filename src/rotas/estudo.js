@@ -10,8 +10,8 @@ const assuntoDe = (p) => ({
   materia: p.properties[PE.materia]?.select?.name || "",
   status: p.properties[PE.status]?.select?.name || "A estudar",
   meta: p.properties[PE.meta]?.number ?? null,
-  prazo: p.properties[PE.prazo]?.date?.start || null,
-  prox: p.properties[PE.prox]?.date?.start || null,
+  prazo: p.properties[PE.prazo]?.date?.start?.slice(0, 10) || null,
+  prox: p.properties[PE.prox]?.date?.start?.slice(0, 10) || null,
   revs: p.properties[PE.revs]?.number || 0,
   intervalo: p.properties[PE.intervalo]?.number ?? null,   // último intervalo agendado (dias)
   facil: p.properties[PE.facil]?.number ?? null,           // fator de facilidade (cresce com acertos, cai com erros)
@@ -20,7 +20,7 @@ const assuntoDe = (p) => ({
 const sessEstudoDe = (p) => ({
   id: p.id,
   assunto: p.properties[PE.sAssunto]?.relation?.[0]?.id,
-  data: p.properties[PE.sData]?.date?.start,
+  data: p.properties[PE.sData]?.date?.start?.slice(0, 10),
   minutos: p.properties[PE.sMin]?.number || 0,
   tipo: p.properties[PE.sTipo]?.select?.name || "Estudo",
   nota: p.properties[PE.sNota]?.number ?? null,            // desempenho na revisão: 1 Errei, 2 Difícil, 3 Bom, 4 Fácil

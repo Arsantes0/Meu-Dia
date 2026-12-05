@@ -43,7 +43,7 @@ export const livroDe = (p) => ({
 export const sessaoDe = (p) => ({
   id: p.id,
   livro: p.properties[PL.livro]?.relation?.[0]?.id,
-  data: p.properties[PL.data]?.date?.start,
+  data: p.properties[PL.data]?.date?.start?.slice(0, 10),
   paginas: p.properties[PL.paginas]?.number || 0,
   minutos: p.properties[PL.minutos]?.number || 0,
 });
