@@ -6,7 +6,7 @@ import { restauraDetalhes } from "../detalhe.js";
 import { S } from "../estado.js";
 import { desvio, forcaR, media, pearson, perfilCV } from "../estatistica.js";
 import { f1, f2, fmt, plural1 } from "../formato.js";
-import { ehSem, estadoDia, metaDia, primeiroDom, quebrasSeq, seqInfo, taxa, vezesSem } from "../metas.js";
+import { ehSem, estadoDia, estadoDiaCombinado, metaDia, primeiroDom, quebrasSeq, seqInfo, taxa, vezesSem } from "../metas.js";
 import { alvo, calc, curto, esc, linhaQuebra } from "../ui.js";
 import { $ } from "../../lib/dom.js";
 import { mediana } from "../../lib/estat.js";
@@ -25,13 +25,13 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
 
   // Gráfico 14 dias: pilha por categoria, meta do dia e estado de cada dia (✓ Em dia · ▼ Atrasada · – Folga · … Em andamento)
   const dias = Array.from({ length: 14 }, (_, i) => addDias(hoje, i - 13));
-  const tot = dias.map((d) => totalDia(mp, d)), totD = dias.map((d) => totalDiaD(mp, d)); // totD: só categorias com meta por dia
+  const tot = dias.map((d) => totalDia(mp, d)), totD = dias.map((d) => totalDiaD(mp, d));
   const metaDoDia = (d) => PROD.reduce((s, c) => s + metaDia(c, d), 0); // meta efetiva do dia (respeita folgas e exceções)
   const metasDias = dias.map(metaDoDia);
   const max = Math.max(...metasDias, ...tot, 1), SL = 26, H = 150, BASE = 18 + H;
   let svg = `<svg class="graf" viewBox="0 0 ${SL * 14} ${BASE + 36}" role="group" aria-label="Minutos por dia nos últimos 14 dias">`;
   dias.forEach((d, i) => {
-    const x = i * SL, k = estadoDia(totD[i], metasDias[i], d, hoje), yM = BASE - (metasDias[i] / max) * H;
+    const x = i * SL, k = estadoDiaCombinado(estadoDia(totD[i], metasDias[i], d, hoje), mp, d, hoje), yM = BASE - (metasDias[i] / max) * H;
     let y = BASE;
     for (const c of PROD) { const hh = ((mp[d]?.[c] || 0) / max) * H; if (hh > 0) { svg += `<rect x="${x + 5}" y="${y - hh}" width="${SL - 10}" height="${hh}" fill="${COR[c]}" stroke="var(--card)" stroke-width="1" rx="2"/>`; y -= hh; } }
     if (metasDias[i] > 0) svg += `<line x1="${x + 1}" x2="${x + SL - 1}" y1="${yM}" y2="${yM}" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>`;
@@ -40,8 +40,9 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
     svg += `<text class="gl ${k}" x="${x + SL / 2}" y="${BASE + 31}" text-anchor="middle">${ESTADO[k].g}</text>`;
     svg += alvo(x, 0, SL, BASE + 36, d, `${rotulo(d)} · ${ESTADO[k].t}: ${tot[i]} min${metasDias[i] ? ` (meta ${metasDias[i]})` : ""} — ${PROD.map((c) => `${c} ${mp[d]?.[c] || 0}`).join(", ")} · Tela ${mp[d]?.["Tela"] || 0}`);
   });
-  const tab14 = `<details class="tab-det"><summary>Ver dados em tabela</summary><div class="tab-wrap"><table class="tab-simples"><thead><tr><th>Dia</th>${PROD.map((c) => `<th>${curto(c)}</th>`).join("")}<th>Total</th><th>Meta</th><th>Estado</th></tr></thead><tbody>${dias.map((d, i) => { const k = estadoDia(totD[i], metasDias[i], d, hoje); return `<tr><td>${rotulo(d)}</td>${PROD.map((c) => `<td class="num">${mp[d]?.[c] || 0}</td>`).join("")}<td class="num"><b>${tot[i]}</b></td><td class="num">${metasDias[i] || "—"}</td><td>${ESTADO[k].t}</td></tr>`; }).join("")}</tbody></table></div></details>`;
-  $("grafico").innerHTML = svg + "</svg>" + tab14;
+  const tab14 = `<details class="tab-det"><summary>Ver dados em tabela</summary><div class="tab-wrap"><table class="tab-simples"><thead><tr><th>Dia</th>${PROD.map((c) => `<th>${curto(c)}</th>`).join("")}<th>Total</th><th>Meta</th><th>Estado</th></tr></thead><tbody>${dias.map((d, i) => { const k = estadoDiaCombinado(estadoDia(totD[i], metasDias[i], d, hoje), mp, d, hoje); return `<tr><td>${rotulo(d)}</td>${PROD.map((c) => `<td class="num">${mp[d]?.[c] || 0}</td>`).join("")}<td class="num"><b>${tot[i]}</b></td><td class="num">${metasDias[i] || "—"}</td><td>${ESTADO[k].t}</td></tr>`; }).join("")}</tbody></table></div></details>`;
+  const nota14 = `<div class="u-mt6 mut">Estado do dia: nas categorias com meta por dia vale a meta do dia; nas categorias semanais (N×/semana), conta o progresso dentro da semana.</div>`;
+  $("grafico").innerHTML = svg + "</svg>" + tab14 + nota14;
   $("leg").innerHTML = PROD.map((c) => `<span><i class="dot" data-bg="${COR[c]}"></i>${c}</span>`).join("")
     + `<span><svg width="16" height="8" aria-hidden="true"><line x1="1" x2="15" y1="4" y2="4" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>Meta do dia (soma das categorias com meta por dia)</span>`;
   $("leg-estados").innerHTML = [["ok", "Em dia (bateu a meta)"], ["atrasada", "Atrasada (abaixo da meta)"], ["folga", "Folga (sem meta)"], ["andamento", "Em andamento (hoje)"]]
