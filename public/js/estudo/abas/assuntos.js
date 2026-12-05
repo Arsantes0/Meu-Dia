@@ -34,7 +34,7 @@ function cartaoAssunto(a) {
   const btnRev = a.status === "Dominado" ? null
     : !a.prox ? h("button", { class: "btn sec peq", onclick: () => mudarAssunto(a.id, { acao: "agendar" }) }, "Agendar revisão")
     : h("button", { class: "btn peq" + (a.prox <= D.hoje ? "" : " sec"), "aria-expanded": String(S.avalId === a.id), onclick: () => alternaAval(a.id) }, "Revisei");
-  return h("div", { class: "item col" + (rev && rev[0] === "bad" ? " atraso" : "") },
+  return h("div", { class: "item col" + (rev && rev[0] === "pend" ? " atraso" : "") },
     h("div", { class: "topo" }, h("div", { class: "nome" }, a.titulo),
       h("select", { "aria-label": "Status de " + a.titulo, onchange: (e) => mudarAssunto(a.id, { status: e.target.value }) }, STATUS.map((s) => h("option", { value: s, selected: s === a.status ? "" : false }, s)))),
     a.meta ? h("div", { class: "prog" }, regua((min / a.meta) * 100, "var(--primary)"), h("span", { class: "meta" }, `${hm(min)} de ${hm(a.meta)}`)) : h("div", { class: "meta" }, min ? `${hm(min)} estudados` : "Ainda sem sessões"),

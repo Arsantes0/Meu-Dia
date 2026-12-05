@@ -34,6 +34,8 @@
   --shadow:none; --shadow-xs:0 1px 2px rgba(16,24,40,.05); --shadow-sm:0 2px 6px rgba(16,24,40,.08); --shadow-md:0 10px 26px rgba(16,24,40,.16); --shadow-lg:0 24px 60px rgba(16,24,40,.22);
   --tr-fast:120ms ease-out; --tr-base:180ms ease-out; --tr-slow:280ms ease-out;
   --nav-b:0px;
+  /* pendência é informação, não alarme: âmbar suave (vermelho fica só para erros e ações destrutivas) */
+  --pend:var(--warn); --pend-bg:var(--warn-bg); --pend-ink:var(--warn-ink);
 }
 @media (prefers-color-scheme:dark){:root{
   /* Obsidiana: fundo profundo levemente azul, cartões em camadas */
@@ -153,25 +155,26 @@ nav[role=tablist] button[aria-selected=true],.tabs button.on{color:var(--ink);fo
 .pill.ok,.pill.baixa{background:var(--ok-bg);color:var(--ok-ink)}
 .pill.warn,.pill.media{background:var(--warn-bg);color:var(--warn-ink)}
 .pill.bad,.pill.alta{background:var(--bad-bg);color:var(--bad-ink)}
+.pill.pend{background:var(--pend-bg);color:var(--pend-ink)}
 .pill.none,.pill.tipo{background:var(--none-bg);color:var(--none-ink)}
 .pill.andamento{background:var(--primary);color:var(--primary-ink)}
-.up{color:var(--ok-ink)} .down{color:var(--bad-ink)}
+.up{color:var(--ok-ink)} .down{color:var(--pend-ink)}
 .prazo{font-weight:600}
-.prazo.atraso{color:var(--bad-ink)} .prazo.hoje{color:var(--warn-ink)}
+.prazo.atraso{color:var(--pend-ink)} .prazo.hoje{color:var(--warn-ink)}
 .sit{font-weight:600;font-size:.85rem}
-.m-ok .sit{color:var(--ok-ink)} .m-warn .sit{color:var(--warn-ink)} .m-bad .sit{color:var(--bad-ink)} .m-none .sit{color:var(--none-ink)}
+.m-ok .sit{color:var(--ok-ink)} .m-warn .sit{color:var(--warn-ink)} .m-bad .sit{color:var(--pend-ink)} .m-none .sit{color:var(--none-ink)}
 .estado{font-weight:600}
-.estado.ok{color:var(--ok-ink)} .estado.media{color:var(--warn-ink)} .estado.ruim{color:var(--bad-ink)}
+.estado.ok{color:var(--ok-ink)} .estado.media{color:var(--warn-ink)} .estado.ruim{color:var(--pend-ink)}
 
 /* ---------- barras de progresso (chapadas, sem degradê) ---------- */
 .regua,.bar{height:8px;border-radius:999px;background:var(--track);overflow:hidden;position:relative}
 .regua{margin-top:var(--e2)}
 .bar{margin-top:6px}
 .regua i,.bar>i{display:block;height:100%;border-radius:inherit}
-.m-ok .regua i{background:var(--ok)} .m-warn .regua i{background:var(--warn)} .m-bad .regua i{background:var(--bad)} .m-none .regua i{background:var(--none)}
+.m-ok .regua i{background:var(--ok)} .m-warn .regua i{background:var(--warn)} .m-bad .regua i{background:var(--pend)} .m-none .regua i{background:var(--none)}
 .regua .marca{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.6}
 .painel{padding:var(--e3) 14px;margin-bottom:14px}
-.painel .regua i{background:var(--ok)} .painel.media .regua i{background:var(--warn)} .painel.ruim .regua i{background:var(--bad)}
+.painel .regua i{background:var(--ok)} .painel.media .regua i{background:var(--warn)} .painel.ruim .regua i{background:var(--pend)}
 .numeros{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--e2);text-align:center;margin-bottom:10px;font-variant-numeric:tabular-nums}
 .numeros b{display:block;font-size:var(--fs-metric);font-weight:700;letter-spacing:-.02em}
 .numeros span{color:var(--mute);font-size:.75rem}
@@ -181,7 +184,7 @@ nav[role=tablist] button[aria-selected=true],.tabs button.on{color:var(--ink);fo
 .leg{display:flex;flex-wrap:wrap;gap:var(--e1) var(--e4);margin-top:var(--e2);font-size:.8125rem;color:var(--ink)}
 .leg>span{display:inline-flex;align-items:center;gap:4px}
 .gl{font-weight:600}
-.gl.ok{color:var(--ok-ink)} .gl.atrasada{color:var(--bad-ink)} .gl.folga,.gl.andamento{color:var(--mute)}
+.gl.ok{color:var(--ok-ink)} .gl.atrasada{color:var(--pend-ink)} .gl.folga,.gl.andamento{color:var(--mute)}
 .graf [data-det][aria-pressed=true]{stroke:var(--ink);stroke-width:2}
 .cron-barra{position:sticky;top:var(--barra-h);z-index:19;display:flex;align-items:center;gap:var(--e3);height:44px;margin:0 calc(-1*var(--e4)) var(--e2);padding:0 var(--e4);background:var(--ink);color:var(--bg);text-decoration:none;font-weight:500;font-size:.9375rem}
 .cron-barra::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--bad)}
@@ -261,3 +264,31 @@ main:has(#cfg:not([hidden])) #msg:not(:empty),main:has(#app input[type=password]
 .semana-linha select{flex:1 1 150px;min-width:0}
 .sem-resumo:empty{display:none}
 .campo-repete{display:flex;flex-direction:column;gap:8px}
+
+/* ==========================================================================
+   CALMA (Fase 1): status de sincronização, "só o essencial", "ocultar contagens"
+   ========================================================================== */
+.calma{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--e2) var(--e3);margin:0 0 var(--e3)}
+.sync{display:inline-flex;align-items:center;gap:var(--e2);margin:0;font-size:var(--fs-sm);line-height:var(--lh-dense);color:var(--mute)}
+.sync-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.sync[data-estado=conectando] .sync-dot{background:var(--none)}
+.sync[data-estado=salvando] .sync-dot,.sync[data-estado=offline] .sync-dot,.sync[data-estado=falhou] .sync-dot{background:var(--pend)}
+.sync[data-estado=falhou],.sync[data-estado=offline]{color:var(--pend-ink)}
+.calma-btns{display:flex;flex-wrap:wrap;gap:var(--e1)}
+.calma .chip{min-height:40px;padding:6px 12px;font-size:.8125rem}
+/* na tela de entrada (senha) a faixa não faz sentido */
+main:has(#cfg:not([hidden])) .calma,main:has(#app input[type=password]) .calma{display:none}
+
+/* Resumo em palavras (Análises) */
+.resumo-humano p{margin:var(--e2) 0 0;font-size:1rem;line-height:var(--lh-relaxed)}
+
+/* Modo "só o essencial": some número, gráfico, barra e aba de análise; ficam a próxima ação e as listas do dia.
+   Para esconder mais alguma coisa, é só acrescentar o seletor nesta lista. */
+html.essencial p.resumo,html.essencial .numeros,html.essencial .grafico,html.essencial .regua,html.essencial .bar,
+html.essencial .comp,html.essencial .seq,html.essencial details.saldo,html.essencial .leg,html.essencial .hoje-box .anel,
+html.essencial .l-grade,html.essencial .e-grade,html.essencial .an-grade,html.essencial .rec-grade,
+html.essencial .exporta-card,html.essencial .rodape a[href="/dados"],
+html.essencial #t-manut,html.essencial #t-analises,html.essencial #t-comodos,html.essencial #t-todas,
+html.essencial #tabs button[data-a=semanas],html.essencial #tabs button[data-a=meses],html.essencial #tabs button[data-a=analises]{display:none!important}
+/* "Ocultar contagens": pendências em número, sequências de dias e o resumo do topo */
+html.sem-contagens p.resumo,html.sem-contagens .cnt,html.sem-contagens .seq{display:none!important}

@@ -15,7 +15,7 @@ export function situacao(t) {
   const passados = t.ultima ? dias(t.ultima, D.hoje) : null;
   const pct = t.ciclo && passados != null ? Math.min(100, Math.max(4, Math.round((passados / t.ciclo) * 100))) : restantes < 0 ? 100 : 4;
   if (restantes >= 0) return { cls: "m-ok", texto: "Em dia", restantes, passados, pct };
-  return { cls: -restantes <= ATRASO_LEVE ? "m-warn" : "m-bad", texto: -restantes <= ATRASO_LEVE ? "Atrasada" : "Muito atrasada", restantes, passados, pct: 100 };
+  return { cls: -restantes <= ATRASO_LEVE ? "m-warn" : "m-bad", texto: -restantes <= ATRASO_LEVE ? "Pendente" : "Pendente há mais tempo", restantes, passados, pct: 100 };
 }
 export const atrasada = (t) => ["m-warn", "m-bad"].includes(situacao(t).cls);
 export const emBreve = (t) => { const r = situacao(t).restantes; return r != null && r >= 0 && r <= EM_BREVE; };

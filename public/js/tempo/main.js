@@ -84,7 +84,7 @@ window.ACOES = {
     dica("Gerando arquivos…");
     try {
       const catQ = PROD.map((c) => ({ tipo: "quad", cor: cor(COR[c]), texto: c }));
-      const glifo = { ok: "--ok-ink", atrasada: "--bad-ink", folga: "--mute", andamento: "--mute" };
+      const glifo = { ok: "--ok-ink", atrasada: "--pend-ink", folga: "--mute", andamento: "--mute" };
       const estados = Object.entries(ESTADO).map(([k, v]) => ({ tipo: "glifo", g: v.g, cor: cor(`var(${glifo[k]})`), texto: v.t }));
       const sw = (c) => {
         const ref = document.querySelector("#heat " + c);

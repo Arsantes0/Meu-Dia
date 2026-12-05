@@ -13,7 +13,7 @@ export function telaPlano() {
   const secPend = h("div", { class: "painel" }, h("div", { class: "topo" }, h("span", { class: "tit" }, "Revisões pendentes"), h("span", { class: "pill " + (pend.length ? "warn" : "ok") }, String(pend.length))),
     pend.length ? pend.map((a) => { const atraso = dias(a.prox, D.hoje);
       return h("div", { class: "rev-lin" }, h("i", { class: "faixa", style: `background:${corMateria(a.materia)}` }),
-        h("div", { class: "corpo" }, h("div", { class: "nome" }, a.titulo), h("div", { class: "meta" }, `${a.materia || "Sem matéria"} · ${atraso ? `atrasada ${plural(atraso, "dia", "dias")}` : "hoje"}`)),
+        h("div", { class: "corpo" }, h("div", { class: "nome" }, a.titulo), h("div", { class: "meta" }, `${a.materia || "Sem matéria"} · ${atraso ? `pendente há ${plural(atraso, "dia", "dias")}` : "hoje"}`)),
         h("button", { class: "btn peq", "aria-expanded": String(S.avalId === a.id), onclick: () => alternaAval(a.id) }, "Revisei"),
         S.avalId === a.id ? painelNota(a, (n, m) => avaliarRevisao(a, n, m), true) : null); })
       : h("p", { class: "vazio" }, "✅ Nenhuma revisão pendente."));

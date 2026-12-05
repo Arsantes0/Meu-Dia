@@ -1,4 +1,4 @@
-// Aba Análises: janelas, gráfico de 14 dias, mapa de calor, recordes, consistência, lacunas e Tela.
+// Aba Análises: resumo em palavras, janelas, gráfico de 14 dias, mapa de calor, recordes, consistência, lacunas e Tela.
 import { COR, DIAS_BUSCA, ESTADO, JAN_DISP, JAN_LAC, JAN_TELA, MIN_CORR, NOMES3, PROD } from "../config.js";
 import { paginasPorDia, soma, totalDia, totalDiaD } from "../dados.js";
 import { addDias, dow, inicioSemana, maxD, nDias, rotulo } from "../datas.js";
@@ -8,10 +8,12 @@ import { desvio, forcaR, media, pearson, perfilCV } from "../estatistica.js";
 import { f1, f2, fmt, plural1 } from "../formato.js";
 import { ehSem, estadoDia, estadoDiaCombinado, metaDia, primeiroDom, quebrasSeq, seqInfo, taxa, vezesSem } from "../metas.js";
 import { alvo, calc, curto, esc, linhaQuebra } from "../ui.js";
+import { resumoHumano } from "../resumo.js";
 import { $ } from "../../lib/dom.js";
 import { mediana } from "../../lib/estat.js";
 
 export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
+  resumoHumano(mp, hoje);
   // Janelas
   const jan = [["Hoje", hoje, hoje], ["Ontem", addDias(hoje, -1), addDias(hoje, -1)], ["Últimos 7 dias", addDias(hoje, -6), hoje], ["Últimos 30 dias", addDias(hoje, -29), hoje]];
   $("janelas").innerHTML = `<div class="leg hist-leg">${PROD.map((c) => `<span><i class="dot" data-bg="${COR[c]}"></i>${curto(c)}</span>`).join("")}</div>` +
@@ -45,7 +47,7 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
   $("grafico").innerHTML = svg + "</svg>" + tab14 + nota14;
   $("leg").innerHTML = PROD.map((c) => `<span><i class="dot" data-bg="${COR[c]}"></i>${c}</span>`).join("")
     + `<span><svg width="16" height="8" aria-hidden="true"><line x1="1" x2="15" y1="4" y2="4" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>Meta do dia (soma das categorias com meta por dia)</span>`;
-  $("leg-estados").innerHTML = [["ok", "Em dia (bateu a meta)"], ["atrasada", "Atrasada (abaixo da meta)"], ["folga", "Folga (sem meta)"], ["andamento", "Em andamento (só hoje)"]]
+  $("leg-estados").innerHTML = [["ok", "Em dia (bateu a meta)"], ["atrasada", "Abaixo da meta"], ["folga", "Folga (sem meta)"], ["andamento", "Em andamento (só hoje)"]]
     .map(([k, n]) => `<span><b class="gl ${k}" aria-hidden="true">${ESTADO[k].g}</b>${n}</span>`).join("");
 
   // Mapa de calor (20 semanas): degraus discretos; ponto = Em dia, tracejado = Folga
@@ -163,7 +165,7 @@ function lacSem(c, mp, hoje, d0, iniL, nome) {
   return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">${nome}</span><span class="dchip ${pct == null ? "neu" : pct >= 75 ? "up" : pct >= 50 ? "warn" : "down"}">${pct == null ? "—" : pct + "% das semanas"}</span></div>
     <div class="pips strip" aria-hidden="true">${tira}</div>
     <div class="rec-leg mut">Cada quadrado é uma semana (dom–sáb; tracejado = em andamento) · ${ok} de ${fechadas.length} com ${n}× ou mais (mín. ${fmt(S.metas[c])})</div>
-    <div class="lac-sub mut">Quebras de sequência</div>
+    <div class="lac-sub mut">Pausas na sequência</div>
     ${quebras.length ? quebras.map(linhaQuebra).join("") : `<span class="mut">nenhuma no histórico</span>`}</div>`;
 }
 
@@ -222,9 +224,9 @@ function renderConsistencia(mp, hoje, d0, iniAtual) {
       ${atual ? `<div class="lac-now"><span class="dchip down">Agora: ${plural1(atual.n)} seguido${atual.n === 1 ? "" : "s"} sem registro</span></div>` : ""}
       <div class="lac-sub mut">Maiores lacunas (2+ dias)</div>
       <div class="gchips">${gaps.length ? gaps.slice(0, 3).map((g) => `<span class="gchip" role="button" tabindex="0" data-gap="${esc(`${rotulo(g.ini)}–${rotulo(g.fim)}: ${g.n} dia(s) consecutivo(s) sem registro na categoria.`)}">${rotulo(g.ini)}–${rotulo(g.fim)} <b>${g.n} d</b></span>`).join("") : `<span class="mut">nenhuma</span>`}<div class="det gap-det" aria-live="polite" hidden></div></div>
-      <div class="lac-sub mut">Quebras de sequência</div>
+      <div class="lac-sub mut">Pausas na sequência</div>
       ${quebras.length ? quebras.map(linhaQuebra).join("") : `<span class="mut">nenhuma no histórico</span>`}</div>`;
-  }).join("") + `<div class="u-mt6 mut">${S.tol ? `Uma quebra só acontece depois de usar as ${S.tol} falta(s) tolerada(s) da semana.` : "Sem tolerância configurada."}</div>` + calc("Ver cálculo", `<b>Lacuna</b> = dias esperados (meta &gt; 0) consecutivos sem nenhum minuto na categoria; folgas não contam nem interrompem. Só aparecem lacunas de 2 dias ou mais.<br><b>Quebra de sequência</b> = mesma regra da sequência atual: um dia abaixo da meta zera a sequência quando a tolerância semanal (${S.tol} por semana) já foi usada. Hoje nunca quebra, porque ainda dá tempo de bater a meta.<br>Metas semanais (N vezes por semana): a tira tem um quadrado por semana, e a sequência conta semanas seguidas cumpridas; a semana em andamento não quebra a sequência.`);
+  }).join("") + `<div class="u-mt6 mut">${S.tol ? `Uma pausa só é contada depois de usar as ${S.tol} falta(s) tolerada(s) da semana.` : "Sem tolerância configurada."}</div>` + calc("Ver cálculo", `<b>Lacuna</b> = dias esperados (meta &gt; 0) consecutivos sem nenhum minuto na categoria; folgas não contam nem interrompem. Só aparecem lacunas de 2 dias ou mais.<br><b>Pausa na sequência</b> = mesma regra da sequência atual: um dia abaixo da meta zera a sequência quando a tolerância semanal (${S.tol} por semana) já foi usada. Hoje nunca quebra, porque ainda dá tempo de bater a meta.<br>Metas semanais (N vezes por semana): a tira tem um quadrado por semana, e a sequência conta semanas seguidas cumpridas; a semana em andamento não quebra a sequência.`);
 
   // 3) Tela
   const iniT = maxD(d0, addDias(hoje, -(JAN_TELA - 1))), lim = S.metas["Tela"] || 1;

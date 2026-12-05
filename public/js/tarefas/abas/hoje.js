@@ -1,4 +1,4 @@
-// Aba Tarefas: atrasadas, vencem hoje, concluídas e listas recolhidas.
+// Aba Tarefas: pendentes (com data já passada), vencem hoje, concluídas e listas recolhidas.
 import { concluir, desfazer } from "../acoes.js";
 import { ehManut, ehRotina, feitaHoje, rotuloRepete } from "../dados.js";
 import { btnEditar, formEditar } from "../edicao.js";
@@ -9,6 +9,7 @@ import { btnDia, btnPular, btnPrioridade, campoDataRapida } from "../ui.js";
 import { dias, fmt } from "../../lib/datas.js";
 import { $, abertos, h } from "../../lib/dom.js";
 import { plural } from "../../lib/formato.js";
+import { pendenteHa } from "../../lib/resumo.js";
 
 export function itemHoje(t) {
   if (S.editId === t.id) return formEditar(t);
@@ -19,7 +20,7 @@ export function itemHoje(t) {
   let prazo = null;
   if (!feito && t.venc) {
     const r = dias(D.hoje, t.venc);
-    prazo = r < 0 ? h("span", { class: "prazo atraso" }, `${plural(-r, "dia", "dias")} de atraso (${fmt(t.venc)})`)
+    prazo = r < 0 ? h("span", { class: "prazo atraso cnt" }, `${pendenteHa(-r)} (${fmt(t.venc)})`)
       : r === 0 ? h("span", { class: "prazo hoje" }, "vence hoje") : h("span", {}, "vence " + fmt(t.venc));
   }
   const resto = [t.tipo, ...t.comodos].filter(Boolean).join(" · ");
@@ -58,7 +59,7 @@ export function telaHoje() {
   const feitasAntes = D.tarefas.filter((t) => t.status === "Feito" && !feitaHoje(t));
 
   const total = hoje.length + feitas.length;
-  const txtAtraso = atrasadas.length ? [pontuais.length ? plural(pontuais.length, "pontual atrasada", "pontuais atrasadas") : "", rotina.length ? `${rotina.length} de rotina em atraso` : "", manut.length ? `${manut.length} de manutenção em atraso` : ""].filter(Boolean).join(" · ") : "";
+  const txtAtraso = atrasadas.length ? [pontuais.length ? plural(pontuais.length, "pontual pendente", "pontuais pendentes") : "", rotina.length ? plural(rotina.length, "de rotina pendente", "de rotina pendentes") : "", manut.length ? plural(manut.length, "de manutenção pendente", "de manutenção pendentes") : ""].filter(Boolean).join(" · ") : "";
   $("resumo").textContent = total
     ? `${feitas.length} de ${total} tarefas de hoje concluídas` + (txtAtraso ? ` · ${txtAtraso}` : "")
     : txtAtraso || "Nenhuma tarefa para hoje.";
@@ -71,5 +72,5 @@ export function telaHoje() {
   const bloco = (titulo, lista) => (lista.length ? [h("h2", {}, titulo, h("small", {}, lista.length)), ...lista.map(itemHoje)] : []);
   const recolhido = (titulo, lista) => grupoRecolhido(titulo, lista.map(itemHoje), lista.some((t) => t.id === S.editId));
 
-  return [...(ordensChips ? [ordensChips] : []), ...bloco("Atrasadas pontuais", pontuais), ...bloco("Rotina em atraso", rotina), ...bloco("Manutenção em atraso", manut), ...bloco("Vence hoje", hoje), ...recolhido("Concluídas hoje", feitas), ...recolhido("Sem data", semData), ...recolhido("Próximas", proximas), ...recolhido("Concluídas antes", feitasAntes)];
+  return [...(ordensChips ? [ordensChips] : []), ...bloco("Pontuais pendentes", pontuais), ...bloco("Rotina pendente", rotina), ...bloco("Manutenção pendente", manut), ...bloco("Vence hoje", hoje), ...recolhido("Concluídas hoje", feitas), ...recolhido("Sem data", semData), ...recolhido("Próximas", proximas), ...recolhido("Concluídas antes", feitasAntes)];
 }

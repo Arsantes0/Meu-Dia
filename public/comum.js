@@ -81,3 +81,91 @@ document.addEventListener("click", (e) => {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) atualiza(); });
   atualiza();
 })();
+
+/* ----- Calma: status de sincronização, modo "só o essencial" e "ocultar contagens" -----
+   Tudo mora aqui para valer igual em todas as páginas. A faixa fica logo abaixo do menu de aplicativos.
+   As preferências ficam só neste aparelho (localStorage) e são aplicadas como classes em <html>:
+   .essencial e .sem-contagens (o CSS está em comum.css). */
+(function () {
+  const raiz = document.documentElement;
+  const PREFS = [
+    ["essencial", "pref_essencial", "Só o essencial", "Esconde números, gráficos e abas de análise. Ficam a próxima ação e as listas do dia."],
+    ["sem-contagens", "pref_sem_contagens", "Ocultar contagens", "Esconde contagens de pendências, sequências de dias e o resumo do topo."],
+  ];
+  const le = (k) => { try { return localStorage.getItem(k) === "1"; } catch { return false; } };
+  const grava = (k, v) => { try { if (v) localStorage.setItem(k, "1"); else localStorage.removeItem(k); } catch {} };
+  const aplica = () => PREFS.forEach(([cls, k]) => raiz.classList.toggle(cls, le(k)));
+  aplica();
+
+  /* --- status de sincronização: alimentado por js/lib/api.js (window.statusSync) --- */
+  const est = { gravando: 0, offline: typeof navigator !== "undefined" && navigator.onLine === false, falhou: false, ultima: 0 };
+  let elSync = null, elTxt = null, timer = null;
+  const hora = (t) => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  function texto() {
+    if (est.gravando > 0) return ["salvando", est.gravando === 1 ? "Salvando…" : "Salvando " + est.gravando + " alterações…"];
+    if (est.falhou) return ["falhou", "Não foi possível salvar a última alteração. Confira antes de tentar de novo."];
+    if (est.offline) return ["offline", "Sem conexão · mostrando a cópia deste aparelho"];
+    if (est.ultima) return ["ok", "Tudo salvo · " + hora(est.ultima)];
+    return ["conectando", "Conectando…"];
+  }
+  function mostra() {
+    if (!elSync) return;
+    const [estado, t] = texto();
+    elSync.dataset.estado = estado;
+    if (elTxt.textContent !== t) elTxt.textContent = t; // só mexe no texto quando muda (leitores de tela e olhos agradecem)
+  }
+  window.statusSync = function (evento, grav, resultado) {
+    if (evento === "inicio") {
+      est.gravando++;
+      clearTimeout(timer);
+      timer = setTimeout(mostra, 400); // gravação rápida não pisca "Salvando…"
+      return;
+    }
+    if (evento !== "fim") return;
+    if (grav) est.gravando = Math.max(0, est.gravando - 1);
+    if (resultado === "ok") { est.offline = false; if (grav) est.falhou = false; est.ultima = Date.now(); }
+    else if (resultado === "rede") { est.offline = true; if (grav) est.falhou = true; }
+    else if (resultado === "servidor") { if (grav) est.falhou = true; else est.offline = true; }
+    if (est.gravando === 0) clearTimeout(timer);
+    mostra();
+  };
+  window.addEventListener("offline", () => { est.offline = true; mostra(); });
+  window.addEventListener("online", () => { est.offline = false; mostra(); });
+
+  /* --- aba escondida pelo modo essencial: leva para a primeira aba que continua visível --- */
+  function garanteAba() {
+    if (!raiz.classList.contains("essencial")) return;
+    const sel = document.querySelector("[role=tab][aria-selected=true], #tabs button.on");
+    if (!sel || getComputedStyle(sel).display !== "none") return;
+    const alvo = [...sel.parentElement.querySelectorAll("button")].find((b) => getComputedStyle(b).display !== "none");
+    if (alvo) alvo.click();
+  }
+
+  const nav = document.querySelector(".produtos");
+  if (!nav) return; // páginas sem menu de aplicativos: o status continua sendo contado, só não aparece
+  const barra = document.createElement("div");
+  barra.className = "calma";
+  barra.setAttribute("role", "group");
+  barra.setAttribute("aria-label", "Sincronização e ajustes de calma");
+  barra.innerHTML = '<p class="sync" role="status" aria-live="polite"><i class="sync-dot" aria-hidden="true"></i><span></span></p><div class="calma-btns"></div>';
+  elSync = barra.querySelector(".sync");
+  elTxt = elSync.querySelector("span");
+  const btns = PREFS.map(([cls, k, rotulo, dica]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = rotulo; b.title = dica;
+    b.addEventListener("click", () => { grava(k, !le(k)); aplica(); atualizaBtns(); garanteAba(); });
+    barra.querySelector(".calma-btns").append(b);
+    return [b, k];
+  });
+  function atualizaBtns() { btns.forEach(([b, k]) => b.setAttribute("aria-pressed", String(le(k)))); }
+  atualizaBtns();
+  nav.after(barra);
+  mostra();
+  window.addEventListener("storage", (e) => { if (PREFS.some((p) => p[1] === e.key)) { aplica(); atualizaBtns(); garanteAba(); } });
+  // páginas redesenham as abas o tempo todo: se a aba aberta sumiu por causa do modo essencial, troca de aba
+  let agendado = false;
+  const main = document.querySelector("main");
+  if (main) new MutationObserver(() => { if (agendado) return; agendado = true; setTimeout(() => { agendado = false; garanteAba(); }, 0); })
+    .observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-selected", "class"] });
+  garanteAba();
+})();

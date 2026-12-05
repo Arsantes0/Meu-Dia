@@ -6,6 +6,7 @@ import { D, S, renderizar } from "../estado.js";
 import { dias, fmt } from "../../lib/datas.js";
 import { $, h } from "../../lib/dom.js";
 import { plural } from "../../lib/formato.js";
+import { caixaResumo, pendenteHa } from "../../lib/resumo.js";
 
 const filtraEscopoAn = (lista) => lista.filter((t) => S.anEscopo === "pontuais" ? !t.ciclo : S.anEscopo === "rotina" ? ehRotina(t) : S.anEscopo === "manut" ? ehManut(t) : true);
 
@@ -18,7 +19,7 @@ function barraEstados(lista) {
   const feitas = lista.filter((t) => t.status === "Feito").length;
   const tot = lista.length || 1;
   const segs = [
-    [atras, "an-s-bad", "Atrasadas"],
+    [atras, "an-s-bad", "Pendentes"],
     [hojeC, "an-s-warn", "Vencem hoje"],
     [emDia, "an-s-ok", "Em dia"],
     [semData, "an-s-none", "Sem data"],
@@ -32,15 +33,15 @@ function blocoGrupoAn(titulo, rows) {
   if (!rows.length) return h("div", { class: "an-bloco" }, h("div", { class: "an-topo" }, h("b", {}, titulo)), h("div", { class: "an-sub" }, "Sem dados neste recorte."));
   const mx = Math.max(1, ...rows.map((x) => x.total));
   return h("div", { class: "an-bloco" },
-    h("div", { class: "an-topo" }, h("b", {}, titulo), h("span", { class: "mut" }, "abertas · atrasadas")),
+    h("div", { class: "an-topo" }, h("b", {}, titulo), h("span", { class: "mut" }, "abertas · pendentes")),
     rows.map((r) => {
       const pAtras = r.total ? Math.round((r.atrasadas / r.total) * 100) : 0;
       const pAberta = r.total ? Math.max(0, Math.round(((r.abertas - r.atrasadas) / r.total) * 100)) : 0;
       return h("div", { class: "an-bloco" },
         h("div", { class: "an-topo" },
           h("span", {}, h("b", {}, r.nome), " ", h("span", { class: "mut" }, `(${r.total})`)),
-          h("span", {}, `${r.abertas} em aberto · `, h("b", { class: r.atrasadas ? "down" : "" }, `${r.atrasadas} atrasadas`))),
-        h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(Math.round((r.total / mx) * 100)), "data-bg": r.atrasadas ? "var(--bad)" : "var(--primary)" })),
+          h("span", {}, `${r.abertas} em aberto · `, h("b", { class: r.atrasadas ? "down" : "" }, `${r.atrasadas} pendentes`))),
+        h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(Math.round((r.total / mx) * 100)), "data-bg": r.atrasadas ? "var(--pend)" : "var(--primary)" })),
         r.total ? h("div", { class: "an-barra", "aria-hidden": "true" },
           r.atrasadas ? h("i", { class: "an-s-bad", "data-flex": String(r.atrasadas), "data-w": String(pAtras) }) : null,
           r.abertas > r.atrasadas ? h("i", { class: "an-s-warn", "data-flex": String(r.abertas - r.atrasadas), "data-w": String(pAberta) }) : null,
@@ -60,7 +61,7 @@ export function telaAnalises() {
   const noDia = D.tarefas.filter((t) => t.meuDia === D.hoje);
   const nunca = abertas.filter((t) => !t.ultima);
 
-  $("resumo").textContent = `${base.length} tarefas no recorte · ${abertas.length} em aberto · ${plural(atras.length, "atrasada", "atrasadas")}`;
+  $("resumo").textContent = `${base.length} tarefas no recorte · ${abertas.length} em aberto · ${plural(atras.length, "pendente", "pendentes")}`;
 
   const seletor = [
     h("div", { class: "filtro" }, "Recorte analítico"),
@@ -72,14 +73,14 @@ export function telaAnalises() {
     h("h2", { class: "u-mt0" }, "Panorama e prazos"),
     h("div", { class: "an-grade" },
       h("div", { class: "an-st" }, h("b", {}, String(abertas.length)), h("span", {}, "Em aberto")),
-      h("div", { class: "an-st" }, h("b", { class: atras.length ? "down" : "" }, String(atras.length)), h("span", {}, "Atrasadas")),
+      h("div", { class: "an-st" }, h("b", { class: atras.length ? "down" : "" }, String(atras.length)), h("span", {}, "Pendentes")),
       h("div", { class: "an-st" }, h("b", {}, String(hojeVenc.length)), h("span", {}, "Vencem hoje")),
       h("div", { class: "an-st" }, h("b", {}, String(breve.length)), h("span", {}, `Próx. ${EM_BREVE} dias`)),
       h("div", { class: "an-st" }, h("b", {}, String(semData.length)), h("span", {}, "Sem data")),
       h("div", { class: "an-st" }, h("b", {}, String(feitas.length)), h("span", {}, "Concluídas"))),
     barraEstados(base),
     h("div", { class: "leg" },
-      h("span", {}, h("i", { class: "dot an-s-bad" }), `Atrasadas (${atras.length})`),
+      h("span", {}, h("i", { class: "dot an-s-bad" }), `Pendentes (${atras.length})`),
       h("span", {}, h("i", { class: "dot an-s-warn" }), `Hoje (${hojeVenc.length})`),
       h("span", {}, h("i", { class: "dot an-s-ok" }), `Em dia / Feitas (${emDiaOrFeitasCount(abertas, feitas)})`),
       h("span", {}, h("i", { class: "dot an-s-none" }), `Sem data (${semData.length})`)),
@@ -103,9 +104,9 @@ export function telaAnalises() {
       h("span", { class: "an-tag" }, `Rotina (1–6d): ${rotCount}`),
       h("span", { class: "an-tag" }, `Manutenção (7d+): ${manCount}`)),
     ciclos.size ? h("div", { class: "an-bloco" },
-      h("div", { class: "an-topo" }, h("b", {}, "Distribuição por ciclo"), h("span", { class: "mut" }, "total · atrasadas")),
+      h("div", { class: "an-topo" }, h("b", {}, "Distribuição por ciclo"), h("span", { class: "mut" }, "total · pendentes")),
       h("div", { class: "an-tags" }, [...ciclos.values()].sort((a, b) => b.total - a.total).map((c) =>
-        h("span", { class: "an-tag" }, `${c.nome}: ${c.total}${c.atrasadas ? ` (${c.atrasadas} atras.)` : ""}`))))
+        h("span", { class: "an-tag" }, `${c.nome}: ${c.total}${c.atrasadas ? ` (${c.atrasadas} pend.)` : ""}`))))
       : h("div", { class: "an-sub" }, "Nenhuma tarefa recorrente neste recorte."));
 
   // Quebra por Prioridade, Tipo e Cômodo
@@ -143,7 +144,7 @@ export function telaAnalises() {
     h("h2", { class: "u-mt0" }, "Gargalos e nunca concluídas"),
     gargalos.length ? gargalos.map(({ t, s }) => {
       const partes = [];
-      if (s.restantes != null && s.restantes < 0) partes.push(`${plural(-s.restantes, "dia", "dias")} de atraso`);
+      if (s.restantes != null && s.restantes < 0) partes.push(pendenteHa(-s.restantes));
       if (!t.ultima) partes.push("nunca concluída");
       else partes.push(`última: ${fmt(t.ultima)}`);
       if (t.tipo) partes.push(t.tipo);
@@ -153,9 +154,14 @@ export function telaAnalises() {
           h("div", { class: "an-lista-nome" }, t.nome),
           h("div", { class: "an-lista-meta" }, partes.join(" · "))),
         h("button", { type: "button", class: "btn sec peq", onclick: () => { S.aba = "hoje"; abrirEdicao(t.id); } }, "Abrir"));
-    }) : h("p", { class: "vazio" }, "Nenhuma tarefa atrasada ou pendente de primeira conclusão neste recorte."),
+    }) : h("p", { class: "vazio" }, "Nenhuma tarefa pendente ou à espera da primeira conclusão neste recorte."),
     h("div", { class: "an-aviso" }, "Nota metodológica: a base de tarefas guarda a última conclusão e o vencimento atual, sem histórico de conclusões anteriores nem tempo por tarefa."));
 
-  return [...seletor, cardResumo, cardCiclos, cardGrupos, cardGargalos];
+  // Resumo em palavras: o que os números querem dizer, sem cobrança
+  const frases = [
+    atras.length ? `${plural(atras.length, "tarefa está", "tarefas estão")} com a data já passada. Vale reagendar ou escolher uma para fazer hoje.` : "Nenhuma tarefa está com a data passada. O que está aberto cabe no calendário.",
+    feitasHoje.length ? `Hoje você já concluiu ${plural(feitasHoje.length, "tarefa", "tarefas")}.` : hojeVenc.length ? `${plural(hojeVenc.length, "tarefa vence", "tarefas vencem")} hoje.` : "Nada vence hoje.",
+  ];
+  return [...seletor, caixaResumo(frases), cardResumo, cardCiclos, cardGrupos, cardGargalos].filter(Boolean);
 }
 const emDiaOrFeitasCount = (abertas, feitas) => abertas.filter((t) => t.venc && t.venc > D.hoje).length + feitas.length;

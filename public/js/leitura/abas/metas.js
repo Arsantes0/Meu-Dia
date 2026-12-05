@@ -21,7 +21,7 @@ function painelPeriodo(titulo, sub, ini, fim, meta, pd) {
     h("div", { class: "topo" }, h("span", { class: "tit" }, titulo, h("small", {}, sub))),
     h("div", { class: "numeros" },
       numero(p.lidas, "lidas"), numero(p.meta, "meta"),
-      numero(p.atrasadas, "atrasadas", p.atrasadas ? "ruim" : "zero"), numero(p.acima, "acima da meta", p.acima ? "bom" : "zero")),
+      numero(p.atrasadas, "a recuperar", p.atrasadas ? "ruim" : "zero"), numero(p.acima, "acima da meta", p.acima ? "bom" : "zero")),
     regua(Math.round((p.lidas / p.meta) * 100), (p.e1 / p.meta) * 100),
     h("div", { class: "linha-info estado " + est.nivel }, est.texto),
     ritmoVisual(p),
@@ -35,7 +35,7 @@ function painelHoje(pd) {
       h("div", { class: "anel" + (feitas >= dia ? " ok" : ""), style: `--p:${Math.min(100, pct)}`, role: "img", "aria-label": `${pct}% da meta diária` }, h("span", {}, pct + "%")),
       h("div", { class: "hoje-txt" },
         h("b", { class: "grande" }, `${feitas} / ${dia}`, h("small", {}, " páginas hoje")),
-        h("span", { class: "chip-d" + (seq ? " ok" : "") }, `🔥 ${plural(seq, "dia seguido", "dias seguidos")}`))),
+        h("span", { class: "chip-d cnt" + (seq ? " ok" : "") }, seq ? `🔥 ${plural(seq, "dia seguido", "dias seguidos")}` : "Nova sequência começa hoje"))),
     h("div", { class: "linha-info mut" }, feitas >= dia ? `✅ Meta diária batida${feitas > dia ? ` · +${feitas - dia}` : ""}` : `Faltam ${pag(dia - feitas)} para a meta diária`));
 }
 
@@ -43,7 +43,7 @@ function graficoDias(pd) {
   const lista = Array.from({ length: 14 }, (_, i) => somaDias(D.hoje, i - 13));
   const v = lista.map((x) => pd[x] || 0), max = Math.max(D.metas.dia, ...v), soma = v.reduce((a, x) => a + x, 0);
   const ativos = v.filter((x) => x > 0);
-  const GL = { ok: ["✓", "Em dia", "bateu a meta"], atrasada: ["▼", "Atrasada", "abaixo da meta"], andamento: ["…", "Em andamento", "hoje"] };
+  const GL = { ok: ["✓", "Em dia", "bateu a meta"], atrasada: ["▼", "Abaixo da meta", "meta do dia"], andamento: ["…", "Em andamento", "hoje"] };
   const estado = (dia, n) => (n >= D.metas.dia ? "ok" : dia === D.hoje ? "andamento" : "atrasada");
   const caixa = h("div", { class: "barras", role: "group", "aria-label": "Páginas lidas nos últimos 14 dias" },
     lista.map((x, i) => { const k = estado(x, v[i]);

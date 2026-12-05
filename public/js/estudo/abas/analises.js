@@ -8,6 +8,7 @@ import { mediana } from "../../lib/estat.js";
 import { dias, fmt, somaDias } from "../../lib/datas.js";
 import { $, h } from "../../lib/dom.js";
 import { hm, plural } from "../../lib/formato.js";
+import { NO_DIA, caixaResumo } from "../../lib/resumo.js";
 
 // Dados da janela escolhida, calculados uma vez e usados por todos os cartões.
 export function contextoAnalise() {
@@ -91,25 +92,38 @@ export function cardAss(ctx) {
     nA ? [h("div", { class: "empilhada", role: "img", "aria-label": STATUS.map((st) => `${st}: ${nSt[st]}`).join(", ") }, STATUS.map((st) => (nSt[st] ? h("i", { style: `flex:${nSt[st]};background:${COR_STATUS[st]}`, title: `${st}: ${nSt[st]}` }) : null))),
       h("div", { class: "tags" }, STATUS.map((st) => tag(st === "Dominado" ? "ok" : st === "Revisando" ? "warn" : "neu", `${st} · ${nSt[st]}`))),
       sub(`${Math.round((nSt.Dominado / nA) * 100)}% dos ${nA} assuntos dominados.`),
-      h("div", { class: "e-grade" }, stat(String(atrasadas), "Revisões atrasadas"), stat(String(venc), "Prazos vencidos"), stat(comMeta.length ? `${cumpridas}/${comMeta.length}` : "—", "Metas de tempo")),
-      atrasadas > 0 ? h("div", { class: "tags" }, tag("warn", `${atrasadas} ${atrasadas === 1 ? "revisão atrasada" : "revisões atrasadas"} — passe pelo Plano para regularizar`)) : null,
-      sub("Metas de tempo: assuntos com meta cadastrada que já a cumpriram (todo o histórico). Prazos vencidos: assuntos não dominados com prazo anterior a hoje.")] : h("p", { class: "vazio" }, "Nenhum assunto cadastrado."),
+      h("div", { class: "e-grade" }, stat(String(atrasadas), "Revisões pendentes"), stat(String(venc), "Prazos passados"), stat(comMeta.length ? `${cumpridas}/${comMeta.length}` : "—", "Metas de tempo")),
+      atrasadas > 0 ? h("div", { class: "tags" }, tag("warn", `${atrasadas} ${atrasadas === 1 ? "revisão pendente" : "revisões pendentes"} — o Plano mostra por onde começar`)) : null,
+      sub("Metas de tempo: assuntos com meta cadastrada que já a cumpriram (todo o histórico). Prazos passados: assuntos não dominados com prazo anterior a hoje.")] : h("p", { class: "vazio" }, "Nenhum assunto cadastrado."),
     topo.length ? h("div", { class: "e-bloco" }, h("div", { class: "tit" }, "Mais estudados na janela"),
       topo.map(([a, v]) => h("div", { class: "mat-lin" }, h("span", { class: "mat-n" }, h("i", { class: "pt", style: `background:${corMateria(a.materia)}` }), a.titulo), regua((v / topo[0][1]) * 100, corMateria(a.materia)), h("b", { class: "mat-v" }, hm(v))))) : null,
     esquecidos.length ? h("div", { class: "e-bloco" }, h("div", { class: "tit" }, "Parados há 7 dias ou mais"),
-      esquecidos.map((x) => h("div", { class: "e-parado" }, h("span", { class: "e-pn" }, x.a.titulo, x.a.materia ? h("small", {}, " · " + x.a.materia) : null), tag(x.dd === null ? "neu" : x.dd >= 21 ? "bad" : "warn", x.dd === null ? "nunca estudado" : `há ${x.dd} dias`)))) : null);
+      esquecidos.map((x) => h("div", { class: "e-parado" }, h("span", { class: "e-pn" }, x.a.titulo, x.a.materia ? h("small", {}, " · " + x.a.materia) : null), tag(x.dd === null ? "neu" : x.dd >= 21 ? "pend" : "warn", x.dd === null ? "nunca estudado" : `há ${x.dd} dias`)))) : null);
 }
 
 export function telaAnalises() {
   const ctx = contextoAnalise(), { fim, todas, ini, nDias, total, porDia, diasAtivos, seq } = ctx;
   {
     const atr = pendentesRev().filter((a) => a.prox < fim).length;
-    $("resumo").textContent = `${hm(total)} em ${S.janAn > 0 ? S.janAn + " dias" : "todo o histórico"} · ${diasAtivos}/${nDias} dias ativos · ${plural(seq, "dia seguido", "dias seguidos")}${atr > 0 ? ` · atenção: ${plural(atr, "revisão atrasada", "revisões atrasadas")}` : ""}`;
+    $("resumo").textContent = `${hm(total)} em ${S.janAn > 0 ? S.janAn + " dias" : "todo o histórico"} · ${diasAtivos}/${nDias} dias ativos · ${plural(seq, "dia seguido", "dias seguidos")}${atr > 0 ? ` · ${plural(atr, "revisão pendente", "revisões pendentes")}` : ""}`;
   }
 
   const seletor = [h("div", { class: "filtro" }, "Janela de análise"),
     h("div", { class: "chips", role: "group", "aria-label": "Janela de análise" }, JANELAS.map(([d, rot]) => h("button", { type: "button", class: "chip", "aria-pressed": String(d === S.janAn), onclick: () => { S.janAn = d; renderizar(); } }, rot)))];
   if (!todas.length) return [...seletor, h("p", { class: "vazio" }, "Registre sessões de estudo para ver as análises.")];
 
-  return [...seletor, cardRitmo(ctx), cardDes(ctx), cardSemanas(ctx), cardMat(ctx), cardDow(ctx), cardAss(ctx)];
+  return [...seletor, caixaResumo(frasesEstudo(ctx)), cardRitmo(ctx), cardDes(ctx), cardSemanas(ctx), cardMat(ctx), cardDow(ctx), cardAss(ctx)].filter(Boolean);
+}
+
+// Resumo em palavras da janela escolhida (o que os números querem dizer, sem cobrança)
+function frasesEstudo({ nDias, ini, porDia, total, diasAtivos, fim }) {
+  const janela = S.janAn > 0 ? `nos últimos ${S.janAn} dias` : "em todo o histórico";
+  const f = [total > 0 ? `Você estudou ${hm(total)} ${janela}, em ${diasAtivos} de ${nDias} dias.` : `Ainda não há estudo registrado ${janela}.`];
+  const somaD = Array(7).fill(0), cntD = Array(7).fill(0);
+  for (let k = 0; k < nDias; k++) { const d = somaDias(ini, k), w = new Date(d + "T12:00:00Z").getUTCDay(); somaD[w] += porDia[d] || 0; cntD[w]++; }
+  const med = somaD.map((v, i) => (cntD[i] ? v / cntD[i] : 0)), melhor = med.indexOf(Math.max(...med));
+  if (diasAtivos >= 3 && med[melhor] > 0) f.push(`Você costuma estudar mais ${NO_DIA[melhor]}.`);
+  const pend = pendentesRev().filter((a) => a.prox < fim).length;
+  if (pend > 0) f.push(`${plural(pend, "revisão espera", "revisões esperam")} no Plano; dá para começar por uma.`);
+  return f;
 }

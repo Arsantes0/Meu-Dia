@@ -23,7 +23,7 @@ export function estadoPlano(p) {
   if (p.lidas >= p.meta) return { nivel: "ok", texto: p.lidas > p.meta ? `✅ Meta cumprida · ${pag(p.lidas - p.meta)} além da meta` : "✅ Meta cumprida" };
   if (p.passou) return { nivel: "ruim", texto: `⌛ Prazo encerrado · faltaram ${pag(p.falta)}` };
   if (p.futuro) return { nivel: "ok", texto: `Começa em ${fmt(p.ini)}` };
-  if (p.atrasadas > 0) return { nivel: p.atrasadas <= 2 * p.q ? "media" : "ruim", texto: `⚠️ ${pag(p.atrasadas)} atrasadas` };
+  if (p.atrasadas > 0) return { nivel: p.atrasadas <= 2 * p.q ? "media" : "ruim", texto: `📖 ${pag(p.atrasadas)} para recuperar o ritmo do plano` };
   if (p.acima > 0) return { nivel: "ok", texto: `🚀 ${pag(p.acima)} acima da meta` };
   return { nivel: "ok", texto: "✅ Em dia" + (p.hojeFalta ? ` · leia ${pag(p.hojeFalta)} hoje para fechar o dia` : "") };
 }

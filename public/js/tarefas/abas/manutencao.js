@@ -11,7 +11,7 @@ import { $, botaoLimpar, h } from "../../lib/dom.js";
 import { mostrarErro } from "../../lib/erro.js";
 import { plural } from "../../lib/formato.js";
 
-const FILTROS_SIT = [["Todas", () => true], ["Atrasadas", atrasada], ["Nunca feitas", (t) => !t.ultima]];
+const FILTROS_SIT = [["Todas", () => true], ["Pendentes", atrasada], ["Nunca feitas", (t) => !t.ultima]];
 
 // Diagnóstico das recorrentes: saúde = parte das que têm vencimento e estão em dia
 function painel(lista) {
@@ -23,9 +23,9 @@ function painel(lista) {
   const semData = lista.filter((t) => t.status !== "Feito" && !t.venc).length;
   return h("div", { class: "painel " + nivel },
     h("div", { class: "numeros" },
-      numero(lista.length, "tarefas"), numero(lista.filter(atrasada).length, "atrasadas"),
+      numero(lista.length, "tarefas"), numero(lista.filter(atrasada).length, "pendentes"),
       numero(lista.filter(emBreve).length, `vencem em até ${EM_BREVE} dias`), numero(lista.filter((t) => !t.ultima).length, "nunca feitas")),
-    h("div", {}, pct == null ? "Saúde do ciclo: sem tarefas com vencimento." : `Saúde do ciclo: ${{ boa: "boa", media: "pede atenção", ruim: "crítica" }[nivel]} — ${pct}% em dia (${ok} de ${ativas.length})` + (semData ? ` · ${semData} sem data` : "")),
+    h("div", {}, pct == null ? "Saúde do ciclo: sem tarefas com vencimento." : `Saúde do ciclo: ${{ boa: "boa", media: "pede um pouco de atenção", ruim: "pede atenção" }[nivel]} — ${pct}% em dia (${ok} de ${ativas.length})` + (semData ? ` · ${semData} sem data` : "")),
     h("div", { class: "regua", "aria-hidden": "true" }, h("i", { "data-w": pct || 0 })));
 }
 
@@ -39,7 +39,7 @@ export function telaManutencao() {
     .sort((a, b) => (a.s.restantes ?? 1e9) - (b.s.restantes ?? 1e9));
   const atrasadas = rec.filter(atrasada).length;
   const nunca = rec.filter((t) => !t.ultima).length;
-  $("resumo").textContent = `${rec.length} tarefas de manutenção · ${atrasadas ? plural(atrasadas, "atrasada", "atrasadas") : "nenhuma atrasada"}` + (nunca ? ` · ${nunca} nunca feitas` : "");
+  $("resumo").textContent = `${rec.length} tarefas de manutenção · ${atrasadas ? plural(atrasadas, "pendente", "pendentes") : "nenhuma pendente"}` + (nunca ? ` · ${nunca} nunca feitas` : "");
 
   const chips = (rotulo, opcoes, atual, escolher) => [h("div", { class: "filtro" }, rotulo),
     h("div", { class: "chips", role: "group", "aria-label": rotulo }, opcoes.map(([valor, texto]) => h("button", { class: "chip", "aria-pressed": String(valor === atual), onclick: () => { escolher(valor); renderizar(); } }, texto)))];
@@ -47,7 +47,7 @@ export function telaManutencao() {
     if (S.editId === t.id) return formEditar(t);
     const detalhe = !t.ultima ? "nunca concluída" : `há ${plural(dias(t.ultima, D.hoje), "dia", "dias")}`;
     const cic = t.repete ? rotuloRepete(t) : `ciclo de ${t.ciclo}`;
-    const venc = s.restantes == null ? cic : `${cic} · ` + (s.restantes === 0 ? "vence hoje" : s.restantes > 0 ? `vence em ${plural(s.restantes, "dia", "dias")}` : `${plural(-s.restantes, "dia", "dias")} de atraso`);
+    const venc = s.restantes == null ? cic : `${cic} · ` + (s.restantes === 0 ? "vence hoje" : s.restantes > 0 ? `vence em ${plural(s.restantes, "dia", "dias")}` : `pendente há ${plural(-s.restantes, "dia", "dias")}`);
     return h("div", { class: "item " + s.cls + (t.pend ? " pend" : "") },
       h("div", { class: "corpo" },
         h("div", { class: "nome" }, t.nome),

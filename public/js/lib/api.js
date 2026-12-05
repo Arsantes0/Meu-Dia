@@ -1,12 +1,14 @@
 // Chamadas à API do Worker (o site e a API ficam no mesmo endereço).
 // Cada página cria a sua com criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp? }).
 // mensagemHttp(status) é o texto do erro quando o servidor não manda uma mensagem própria.
+// Informa ao status de sincronização (faixa "Tudo salvo · Salvando… · Sem conexão", em comum.js) o que está acontecendo.
+const avisa = (...a) => { try { if (typeof window.statusSync === "function") window.statusSync(...a); } catch {} };
 export function criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp = (status) => "Falha na conexão (" + status + ")" }) {
   const marcaGravacao = () => { try { localStorage.setItem(chaveUltimaGravacao, String(Date.now())); } catch {} };
   const gravouHaPouco = () => { try { return Date.now() - Number(localStorage.getItem(chaveUltimaGravacao) || 0) < 60000; } catch { return true; } };
   async function chamar(caminho, corpo, metodo) {
     const grava = metodo && metodo !== "GET";
-    if (grava) marcaGravacao();
+    if (grava) { marcaGravacao(); avisa("inicio", true); }
     let r;
     try {
       r = await fetch(caminho, {
@@ -15,11 +17,12 @@ export function criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp = 
         body: corpo ? JSON.stringify(corpo) : undefined,
         signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(20000) : undefined,
       });
-    } catch { throw new Error("Sem conexão com o servidor"); }
+    } catch { avisa("fim", grava, "rede"); throw new Error("Sem conexão com o servidor"); }
     finally { if (grava) marcaGravacao(); }
     const d = await r.json().catch(() => ({}));
-    if (r.status === 401) { aoSessaoExpirada("Sessão expirada. Entre novamente."); const e = new Error("Sessão expirada. Entre novamente."); e.login = true; throw e; }
-    if (!r.ok) throw new Error(d.erro || mensagemHttp(r.status));
+    if (r.status === 401) { avisa("fim", grava, "sessao"); aoSessaoExpirada("Sessão expirada. Entre novamente."); const e = new Error("Sessão expirada. Entre novamente."); e.login = true; throw e; }
+    if (!r.ok) { avisa("fim", grava, "servidor"); throw new Error(d.erro || mensagemHttp(r.status)); }
+    avisa("fim", grava, "ok");
     return d;
   }
   return { chamar, marcaGravacao, gravouHaPouco };

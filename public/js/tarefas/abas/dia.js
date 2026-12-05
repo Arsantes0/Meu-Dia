@@ -1,4 +1,4 @@
-// Aba Meu dia: o que é prioridade hoje, busca/criação, ordenação e gráfico em dia × atrasadas.
+// Aba Meu dia: o que é prioridade hoje, busca/criação, ordenação e gráfico em dia × pendentes.
 import { grupoRecolhido, itemHoje } from "./hoje.js";
 import { marcarDia } from "../acoes.js";
 import { atrasada, ehManut, ehRotina, feitaHoje, noMeuDia, rotuloRepete, temColuna } from "../dados.js";
@@ -27,7 +27,7 @@ export function opcoesDia() {
     .sort((a, b) => (a.venc || "9999").localeCompare(b.venc || "9999"));
   diaOpcoes.replaceChildren(...(lista.length ? lista.map((t) => h("div", { class: "item dia-op" },
     h("div", { class: "corpo" }, h("div", { class: "nome" }, t.nome),
-      h("div", { class: "meta" }, [t.ciclo ? "↻ " + rotuloRepete(t) : "Pontual", t.venc ? (atrasada(t) ? "atrasada desde " : "vence ") + fmt(t.venc) : "sem data", t.tipo, ...t.comodos].filter(Boolean).join(" · "))),
+      h("div", { class: "meta" }, [t.ciclo ? "↻ " + rotuloRepete(t) : "Pontual", t.venc ? (atrasada(t) ? "pendente desde " : "vence ") + fmt(t.venc) : "sem data", t.tipo, ...t.comodos].filter(Boolean).join(" · "))),
     h("button", { type: "button", class: "btn sec peq", "aria-label": "Adicionar ao meu dia: " + t.nome, onclick: () => marcarDia(t.id, true) }, "＋ Meu dia")))
     : [h("p", { class: "vazio" }, q ? "Nenhuma tarefa encontrada." : "Não há mais tarefas para adicionar.")]));
 }
@@ -44,12 +44,12 @@ function grafico() {
     const parte = (n, cls, rot) => (n ? h("i", { class: cls, style: "flex:" + n + " 1 0", title: nome + ": " + n + " " + rot + " (" + Math.round((n / lista.length) * 100) + "%)" }) : null);
     return h("div", { class: "g-linha" },
       h("div", { class: "g-rotulo" }, h("b", {}, nome),
-        h("span", {}, chave("g-ok"), "✓ " + boas + " em dia   ", chave("g-bad"), "▼ " + plural(ruins, "atrasada", "atrasadas"))),
-      h("div", { class: "g-barra", role: "img", "aria-label": nome + ": " + boas + " em dia, " + ruins + " atrasadas" },
-        parte(boas, "g-ok", "em dia"), parte(ruins, "g-bad", "atrasadas")));
+        h("span", {}, chave("g-ok"), "✓ " + boas + " em dia   ", chave("g-bad"), "▼ " + plural(ruins, "pendente", "pendentes"))),
+      h("div", { class: "g-barra", role: "img", "aria-label": nome + ": " + boas + " em dia, " + ruins + " pendentes" },
+        parte(boas, "g-ok", "em dia"), parte(ruins, "g-bad", "pendentes")));
   };
   return h("section", { class: "painel grafico" },
-    h("h2", {}, "Em dia × atrasadas"),
+    h("h2", {}, "Em dia × pendentes"),
     h("div", { class: "meta" }, "Tarefas em aberto com vencimento" + (semData ? " · " + semData + " sem data fora do gráfico" : "")),
     comData.length ? [linha("Todas", comData), linha("Rotina", comData.filter(ehRotina)), linha("Manutenção", comData.filter(ehManut)), linha("Pontuais", comData.filter((t) => !t.ciclo))]
       : h("p", { class: "vazio" }, "Nenhuma tarefa com vencimento."));

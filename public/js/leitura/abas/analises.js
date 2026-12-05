@@ -6,6 +6,7 @@ import { dias, fmt, somaDias } from "../../lib/datas.js";
 import { $, h } from "../../lib/dom.js";
 import { hm, n1, plural } from "../../lib/formato.js";
 import { mediana } from "../../lib/estat.js";
+import { NO_DIA, caixaResumo } from "../../lib/resumo.js";
 
 export function telaAnalises() {
   const hoje = D.hoje;
@@ -104,5 +105,10 @@ export function telaAnalises() {
         h("div", { class: "l-sub" }, detalhesLiv.join(" · ")));
     }) : h("p", { class: "vazio" }, "Nenhum livro cadastrado na estante."));
 
-  return [...seletor, cardRitmo, cardSem, cardLivros];
+  // Resumo em palavras: o que os números querem dizer, sem cobrança
+  const janela = S.janAnalise > 0 ? `nos últimos ${S.janAnalise} dias` : "em todo o histórico";
+  const frases = [totPagJan > 0 ? `Você leu ${plural(totPagJan, "página", "páginas")} ${janela}, em ${plural(diasAtivos, "dia", "dias")} de leitura.` : `Ainda não há leitura registrada ${janela}.`];
+  const melhorDia = medSem.indexOf(Math.max(...medSem));
+  if (diasAtivos >= 3 && medSem[melhorDia] > 0) frases.push(`Você costuma ler mais ${NO_DIA[melhorDia]}.`);
+  return [...seletor, caixaResumo(frases), cardRitmo, cardSem, cardLivros].filter(Boolean);
 }

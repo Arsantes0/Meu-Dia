@@ -7,7 +7,7 @@ export const DIAS_BUSCA = 400; // histórico carregado do Notion
 
 export const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
-export const ESTADO = { ok: { t: "Em dia", g: "✓", pill: "ok" }, atrasada: { t: "Atrasada", g: "▼", pill: "bad" }, folga: { t: "Folga", g: "–", pill: "none" }, andamento: { t: "Em andamento", g: "…", pill: "none" } };
+export const ESTADO = { ok: { t: "Em dia", g: "✓", pill: "ok" }, atrasada: { t: "Abaixo da meta", g: "▼", pill: "warn" }, folga: { t: "Folga", g: "–", pill: "none" }, andamento: { t: "Em andamento", g: "…", pill: "none" } };
 
 export const JAN_DISP = 28, JAN_LAC = 90, JAN_TELA = 90, MIN_CORR = 21, NOMES3 = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 

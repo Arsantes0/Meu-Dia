@@ -16,7 +16,7 @@ export function telaEstudar() {
   const painel = h("div", { class: "painel" },
     h("div", { class: "hoje-box" }, anel(pct, ok),
       h("div", { class: "hoje-txt" }, h("b", { class: "grande" }, hm(feitos), h("small", {}, ` de ${hm(S.metaDia)} hoje`)),
-        h("span", { class: "pill " + (seq ? "ok" : "none") }, `🔥 ${plural(seq, "dia seguido", "dias seguidos")}`))),
+        h("span", { class: "pill cnt " + (seq ? "ok" : "none") }, seq ? `🔥 ${plural(seq, "dia seguido", "dias seguidos")}` : "Nova sequência começa hoje"))),
     h("div", { class: "linha-info mut" }, ok ? `✅ Meta de hoje batida${feitos > S.metaDia ? ` · +${hm(feitos - S.metaDia)}` : ""}` : `Faltam ${hm(S.metaDia - feitos)} para a meta`));
   return [painel, cronometro(), ...semana(), ...(porMateria() || []),
     detalhes("manual", "Registrar manualmente", [formManual()]),

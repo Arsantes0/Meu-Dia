@@ -5,6 +5,7 @@ import { dias, fmt, hojeBR, somaDias } from "../lib/datas.js";
 import { $, campoDataLimpavel, confirmar, detalhes, h } from "../lib/dom.js";
 import { erroAtual, mostrarErro } from "../lib/erro.js";
 import { plural } from "../lib/formato.js";
+import { pendenteHa } from "../lib/resumo.js";
 import { primeiraData, proximaDe, rotuloRepete as rotuloRepeteBase } from "../lib/repeticao.js";
 import { campoRepete, repeteDoForm, repeteDoRapido, repeteRapido } from "../lib/repeticao-ui.js";
 import { encerrarSessao, mostrarFormLogin, tentarEntrar } from "../lib/login.js";
@@ -12,13 +13,13 @@ import { encerrarSessao, mostrarFormLogin, tentarEntrar } from "../lib/login.js"
 // ===== Configuração =====
 const R = "/api/tarefas", CACHE = "casa_cache", ULT = "casa_ult_gravacao";
 const TIPO = "Doméstica"; // valor da coluna Tipo no Notion que esta página gerencia
-const ATRASO_LEVE = 7; // até 7 dias de atraso = amarelo; acima = vermelho
+const ATRASO_LEVE = 7; // até 7 dias com a data passada = tom neutro; acima = âmbar (nunca vermelho: pendência é informação)
 const PRIORIDADES = ["Alta", "Média", "Baixa"], ORDEM_PRIO = { Alta: 0, "Média": 1, Baixa: 2 };
 const REPETE = [["Única", ""], ["Diária", "1"], ["Semanal", "7"], ["Quinzenal", "15"], ["Mensal", "30"], ["Trimestral", "90"], ["Semestral", "180"], ["Anual", "365"]];
 const NOMES_CICLO = { 1: "diária", 7: "semanal", 15: "quinzenal", 30: "mensal", 90: "trimestral", 180: "semestral", 365: "anual" };
 const SUGESTOES = ["Cozinha", "Sala", "Quarto", "Banheiro", "Lavanderia", "Quintal", "Garagem", "Varanda"];
 const SEM_COMODO = "Sem cômodo";
-const FILTROS_SIT = [["Todas", () => true], ["Atrasadas", (t) => atrasada(t)], ["Nunca feitas", (t) => !t.ultima], ["Repetem", (t) => t.ciclo > 0], ["Pontuais", (t) => !t.ciclo]];
+const FILTROS_SIT = [["Todas", () => true], ["Pendentes", (t) => atrasada(t)], ["Nunca feitas", (t) => !t.ultima], ["Repetem", (t) => t.ciclo > 0], ["Pontuais", (t) => !t.ciclo]];
 
 // ===== Estado =====
 let D = { hoje: hojeBR(), tarefas: [] }; // só tarefas domésticas
@@ -115,7 +116,7 @@ function situacao(t) {
   const pct = t.ciclo && passados != null ? Math.min(100, Math.max(4, Math.round((passados / t.ciclo) * 100))) : restantes < 0 ? 100 : 4;
   if (restantes >= 0) return { cls: "m-ok", texto: "Em dia", restantes, pct };
   const leve = -restantes <= ATRASO_LEVE;
-  return { cls: leve ? "m-warn" : "m-bad", texto: leve ? "Atrasada" : "Muito atrasada", restantes, pct: 100 };
+  return { cls: leve ? "m-warn" : "m-bad", texto: leve ? "Pendente" : "Pendente há mais tempo", restantes, pct: 100 };
 }
 const atrasada = (t) => t.status !== "Feito" && ["m-warn", "m-bad"].includes(situacao(t).cls);
 const nomeCiclo = (c) => NOMES_CICLO[c] || `a cada ${c} dias`;
@@ -258,7 +259,7 @@ function prazoTxt(t) {
   if (concluida(t)) return null;
   if (!t.venc) return h("span", {}, "sem data");
   const r = dias(D.hoje, t.venc);
-  return r < 0 ? h("span", { class: "prazo atraso" }, `${plural(-r, "dia", "dias")} de atraso (${fmt(t.venc)})`)
+  return r < 0 ? h("span", { class: "prazo atraso cnt" }, `${pendenteHa(-r)} (${fmt(t.venc)})`)
     : r === 0 ? h("span", { class: "prazo hoje" }, "vence hoje") : h("span", {}, "vence " + fmt(t.venc));
 }
 // regua = mostra a barra do ciclo (telas Cômodos e Todas); mostraComodos = lista os cômodos na linha de detalhes
@@ -299,12 +300,12 @@ function telaHoje() {
   const depois = abertas.filter((t) => t.venc && t.venc > em7).sort(porVenc);
   const semData = abertas.filter((t) => !t.venc).sort(porPrio);
   const total = hoje.length + feitas.length;
-  $("resumo").textContent = (total ? `${feitas.length} de ${total} tarefas de hoje concluídas` : "Nenhuma tarefa doméstica para hoje.") + (atrasadas.length ? ` · ${plural(atrasadas.length, "atrasada", "atrasadas")}` : "");
+  $("resumo").textContent = (total ? `${feitas.length} de ${total} tarefas de hoje concluídas` : "Nenhuma tarefa doméstica para hoje.") + (atrasadas.length ? ` · ${plural(atrasadas.length, "pendente", "pendentes")}` : "");
 
   const bloco = (titulo, lista) => (lista.length ? [h("h2", {}, titulo, h("small", {}, lista.length)), ...lista.map((t) => item(t))] : []);
   const recolhido = (chave, titulo, lista) => (lista.length ? [detalhes(chave, `${titulo} (${lista.length})`, lista.map((t) => item(t)), lista.some((t) => t.id === S.editId))] : []);
   const vazio = !D.tarefas.length ? [h("p", { class: "vazio" }, "Nenhuma tarefa doméstica ainda. Use “＋ Nova tarefa doméstica” acima. Tarefas já cadastradas no Notion com Tipo “" + TIPO + "” aparecem aqui sozinhas.")] : [];
-  return [...bloco("Atrasadas", atrasadas), ...bloco("Vence hoje", hoje), ...bloco("Concluídas hoje", feitas),
+  return [...bloco("Pendentes", atrasadas), ...bloco("Vence hoje", hoje), ...bloco("Concluídas hoje", feitas),
     ...recolhido("h:semana", "Próximos 7 dias", semana), ...recolhido("h:depois", "Mais adiante", depois), ...recolhido("h:sem", "Sem data", semData), ...vazio];
 }
 
@@ -312,11 +313,11 @@ function telaComodos() {
   const ativas = D.tarefas.filter((t) => t.status !== "Feito");
   const grupos = porComodo(ativas);
   const nAtr = ativas.filter(atrasada).length;
-  $("resumo").textContent = ativas.length ? `${plural(grupos.length, "cômodo", "cômodos")} · ${plural(ativas.length, "tarefa", "tarefas")} · ${nAtr ? plural(nAtr, "atrasada", "atrasadas") : "nenhuma atrasada"}` : "Nenhuma tarefa doméstica.";
+  $("resumo").textContent = ativas.length ? `${plural(grupos.length, "cômodo", "cômodos")} · ${plural(ativas.length, "tarefa", "tarefas")} · ${nAtr ? plural(nAtr, "pendente", "pendentes") : "nenhuma pendente"}` : "Nenhuma tarefa doméstica.";
   if (!grupos.length) return [h("p", { class: "vazio" }, "Cadastre tarefas com cômodos para ver o painel por cômodo.")];
   return grupos.map(([nome, lista]) => {
     const atr = lista.filter(atrasada).length, comData = lista.filter((t) => t.venc), ok = comData.filter((t) => !atrasada(t)).length;
-    const titulo = `${nome} (${lista.length})` + (atr ? ` · ${plural(atr, "atrasada", "atrasadas")}` : comData.length ? ` · ${Math.round((ok / comData.length) * 100)}% em dia` : "");
+    const titulo = `${nome} (${lista.length})` + (atr ? ` · ${plural(atr, "pendente", "pendentes")}` : comData.length ? ` · ${Math.round((ok / comData.length) * 100)}% em dia` : "");
     return detalhes("c:" + nome, titulo, lista.sort(urgencia).map((t) => item(t, { regua: true, mostraComodos: false })), atr > 0 || lista.some((t) => t.id === S.editId));
   });
 }
@@ -330,7 +331,7 @@ function telaTodas() {
   const lista = doComodo.filter((t) => filtroSit(t) || t.id === S.editId).sort(urgencia);
   const feitas = D.tarefas.filter((t) => t.status === "Feito").sort((a, b) => (b.ultima || "").localeCompare(a.ultima || ""));
   const nAtr = ativas.filter(atrasada).length, nNunca = ativas.filter((t) => t.ciclo && !t.ultima).length;
-  $("resumo").textContent = `${plural(ativas.length, "tarefa", "tarefas")} · ${nAtr ? plural(nAtr, "atrasada", "atrasadas") : "nenhuma atrasada"}` + (nNunca ? ` · ${nNunca} nunca feitas` : "");
+  $("resumo").textContent = `${plural(ativas.length, "tarefa", "tarefas")} · ${nAtr ? plural(nAtr, "pendente", "pendentes") : "nenhuma pendente"}` + (nNunca ? ` · ${nNunca} nunca feitas` : "");
   const chips = (rotulo, opcoes, atual, escolher) => [h("div", { class: "filtro" }, rotulo),
     h("div", { class: "chips", role: "group", "aria-label": rotulo }, opcoes.map(([valor, texto]) => h("button", { class: "chip", "aria-pressed": String(valor === atual), onclick: () => { escolher(valor); render(); } }, texto)))];
   return [
