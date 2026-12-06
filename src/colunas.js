@@ -31,7 +31,7 @@ export const PE = {
   sTitulo: "Nome", sData: "Data", sMin: "Minutos", sAssunto: "Assunto", sTipo: "Tipo", sNota: "Desempenho",                                    // sessões (Desempenho é opcional)
 };
 
-export const STATUS_ESTUDO = ["A estudar", "Estudando", "Revisando", "Dominado"], TIPOS_ESTUDO = ["Estudo", "Revisão"];
+export const STATUS_ESTUDO = ["A estudar", "Estudando", "Revisando", "Dominado"], TIPOS_ESTUDO = ["Estudo", "Revisão", "Fichamento", "Escrita", "Simulado", "Prática oral"];
 
 // ====== TAREFAS: base unificada "Tarefas unificadas" (site em /tarefas, API em /api/tarefas/*) ======
 // Variável: DB_TAREFAS (ID da base). Opcional: DS_TAREFAS (ID do data source, pula a busca automática)

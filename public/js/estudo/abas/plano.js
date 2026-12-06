@@ -3,6 +3,7 @@ import { avaliarRevisao } from "../acoes.js";
 import { DSEM } from "../config.js";
 import { corMateria, estadoPrazo, nomeDia, pendentesRev } from "../dados.js";
 import { D, IDX, S } from "../estado.js";
+import { painelMestrado } from "../mestrado.js";
 import { alternaAval, painelNota, regua, tag } from "../ui.js";
 import { dias, somaDias } from "../../lib/datas.js";
 import { $, detalhes, h } from "../../lib/dom.js";
@@ -38,7 +39,7 @@ export function telaPlano() {
     comPrazo.map((a) => { const min = IDX.assunto[a.id] || 0, d = dias(D.hoje, a.prazo), pz = estadoPrazo(a), falta = a.meta ? Math.max(0, a.meta - min) : null;
       return h("div", { class: "prazo-lin" }, h("div", { class: "topo" }, h("div", { class: "nome" }, a.titulo), tag(pz[0], pz[1])),
         a.meta ? [regua((min / a.meta) * 100, "var(--primary)"), h("div", { class: "meta" }, falta === 0 ? `✅ Meta de tempo cumprida (${hm(min)})` : d < 0 ? `Faltaram ${hm(falta)} de ${hm(a.meta)}` : `${hm(min)} de ${hm(a.meta)} · precisa de ${hm(Math.ceil(falta / (d + 1)))}/dia`)] : h("div", { class: "meta" }, "Defina uma meta de tempo no assunto para ver o ritmo necessário.")); })) : null;
-  return [secPend, agenda, secPrazos, curva()];
+  return [painelMestrado(), secPend, agenda, secPrazos, curva()];
 }
 // como as revisões são agendadas
 function curva() {

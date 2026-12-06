@@ -1,20 +1,22 @@
 // Cronômetro com contagem regressiva opcional (fica guardado no aparelho: sobrevive a recarregar a página).
 import { registrarSessao } from "./acoes.js";
-import { CRON, TIPOS } from "./config.js";
+import { ALVO_TIPO, CRON, DICA_ALVO, OPCOES_ALVO_ESTUDO, TIPOS } from "./config.js";
 import { assuntoPor, pendentesRev } from "./dados.js";
 import { D, S, irAba, renderizar } from "./estado.js";
 import { opcoesAssunto, painelNota } from "./ui.js";
 import { hojeBR } from "../lib/datas.js";
 import { $, confirmar, h } from "../lib/dom.js";
 import { fmtT, hm } from "../lib/formato.js";
-import { OPCOES_ALVO, alvoMs, estadoRegressiva, legendaTempo, rotuloAlvo, textoTempo } from "../lib/regressiva.js";
+import { alvoMs, estadoRegressiva, legendaTempo, rotuloAlvo, textoTempo } from "../lib/regressiva.js";
 
 export const cronLer = () => { try { const c = JSON.parse(localStorage.getItem(CRON)); return c && c.assunto && c.t0 ? c : null; } catch { return null; } };
 export const cronSalvar = (c) => { try { c ? localStorage.setItem(CRON, JSON.stringify(c)) : localStorage.removeItem(CRON); } catch {} };
 export const cronMs = (c) => (c.acc || 0) + (c.pausado ? 0 : Date.now() - c.t0);
 const ALVO_K = "estudo_ultalvo";
 const alvoPref = () => { try { return Number(localStorage.getItem(ALVO_K)) || 0; } catch { return 0; } };
-export function cronIniciar() { if (!S.selAssunto) return; cronSalvar({ id: Date.now(), assunto: S.selAssunto, tipo: S.tipoSel, t0: Date.now(), acc: 0, pausado: false, alvo: alvoMs(alvoPref()) }); renderizar(); }
+// contagem escolhida agora; sem escolha, vale a sugerida para o tipo (Prática oral = 10 min, Simulado = 3 h) ou a última usada
+const alvoDe = (tipo) => S.alvoSel ?? ALVO_TIPO[tipo] ?? alvoPref();
+export function cronIniciar() { if (!S.selAssunto) return; cronSalvar({ id: Date.now(), assunto: S.selAssunto, tipo: S.tipoSel, t0: Date.now(), acc: 0, pausado: false, alvo: alvoMs(alvoDe(S.tipoSel)) }); S.alvoSel = undefined; renderizar(); }
 export function cronPausa() { const c = cronLer(); if (!c) return; if (c.pausado) { c.pausado = false; c.t0 = Date.now(); } else { c.acc = cronMs(c); c.pausado = true; } cronSalvar(c); renderizar(); }
 export async function cronConcluir() {
   const c = cronLer(); if (!c) return;
@@ -61,9 +63,10 @@ export function cronometro() {
   if (!assuntoPor(S.selAssunto)) S.selAssunto = (pendentesRev()[0] || D.assuntos.find((a) => a.status !== "Dominado") || D.assuntos[0]).id;
   const sel = h("select", { "aria-label": "Assunto", onchange: (e) => { S.selAssunto = e.target.value; } }, opcoesAssunto(S.selAssunto));
   return h("div", { class: "painel" },
-    h("div", { class: "topo" }, h("span", { class: "tit" }, "⏱ Cronômetro"), h("div", { class: "chips mini" }, TIPOS.map((t) => h("button", { type: "button", class: "chip", "aria-pressed": String(S.tipoSel === t), onclick: () => { S.tipoSel = t; renderizar(); } }, t)))),
+    h("div", { class: "topo" }, h("span", { class: "tit" }, "⏱ Cronômetro")),
+    h("div", { class: "chips mini", style: "margin-bottom:10px", role: "group", "aria-label": "Tipo de sessão" }, TIPOS.map((t) => h("button", { type: "button", class: "chip", "aria-pressed": String(S.tipoSel === t), onclick: () => { S.tipoSel = t; S.alvoSel = undefined; renderizar(); } }, t))),
     sel,
-    h("select", { "aria-label": "Tipo de contagem", class: "u-mt8", onchange: (e) => { try { localStorage.setItem(ALVO_K, e.target.value); } catch {} } },
-      OPCOES_ALVO.map((m) => h("option", { value: String(m), selected: m === alvoPref() }, rotuloAlvo(m)))),
+    h("select", { "aria-label": "Tipo de contagem", class: "u-mt8", onchange: (e) => { S.alvoSel = Number(e.target.value); try { localStorage.setItem(ALVO_K, e.target.value); } catch {} } },
+      OPCOES_ALVO_ESTUDO.map((m) => h("option", { value: String(m), selected: m === alvoDe(S.tipoSel) }, rotuloAlvo(m) + (DICA_ALVO[m] || "")))),
     h("button", { class: "btn cron-ini", onclick: cronIniciar }, "▶ Iniciar"));
 }

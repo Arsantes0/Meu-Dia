@@ -65,6 +65,17 @@ export function cardMat(ctx) {
       : h("p", { class: "vazio" }, "Nenhuma sessão nesta janela."));
 }
 
+// Tempo por tipo de sessão (Estudo, Revisão, Fichamento, Escrita, Simulado, Prática oral)
+export function cardTipo(ctx) {
+  const { ss, total } = ctx, m = {};
+  for (const s of ss) if (s.minutos > 0) m[s.tipo] = (m[s.tipo] || 0) + s.minutos;
+  const lista = Object.entries(m).sort((x, y) => y[1] - x[1]);
+  if (lista.length < 2) return null; // com um tipo só, não há o que comparar
+  const mx = lista[0][1];
+  return h("div", { class: "painel" }, h("h2", { class: "e-h2" }, "Tempo por tipo de sessão"),
+    lista.map(([k, v]) => h("div", { class: "mat-lin" }, h("span", { class: "mat-n" }, k), regua((v / mx) * 100, "var(--primary)"), h("b", { class: "mat-v" }, `${hm(v)} · ${Math.round((v / total) * 100)}%`))));
+}
+
 // Média por dia da semana
 export function cardDow(ctx) {
   const { nDias, ini, porDia } = ctx;
@@ -112,7 +123,7 @@ export function telaAnalises() {
     h("div", { class: "chips", role: "group", "aria-label": "Janela de análise" }, JANELAS.map(([d, rot]) => h("button", { type: "button", class: "chip", "aria-pressed": String(d === S.janAn), onclick: () => { S.janAn = d; renderizar(); } }, rot)))];
   if (!todas.length) return [...seletor, h("p", { class: "vazio" }, "Registre sessões de estudo para ver as análises.")];
 
-  return [...seletor, caixaResumo(frasesEstudo(ctx)), cardRitmo(ctx), cardDes(ctx), cardSemanas(ctx), cardMat(ctx), cardDow(ctx), cardAss(ctx)].filter(Boolean);
+  return [...seletor, caixaResumo(frasesEstudo(ctx)), cardRitmo(ctx), cardDes(ctx), cardSemanas(ctx), cardMat(ctx), cardTipo(ctx), cardDow(ctx), cardAss(ctx)].filter(Boolean);
 }
 
 // Resumo em palavras da janela escolhida (o que os números querem dizer, sem cobrança)
