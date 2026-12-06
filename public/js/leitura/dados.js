@@ -22,4 +22,10 @@ export function ritmoMinPag() {
   for (const s of D.sessoes) if (s.minutos > 0 && s.paginas > 0) { m += s.minutos; p += s.paginas; }
   return p ? m / p : D.minPorPagina || 2;
 }
+// min/página só das sessões com minutos registrados em todo o histórico; 0 se não houver nenhuma (sem padrão)
+export function ritmoRegistrado() {
+  let m = 0, p = 0;
+  for (const s of D.sessoes) if (s.minutos > 0 && s.paginas > 0) { m += s.minutos; p += s.paginas; }
+  return p ? m / p : 0;
+}
 export const lidasDoLivro = (l) => (l.status === "Lido" ? l.paginas : D.sessoes.filter((s) => s.livro === l.id).reduce((a, s) => a + s.paginas, 0));
