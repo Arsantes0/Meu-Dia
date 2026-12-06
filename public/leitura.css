@@ -1,16 +1,13 @@
 /* estilos compartilhados: ver comum.css. Aqui só o que é de Leitura. */
 .painel .topo{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:var(--e2)}
-.painel .tit{font-weight:600}
+
 .painel .tit small{font-weight:500;color:var(--mute);margin-left:6px}
-.painel .grande{font-size:1.5rem;font-variant-numeric:tabular-nums}
-.painel .grande small{font-size:.85rem;font-weight:500;color:var(--mute)}
+
 .painel.neutro .regua i{background:var(--primary)}
-.painel .linha-info{font-size:.88rem;margin-top:6px}
-.painel .linha-info.mut{color:var(--mute)}
+
 .numeros b.ruim{color:var(--pend-ink)} .numeros b.bom{color:var(--ok-ink)} .numeros b.zero{color:var(--mute)}
-.item.col{flex-direction:column;align-items:stretch;gap:6px}
-.item.col .topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.item.col select{font-size:.85rem;padding:4px 8px}
+
+
 .item.col .regua{margin-top:2px}
 .m-prog .regua i{background:var(--primary)}
 .meta-livro{border-top:1px dashed var(--line);padding-top:6px;margin-top:2px}
@@ -32,12 +29,7 @@ form.metas input{width:100%;padding:var(--e2) 10px}
 #estima{margin:0 0 10px}
 
 /* ---- visuais: anel do dia, ritmo em barras, tira de 14 dias, registros ---- */
-.hoje-box{display:flex;align-items:center;gap:var(--e4)}
-.anel{flex:none;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--primary) calc(var(--p)*1%),var(--track) 0)}
-.anel.ok{background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--track) 0)}
-.anel::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--card)}
-.anel span{position:relative;font-weight:600;font-size:.95rem;font-variant-numeric:tabular-nums}
-.hoje-txt{display:flex;flex-direction:column;align-items:flex-start;gap:var(--e2);min-width:0}
+
 .painel .hoje-txt .grande{font-size:1.5rem}
 .chip-d{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;background:var(--track);color:var(--mute);font-size:.8125rem;font-weight:600;white-space:nowrap}
 .chip-d.ok{background:var(--ok-bg);color:var(--ok-ink)}
@@ -101,3 +93,7 @@ form.metas input{width:100%;padding:var(--e2) 10px}
 .capa-btn.aberta .capa-img{width:100%;height:100%}
 .capa-cam[role="button"]{cursor:pointer;background:var(--primary);color:#fff;border-color:transparent}
 .capa-cam[role="button"]:hover{opacity:.9}
+
+/* variacoes locais do anel (menor que o padrao compartilhado do Estudo) */
+.anel{--anel-d:72px;--anel-inset:8px}
+.anel span{font-weight:600;font-size:.95rem}

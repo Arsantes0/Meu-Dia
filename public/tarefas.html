@@ -42,7 +42,11 @@
     <input name="data" type="date" aria-label="Data de vencimento" hidden>
     <button class="btn">Adicionar</button>
   </form>
-  <div id="app"><p class="vazio">Carregando…</p></div>
+  <div id="app">
+    <div class="skels" aria-hidden="true">
+      <div class="skel"></div><div class="skel"></div><div class="skel"></div>
+    </div>
+  </div>
   <div class="rodape">
     <button class="btn sec" id="recarregar">Atualizar</button>
     <a class="btn sec" href="/dados">Exportar dados</a>

@@ -1,16 +1,6 @@
 /* estilos compartilhados: ver comum.css. Aqui só o que é de Estudo. */
 .painel .topo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:var(--e2)}
-.painel .tit{font-weight:600}
-.painel .grande{font-size:1.5rem;font-variant-numeric:tabular-nums}
-.painel .grande small{font-size:.85rem;font-weight:500;color:var(--mute)}
-.painel .linha-info{font-size:.88rem;margin-top:6px}
-.painel .linha-info.mut{color:var(--mute)}
-.hoje-box{display:flex;align-items:center;gap:var(--e4)}
-.anel{flex:none;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--primary) calc(var(--p)*1%),var(--track) 0)}
-.anel.ok{background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--track) 0)}
-.anel::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--card)}
-.anel span{position:relative;font-weight:700;font-size:1rem;font-variant-numeric:tabular-nums}
-.hoje-txt{display:flex;flex-direction:column;align-items:flex-start;gap:var(--e2);min-width:0}
+
 .painel .regua{margin:0}
 
 /* etiquetas: usam .pill do comum.css */
@@ -47,9 +37,8 @@
 /* listas */
 .faixa{flex:none;align-self:stretch;width:4px;border-radius:999px}
 .sess-min{font-size:1.0625rem;font-variant-numeric:tabular-nums}
-.item.col{flex-direction:column;align-items:stretch;gap:6px}
-.item.col .topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.item.col select{font-size:.85rem;padding:4px 8px;width:auto;max-width:48%}
+
+.item.col select{width:auto;max-width:48%}
 .item.atraso{border-color:var(--pend)}
 .prog{display:flex;align-items:center;gap:var(--e3)}
 .prog .regua{flex:1}
@@ -119,4 +108,4 @@
 .nota-rot{min-width:5.5em}
 .intervalos{display:flex;flex-direction:column;gap:var(--e1);margin:var(--e2) 0}
 @media (max-width:380px){.notas{grid-template-columns:repeat(2,1fr)}}
-[hidden]{display:none!important}
+

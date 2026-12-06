@@ -1,9 +1,7 @@
-const V = "v61";
+const V = "v62";
 const ASSETS = [
-  "/tarefas", "/casa", "/tempo", "/leitura", "/estudo", "/capturas", "/manifest.json", "/icon-192.png", "/icon-512.png", "/comum.css", "/tempo.css", "/casa.css", "/tarefas.css", "/leitura.css", "/estudo.css", "/capturas.css", "/comum.js",
+  "/tarefas", "/casa", "/tempo", "/leitura", "/estudo", "/manifest.json", "/icon-192.png", "/icon-512.png", "/comum.css", "/tempo.css", "/casa.css", "/tarefas.css", "/leitura.css", "/estudo.css", "/comum.js",
   "/js/casa/main.js",
-  "/js/capturas/core.js",
-  "/js/capturas/main.js",
   "/js/estudo/abas/analises.js",
   "/js/estudo/abas/assuntos.js",
   "/js/estudo/abas/desempenho.js",
@@ -100,7 +98,7 @@ const ASSETS = [
   "/js/tempo/sync.js",
   "/js/tempo/ui.js",
 ];
-const pagina = (p) => (p === "/tarefas" || p === "/tarefas/" ? "/tarefas" : p === "/casa" || p === "/casa/" ? "/casa" : p === "/leitura" || p === "/leitura/" ? "/leitura" : p === "/estudo" || p === "/estudo/" ? "/estudo" : p === "/tempo" || p === "/tempo/" ? "/tempo" : p === "/capturas" || p === "/capturas/" ? "/capturas" : "/tarefas");
+const pagina = (p) => (p === "/tarefas" || p === "/tarefas/" ? "/tarefas" : p === "/casa" || p === "/casa/" ? "/casa" : p === "/leitura" || p === "/leitura/" ? "/leitura" : p === "/estudo" || p === "/estudo/" ? "/estudo" : p === "/tempo" || p === "/tempo/" ? "/tempo" : "/tarefas");
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(V).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });

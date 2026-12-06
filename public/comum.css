@@ -74,7 +74,7 @@ h2 small{font-weight:500;color:var(--mute);margin-left:6px}
 header{margin-top:var(--e5);display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--e3);margin-bottom:var(--e1)}
 .data{color:var(--mute);font-size:.9rem;text-align:right}
 .produtos{--barra-h:calc(56px + env(safe-area-inset-top));position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:4px;height:var(--barra-h);padding-top:env(safe-area-inset-top);margin:var(--e2) var(--e3) var(--e3);padding-inline:var(--e3);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(180%) blur(14px);-webkit-backdrop-filter:saturate(180%) blur(14px);border:1px solid var(--line);border-radius:999px}
-.produtos a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--mute);text-decoration:none;font-size:.9375rem;font-weight:600;border:0;border-radius:999px;background:none;min-height:44px;padding:0 6px;white-space:nowrap;transition:color var(--tr-fast),background var(--tr-fast)}
+.produtos a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--mute);text-decoration:none;font-size:.9375rem;font-weight:600;border:0;border-radius:999px;background:none;min-height:44px;padding:0 6px;white-space:nowrap;transition:color var(--tr-fast),background var(--tr-fast),transform var(--tr-fast)}
 @media (max-width:480px){.produtos a{font-size:.8rem;gap:3px}}
 .produtos a:hover{color:var(--ink);background:var(--subtle)}
 .produtos a[aria-current=page]{color:var(--primary-ink);background:var(--primary)}
@@ -128,7 +128,7 @@ form.novo input[name=nome]{flex:1 1 200px}
 .btn:disabled,.pg-tempo button:disabled{opacity:.5;cursor:wait}
 @media (max-width:480px){.item .btn{padding:8px 10px;font-size:.85rem}}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
-.chip{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:42px;font:inherit;font-size:.88rem;line-height:1.2;cursor:pointer;transition:background var(--tr-fast),color var(--tr-fast),border-color var(--tr-fast)}
+.chip{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:42px;font:inherit;font-size:.88rem;line-height:1.2;cursor:pointer;transition:background var(--tr-fast),color var(--tr-fast),border-color var(--tr-fast),transform var(--tr-fast)}
 .chip[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
 .chip:hover{border-color:var(--ink)}
 .chips.mini{margin:0;gap:var(--e1)}
@@ -362,3 +362,47 @@ dialog.guia button:hover{border-color:var(--ink)}
 .guia-grupo{display:flex;flex-wrap:wrap;gap:var(--e2)}
 .guia-acoes{display:flex;flex-wrap:wrap;gap:var(--e2);justify-content:space-between}
 .guia-acoes .guia-grupo{margin-left:auto}
+/* ==========================================================================
+   COMPONENTES COMPARTILHADOS (Estudo / Leitura) — unificados em 2026-12-06.
+   Antes cada pagina tinha estas mesmas regras copiadas no proprio CSS.
+   ========================================================================== */
+.painel .tit{font-weight:var(--fw-semibold)}
+.painel .grande{font-size:var(--fs-metric);font-variant-numeric:tabular-nums}
+.painel .grande small{font-size:.85rem;font-weight:500;color:var(--mute)}
+.painel .linha-info{font-size:.88rem;margin-top:6px}
+.painel .linha-info.mut{color:var(--mute)}
+.hoje-box{display:flex;align-items:center;gap:var(--e4)}
+.hoje-txt{display:flex;flex-direction:column;align-items:flex-start;gap:var(--e2);min-width:0}
+.item.col{flex-direction:column;align-items:stretch;gap:6px}
+.item.col .topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.item.col select{font-size:.85rem;padding:4px 8px}
+.anel{--anel-d:84px;--anel-inset:9px;flex:none;width:var(--anel-d);height:var(--anel-d);border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--primary) calc(var(--p)*1%),var(--track) 0)}
+.anel.ok{background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--track) 0)}
+.anel::before{content:"";position:absolute;inset:var(--anel-inset);border-radius:50%;background:var(--card)}
+.anel span{position:relative;font-weight:700;font-size:1rem;font-variant-numeric:tabular-nums}
+/* ==========================================================================
+   INTERACAO E FLUIDEZ (mobile-first)
+   ========================================================================== */
+/* elimina o atraso de toque duplo (double-tap zoom) em alvos de interacao */
+a,button,[role="button"],input[type="checkbox"],input[type="radio"],select,summary,.chip,.check{touch-action:manipulation}
+/* resposta tactil sutil ao pressionar */
+.produtos a:active{transform:scale(.97)}
+.chip:active{transform:scale(.96)}
+nav[role=tablist] button:active,.tabs button:active{opacity:.75}
+/* transicao suave entre paginas nos navegadores com View Transitions API */
+@media (prefers-reduced-motion:no-preference){
+  ::view-transition-old(root){animation:vt-sai 140ms cubic-bezier(.4,0,1,1) both}
+  ::view-transition-new(root){animation:vt-entra 170ms cubic-bezier(0,0,.2,1) both}
+}
+@keyframes vt-sai{from{opacity:1}to{opacity:0}}
+@keyframes vt-entra{from{opacity:0}to{opacity:1}}
+
+/* ==========================================================================
+   ESQUELETO DE CARREGAMENTO — substitui o simples "Carregando..." por barras
+   pulsantes enquanto os dados do dia sao buscados.
+   ========================================================================== */
+.skels{display:flex;flex-direction:column;gap:var(--e3);padding:var(--e7) var(--e3);max-width:440px;margin:0 auto}
+.skel{height:14px;border-radius:999px;background:linear-gradient(90deg,var(--subtle) 25%,var(--line) 50%,var(--subtle) 75%);background-size:200% 100%;animation:skel-shim 1.5s ease-in-out infinite}
+.skel:nth-child(2){width:72%}
+.skel:nth-child(3){width:54%}
+@keyframes skel-shim{0%{background-position:200% 0}100%{background-position:-200% 0}}

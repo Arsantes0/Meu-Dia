@@ -187,3 +187,63 @@ document.addEventListener("click", (e) => {
     .observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-selected", "class"] });
   garanteAba();
 })();
+
+/* ===== fluidez adicionada em 2026-12-06 ===== */
+/* 1) Centraliza suavemente a aba tocada dentro da faixa de abas (telas estreitas).
+   Vale tambem quando as abas sao redesenhadas por codigo (ex.: a pagina Tempo). */
+(function () {
+  const mm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let raf = 0;
+  function centrar(el) {
+    if (!el || !el.isConnected) return;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(function () {
+      if (!el.isConnected) return;
+      el.scrollIntoView({ behavior: mm.matches ? "auto" : "smooth", inline: "center", block: "nearest" });
+    });
+  }
+  document.addEventListener("click", function (e) {
+    const b = e.target && e.target.closest && e.target.closest('[role="tab"], .tabs button');
+    if (b) { centrar(b); return; }
+    const cont = e.target && e.target.closest && e.target.closest('[role="tablist"], .tabs');
+    if (!cont) return;
+    setTimeout(function () {
+      const ativa = cont.querySelector('[aria-selected="true"], .on');
+      if (ativa) centrar(ativa);
+    }, 60);
+  });
+  function vigiar(containers) {
+    containers.forEach(function (el) {
+      obs.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-selected", "class"] });
+    });
+  }
+  const obs = new MutationObserver(function (ms) {
+    for (const m of ms) {
+      let alvo = null;
+      if (m.type === "childList") alvo = m.target && m.target.matches && m.target.matches('[role="tablist"], .tabs') ? m.target : null;
+      else if (m.type === "attributes") alvo = m.target && m.target.closest ? m.target.closest('[role="tablist"], .tabs') : null;
+      if (!alvo) continue;
+      const ativa = alvo.querySelector('[aria-selected="true"], .on');
+      if (ativa) centrar(ativa);
+    }
+  });
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { vigiar(document.querySelectorAll('[role="tablist"], .tabs')); });
+  } else {
+    vigiar(document.querySelectorAll('[role="tablist"], .tabs'));
+  }
+})();
+/* 2) Transicao suave entre paginas quando o navegador oferece View Transitions API.
+   Clicou num link interno: navega com um crossfade discreto; sem suporte, comporta-se como hoje. */
+if (typeof document.startViewTransition === "function") {
+  document.addEventListener("click", function (e) {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target && e.target.closest && e.target.closest('a[href^="/"]');
+    if (!a || a.target === "_blank") return;
+    const url = new URL(a.href, location.origin);
+    if (url.origin !== location.origin) return;
+    if (url.pathname === location.pathname && !url.hash) return; // mesma pagina
+    e.preventDefault();
+    document.startViewTransition(function () { location.assign(a.href); });
+  });
+}
