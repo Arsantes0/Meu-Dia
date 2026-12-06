@@ -1,6 +1,6 @@
 // Aba Análises: ritmo, tempo, constância, evolução, dia da semana, tempo por livro e previsões.
 import { JANELAS } from "../config.js";
-import { lidasDoLivro, paginasPorDia, ritmoMinPag, sequencia } from "../dados.js";
+import { lidasDoLivro, paginasPorDia, ritmoMinPag, ritmoRegistrado, sequencia } from "../dados.js";
 import { D, S, renderizar } from "../estado.js";
 import { dias, fmt, somaDias } from "../../lib/datas.js";
 import { $, h } from "../../lib/dom.js";
@@ -21,7 +21,12 @@ export function telaAnalises() {
     else minEstimados += Math.max(1, Math.round(s.paginas * ritmoPad));
   }
   const minTotais = minInformados + minEstimados;
-  const velPagHora = minInformados > 0 ? (pagComMin / minInformados) * 60 : (ritmoPad > 0 ? 60 / ritmoPad : 0);
+  // velocidade: só sessões com minutos registrados (nunca minutos estimados nem ritmo padrão).
+  // Sem registros na janela, usa a média de todo o histórico registrado (marcada com "~").
+  const velJanela = minInformados > 0 && pagComMin > 0 ? (pagComMin / minInformados) * 60 : 0;
+  const ritmoReg = ritmoRegistrado();
+  const velHistorico = velJanela === 0 && ritmoReg > 0 ? 60 / ritmoReg : 0;
+  const velPagHora = velJanela || velHistorico;
   const diasJan = S.janAnalise > 0 ? S.janAnalise : Math.max(1, dias(sessJan.reduce((m, s) => (String(s.data).slice(0, 10) < m ? String(s.data).slice(0, 10) : m), hoje), hoje) + 1);
   const diasAtivos = new Set(sessJan.map((s) => String(s.data).slice(0, 10))).size;
   const pd = paginasPorDia();
@@ -55,14 +60,14 @@ export function telaAnalises() {
     h("div", { class: "l-grade" },
       h("div", { class: "l-st" }, h("b", {}, String(totPagJan)), h("span", {}, "Páginas lidas")),
       h("div", { class: "l-st" }, h("b", {}, (minInformados === 0 && minEstimados > 0 ? "~" : "") + hm(minTotais)), h("span", {}, "Tempo total")),
-      h("div", { class: "l-st" }, h("b", {}, velPagHora > 0 ? n1(velPagHora) + " p/h" : "—"), h("span", {}, "Velocidade média")),
+      h("div", { class: "l-st" }, h("b", {}, velPagHora > 0 ? (velHistorico > 0 ? "~" : "") + n1(velPagHora) + " p/h" : "—"), h("span", {}, "Velocidade média")),
       h("div", { class: "l-st" }, h("b", {}, `${diasAtivos}/${diasJan}`), h("span", {}, "Dias ativos")),
       h("div", { class: "l-st" }, h("b", {}, n1(totPagJan / diasJan)), h("span", {}, "Págs./dia (jan.)")),
       h("div", { class: "l-st" }, h("b", {}, medPagArr.length ? n1(mediana(medPagArr)) : "—"), h("span", {}, "Mediana/dia")),
       h("div", { class: "l-st" }, h("b", {}, String(seqAtual)), h("span", {}, "Sequência atual")),
       h("div", { class: "l-st" }, h("b", {}, String(sessJan.length)), h("span", {}, "Sessões registradas")),
       h("div", { class: "l-st" }, h("b", {}, sessJan.length ? n1(totPagJan / sessJan.length) : "—"), h("span", {}, "Média por sessão"))),
-    h("div", { class: "l-sub" }, `Tempo informado: ${hm(minInformados)} · Tempo estimado: ${hm(minEstimados)} · Ritmo base: ${n1(ritmoPad)} min/pág.` + (medPagArr.length ? " A mediana/dia considera apenas os dias com registro." : "") + (minInformados > 0 && infSess < 5 ? " Velocidade estimada a partir de poucas sessões — sujeita a variação." : "")),
+    h("div", { class: "l-sub" }, `Tempo informado: ${hm(minInformados)} · Tempo estimado: ${hm(minEstimados)} · Ritmo base: ${n1(ritmoPad)} min/pág.` + (medPagArr.length ? " A mediana/dia considera apenas os dias com registro." : "") + (minInformados > 0 && infSess < 5 ? " Velocidade estimada a partir de poucas sessões — sujeita a variação." : "") + (minInformados === 0 && sessJan.length ? (velHistorico > 0 ? " Sem minutos registrados nesta janela — velocidade (~) estimada pela média de todas as sessões com minutos registrados." : " Sem minutos registrados — velocidade indisponível (minutos estimados não entram no cálculo).") : "")),
     ...(compFrase ? [h("div", { class: "l-sub" }, compFrase)] : []));
 
   // Evolução semanal (últimas semanas do recorte, proporcional à melhor semana)
