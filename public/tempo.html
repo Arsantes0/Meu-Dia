@@ -3,15 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Meu Dia</title>
+<title>Gerente de Tempo</title>
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#EEF2F6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0B0F14" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090B" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Meu Dia">
 <link rel="apple-touch-icon" href="/icon-192.png">
-<link rel="icon" type="image/svg+xml" href="/icon.svg">
-<link rel="alternate icon" type="image/png" href="/icon-192.png">
 <link rel="stylesheet" href="/comum.css">
 <link rel="stylesheet" href="/tempo.css">
 </head>
@@ -25,7 +23,7 @@
   <a href="/estudo">Estudo</a>
 </nav>
 <header>
-  <h1>Meu Dia</h1>
+  <h1>Gerente de Tempo</h1>
   <span class="data" id="data"></span>
 </header>
 <div id="msg" role="status" aria-live="polite"></div>
@@ -39,23 +37,10 @@
 <div id="app" hidden>
   <div class="tabs" id="tabs"></div>
 
-  <div class="card exporta-card" data-tab="analises">
-    <div class="exporta-bar">
-      <button type="button" data-ac="exportarGraficos" aria-describedby="exp-msg">⬇ Exportar gráficos (.zip)</button>
-      <a class="btn sec" href="/dados">⬇ Exportar dados para IA</a>
-      <span class="mut exp-msg" id="exp-msg" role="status" aria-live="polite" hidden></span>
-    </div>
-  </div>
-
   <div class="card dia" data-tab="hoje" id="resumo-dia" aria-label="Resumo do dia"></div>
   <div class="card" data-tab="hoje"><h2>Cronômetro</h2>
     <div class="grid"><div><select id="c-cat" aria-label="Categoria do cronômetro" ></select></div><div id="c-tempo">00:00</div>
-      <div class="full" id="c-alvo-box"><label for="c-alvo">Tipo de contagem</label><select id="c-alvo" aria-describedby="c-alvo-dica"></select><div class="mut" id="c-alvo-dica">Com contagem regressiva você vê o tempo acabando e recebe um aviso suave no fim.</div></div>
-      <div class="full regress" id="c-regress" hidden aria-hidden="true"><i></i></div>
-      <div class="full" id="c-legenda" hidden aria-live="off"></div>
       <div class="full"><input id="c-nome" type="text" maxlength="200" placeholder="Nome (opcional)" aria-label="Nome do registro do cronômetro" ></div>
-      <div class="full" id="c-livro-box" hidden><label for="c-livro">Livro</label><select id="c-livro"></select></div>
-      <div class="full" id="c-pags-box" hidden><label for="c-pags">Páginas lidas</label><input id="c-pags" type="number" min="0" max="10000" step="1" inputmode="numeric" placeholder="Nº de páginas" aria-label="Páginas lidas"></div>
       <div class="full" id="c-btns"></div></div></div>
   <div class="card" data-tab="hoje">
     <h2 id="reg-titulo">Registrar tempo</h2>
@@ -66,21 +51,18 @@
       <div><label for="f-data">Data</label><input id="f-data" type="date">
         <div class="quick"><button type="button" class="sec" data-ac="porData" data-a="f-data,0">Hoje</button><button type="button" class="sec" data-ac="porData" data-a="f-data,-1">Ontem</button></div></div>
       <div><label for="f-nome">Nome (opcional)</label><input id="f-nome" type="text" placeholder="Ex.: Pesquisa do mestrado"></div>
-      <div class="full" id="f-livro-box" hidden><label for="f-livro">Livro</label><select id="f-livro"></select></div>
-      <div class="full" id="f-pags-box" hidden><label for="f-pags">Páginas lidas</label><input id="f-pags" type="number" min="0" max="10000" step="1" inputmode="numeric" placeholder="Nº de páginas" aria-label="Páginas lidas"></div>
       <div class="full" id="f-sug"></div>
       <div class="full"><button id="btn-reg" data-ac="registrar">Salvar registro</button>
         <button class="u-mt6 u-w100 sec" id="btn-cancel" hidden  data-ac="cancelarEdicao">Cancelar edição</button></div>
     </div>
   </div>
-  <div class="card" data-tab="hoje"><h2>Últimos registros</h2><div id="lista"></div></div>
+  <div class="card" data-tab="hoje"><h2>Últimos registros</h2><div id="lista-filtro" class="chips mini" role="group" aria-label="Filtrar registros por categoria"></div><div id="lista"></div></div>
 
   <div class="card" data-tab="semanas"><h2>Semana (dom–sáb) × semana anterior</h2><div id="semana"></div></div>
   <div class="card" data-tab="semanas"><h2>Histórico por semana (toque para abrir)</h2><div id="hist"></div></div>
 
   <div class="card" data-tab="meses"><h2>Mês × mês anterior</h2><div id="mes"></div></div>
 
-  <div class="card resumo-humano" data-tab="analises" aria-label="Em poucas palavras"><h2>Em poucas palavras</h2><div id="resumo-humano"></div></div>
   <div class="card" data-tab="analises"><h2>Últimos 14 dias</h2><div id="grafico"></div><div class="det" id="det-grafico" aria-live="polite" hidden></div><div class="leg" id="leg"></div><div class="leg" id="leg-estados"></div></div>
   <div class="card" data-tab="analises"><h2>Mapa de calor (20 semanas)</h2>
     <select id="heat-cat" aria-label="Categoria do mapa de calor"  class="u-mb8"></select><div id="heat"></div><div class="det" id="det-heat" aria-live="polite" hidden></div></div>
@@ -88,7 +70,7 @@
   <div class="card" data-tab="analises"><h2>Recordes</h2><div id="rec"></div></div>
   <div class="card" data-tab="analises"><h2>Janelas de tempo (soma, em minutos)</h2><div id="janelas"></div></div>
   <div class="card" data-tab="analises"><h2>Consistência (últimos 28 dias)</h2><div id="disp"></div></div>
-  <div class="card" data-tab="analises"><h2>Lacunas e pausas na sequência</h2><div id="lac"></div></div>
+  <div class="card" data-tab="analises"><h2>Lacunas e quebras de sequência</h2><div id="lac"></div></div>
   <div class="card" data-tab="analises"><h2>Tela: estouros e relação com o produtivo</h2><div id="telaAn"></div></div>
 
   <div class="card" data-tab="ajustes">
@@ -112,9 +94,7 @@
 </div>
 </main>
 
-<script type="module" src="/js/tempo/main.js"></script>
+<script src="/tempo.js"></script>
 <script src="/comum.js"></script>
-<script type="module" src="/js/lembretes/main.js"></script>
-<script type="module" src="/js/guia/main.js"></script>
 </body>
 </html>
