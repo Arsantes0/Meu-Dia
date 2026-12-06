@@ -1,7 +1,7 @@
 // Configurações (metas etc.) guardadas no Notion, numa linha especial "__config__".
 import { CATEGORIAS, P, PFX, PROD } from "./colunas.js";
 import { dsId, notion } from "./notion.js";
-import { HttpErr, ID_RE, dataOk, num, txt } from "./util.js";
+import { HttpErr, ID_RE, dataOk, limpa, num, txt } from "./util.js";
 
 let cfgId = null; // id da página de configuração (não muda; evita uma consulta a cada gravação)
 
@@ -50,6 +50,41 @@ export function limpaConfig(c) {
   if (!Number.isFinite(pag) || pag < 1 || pag > 10000) throw new HttpErr(400, "Meta de páginas inválida");
   out.tol = tol; out.pag = Math.round(pag);
   if (c.leitura != null) { const l = limpaLeitura(c.leitura); if (Object.keys(l).length) out.leitura = l; }
+  if (c.estudo != null) { const e = limpaEstudo(c.estudo, false); if (Object.keys(e).length) out.estudo = e; }
+  return out;
+}
+
+// Dados do Estudo guardados na configuração: metas semanais por matéria (minutos) e histórico da autoavaliação do anteprojeto.
+// estrito = false (dados já salvos): ignora o que estiver inválido em vez de recusar.
+export function limpaEstudo(e, estrito = true) {
+  const out = {}, erro = (m) => { if (estrito) throw new HttpErr(400, m); };
+  if (!e || typeof e !== "object" || Array.isArray(e)) { erro("Dados do estudo inválidos"); return out; }
+  if (e.semana != null) {
+    const ent = typeof e.semana === "object" && !Array.isArray(e.semana) ? Object.entries(e.semana) : [], s = {};
+    if (ent.length > 40) erro("Metas semanais demais (máximo 40)");
+    for (const [mat, v] of ent.slice(0, 40)) {
+      const m = String(mat).trim().slice(0, 60), n = num(v);
+      if (!m || !Number.isInteger(n) || n < 1 || n > 10080) { erro("Meta semanal inválida em " + (m || "matéria")); continue; }
+      s[m] = n;
+    }
+    if (Object.keys(s).length) out.semana = s;
+  }
+  if (e.barema != null) {
+    if (!Array.isArray(e.barema) || e.barema.length > 30) erro("Histórico de autoavaliações inválido (máximo 30)");
+    const b = [];
+    for (const x of Array.isArray(e.barema) ? e.barema.slice(-30) : []) {
+      const notas = {};
+      for (const [k, v] of x && x.n && typeof x.n === "object" ? Object.entries(x.n).slice(0, 12) : []) {
+        const n = num(v);
+        if (/^[a-z]{2,12}$/.test(k) && Number.isInteger(n) && n >= 0 && n <= 5) notas[k] = n;
+      }
+      if (!x || !dataOk(x.d) || !Object.keys(notas).length) { erro("Autoavaliação inválida"); continue; }
+      const item = { d: x.d, n: notas }, o = limpa(x.o, 120);
+      if (o) item.o = o;
+      b.push(item);
+    }
+    if (b.length) out.barema = b;
+  }
   return out;
 }
 

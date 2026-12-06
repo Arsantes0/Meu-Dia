@@ -28,6 +28,7 @@ export const PFX = "__config__";
 export const PE = {
   titulo: "Título", materia: "Matéria", status: "Status", meta: "Meta (min)", prazo: "Prazo", prox: "Próxima revisão", revs: "Revisões", // assuntos
   intervalo: "Intervalo (dias)", facil: "Facilidade",                                                                                      // assuntos (desempenho nas revisões; opcionais)
+  metaItens: "Meta (itens)", feitos: "Itens feitos", unidade: "Unidade",                                          // assuntos (meta por contagem; opcionais)
   sTitulo: "Nome", sData: "Data", sMin: "Minutos", sAssunto: "Assunto", sTipo: "Tipo", sNota: "Desempenho",                                    // sessões (Desempenho é opcional)
 };
 

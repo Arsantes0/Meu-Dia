@@ -1,6 +1,7 @@
 // Estudo: assuntos, sessões de estudo e agendamento das revisões (a regra fica em public/js/estudo/revisao.js).
 import { INTERVALOS, NOTAS_VALIDAS, agendaRevisao, proxRevisao } from "../../public/js/estudo/revisao.js";
 import { PE, STATUS_ESTUDO, TIPOS_ESTUDO } from "../colunas.js";
+import { gravaConfig, lerConfig, limpaConfig, limpaEstudo } from "../configuracao.js";
 import { comCache, consultaDb, dsDe, notion, paginaDe } from "../notion.js";
 import { HttpErr, corpo, dataOk, diasEntre, hojeBR, json, limpa, num, somaDias, txt } from "../util.js";
 
@@ -15,6 +16,9 @@ const assuntoDe = (p) => ({
   revs: p.properties[PE.revs]?.number || 0,
   intervalo: p.properties[PE.intervalo]?.number ?? null,   // último intervalo agendado (dias)
   facil: p.properties[PE.facil]?.number ?? null,           // fator de facilidade (cresce com acertos, cai com erros)
+  metaItens: p.properties[PE.metaItens]?.number ?? null,   // meta por contagem (ex.: 30 fichamentos)
+  feitos: p.properties[PE.feitos]?.number || 0,            // itens já feitos
+  unidade: txt(p.properties[PE.unidade]?.rich_text),       // nome do item (ex.: fichamentos)
 });
 
 const sessEstudoDe = (p) => ({
@@ -28,11 +32,12 @@ const sessEstudoDe = (p) => ({
 
 const dadosEstudoCache = (env, fresco) => comCache("estudo", fresco, async () => {
   const desde = somaDias(hojeBR(), -400);
-  const [a, s] = await Promise.all([
+  const [a, s, c] = await Promise.all([
     consultaDb(env, env.DB_ESTUDO_ASSUNTOS),
     consultaDb(env, env.DB_ESTUDO_SESSOES, { property: PE.sData, date: { on_or_after: desde } }),
+    lerConfig(env).catch(() => null), // metas semanais e autoavaliações; se falhar, o resto da página funciona
   ]);
-  return { a, s };
+  return { a, s, c };
 });
 
 const opcDia = (v, nome) => { if (v == null || v === "") return null; if (!dataOk(v)) throw new HttpErr(400, nome + " inválido (use AAAA-MM-DD)"); return v; };
@@ -40,9 +45,13 @@ const opcDia = (v, nome) => { if (v == null || v === "") return null; if (!dataO
 const opcMeta = (v) => { if (v == null || v === "") return null; const n = num(v); if (!Number.isFinite(n) || n <= 0 || n > 100000) throw new HttpErr(400, "Meta em minutos inválida"); return Math.round(n); };
 
 // Grava propriedades; se a base do Notion ainda não tem as colunas opcionais, grava o resto e avisa
-const OPC_ASSUNTO = [PE.intervalo, PE.facil], OPC_SESSAO = [PE.sNota];
+const OPC_ASSUNTO = [PE.intervalo, PE.facil, PE.metaItens, PE.feitos, PE.unidade], OPC_SESSAO = [PE.sNota];
 
-const AVISO_PROPS = 'Para guardar o desempenho nas revisões, crie no Notion: "Intervalo (dias)" e "Facilidade" (Número) na base Assuntos e "Desempenho" (Número) na base Sessões.';
+const AVISO_PROPS = 'Algumas colunas opcionais não existem no Notion e não foram gravadas. Crie na base Assuntos: "Intervalo (dias)", "Facilidade", "Meta (itens)" e "Itens feitos" (Número) e "Unidade" (Texto); na base Sessões: "Desempenho" (Número).';
+
+const opcItens = (v) => { if (v == null || v === "") return null; const n = num(v); if (!Number.isInteger(n) || n <= 0 || n > 100000) throw new HttpErr(400, "Meta de itens inválida"); return n; };
+const lerFeitos = (v) => { const n = num(v); if (!Number.isInteger(n) || n < 0 || n > 100000) throw new HttpErr(400, "Itens feitos inválido"); return n; };
+const textoNotion = (s) => (s ? [{ text: { content: s } }] : []);
 
 async function gravaOpc(props, opc, enviar) {
   try { return { r: await enviar(props), perdeu: false }; }
@@ -67,7 +76,7 @@ export async function rotasEstudo(c) {
 
   if (req.method === "GET" && rota === "/api/estudo") {
     const d = await dadosEstudoCache(env, fresco);
-    return json({ hoje: hojeBR(), assuntos: d.a.map(assuntoDe).filter((x) => x.titulo), sessoes: d.s.map(sessEstudoDe).filter((x) => x.data && x.assunto) });
+    return json({ hoje: hojeBR(), assuntos: d.a.map(assuntoDe).filter((x) => x.titulo), sessoes: d.s.map(sessEstudoDe).filter((x) => x.data && x.assunto), cfg: limpaEstudo(d.c && d.c.estudo, false) });
   }
   if (req.method === "POST" && rota === "/api/estudo/assunto") {
     const b = await corpo(req), titulo = limpa(b.titulo), materia = limpa(b.materia, 60);
@@ -77,8 +86,11 @@ export async function rotasEstudo(c) {
     const meta = opcMeta(b.meta), prazo = opcDia(b.prazo, "Prazo");
     if (meta) props[PE.meta] = { number: meta };
     if (prazo) props[PE.prazo] = { date: { start: prazo } };
-    const p = await notion(env, "/pages", "POST", { parent: { type: "data_source_id", data_source_id: await dsDe(env, env.DB_ESTUDO_ASSUNTOS) }, properties: props });
-    return json({ ok: true, assunto: assuntoDe(p) });
+    const mItens = opcItens(b.metaItens), unidade = limpa(b.unidade, 30);
+    if (mItens) { props[PE.metaItens] = { number: mItens }; if (unidade) props[PE.unidade] = { rich_text: textoNotion(unidade) }; }
+    const parent = { type: "data_source_id", data_source_id: await dsDe(env, env.DB_ESTUDO_ASSUNTOS) };
+    const { r: p, perdeu } = await gravaOpc(props, OPC_ASSUNTO, (pr) => notion(env, "/pages", "POST", { parent, properties: pr }));
+    return json({ ok: true, assunto: assuntoDe(p), ...(perdeu ? { aviso: AVISO_PROPS } : {}) });
   }
   if (req.method === "PATCH" && rota === "/api/estudo/assunto") {
     const b = await corpo(req), atual = assuntoDe(await assuntoValido(env, b.id)), props = {}, hoje = hojeBR();
@@ -91,6 +103,9 @@ export async function rotasEstudo(c) {
     }
     if (b.meta !== undefined) { const m = opcMeta(b.meta); props[PE.meta] = { number: m }; }
     if (b.prazo !== undefined) { const d = opcDia(b.prazo, "Prazo"); props[PE.prazo] = { date: d ? { start: d } : null }; }
+    if (b.metaItens !== undefined) props[PE.metaItens] = { number: opcItens(b.metaItens) };
+    if (b.feitos !== undefined) props[PE.feitos] = { number: lerFeitos(b.feitos) };
+    if (b.unidade !== undefined) props[PE.unidade] = { rich_text: textoNotion(limpa(b.unidade, 30)) };
     if (b.prox !== undefined) {
       const d = opcDia(b.prox, "Data da revisão"); props[PE.prox] = { date: d ? { start: d } : null };
       if (d) props[PE.intervalo] = { number: Math.max(1, diasEntre(hoje, d)) };                           // data escolhida à mão vira o intervalo atual
@@ -108,6 +123,16 @@ export async function rotasEstudo(c) {
     if (!Object.keys(props).length) throw new HttpErr(400, "Nada para atualizar");
     const { r, perdeu } = await gravaOpc(props, OPC_ASSUNTO, (pr) => notion(env, `/pages/${atual.id}`, "PATCH", { properties: pr }));
     return json({ ok: true, assunto: assuntoDe(r), ...(perdeu ? { aviso: AVISO_PROPS } : {}) });
+  }
+  // Metas semanais por matéria e autoavaliações do anteprojeto (ficam na linha de configuração): PUT { semana?, barema? }
+  if (req.method === "PUT" && rota === "/api/estudo/cfg") {
+    const b = await corpo(req), atual = limpaConfig((await lerConfig(env)) || {}), base = { ...(atual.estudo || {}) };
+    if (b.semana !== undefined) base.semana = b.semana;
+    if (b.barema !== undefined) base.barema = b.barema;
+    const est = limpaEstudo(base), cfg = { ...atual };
+    if (Object.keys(est).length) cfg.estudo = est; else delete cfg.estudo;
+    await gravaConfig(env, cfg);
+    return json({ ok: true, cfg: est });
   }
   if (req.method === "DELETE" && rota === "/api/estudo/assunto") {
     const p = await assuntoValido(env, url.searchParams.get("id"));

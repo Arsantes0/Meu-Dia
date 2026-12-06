@@ -38,11 +38,12 @@ async function carregarRoteiro(bt) {
   try { for (const i of itensFaltando()) if (!(await novoAssunto(i))) break; } finally { carregando = false; }
 }
 
-// "pendente" = assuntos da fase ainda não dominados
+// concluído = Dominado ou meta de itens cumprida; o progresso conta também o andamento parcial de quem tem meta de itens
+const concluido = (a) => a.status === "Dominado" || (a.metaItens > 0 && (a.feitos || 0) >= a.metaItens);
+const fracao = (a) => (concluido(a) ? 1 : a.metaItens > 0 ? (a.feitos || 0) / a.metaItens : 0);
 function andamento(f) {
   const lista = D.assuntos.filter((a) => a.prazo && a.prazo >= f.ini && a.prazo <= f.fim);
-  const dom = lista.filter((a) => a.status === "Dominado").length;
-  return { lista, dom, pendentes: lista.filter((a) => a.status !== "Dominado").sort((x, y) => x.prazo.localeCompare(y.prazo)), min: lista.reduce((s, a) => s + (IDX.assunto[a.id] || 0), 0) };
+  return { lista, dom: lista.filter(concluido).length, prog: lista.reduce((s, a) => s + fracao(a), 0), pendentes: lista.filter((a) => !concluido(a)).sort((x, y) => x.prazo.localeCompare(y.prazo)), min: lista.reduce((s, a) => s + (IDX.assunto[a.id] || 0), 0) };
 }
 
 function situacao(f) {
@@ -58,7 +59,7 @@ export function painelMestrado() {
   return h("div", { class: "painel" },
     h("div", { class: "topo" }, h("span", { class: "tit" }, "🎓 Rumo ao mestrado"), contagem),
     FASES.map((f) => {
-      const a = andamento(f), [cls, txt] = situacao(f), pct = a.lista.length ? (a.dom / a.lista.length) * 100 : 0;
+      const a = andamento(f), [cls, txt] = situacao(f), pct = a.lista.length ? (a.prog / a.lista.length) * 100 : 0;
       return h("div", { class: "prazo-lin" },
         h("div", { class: "topo" }, h("div", { class: "nome" }, f.nome, h("small", {}, ` · ${f.periodo}`)), tag(cls, txt)),
         a.lista.length ? [regua(pct, "var(--primary)"), h("div", { class: "meta" }, `${a.dom} de ${plural(a.lista.length, "assunto concluído", "assuntos concluídos")} · ${hm(a.min)} estudados`)]
@@ -66,5 +67,5 @@ export function painelMestrado() {
         f === atual && a.pendentes.length ? h("div", { class: "meta" }, h("b", {}, "Próximos: "), a.pendentes.slice(0, 4).map((x) => `${x.titulo} (${fmt(x.prazo)})`).join(" · ")) : null);
     }),
     falta.length ? h("button", { class: "btn sec", onclick: (e) => carregarRoteiro(e.currentTarget) }, `Adicionar ${plural(falta.length, "item do roteiro", "itens do roteiro")} como assuntos`) : null,
-    h("p", { class: "meta" }, "Os assuntos do roteiro recebem como prazo o fim da fase. Marque como Dominado ao concluir; você pode editar prazos e metas na aba Assuntos."));
+    h("p", { class: "meta" }, "Os assuntos do roteiro recebem como prazo o fim da fase. Marque como Dominado (ou cumpra a meta de itens) ao concluir; você pode editar prazos e metas na aba Assuntos."));
 }

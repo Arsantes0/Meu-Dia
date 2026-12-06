@@ -1,5 +1,5 @@
 // Aba Assuntos: lista por matéria, edição e cadastro.
-import { apagarAssunto, avaliarRevisao, mudarAssunto, novoAssunto } from "../acoes.js";
+import { apagarAssunto, avaliarRevisao, contarItem, mudarAssunto, novoAssunto } from "../acoes.js";
 import { COR_STATUS, STATUS } from "../config.js";
 import { corMateria, estadoPrazo, estadoRev } from "../dados.js";
 import { D, IDX, S, renderizar } from "../estado.js";
@@ -38,10 +38,13 @@ function cartaoAssunto(a) {
     h("div", { class: "topo" }, h("div", { class: "nome" }, a.titulo),
       h("select", { "aria-label": "Status de " + a.titulo, onchange: (e) => mudarAssunto(a.id, { status: e.target.value }) }, STATUS.map((s) => h("option", { value: s, selected: s === a.status ? "" : false }, s)))),
     a.meta ? h("div", { class: "prog" }, regua((min / a.meta) * 100, "var(--primary)"), h("span", { class: "meta" }, `${hm(min)} de ${hm(a.meta)}`)) : h("div", { class: "meta" }, min ? `${hm(min)} estudados` : "Ainda sem sessões"),
+    a.metaItens ? h("div", { class: "prog" }, regua(((a.feitos || 0) / a.metaItens) * 100, "var(--ok)"), h("span", { class: "meta" }, `${a.feitos || 0} de ${a.metaItens} ${a.unidade || "itens"}`)) : null,
     h("div", { class: "tags" }, a.revs ? tag("neu", `🔁 ${plural(a.revs, "revisão", "revisões")}`) : null, rev ? tag(rev[0], rev[1]) : null, pz ? tag(pz[0], pz[1]) : null,
       a.status !== "Dominado" && a.prox && a.intervalo ? tag("neu", `⏳ intervalo ${fmtIv(a.intervalo)}`, "Intervalo atual entre revisões") : null,
       a.facil && a.facil < 1.8 ? tag("warn", "⚠️ difícil", "Você tem errado ou achado difícil; as revisões ficam mais frequentes") : null),
-    h("div", { class: "acoes-linha" }, btnRev,
+    h("div", { class: "acoes-linha" },
+      a.metaItens ? [h("button", { class: "btn sec peq", "aria-label": "Menos um " + (a.unidade || "item"), disabled: (a.feitos || 0) <= 0 ? "" : false, onclick: () => contarItem(a, -1) }, "−1"),
+        h("button", { class: "btn peq", "aria-label": "Mais um " + (a.unidade || "item"), onclick: () => contarItem(a, 1) }, "+1")] : null, btnRev,
       h("button", { class: "btn sec peq", onclick: () => { S.editId = a.id; renderizar(); } }, "Editar"),
       h("button", { class: "btn sec peq", onclick: (e) => confirmar(e.currentTarget, () => apagarAssunto(a.id)) }, "Apagar")),
     S.avalId === a.id ? painelNota(a, (n, m) => avaliarRevisao(a, n, m), true) : null);
@@ -52,12 +55,14 @@ function formNovoAssunto() {
     e.preventDefault(); const f = e.target, titulo = f.titulo.value.trim();
     if (!titulo) return mostrarErro("Informe o nome do assunto.");
     const bt = f.querySelector("button"); bt.disabled = true;
-    if (await novoAssunto({ titulo, materia: f.materia.value.trim(), meta: f.meta.value, prazo: f.prazo.value })) f.reset(); else bt.disabled = false;
+    if (await novoAssunto({ titulo, materia: f.materia.value.trim(), meta: f.meta.value, prazo: f.prazo.value, ...(f.metaItens.value ? { metaItens: f.metaItens.value, unidade: f.unidade.value.trim() } : {}) })) f.reset(); else bt.disabled = false;
   } },
     h("input", { name: "titulo", placeholder: "Assunto (ex.: Funções do 2º grau)", "aria-label": "Assunto", maxlength: 200, required: true }),
     h("input", { name: "materia", placeholder: "Matéria (ex.: Matemática)", "aria-label": "Matéria", list: "lista-mat", maxlength: 60 }),
     h("datalist", { id: "lista-mat" }, mats.map((m) => h("option", { value: m }))),
     campo("Meta de tempo (min)", h("input", { name: "meta", type: "number", min: 1, inputmode: "numeric", placeholder: "opcional" })),
+    campo("Meta de itens (ex.: 30)", h("input", { name: "metaItens", type: "number", min: 1, inputmode: "numeric", placeholder: "opcional" })),
+    campo("Nome do item (ex.: fichamentos)", h("input", { name: "unidade", maxlength: 30, placeholder: "itens" })),
     campo("Prazo", campoDataLimpavel({ name: "prazo", min: D.hoje })),
     h("button", { class: "btn" }, "Adicionar"));
 }
@@ -66,13 +71,21 @@ function formEditarAssunto(a) {
     e.preventDefault(); const f = e.target;
     if (!f.titulo.value.trim()) return mostrarErro("Informe o nome do assunto.");
     f.querySelectorAll("button").forEach((b) => (b.disabled = true));
-    if (await mudarAssunto(a.id, { titulo: f.titulo.value, materia: f.materia.value, meta: f.meta.value, prazo: f.prazo.value, prox: f.prox.value })) S.editId = null;
+    const campos = { titulo: f.titulo.value, materia: f.materia.value, meta: f.meta.value, prazo: f.prazo.value, prox: f.prox.value };
+    // as colunas de contagem são opcionais no Notion: só vão ao servidor quando mudam
+    if (f.metaItens.value !== String(a.metaItens ?? "")) campos.metaItens = f.metaItens.value;
+    if (f.unidade.value.trim() !== (a.unidade || "")) campos.unidade = f.unidade.value;
+    if (f.feitos.value !== "" && Number(f.feitos.value) !== (a.feitos || 0)) campos.feitos = f.feitos.value;
+    if (await mudarAssunto(a.id, campos)) S.editId = null;
     else f.querySelectorAll("button").forEach((b) => (b.disabled = false));
     renderizar();
   } },
     campo("Assunto", h("input", { name: "titulo", value: a.titulo, maxlength: 200, required: true })),
     campo("Matéria", h("input", { name: "materia", value: a.materia, maxlength: 60, list: "lista-mat" })),
     campo("Meta de tempo (min)", h("input", { name: "meta", type: "number", min: 1, inputmode: "numeric", value: a.meta ?? "" })),
+    campo("Meta de itens", h("input", { name: "metaItens", type: "number", min: 1, inputmode: "numeric", value: a.metaItens ?? "" })),
+    campo("Nome do item", h("input", { name: "unidade", maxlength: 30, value: a.unidade || "", placeholder: "itens" })),
+    campo("Itens feitos", h("input", { name: "feitos", type: "number", min: 0, inputmode: "numeric", value: a.feitos || 0 })),
     campo("Prazo", campoDataLimpavel({ name: "prazo", value: a.prazo || "" })),
     campo("Próxima revisão", campoDataLimpavel({ name: "prox", value: a.prox || "" })),
     h("div", { class: "acoes-linha" }, h("button", { class: "btn" }, "Salvar"), h("button", { type: "button", class: "btn sec", onclick: () => { S.editId = null; renderizar(); } }, "Cancelar")));

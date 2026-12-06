@@ -3,6 +3,8 @@ import { avaliarRevisao } from "../acoes.js";
 import { DSEM } from "../config.js";
 import { corMateria, estadoPrazo, nomeDia, pendentesRev } from "../dados.js";
 import { D, IDX, S } from "../estado.js";
+import { painelBarema } from "../barema.js";
+import { painelFrentes } from "../frentes.js";
 import { painelMestrado } from "../mestrado.js";
 import { alternaAval, painelNota, regua, tag } from "../ui.js";
 import { dias, somaDias } from "../../lib/datas.js";
@@ -38,8 +40,18 @@ export function telaPlano() {
   const secPrazos = comPrazo.length ? h("div", { class: "painel" }, h("div", { class: "topo" }, h("span", { class: "tit" }, "Prazos")),
     comPrazo.map((a) => { const min = IDX.assunto[a.id] || 0, d = dias(D.hoje, a.prazo), pz = estadoPrazo(a), falta = a.meta ? Math.max(0, a.meta - min) : null;
       return h("div", { class: "prazo-lin" }, h("div", { class: "topo" }, h("div", { class: "nome" }, a.titulo), tag(pz[0], pz[1])),
-        a.meta ? [regua((min / a.meta) * 100, "var(--primary)"), h("div", { class: "meta" }, falta === 0 ? `✅ Meta de tempo cumprida (${hm(min)})` : d < 0 ? `Faltaram ${hm(falta)} de ${hm(a.meta)}` : `${hm(min)} de ${hm(a.meta)} · precisa de ${hm(Math.ceil(falta / (d + 1)))}/dia`)] : h("div", { class: "meta" }, "Defina uma meta de tempo no assunto para ver o ritmo necessário.")); })) : null;
-  return [painelMestrado(), secPend, agenda, secPrazos, curva()];
+        a.meta ? [regua((min / a.meta) * 100, "var(--primary)"), h("div", { class: "meta" }, falta === 0 ? `✅ Meta de tempo cumprida (${hm(min)})` : d < 0 ? `Faltaram ${hm(falta)} de ${hm(a.meta)}` : `${hm(min)} de ${hm(a.meta)} · precisa de ${hm(Math.ceil(falta / (d + 1)))}/dia`)] : null,
+        a.metaItens ? [regua(((a.feitos || 0) / a.metaItens) * 100, "var(--ok)"), h("div", { class: "meta" }, ritmoItens(a, d))] : null,
+        !a.meta && !a.metaItens ? h("div", { class: "meta" }, "Defina uma meta de tempo ou de itens no assunto para ver o ritmo necessário.") : null); })) : null;
+  return [secPend, painelMestrado(), painelFrentes(), agenda, secPrazos, painelBarema(), curva()];
+}
+// ritmo necessário para a meta por contagem (por dia; por semana quando o prazo está longe)
+function ritmoItens(a, d) {
+  const un = a.unidade || "itens", feitos = a.feitos || 0, falta = Math.max(0, a.metaItens - feitos);
+  if (falta === 0) return `✅ ${feitos} ${un} concluídos`;
+  if (d < 0) return `Faltaram ${falta} de ${a.metaItens} ${un}`;
+  const ritmo = d >= 14 ? `${Math.ceil(falta / ((d + 1) / 7))} por semana` : `${Math.ceil(falta / (d + 1))} por dia`;
+  return `${feitos} de ${a.metaItens} ${un} · precisa de ${ritmo}`;
 }
 // como as revisões são agendadas
 function curva() {
