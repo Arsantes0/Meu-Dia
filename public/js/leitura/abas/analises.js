@@ -1,4 +1,4 @@
-// Aba Análises: ritmo, tempo, constância, dia da semana e desempenho por livro.
+// Aba Análises: ritmo, tempo, constância, evolução, dia da semana, tempo por livro e previsões.
 import { JANELAS } from "../config.js";
 import { lidasDoLivro, paginasPorDia, ritmoMinPag, sequencia } from "../dados.js";
 import { D, S, renderizar } from "../estado.js";
@@ -34,6 +34,14 @@ export function telaAnalises() {
   const capDow = Math.min(diasJan, 84);
   const baseDow = S.janAnalise > 0 ? `os ${capDow} dias mais recentes do recorte` : "até 84 dias recentes";
 
+  // Comparação com o período imediatamente anterior (mesma duração), quando a janela é limitada
+  const iniAnt = S.janAnalise > 0 ? somaDias(iniJan, -diasJan) : "";
+  const sessAnt = iniAnt ? D.sessoes.filter((s) => s.paginas > 0 && String(s.data).slice(0, 10) >= iniAnt && String(s.data).slice(0, 10) < iniJan) : [];
+  const totPagAnt = sessAnt.reduce((a, s) => a + s.paginas, 0);
+  const compFrase = (S.janAnalise > 0 && totPagAnt > 0)
+    ? `${totPagJan >= totPagAnt ? "+" : ""}${n1(((totPagJan - totPagAnt) / totPagAnt) * 100)}% em páginas em relação ao período anterior equivalente (${totPagAnt} págs.).`
+    : null;
+
   $("resumo").textContent = `${totPagJan} páginas em ${S.janAnalise > 0 ? `${S.janAnalise} dias` : "todo o histórico"} · ${hm(minTotais)} · ${plural(seqAtual, "dia seguido", "dias seguidos")}`;
 
   const seletor = [
@@ -51,8 +59,34 @@ export function telaAnalises() {
       h("div", { class: "l-st" }, h("b", {}, `${diasAtivos}/${diasJan}`), h("span", {}, "Dias ativos")),
       h("div", { class: "l-st" }, h("b", {}, n1(totPagJan / diasJan)), h("span", {}, "Págs./dia (jan.)")),
       h("div", { class: "l-st" }, h("b", {}, medPagArr.length ? n1(mediana(medPagArr)) : "—"), h("span", {}, "Mediana/dia")),
-      h("div", { class: "l-st" }, h("b", {}, String(seqAtual)), h("span", {}, "Sequência atual"))),
-    h("div", { class: "l-sub" }, `Tempo informado: ${hm(minInformados)} · Tempo estimado: ${hm(minEstimados)} · Ritmo base: ${n1(ritmoPad)} min/pág.` + (medPagArr.length ? " A mediana/dia considera apenas os dias com registro." : "") + (minInformados > 0 && infSess < 5 ? " Velocidade estimada a partir de poucas sessões — sujeita a variação." : "")));
+      h("div", { class: "l-st" }, h("b", {}, String(seqAtual)), h("span", {}, "Sequência atual")),
+      h("div", { class: "l-st" }, h("b", {}, String(sessJan.length)), h("span", {}, "Sessões registradas")),
+      h("div", { class: "l-st" }, h("b", {}, sessJan.length ? n1(totPagJan / sessJan.length) : "—"), h("span", {}, "Média por sessão"))),
+    h("div", { class: "l-sub" }, `Tempo informado: ${hm(minInformados)} · Tempo estimado: ${hm(minEstimados)} · Ritmo base: ${n1(ritmoPad)} min/pág.` + (medPagArr.length ? " A mediana/dia considera apenas os dias com registro." : "") + (minInformados > 0 && infSess < 5 ? " Velocidade estimada a partir de poucas sessões — sujeita a variação." : "")),
+    ...(compFrase ? [h("div", { class: "l-sub" }, compFrase)] : []));
+
+  // Evolução semanal (últimas semanas do recorte, proporcional à melhor semana)
+  const inicioSemanaLocal = (d) => { const dt = new Date(d + "T12:00:00Z"); const dw = dt.getUTCDay(); dt.setUTCDate(dt.getUTCDate() - dw); return dt.toISOString().slice(0, 10); };
+  const semanas = [];
+  {
+    let w = inicioSemanaLocal(hoje);
+    for (let i = 0; i < 12; i++) {
+      if (w < iniJan) break;
+      const fim = somaDias(w, 6);
+      const pagas = Object.entries(pagPorDiaMap).reduce((a, [k, v]) => a + (k >= w && k <= fim ? v : 0), 0);
+      semanas.push({ rot: w.slice(8) + "/" + w.slice(5, 7), pagas, atual: i === 0 });
+      w = somaDias(w, -7);
+    }
+    semanas.reverse();
+  }
+  const mxW = Math.max(1, ...semanas.map((s) => s.pagas));
+  const cardSemanas = semanas.length ? h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, "Evolução semanal"),
+    h("div", { class: "barras", role: "group", "aria-label": "Páginas lidas por semana" },
+      semanas.map((s) => h("div", { class: "coluna", title: s.rot + ": " + s.pagas + " págs." },
+        h("div", { class: "topo-barra" }, h("i", { style: `height:${Math.max(4, Math.round((s.pagas / mxW) * 100))}%` })),
+        h("span", {}, s.rot)))),
+    h("div", { class: "l-sub" }, `Últimas ${semanas.length} semanas do recorte · barras proporcionais à semana de maior leitura.`)) : null;
 
   // Distribuição por dia da semana
   const nomesDia = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -105,10 +139,44 @@ export function telaAnalises() {
         h("div", { class: "l-sub" }, detalhesLiv.join(" · ")));
     }) : h("p", { class: "vazio" }, "Nenhum livro cadastrado na estante."));
 
+  // Tempo de leitura por livro (top 8 do recorte, pelo tempo total)
+  const tempoTop = [...livrosOrd].filter((x) => x.minLiv > 0).sort((a, b) => b.minLiv - a.minLiv).slice(0, 8);
+  const cardTempoLivros = tempoTop.length ? h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, "Tempo de leitura por livro"),
+    tempoTop.map((x) => h("div", { class: "l-tmp-lin" },
+      h("span", {}, x.l.titulo),
+      h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(Math.max(3, Math.round((x.minLiv / tempoTop[0].minLiv) * 100))), "data-bg": "var(--primary)" })),
+      h("span", { class: "mut" }, hm(x.minLiv)))),
+    h("div", { class: "l-sub" }, "Minutos informados + estimados pelas páginas, considerando o ritmo de leitura."),
+  ) : null;
+
+  // Previsão de conclusão dos livros em leitura, pelo ritmo dos últimos 30 dias
+  const prev = D.livros.filter((l) => l.status === "Lendo").map((l) => {
+    const lidas = Math.min(l.paginas, lidasDoLivro(l));
+    const rest = Math.max(0, l.paginas - lidas);
+    const ss = D.sessoes.filter((s) => s.livro === l.id && s.paginas > 0 && String(s.data).slice(0, 10) >= somaDias(hoje, -30));
+    const pags30 = ss.reduce((a, s) => a + s.paginas, 0);
+    const taxa = pags30 / 30;
+    const diasEst = taxa > 0 && rest > 0 ? Math.ceil(rest / taxa) : null;
+    const dataEst = diasEst != null ? somaDias(hoje, diasEst) : null;
+    const meta = D.metas.livros[l.id] || null;
+    const situacao = !meta ? null : (dataEst && dataEst <= meta.fim ? "ok" : (dataEst ? "alerta" : null));
+    return { l, rest, taxa, diasEst, dataEst, meta, situacao };
+  }).sort((a, b) => (a.diasEst ?? 1e9) - (b.diasEst ?? 1e9));
+  const cardPrevisao = prev.length ? h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, "Previsão de conclusão"),
+    prev.map((p) => h("div", { class: "l-prev-lin" },
+      h("div", { class: "l-prev-tit" }, p.l.titulo),
+      h("div", { class: "l-prev-info" }, `${plural(p.rest, "página", "páginas")} faltam · ${p.taxa > 0 ? `ritmo de ${n1(p.taxa)} p/d nos últimos 30 dias` : "sem leitura nos últimos 30 dias"}`),
+      h("div", { class: "l-prev-dat" },
+        p.dataEst ? h("b", {}, "~" + fmt(p.dataEst)) : h("span", { class: "mut" }, "sem dados recentes"),
+        p.situacao === "ok" ? h("span", { class: "pill ok u-fs105" }, "dentro do prazo") : (p.situacao === "alerta" ? h("span", { class: "pill bad u-fs105" }, "fica além do prazo") : null))))) : h("p", { class: "vazio" }, "Nenhum livro em leitura no momento.");
+
   // Resumo em palavras: o que os números querem dizer, sem cobrança
   const janela = S.janAnalise > 0 ? `nos últimos ${S.janAnalise} dias` : "em todo o histórico";
   const frases = [totPagJan > 0 ? `Você leu ${plural(totPagJan, "página", "páginas")} ${janela}, em ${plural(diasAtivos, "dia", "dias")} de leitura.` : `Ainda não há leitura registrada ${janela}.`];
   const melhorDia = medSem.indexOf(Math.max(...medSem));
   if (diasAtivos >= 3 && medSem[melhorDia] > 0) frases.push(`Você costuma ler mais ${NO_DIA[melhorDia]}.`);
-  return [...seletor, caixaResumo(frases), cardRitmo, cardSem, cardLivros].filter(Boolean);
+  if (diasJan >= 7 && diasAtivos > 0) frases.push(`Presença: leu em ${Math.round((diasAtivos / diasJan) * 100)}% dos dias do recorte (${diasAtivos} de ${diasJan}).`);
+  return [...seletor, caixaResumo(frases), cardRitmo, cardSemanas, cardSem, cardLivros, cardTempoLivros, cardPrevisao].filter(Boolean);
 }

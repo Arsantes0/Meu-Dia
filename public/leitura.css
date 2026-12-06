@@ -97,3 +97,12 @@ form.metas input{width:100%;padding:var(--e2) 10px}
 /* variacoes locais do anel (menor que o padrao compartilhado do Estudo) */
 .anel{--anel-d:72px;--anel-inset:8px}
 .anel span{font-weight:600;font-size:.95rem}
+/* analises de leitura: tempo por livro e previsoes */
+.l-tmp-lin{display:grid;grid-template-columns:minmax(0,7.5em) 1fr auto;gap:var(--e2);align-items:center;margin:6px 0;font-size:.82rem;font-variant-numeric:tabular-nums}
+.l-tmp-lin>span{overflow-wrap:anywhere}
+.l-tmp-lin .bar{margin-top:0;height:8px}
+.l-prev-lin{padding:9px 0;border-top:1px solid var(--line)}
+.l-prev-lin:first-child{border-top:0;padding-top:0}
+.l-prev-tit{font-weight:600;overflow-wrap:anywhere}
+.l-prev-info{font-size:.8125rem;color:var(--mute);margin-top:2px;font-variant-numeric:tabular-nums}
+.l-prev-dat{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e2);margin-top:3px;font-size:.85rem;font-variant-numeric:tabular-nums}

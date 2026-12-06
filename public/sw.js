@@ -1,6 +1,6 @@
-const V = "v64";
+const V = "v65";
 const ASSETS = [
-  "/tarefas", "/casa", "/tempo", "/leitura", "/estudo", "/manifest.json", "/icon-192.png", "/icon-512.png", "/comum.css", "/tempo.css", "/casa.css", "/tarefas.css", "/leitura.css", "/estudo.css", "/comum.js",
+  "/tarefas", "/casa", "/tempo", "/leitura", "/estudo", "/manifest.json", "/icon-192.png", "/icon-512.png", "/icon.svg", "/comum.css", "/tempo.css", "/casa.css", "/tarefas.css", "/leitura.css", "/estudo.css", "/comum.js",
   "/js/casa/main.js",
   "/js/estudo/abas/analises.js",
   "/js/estudo/abas/assuntos.js",
