@@ -418,7 +418,7 @@ function renderHoje(mp, hoje, d0, iniAtual) {
   $("f-sug").innerHTML = falta ? `<span class="mut">${falta.urg ? "Precisa ser hoje (meta semanal):" : "Mais longe da meta hoje:"}</span> <button type="button" class="sec" data-ac="usarCat" data-a="${CATS.indexOf(falta.c)}">${falta.c}</button>` : "";
 
   // Histórico: 6 mais recentes; "Mostrar mais" abre até 30
-  $("lista-filtro").innerHTML = [["", "Todos", -1], ...CATS.map((c, i) => [c, curto(c), i])].map(([c, t, i]) => `<button type="button" class="chip" aria-pressed="${filtroLista === c}" data-ac="filtraLista" data-a="${i}">${t}</button>`).join("");
+  $("lista-filtro").innerHTML = [["", "Todos", -1], ...CATS.map((c, i) => [c, curto(c), i])].map(([c, t, i]) => `<button type="button" class="chip" aria-pressed="${filtroLista === c}" data-ac="filtraLista" data-a="${i}">${t} · ${c ? registros.filter((r) => r.categoria === c).length : registros.length}</button>`).join("");
   const todos = [...registros].filter((r) => !filtroLista || r.categoria === filtroLista).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 30), rec = listaCompleta ? todos : todos.slice(0, 6);
   $("lista").innerHTML = (rec.length ? rec.map((r) => {
     const rot = esc(semNome(r) ? r.categoria : r.nome);

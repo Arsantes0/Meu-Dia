@@ -1,6 +1,10 @@
 /* Tempo: o que é só do Gerente de Tempo. Tokens e componentes vêm de comum.css. */
 .pg-tempo button,.pg-tempo input,.pg-tempo select{width:100%}
 .pg-tempo .tabs button{width:auto}
+/* chips de filtro: mesmo visual das outras páginas (a regra geral .pg-tempo button sobrepõe .chip) */
+.pg-tempo .chip{width:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.88rem;font-weight:400}
+.pg-tempo .chip[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+.pg-tempo .chips{margin-bottom:14px}
 .pg-tempo button.sec{width:auto}
 .pg-tempo .card h2{margin:0 0 var(--e3)}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:var(--e2);margin-top:10px}
@@ -11,7 +15,7 @@ table{width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric
 th,td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left}
 tr.clk{cursor:pointer} tr.sel td{background:var(--track)}
-.rolar{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.rolar{overflow-x:auto}
 #rec table,#disp table,#telaAn table{font-size:.75rem}
 .card.falhou{border-color:var(--bad)}
 #msg{background:var(--bad-bg);color:var(--bad-ink)}
@@ -28,7 +32,7 @@ tr.clk{cursor:pointer} tr.sel td{background:var(--track)}
 
 /* chips de minutos (+15, +30, +60, Hoje, Ontem) */
 .quick{display:flex;gap:6px;margin:var(--e2) 0 2px}
-.pg-tempo .quick button{width:auto;min-height:40px;padding:4px 12px;border-radius:999px;font-size:.875rem;border-color:var(--field)}
+.pg-tempo .quick button{width:auto;min-height:34px;padding:4px 12px;border-radius:999px;font-size:.875rem;border-color:var(--field)}
 
 /* ---- Hoje: resumo do dia (progresso + saldo + sequência) e uma linha por categoria ---- */
 .dia-topo{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--e2) var(--e3)}
@@ -56,7 +60,7 @@ details.saldo summary{margin:0;font-size:.9rem}
 .reg-corpo{flex:1;min-width:0}
 .reg-nome{font-weight:600;overflow-wrap:anywhere}
 .reg-meta{color:var(--mute);font-size:.8125rem}
-.reg .btns button{min-height:34px;padding:4px 10px;font-size:.8rem}
+.reg .btns button{padding:4px 10px;font-size:.8rem}
 .mais{margin-top:var(--e2)}
 
 /* ---- gráficos: SVG na escala do celular (1 unidade ~ 1 px), texto em --ink / --mute ---- */
@@ -65,7 +69,7 @@ details.saldo summary{margin:0;font-size:.9rem}
 .graf .val{font-size:12px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
 .graf .dia{font-size:11.5px;fill:var(--mute)}
 .graf .gl{font-size:12px;font-weight:600}
-.graf .gl.ok{fill:var(--ok-ink)} .graf .gl.atrasada{fill:var(--pend-ink)} .graf .gl.folga,.graf .gl.andamento{fill:var(--mute)}
+.graf .gl.ok{fill:var(--ok-ink)} .graf .gl.atrasada{fill:var(--bad-ink)} .graf .gl.folga,.graf .gl.andamento{fill:var(--mute)}
 .det{margin-top:var(--e2);padding:var(--e2) 10px;border:1px solid var(--line);border-radius:var(--r-ctl);font-size:.875rem}
 [data-det]{cursor:pointer}
 [data-det]:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
@@ -109,7 +113,7 @@ details.saldo summary{margin:0;font-size:.9rem}
 .dtopo,.tile-d{display:inline-flex;align-items:center;gap:var(--e2)}
 .dchip{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border-radius:999px;font-size:.8125rem;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dchip.up{background:var(--ok-bg);color:var(--ok-ink)}
-.dchip.down{background:var(--pend-bg);color:var(--pend-ink)}
+.dchip.down{background:var(--bad-bg);color:var(--bad-ink)}
 .dchip.neu{background:var(--track);color:var(--mute)}
 .dabs{font-size:.8125rem;color:var(--mute);font-variant-numeric:tabular-nums}
 .cmp-lin{display:flex;align-items:center;gap:var(--e3);margin-top:6px}
@@ -172,7 +176,7 @@ details.saldo summary{margin:0;font-size:.9rem}
 .gchip{padding:3px 10px;border-radius:999px;background:var(--track);font-size:.8125rem;font-variant-numeric:tabular-nums}
 .qb{display:flex;gap:var(--e2);align-items:baseline;padding:var(--e1) 0;font-size:.875rem;color:var(--mute)}
 .qb b{color:var(--ink)}
-.qb-d{flex:none;min-width:3.2em;padding:1px 8px;border-radius:999px;background:var(--pend-bg);color:var(--pend-ink);font-weight:600;font-size:.8125rem;text-align:center;font-variant-numeric:tabular-nums}
+.qb-d{flex:none;min-width:3.2em;padding:1px 8px;border-radius:999px;background:var(--bad-bg);color:var(--bad-ink);font-weight:600;font-size:.8125rem;text-align:center;font-variant-numeric:tabular-nums}
 .tela-leg{font-size:.8125rem;margin-bottom:var(--e2)}
 .tela-lin{display:flex;align-items:center;gap:var(--e3);margin-top:6px}
 .tela-d{flex:none;width:2.6em;font-weight:600;font-size:.875rem}
@@ -203,24 +207,3 @@ details.saldo summary{margin:0;font-size:.9rem}
 .dia-cel.folga input{border-style:dashed;background:var(--track);color:var(--mute)}
 .dias-leg{display:flex;flex-wrap:wrap;gap:var(--e1) var(--e4);margin-top:var(--e3);font-size:.8125rem}
 .dias-leg>span{display:inline-flex;align-items:center}
-
-
-/* Tabelas acessíveis: alternativa textual aos gráficos SVG (Análises) */
-.tab-det{margin-top:6px}
-.tab-det summary{cursor:pointer;color:var(--mute);font-size:.85rem;font-weight:600}
-.tab-det summary:hover{color:var(--ink)}
-.tab-wrap{overflow-x:auto;margin-top:6px}
-table.tab-simples{width:100%;border-collapse:collapse;font-size:.85rem}
-.tab-simples th,.tab-simples td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-.tab-simples th{color:var(--mute);font-weight:600}
-.tab-simples td.num{text-align:right;font-variant-numeric:tabular-nums}
-.tab-simples tbody tr:hover{background:var(--subtle)}
-.tab-simples td.up{color:var(--ok);font-weight:600}
-.tab-simples td.mut{color:var(--mute)}
-
-/* Barra de exportação das análises (botão Exportar gráficos) */
-.exporta-card{padding:8px 12px}
-.exporta-bar{display:flex;align-items:center;gap:var(--e2);flex-wrap:wrap}
-.exporta-bar .exp-msg{flex:1;min-width:160px;font-size:.8125rem}
-.exporta-bar .erro{background:none;border:1px solid var(--bad);border-radius:var(--r-ctl);padding:6px 10px;margin:0;color:var(--bad-ink)}
-.exporta-bar button{flex:0 0 auto}
