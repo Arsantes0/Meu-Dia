@@ -21,7 +21,7 @@ function uiEdicao(on, r) {
 }
 
 export function porData(id, n) { $(id).value = addDias(hojeStr(), n); }
-export function usarCat(i) { $("f-cat").value = CATS[i]; $("f-min").focus(); }
+export function usarCat(i) { $("f-cat").value = CATS[i]; sincronizaCamposLeitura(); $("f-min").focus(); }
 
 // Converte o texto do campo "Tempo" em minutos inteiros. Aceita: 90 · 90min · 1h · 1h28 · 1h28min · 1:28 · 1,5h · 1.5h
 // Devolve NaN se não reconhecer (ex.: "1h75", "abc").
@@ -48,17 +48,30 @@ export async function registrar() {
   const categoria = $("f-cat").value, minutos = lerDuracao($("f-min").value), data = $("f-data").value, nome = $("f-nome").value.trim();
   if (!(minutos > 0) || minutos > 1440 || !data) { aviso("Informe a data e o tempo (ex.: 90, 1h28 ou 1:28; de 1 min a 24h).", false); return; }
   const v = { categoria, minutos, data, nome }, id = S.editId, original = id && S.registros.find((r) => r.id === id);
+  if (categoria === "Leitura") { // vinculo opcional com a estante
+    const ov = $("f-livro") && $("f-livro").selectedOptions[0];
+    v.livro = ov && ov.value ? ov.textContent : "";
+    const pg = Number($("f-pags").value);
+    v.paginas = Number.isInteger(pg) && pg > 0 && pg <= 10000 ? pg : null;
+  }
   const card = $("btn-reg").closest(".card");
   ls.set("tempo_ultcat", categoria);
   card.classList.remove("falhou"); $("msg").textContent = "";
   sairEdicao(); // o formulário fica livre na hora
   try {
-    if (!original) { if (v.nome) await criarRegistro(v); else await somarTempo(v); aviso(v.nome ? "Registro salvo ✅" : "Registro do dia atualizado ✅", true); return; }
+    if (!original) {
+    const temExtras = v.categoria === "Leitura" && ((v.livro && v.livro.length) || (Number.isInteger(v.paginas) && v.paginas > 0));
+    if (v.nome || temExtras) await criarRegistro(v); else await somarTempo(v);
+    aviso((v.nome || temExtras) ? "Registro salvo ✅" : "Registro do dia atualizado ✅", true);
+    return;
+  }
     inicioGravacao();
     S.registros = S.registros.map((r) => (r.id === id ? { ...r, ...v, salvando: true } : r)); renderizar();
     try {
       const d = await chamar("/api/registro?id=" + id, v, "PATCH");
-      S.registros = S.registros.map((r) => (r.id === id ? d.registro : r)); salvaCache(); aviso("Alteração salva ✅", true);
+      S.registros = S.registros.map((r) => (r.id === id ? d.registro : r)); salvaCache();
+      if (d.avisoLivro && sessionStorage.getItem("av_livro") !== "1") { try { sessionStorage.setItem("av_livro", "1"); } catch {} aviso(d.avisoLivro, false); }
+      aviso("Alteração salva ✅", true);
     } catch (e) {
       S.registros = S.registros.map((r) => (r.id === id ? original : r));
       if (!e.login) S.recarregar = true;
@@ -80,12 +93,46 @@ export function editar(id) {
   const r = S.registros.find((x) => x.id === id); if (!r || r.externo) return;
   if (ehTmp(r) || r.salvando) return;
   S.editId = id; $("f-cat").value = r.categoria; $("f-min").value = r.minutos; atualizaPrev(); $("f-data").value = r.data; $("f-nome").value = semNome(r) ? "" : r.nome;
+  sincronizaCamposLeitura(); // mostra os campos de leitura quando for o caso
+  selecionaLivroPorTitulo(r.livro || "");
+  if ($("f-pags")) $("f-pags").value = r.paginas || "";
   uiEdicao(true, r); renderizar();
   $("f-min").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 export function sairEdicao() {
   S.editId = null; uiEdicao(false);
   $("f-min").value = ""; atualizaPrev(); $("f-nome").value = ""; $("f-data").value = hojeStr();
+  if ($("f-livro")) $("f-livro").value = "";
+  if ($("f-pags")) $("f-pags").value = "";
+}
+
+// Campos de vinculo com a leitura (Livro + Paginas lidas): aparecem so quando a categoria e Leitura.
+export function sincronizaCamposLeitura() {
+  const cat = $("f-cat").value;
+  const on = cat === "Leitura";
+  if ($("f-livro-box")) $("f-livro-box").hidden = !on;
+  if ($("f-pags-box")) $("f-pags-box").hidden = !on;
+  atualizaOpcaoLivro();
+}
+
+function atualizaOpcaoLivro() {
+  const sel = $("f-livro");
+  if (!sel) return;
+  const livros = (S.leitura && S.leitura.livros) ? S.leitura.livros : [];
+  const ordem = ["Lendo", "Quero ler", "Lido"]; // quem esta lendo vem primeiro
+  const rank = (l) => { const i = ordem.indexOf(l.status); return i < 0 ? 9 : i; };
+  const ordenados = [...livros].sort((a, b) => rank(a) - rank(b) || a.titulo.localeCompare(b.titulo));
+  const atual = sel.value;
+  sel.innerHTML = '<option value="">Sem vincular</option>';
+  for (const l of ordenados) sel.append(new Option(l.titulo, l.id));
+  if (atual && [...sel.options].some((o) => o.value === atual)) sel.value = atual;
+}
+
+export function selecionaLivroPorTitulo(titulo) {
+  const sel = $("f-livro");
+  if (!sel || !titulo) return;
+  const opt = [...sel.options].find((o) => o.textContent === titulo);
+  if (opt) sel.value = opt.value;
 }
 
 export async function rapido(i, n) {

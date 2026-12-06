@@ -10,6 +10,11 @@ import { carregar } from "./sync.js";
 import { hojeBR } from "../lib/datas.js";
 import { $ } from "../lib/dom.js";
 import { mostrarErro } from "../lib/erro.js";
+{
+  const h0 = String(location.hash || "").replace(/^#/, "");
+  if (["metas", "livros", "analises"].includes(h0)) S.aba = h0;
+}
+
 
 function render() {
   if (!S.logado || !S.temDados) return;
@@ -29,9 +34,9 @@ function render() {
 hooks.render = render;
 hooks.login = mostrarLogin;
 
-$("t-metas").onclick = () => { S.aba = "metas"; fecharEdicao(); renderizar(); };
-$("t-livros").onclick = () => { S.aba = "livros"; fecharEdicao(); renderizar(); };
-$("t-analises").onclick = () => { S.aba = "analises"; fecharEdicao(); renderizar(); };
+$("t-metas").onclick = () => { S.aba = "metas"; try { history.replaceState(null, "", "#metas"); } catch {} fecharEdicao(); renderizar(); };
+$("t-livros").onclick = () => { S.aba = "livros"; try { history.replaceState(null, "", "#livros"); } catch {} fecharEdicao(); renderizar(); };
+$("t-analises").onclick = () => { S.aba = "analises"; try { history.replaceState(null, "", "#analises"); } catch {} fecharEdicao(); renderizar(); };
 $("recarregar").onclick = () => { if (!S.logado) return; mostrarErro(null); carregar(true); };
 $("sair").onclick = sair;
 $("novo").addEventListener("submit", registrar);

@@ -11,6 +11,11 @@ import { mostrarLogin, sair } from "./sessao.js";
 import { carregar } from "./sync.js";
 import { hojeBR } from "../lib/datas.js";
 import { repeteRapido } from "../lib/repeticao-ui.js";
+{
+  const h0 = String(location.hash || "").replace(/^#/, "");
+  if (["hoje", "manut", "analises", "dia"].includes(h0)) S.aba = h0;
+}
+
 import { $, h } from "../lib/dom.js";
 import { mostrarErro } from "../lib/erro.js";
 
@@ -51,9 +56,9 @@ $("t-hoje").before(tDia);
 $("app").before(caixaManut);
 $("app").before(caixaDia);
 
-$("t-hoje").onclick = () => { S.aba = "hoje"; fecharEdicao(); renderizar(); };
-$("t-manut").onclick = () => { S.aba = "manut"; fecharEdicao(); renderizar(); };
-$("t-analises").onclick = () => { S.aba = "analises"; fecharEdicao(); renderizar(); };
+$("t-hoje").onclick = () => { S.aba = "hoje"; try { history.replaceState(null, "", "#hoje"); } catch {} fecharEdicao(); renderizar(); };
+$("t-manut").onclick = () => { S.aba = "manut"; try { history.replaceState(null, "", "#manut"); } catch {} fecharEdicao(); renderizar(); };
+$("t-analises").onclick = () => { S.aba = "analises"; try { history.replaceState(null, "", "#analises"); } catch {} fecharEdicao(); renderizar(); };
 $("recarregar").onclick = () => { if (!S.logado) return; mostrarErro(null); carregar(true); };
 $("sair").onclick = sair;
 $("novo").addEventListener("submit", criar);

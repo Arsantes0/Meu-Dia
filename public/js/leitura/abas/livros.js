@@ -115,9 +115,10 @@ function itemLivro(l, ctx) {
     regua(pct),
     h("div", { class: "prog-linha" }, h("span", { class: "meta" }, `${lidas} de ${l.paginas} páginas`), h("b", { class: "pct-chip" + (pct >= 100 ? " ok" : "") }, pct + "%")),
     extra.length ? h("div", { class: "meta-livro" }, extra) : null,
-    (l.status !== "Lido" || l.capa) ? h("div", { class: "acoes-livro" },
+    h("div", { class: "acoes-livro" },
+      h("a", { class: "btn sec peq", href: "/tempo?cat=Leitura&livro=" + encodeURIComponent(l.titulo) + "#hoje", "aria-label": "Registrar tempo de leitura de " + l.titulo }, "Registrar tempo"),
       l.status !== "Lido" ? h("button", { class: "btn sec peq", "aria-label": (meta ? "Editar meta de " : "Definir meta de ") + l.titulo, onclick: () => { fecharEdicao(); S.editLivro = l.id; renderizar(); } }, meta ? "Editar meta" : "Definir meta") : null,
-      l.capa ? h("button", { class: "btn sec peq", "aria-label": "Remover capa de " + l.titulo, onclick: (e) => confirmar(e.currentTarget, () => gravaCapa(l, null)) }, "Remover capa") : null) : null);
+      l.capa ? h("button", { class: "btn sec peq", "aria-label": "Remover capa de " + l.titulo, onclick: (e) => confirmar(e.currentTarget, () => gravaCapa(l, null)) }, "Remover capa") : null));
 }
 
 export function telaLivros() {

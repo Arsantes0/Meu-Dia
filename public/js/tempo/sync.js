@@ -28,6 +28,7 @@ export async function carregar() {
     salvaCache();
     aplicarConfig(d.config);
     if (d.livros) { S.leitura = { livros: d.livros, sessoes: d.sessoes || [] }; ls.set("leitura_cache", S.leitura); }
+    try { document.dispatchEvent(new CustomEvent("tempo:dados")); } catch {}
     const novo = d.leitura?.erro ? "📚 Leitura não carregou: " + d.leitura.erro : "";
     if (novo || msgAtual() === S.msgCarga) msg(novo, "warn");
     S.msgCarga = novo;

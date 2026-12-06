@@ -12,10 +12,22 @@ import { OPCOES_ALVO, alvoMs, estadoRegressiva, legendaTempo, rotuloAlvo, textoT
 const TITULO = document.title;
 const decorrido = () => (S.cron.acc || 0) + (S.cron.pausado ? 0 : Date.now() - S.cron.t0);
 const guardaCron = () => { ls.set("tempo_cron", S.cron); if (window.cronBarra) window.cronBarra(); };
+function restauraExtrasCron() {
+  const sel = $("c-livro");
+  if (sel && S.cron && S.cron.cat === "Leitura" && S.cron.livro) {
+    const opt = [...sel.options].find((o) => o.textContent === S.cron.livro);
+    if (opt) sel.value = opt.value;
+  }
+  const pg = $("c-pags");
+  if (pg) pg.value = S.cron && S.cron.paginas ? S.cron.paginas : "";
+  const on = !!S.cron && S.cron.cat === "Leitura";
+  if ($("c-livro-box")) $("c-livro-box").hidden = !on;
+  if ($("c-pags-box")) $("c-pags-box").hidden = !on;
+}
 export function cronUI() {
   const run = !!S.cron; $("c-cat").disabled = run;
   montaAlvo(run);
-  if (run) { $("c-cat").value = S.cron.cat; $("c-nome").value = S.cron.nome || ""; }
+  if (run) { $("c-cat").value = S.cron.cat; $("c-nome").value = S.cron.nome || ""; restauraExtrasCron(); }
   const dis = S.cronSalvando ? " disabled" : "";
   $("c-btns").innerHTML = run
     ? `<div class="grid"><button data-ac="cronPausar"${dis}>${S.cron.pausado ? "Retomar" : "Pausar"}</button><button data-ac="cronParar"${dis}>${S.cronSalvando ? "Salvando…" : "Parar e salvar"}</button><button class="u-w100 sec full"  data-ac="cronDescartar"${dis}>Descartar</button></div>`
@@ -51,7 +63,10 @@ function cronTick() {
 setInterval(cronTick, 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) cronTick(); });
 export function cronIniciar() {
-  S.cron = { id: Date.now(), cat: $("c-cat").value, nome: $("c-nome").value.trim(), t0: Date.now(), acc: 0, pausado: false, data: hojeStr(), alvo: alvoMs($("c-alvo").value) };
+  const lv = $("c-livro"), pg = $("c-pags");
+  const liv = lv && lv.selectedOptions[0] ? lv.selectedOptions[0].textContent : "";
+  const npg = pg && Number.isFinite(Number(pg.value)) && Number(pg.value) > 0 ? Number(pg.value) : 0;
+  S.cron = { id: Date.now(), cat: $("c-cat").value, nome: $("c-nome").value.trim(), t0: Date.now(), acc: 0, pausado: false, data: hojeStr(), alvo: alvoMs($("c-alvo").value), livro: liv, paginas: npg };
   ls.set("tempo_ultcat", S.cron.cat); guardaCron(); cronUI();
 }
 export function cronCat() { ls.set("tempo_ultcat", $("c-cat").value); }
@@ -71,11 +86,26 @@ export async function cronParar() {
   if (!estavaPausado) cronPausar(); // congela o tempo enquanto salva
   S.cronSalvando = true; cronUI();
   try {
-    { const reg = { categoria: c.cat, minutos: min, data: c.data, nome: (c.nome || "").trim() }; await (reg.nome ? criarRegistro(reg) : somarTempo(reg)); }
+    { const reg = { categoria: c.cat, minutos: min, data: c.data, nome: (c.nome || "").trim(), ...(c.cat === "Leitura" && S.cron && S.cron.livro ? { livro: S.cron.livro } : {}), ...(c.cat === "Leitura" && S.cron && Number.isFinite(S.cron.paginas) && S.cron.paginas > 0 ? { paginas: S.cron.paginas } : {}) };
+  const extrasCron = c.cat === "Leitura" && S.cron && (S.cron.livro || (Number.isFinite(S.cron.paginas) && S.cron.paginas > 0));
+  await (reg.nome || extrasCron ? criarRegistro(reg) : somarTempo(reg)); }
     cronZera(); aviso(`${min} min salvos em ${c.cat} ✅`, true);
   } catch (e) {
     if (!estavaPausado) cronPausar(); // volta a contar como antes (o intervalo da tentativa não é somado)
     if (!e.login) aviso("Não salvou (o cronômetro continua): " + e.message, false);
   }
   S.cronSalvando = false; cronUI();
+}
+
+
+// Ajustes manuais dos campos do cronometro (persistem junto da sessao em andamento)
+export function cronSetLivro(titulo) {
+  if (!S.cron) return;
+  S.cron.livro = titulo || "";
+  ls.set("tempo_cron", S.cron);
+}
+export function cronSetPaginas(n) {
+  if (!S.cron) return;
+  S.cron.paginas = Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
+  ls.set("tempo_cron", S.cron);
 }

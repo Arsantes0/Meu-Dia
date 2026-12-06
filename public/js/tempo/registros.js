@@ -12,6 +12,7 @@ export async function criarRegistro(v) {
   try {
     const d = await chamar("/api/registro", v, "POST");
     S.registros = S.registros.map((r) => (r.id === tmp.id ? d.registro : r)); salvaCache();
+    if (d.avisoLivro && sessionStorage.getItem("av_livro") !== "1") { try { sessionStorage.setItem("av_livro", "1"); } catch {} aviso(d.avisoLivro, false); }
   } catch (e) {
     S.registros = S.registros.filter((r) => r.id !== tmp.id);
     if (!e.login) S.recarregar = true; // confere no servidor se chegou a gravar

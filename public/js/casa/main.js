@@ -361,7 +361,7 @@ function render() {
   $("app").replaceChildren(...TELAS[S.aba]().flat(Infinity).filter(Boolean));
   if (foco && foco !== document.activeElement && foco.isConnected && $("app").contains(foco)) foco.focus({ preventScroll: true });
 }
-const irAba = (a) => { S.aba = a; fecharEdicao(); render(); };
+const irAba = (a) => { S.aba = a; try { history.replaceState(null, "", "#" + a); } catch {} fecharEdicao(); render(); };
 
 // ===== Eventos e inicialização =====
 for (const a of Object.keys(TELAS)) $("t-" + a).onclick = () => irAba(a);
@@ -373,6 +373,10 @@ $("nova").elements.ciclo.replaceChildren(...REPETE.map(([n, v]) => h("option", {
 repeteRapido($("nova").elements.ciclo); // acrescenta "Dias da semana…"
 document.addEventListener("visibilitychange", () => { if (!document.hidden && S.logado) carregar(); });
 setInterval(() => { if (S.logado && S.temDados && D.hoje !== hojeBR()) carregar(true); }, 60000); // virou o dia com a página aberta
+{
+  const h0 = String(location.hash || "").replace(/^#/, "");
+  if (Object.keys(TELAS).includes(h0)) S.aba = h0;
+}
 const guardado = lerCache();
 if (guardado) { D = guardado; S.temDados = true; render(); } // mostra na hora; atualiza em seguida
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

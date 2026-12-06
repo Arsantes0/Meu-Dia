@@ -10,7 +10,13 @@ function validaRegistro(b) {
   if (!CATEGORIAS.includes(b.categoria)) throw new HttpErr(400, "Categoria inválida");
   if (!Number.isFinite(minutos) || minutos <= 0 || minutos > 1440) throw new HttpErr(400, "Minutos deve ser um número entre 1 e 1440");
   if (!dataOk(b.data)) throw new HttpErr(400, "Data inválida (use AAAA-MM-DD)");
-  return { categoria: b.categoria, minutos, data: b.data, nome: limpa(b.nome) };
+  const paginas = b.paginas == null || b.paginas === "" ? undefined : num(b.paginas);
+  if (paginas !== undefined && (!Number.isFinite(paginas) || paginas < 0 || paginas > 10000)) throw new HttpErr(400, "Páginas deve ser um número entre 0 e 10000");
+  return {
+    categoria: b.categoria, minutos, data: b.data, nome: limpa(b.nome),
+    livro: limpa(b.livro), paginas: Number.isFinite(paginas) ? Math.round(paginas) : undefined,
+    temLivro: "livro" in b, temPaginas: "paginas" in b,
+  };
 }
 
 async function registroDe(env, id) {
@@ -30,6 +36,8 @@ function lerPagina(p) {
     categoria: pr[P.categoria]?.select?.name || "",
     data: pr[P.data]?.date?.start?.slice(0, 10) || "",
     minutos: pr[P.minutos]?.number ?? 0,
+    livro: txt(pr[P.livro]?.rich_text),
+    paginas: pr[P.paginas]?.number ?? 0,
   };
 }
 
@@ -49,6 +57,43 @@ const fs = [{ property: P.titulo, title: { does_not_contain: PFX } }];
   } while (cursor);
   return registros;
 }
+
+// Colunas opcionais de vínculo com a leitura ("Livro" e "Páginas lidas"). São criadas automaticamente na
+// primeira vez que precisam ser gravadas; sem permissão para alterar a base, ficam ignoradas sem quebrar nada.
+let colsTempoOk = null; // vira true quando a checagem/criação funciona (cache por instância do Worker)
+async function extrasAtivos(env) {
+  if (colsTempoOk === true) return true;
+  try {
+    const ds = await dsId(env);
+    const db = await notion(env, `/data_sources/${ds}`);
+    const props = db.properties || {};
+    const faltam = [];
+    if (!props[P.livro]) faltam.push([P.livro, { type: "rich_text" }]);
+    if (!props[P.paginas]) faltam.push([P.paginas, { type: "number" }]);
+    if (faltam.length) {
+      await notion(env, `/data_sources/${ds}`, "PATCH", { properties: Object.fromEntries(faltam) });
+    }
+    colsTempoOk = true;
+    return true;
+  } catch (e) {
+    console.warn("[tempo] colunas opcionais (Livro/Páginas lidas) indisponíveis:", e && e.message ? e.message : String(e));
+    return false;
+  }
+}
+const extrasCriar = (v, ativos) => { // na criação, só valores preenchidos
+  const p = {};
+  if (!ativos) return p;
+  if (v.livro) p[P.livro] = { rich_text: [{ text: { content: v.livro } }] };
+  if (Number.isFinite(v.paginas) && v.paginas > 0) p[P.paginas] = { number: Math.round(v.paginas) };
+  return p;
+};
+const extrasAtualizar = (v, ativos) => { // na edição, também limpa campos vazios
+  const p = {};
+  if (!ativos) return p;
+  if (v.temLivro) p[P.livro] = v.livro ? { rich_text: [{ text: { content: v.livro } }] } : { rich_text: [] };
+  if (v.temPaginas) p[P.paginas] = Number.isFinite(v.paginas) && v.paginas > 0 ? { number: Math.round(v.paginas) } : null;
+  return p;
+};
 
 // Rotas do Tempo: /api/tudo, /api/data, /api/registro*, /api/config e /api/schema
 export async function rotasTempo(c) {
@@ -98,6 +143,7 @@ export async function rotasTempo(c) {
         return json({ registro: lerPagina(pg), somado: true });
       }
     }
+    const ativos = await extrasAtivos(env);
     const page = await notion(env, "/pages", "POST", {
       parent: { type: "data_source_id", data_source_id: await dsId(env) },
       properties: {
@@ -105,9 +151,12 @@ export async function rotasTempo(c) {
         [P.categoria]: { select: { name: v.categoria } },
         [P.data]: { date: { start: v.data } },
         [P.minutos]: { number: v.minutos },
+        ...extrasCriar(v, ativos),
       },
     });
-    return json({ registro: lerPagina(page) });
+    const out = { registro: lerPagina(page) };
+    if (v.temLivro && v.livro && !ativos) out.avisoLivro = "O tempo foi salvo, mas o vínculo com o livro não (coluna 'Livro' indisponível na base).";
+    return json(out);
   }
 
   // Apaga (arquiva) um registro: DELETE /api/registro?id=...
@@ -171,6 +220,7 @@ export async function rotasTempo(c) {
         [P.categoria]: { select: { name: v.categoria } },
         [P.data]: { date: { start: v.data } },
         [P.minutos]: { number: v.minutos },
+        ...extrasAtualizar(v, await extrasAtivos(env)),
       },
     });
     return json({ registro: lerPagina(page) });

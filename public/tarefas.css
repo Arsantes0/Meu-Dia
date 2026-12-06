@@ -51,7 +51,7 @@ button.pill-prio.media{background:var(--warn-bg);color:var(--warn-ink)}
 button.pill-prio.baixa{background:var(--ok-bg);color:var(--ok-ink)}
 .prazo-rapido{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;row-gap:2px;min-width:0;max-width:100%}
 /* largura folgada + reserva à direita para o ícone nativo: a data nunca fica sob o ícone nem é cortada */
-input.prazo-data{font:inherit;font-size:.8rem;width:10.5em;min-width:9.6em;max-width:100%;padding:.1em .2em .1em .3em;box-sizing:border-box;text-align:left;border-radius:var(--r-sm);border:1px solid var(--field);background:transparent;color:inherit;flex:0 0 auto}
+input.prazo-data{font:inherit;font-size:1rem;width:10.5em;min-width:9.6em;max-width:100%;padding:.1em .2em .1em .3em;box-sizing:border-box;text-align:left;border-radius:var(--r-sm);border:1px solid var(--field);background:transparent;color:inherit;flex:0 0 auto}
 input.prazo-data::-webkit-datetime-edit{padding:0;white-space:nowrap}input.prazo-data::-webkit-datetime-edit-fields-wrapper{padding:0}input.prazo-data::-webkit-calendar-picker-indicator{margin:0 0 0 2px;padding:0;flex:none}
 input.prazo-data:focus{outline:2px solid var(--primary);outline-offset:1px}
 .prazo-rapido .btn-limpar-campo{width:22px;height:22px;font-size:.65rem;flex:none}
@@ -59,7 +59,7 @@ input.prazo-data:focus{outline:2px solid var(--primary);outline-offset:1px}
 /* telas apertadas: libera espaço nas linhas para a data caber inteira (Meu dia tem botões extras) */
 @media (max-width:400px){
   .item{gap:6px}
-  input.prazo-data{font-size:.76rem;width:10em;min-width:9.2em}
+  input.prazo-data{font-size:1rem;width:auto;min-width:0}
   .alca{width:26px;margin:-4px 0 -4px -4px}
   .mover .btn{padding:1px 7px}
   .tirar-dia{min-height:0;padding:1px 7px;font-size:.7rem;line-height:1}

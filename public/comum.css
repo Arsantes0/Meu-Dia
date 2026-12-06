@@ -375,7 +375,7 @@ dialog.guia button:hover{border-color:var(--ink)}
 .hoje-txt{display:flex;flex-direction:column;align-items:flex-start;gap:var(--e2);min-width:0}
 .item.col{flex-direction:column;align-items:stretch;gap:6px}
 .item.col .topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.item.col select{font-size:.85rem;padding:4px 8px}
+.item.col select{font-size:1rem;padding:4px 8px}
 .anel{--anel-d:84px;--anel-inset:9px;flex:none;width:var(--anel-d);height:var(--anel-d);border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--primary) calc(var(--p)*1%),var(--track) 0)}
 .anel.ok{background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--track) 0)}
 .anel::before{content:"";position:absolute;inset:var(--anel-inset);border-radius:50%;background:var(--card)}

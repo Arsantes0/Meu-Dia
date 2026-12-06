@@ -5,6 +5,8 @@ export const P = {
   categoria: "Categoria",  // select: Estudo / Leitura / Atividade física / Tela
   data: "Data",            // date
   minutos: "Minutos",      // number
+  livro: "Livro",          // opcional: título do livro vinculado ao tempo de leitura
+  paginas: "Páginas lidas",// opcional: páginas anotadas junto ao registro
 };
 // Categorias aceitas (devem ser iguais às do site)
 export const CATEGORIAS = ["Estudo", "Leitura", "Atividade física", "Tela"];

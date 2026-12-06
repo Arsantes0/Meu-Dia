@@ -81,7 +81,7 @@ export function telaDia() {
   const aviso = temColuna() ? null : h("div", { class: "erro" }, 'Para usar o Meu dia, crie na base de tarefas do Notion uma coluna chamada "Meu dia", do tipo Data. Depois toque em Atualizar.');
   return [aviso, barraOrdem(doDia.length), ...(itens.length ? itens : [h("p", { class: "vazio" }, doDia.length ? "Tudo concluído por hoje. 🎉" : "Toque em ＋ Meu dia nas tarefas para adicioná-las aqui.")]), ...grupoFeitas, grafico()].filter(Boolean);
 }
-tDia.onclick = () => { S.aba = "dia"; fecharEdicao(); renderizar(); };
+tDia.onclick = () => { S.aba = "dia"; try { history.replaceState(null, "", "#dia"); } catch {} fecharEdicao(); renderizar(); };
 diaBusca.addEventListener("input", opcoesDia);
 diaVer.onclick = () => { S.listaAberta = !S.listaAberta; opcoesDia(); };
 // volta ao estado inicial quando a sessão termina

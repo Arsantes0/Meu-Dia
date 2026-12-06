@@ -4,12 +4,12 @@ import { alternaLista, renderHoje } from "./abas/hoje.js";
 import { mudarMes, renderMeses } from "./abas/meses.js";
 import { irSemana, mudarSemana, renderSemanas } from "./abas/semanas.js";
 import { salvarMetas, textoMeta } from "./ajustes.js";
-import { COR, DIAS_BUSCA, ESTADO, PROD } from "./config.js";
-import { cronAlvo, cronCat, cronDescartar, cronIniciar, cronNome, cronParar, cronPausar } from "./cronometro.js";
+import { ABAS, COR, DIAS_BUSCA, ESTADO, PROD } from "./config.js";
+import { cronAlvo, cronCat, cronDescartar, cronIniciar, cronNome, cronParar, cronPausar, cronSetLivro, cronSetPaginas } from "./cronometro.js";
 import { porDia } from "./dados.js";
 import { addDias, hojeStr, inicioSemana, maxD } from "./datas.js";
 import { S, hooks, renderizar } from "./estado.js";
-import { apagar, atualizaPrev, editar, porData, rapido, registrar, sairEdicao, usarCat } from "./formulario.js";
+import { apagar, atualizaPrev, editar, porData, rapido, registrar, sairEdicao, sincronizaCamposLeitura, usarCat } from "./formulario.js";
 import { ls } from "./ls.js";
 import { irAba } from "./navegacao.js";
 import { unificar } from "./registros.js";
@@ -129,3 +129,43 @@ document.addEventListener("input", (e) => {
 });
 document.getElementById("heat-cat").addEventListener("change", () => renderizar());
 document.addEventListener("change", (e) => { const el = e.target; if (el.id && /^f\d$/.test(el.id)) textoMeta(+el.id.slice(1)); });
+
+
+// ===== integracao com a Leitura: campos Livro/Paginas + links diretos =====
+(function () {
+  const h0 = String(location.hash || "").replace(/^#/, "");
+  if (ABAS.some(([k]) => k === h0)) { S.aba = h0; ls.set("tempo_aba", h0); }
+  const q = new URLSearchParams(String(location.search || "").slice(1));
+  const alvoCat = q.get("cat"), alvoLivroRaw = q.get("livro");
+  let aplicado = false;
+  function tentar() {
+    if (aplicado || !alvoCat) return;
+    const fc = $("f-cat");
+    if (!fc || ![...fc.options].some((o) => o.value === alvoCat)) return;
+    fc.value = alvoCat;
+    sincronizaCamposLeitura();
+    if (alvoLivroRaw) {
+      const fl = $("f-livro");
+      if (fl) {
+        const alvoLivro = decodeURIComponent(alvoLivroRaw);
+        const opt = [...fl.options].find((o) => o.value === alvoLivro || o.textContent === alvoLivro);
+        fl.value = opt ? opt.value : "";
+      }
+    }
+    aplicado = true;
+    try { history.replaceState(null, "", location.pathname + "#hoje"); } catch {}
+    const fm = $("f-min");
+    if (fm) fm.focus({ preventScroll: true });
+  }
+  document.addEventListener("tempo:dados", tentar);
+  setTimeout(tentar, 0);
+  setTimeout(tentar, 800);
+})();
+(function () {
+  const fc = $("f-cat");
+  if (fc) fc.addEventListener("change", () => sincronizaCamposLeitura());
+  const cl = $("c-livro");
+  if (cl) cl.addEventListener("change", () => cronSetLivro(cl.selectedOptions[0] ? cl.selectedOptions[0].textContent : ""));
+  const cp = $("c-pags");
+  if (cp) cp.addEventListener("input", () => cronSetPaginas(Number(cp.value)));
+})();

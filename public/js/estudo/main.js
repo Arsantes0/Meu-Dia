@@ -14,6 +14,11 @@ import { hojeBR } from "../lib/datas.js";
 import { $ } from "../lib/dom.js";
 import { mostrarErro } from "../lib/erro.js";
 import { hm, plural } from "../lib/formato.js";
+{
+  const h0 = String(location.hash || "").replace(/^#/, "");
+  if (["estudar", "assuntos", "plano", "analises"].includes(h0)) S.aba = h0;
+}
+
 
 function render() {
   if (!S.logado || !S.temDados) return;
@@ -31,10 +36,10 @@ function render() {
 // ===== Eventos =====
 hooks.render = render;
 hooks.login = mostrarLogin;
-$("t-estudar").onclick = () => irAba("estudar");
-$("t-assuntos").onclick = () => irAba("assuntos");
-$("t-plano").onclick = () => irAba("plano");
-$("t-analises").onclick = () => irAba("analises");
+$("t-estudar").onclick = () => { try { history.replaceState(null, "", "#estudar"); } catch {} irAba("estudar"); };
+$("t-assuntos").onclick = () => { try { history.replaceState(null, "", "#assuntos"); } catch {} irAba("assuntos"); };
+$("t-plano").onclick = () => { try { history.replaceState(null, "", "#plano"); } catch {} irAba("plano"); };
+$("t-analises").onclick = () => { try { history.replaceState(null, "", "#analises"); } catch {} irAba("analises"); };
 $("recarregar").onclick = () => { if (!S.logado) return; mostrarErro(null); carregar(true); };
 $("sair").onclick = sair;
 document.addEventListener("visibilitychange", () => { if (!document.hidden && S.logado) carregar(); });
