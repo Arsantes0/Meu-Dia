@@ -8,7 +8,8 @@ export function criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp = 
   const marcaGravacao = () => { try { localStorage.setItem(chaveUltimaGravacao, String(Date.now())); } catch {} };
   const gravouHaPouco = () => { try { return Date.now() - Number(localStorage.getItem(chaveUltimaGravacao) || 0) < 60000; } catch { return true; } };
   async function chamar(caminho, corpo, metodo) {
-    const grava = metodo && metodo !== "GET";
+    if (!metodo) metodo = corpo ? "POST" : "GET"; // com corpo e sem método informado é POST (GET com corpo o navegador recusa)
+    const grava = metodo !== "GET";
     if (grava) { marcaGravacao(); avisa("inicio", true); }
     let r;
     try {
