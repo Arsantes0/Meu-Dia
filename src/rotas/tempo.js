@@ -1,6 +1,6 @@
 // Tempo: registros de tempo, visão geral (/api/tudo) e configurações.
 import { CATEGORIAS, P, PFX } from "../colunas.js";
-import { gravaConfig, lerConfig, limpaConfig, limpaEstudo, limpaLeitura } from "../configuracao.js";
+import { gravaConfig, lerConfig, limpaConfig, limpaEstudo, limpaLeitura, limpaPedal, limpaSugestoes } from "../configuracao.js";
 import { comCache, dsId, notion, paginaDe } from "../notion.js";
 import { HttpErr, corpo, dataOk, hojeBR, json, limpa, num, somaDias, txt } from "../util.js";
 import { dadosLeituraCache, livroDe, minPorPagina, registrosDeLeitura, sessaoDe } from "./leitura.js";
@@ -238,6 +238,8 @@ export async function rotasTempo(c) {
       if (b.pag === undefined && Number.isInteger(atual.pag) && atual.pag >= 1 && atual.pag <= 10000) novo.pag = atual.pag;
       if (b.leitura === undefined) { const l = limpaLeitura(atual.leitura, false); if (Object.keys(l).length) novo.leitura = l; }
       if (b.estudo === undefined) { const e = limpaEstudo(atual.estudo, false); if (Object.keys(e).length) novo.estudo = e; }
+      if (b.pedal === undefined) { const pd = limpaPedal(atual.pedal, false); if (Object.keys(pd).length) novo.pedal = pd; }
+      if (b.sugestoes === undefined) { const sg = limpaSugestoes(atual.sugestoes, false); if (sg.length) novo.sugestoes = sg; }
     }
     await gravaConfig(env, novo);
     return json({ ok: true });

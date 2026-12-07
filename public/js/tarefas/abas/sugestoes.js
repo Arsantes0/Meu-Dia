@@ -1,0 +1,230 @@
+// Sugestões de melhorias do site — aba da página Tarefas.
+// Ficam salvas na configuração geral do app (linha "__config__" no Notion) e podem ser exportadas
+// em Markdown, prontas para colar na conversa com a IA. Este módulo mantém o próprio estado e pede
+// redesenho ao main.js através do gancho renderizar().
+import { chamar } from "../sync.js";
+import { renderizar } from "../estado.js";
+import { $, h, confirmar } from "../../lib/dom.js";
+import { mostrarErro } from "../../lib/erro.js";
+import { hojeBR } from "../../lib/datas.js";
+
+let lista = [];        // espelho local de config.sugestoes
+let carregando = false;
+let carregada = false;
+let erroCarga = false;
+let rascunho = "";     // texto já digitado mas ainda não adicionado (sobrevive aos redesenhos)
+let avisoTexto = "";
+let avisoSeq = 0;
+
+// ===== Carregamento / persistência =====
+export async function carregarSugestoes() {
+  if (carregando) return;
+  carregando = true;
+  try {
+    const r = await chamar("/api/config");
+    const cfg = r && r.config && typeof r.config === "object" ? r.config : {};
+    lista = Array.isArray(cfg.sugestoes) ? cfg.sugestoes.map((x) => ({ ...x })) : [];
+    carregada = true;
+    erroCarga = false;
+  } catch {
+    erroCarga = true;
+  } finally {
+    carregando = false;
+    aplicarRotuloSug();
+    renderizar();
+  }
+}
+
+async function obterConfig() {   // lê fresco a cada escrita: não perde metas ajustadas em outras páginas
+  const r = await chamar("/api/config");
+  return r && r.config && typeof r.config === "object" ? r.config : {};
+}
+
+async function persistir() {
+  const cfg = await obterConfig();
+  cfg.sugestoes = lista;
+  await chamar("/api/config", cfg, "PUT");
+}
+
+function tentarSalvar(msgOk) {
+  persistir()
+    .then(() => { if (msgOk) aviso(msgOk); })
+    .catch(() => {
+      mostrarErro("Não consegui salvar as sugestões agora — os ajustes seguem na tela e serão tentados de novo sozinhos.");
+    });
+}
+
+// ===== Ações =====
+function adicionarDoFormulario() {
+  const el = $("f-sug-texto");
+  const texto = String(el?.value ?? "").trim();
+  if (!texto) { aviso("Escreva a sugestão antes de adicionar."); return; }
+  const item = { id: uid(), texto: texto.slice(0, 2000), estado: "ativa", criado: hojeBR() };
+  lista.unshift(item);
+  rascunho = "";
+  if (el) el.value = "";
+  renderizar();
+  aviso(item.texto.length >= 2000 ? "Sugestão adicionada (texto limitado a 2 mil caracteres)." : "Sugestão adicionada ✔");
+  tentarSalvar(null);
+}
+
+function alternar(id) {
+  const x = ach(id);
+  if (!x) return;
+  x.estado = x.estado === "ativa" ? "concluida" : "ativa";
+  renderizar();
+  tentarSalvar(x.estado === "ativa" ? "Sugestão reativada." : "Marcada como concluída.");
+}
+
+function remover(id) {
+  const i = lista.findIndex((x) => x.id === id);
+  if (i < 0) return;
+  lista.splice(i, 1);
+  renderizar();
+  tentarSalvar("Sugestão apagada.");
+}
+
+const ach = (id) => lista.find((x) => x.id === id);
+const uid = () => "sg" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+// ===== Exportação =====
+export function gerarMarkdown(itens, hoje) {
+  const ativos = itens.filter((x) => x.estado !== "concluida");
+  const cabecalho = [
+    "# Sugestões para o site “Meu Dia”",
+    `Exportadas em ${dataBR(hoje)} · ${ativos.length} sugestão(ões) ativa(s)`,
+    "",
+    "Por favor, considere as sugestões abaixo na próxima atualização do site.",
+    "",
+  ];
+  if (!ativos.length) return cabecalho.join("\n") + "\nNenhuma sugestão ativa no momento.\n";
+  const corpo = ativos.map((x, i) => {
+    const partes = String(x.texto).split("\n");
+    const linhas = [`${i + 1}. ${partes[0]}`];
+    for (const l of partes.slice(1)) linhas.push("   " + l);
+    linhas.push(`   *(criada em ${dataBR(x.criado)})*`);
+    return linhas.join("\n");
+  }).join("\n\n");
+  return cabecalho.join("\n") + corpo + "\n\n_Fim das sugestões ativas._\n";
+}
+
+function baixarAtivas() {
+  const ativos = lista.filter((x) => x.estado !== "concluida");
+  if (!ativos.length) { aviso("Nenhuma sugestão ativa para exportar."); return; }
+  const md = gerarMarkdown(lista, hojeBR());
+  baixar(new Blob([md], { type: "text/markdown;charset=utf-8" }), `sugestoes-meus-dia-${hojeBR()}.md`);
+  aviso(`Exportadas ${ativos.length} sugestão(ões) ativa(s).`);
+}
+
+async function copiarAtivas() {
+  const ativos = lista.filter((x) => x.estado !== "concluida");
+  if (!ativos.length) { aviso("Nenhuma sugestão ativa para copiar."); return; }
+  try {
+    await navigator.clipboard.writeText(gerarMarkdown(lista, hojeBR()));
+    aviso("Copiado — é só colar na conversa com a IA.");
+  } catch {
+    aviso("Não deu para copiar neste navegador; use a exportação (.md).");
+  }
+}
+
+// ===== Renderização =====
+export function telaSugestoes() {
+  if (!carregada && !carregando) carregarSugestoes();
+  const ativos = lista.filter((x) => x.estado !== "concluida");
+  const feitos = lista.filter((x) => x.estado === "concluida");
+  const blocos = [];
+
+  blocos.push(h("div", { class: "card sug" },
+    h("h2", { class: "u-mt0" }, "Melhorias para o site"),
+    h("p", { class: "mut" }, "Anote o que você quer mudar ou acrescentar no app. As sugestões ativas ficam listadas abaixo e saem daqui exportadas de uma vez para a conversa com a IA."),
+    h("label", { for: "f-sug-texto", class: "mut" }, "Nova sugestão"),
+    h("textarea", {
+      id: "f-sug-texto", class: "sug-area", rows: "3", maxlength: "2000",
+      placeholder: "Ex.: melhorar o gráfico semanal do Pedal com cores por tipo de pedal.",
+      value: rascunho,
+      oninput: (e) => { rascunho = e.target.value; },
+      onkeydown: (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); adicionarDoFormulario(); } },
+    }),
+    h("div", { class: "acoes" }, h("button", { class: "btn", type: "button", onclick: adicionarDoFormulario }, "Adicionar sugestão")),
+  ));
+
+  blocos.push(h("div", { class: "sug-toolbar" },
+    h("span", { class: "mut" }, `${ativos.length} ativa(s) · ${feitos.length} concluída(s)`),
+    h("span", { class: "sug-acoes" },
+      h("button", { class: "btn sec peq", type: "button", onclick: copiarAtivas }, "Copiar texto"),
+      h("button", { class: "btn sec peq", type: "button", onclick: baixarAtivas }, "⬇ Exportar ativas (.md)"),
+    ),
+  ));
+  blocos.push(h("p", { class: "mut", id: "sug-aviso" }, avisoTexto));
+
+  if (erroCarga && !lista.length) {
+    blocos.push(h("div", { class: "card vazio" },
+      "Não foi possível carregar as sugestões.",
+      h("button", { class: "btn sec peq", type: "button", onclick: carregarSugestoes }, "Tentar de novo"),
+    ));
+  } else if (carregando && !lista.length) {
+    blocos.push(h("div", { class: "card vazio" }, "Carregando suas sugestões…"));
+  } else if (!lista.length) {
+    blocos.push(h("div", { class: "card vazio" }, "Nenhuma sugestão ainda — descreva a primeira logo acima."));
+  } else if (ativos.length) {
+    const box = h("div", { class: "card" }, h("h2", { class: "u-mt0" }, "Sugestões ativas"));
+    ativos.forEach((x) => box.append(itemBloco(x)));
+    blocos.push(box);
+  } else {
+    blocos.push(h("div", { class: "card vazio" }, "Nada ativo no momento — veja as concluídas abaixo."));
+  }
+
+  if (feitos.length) {
+    const det = h("details", { class: "sug" }, h("summary", { class: "mut" }, `Concluídas (${feitos.length})`));
+    feitos.forEach((x) => det.append(itemBloco(x, true)));
+    blocos.push(det);
+  }
+  return blocos;
+}
+
+function itemBloco(x, concluida = false) {
+  return h("div", { class: "sug" + (concluida ? " sug-concluida" : "") },
+    h("div", { class: "sug-txt" }, x.texto),
+    h("div", { class: "sug-rodape" },
+      h("span", {}, `criada em ${dataBR(x.criado)}`),
+      h("span", { class: "sug-acoes" },
+        h("button", { class: "btn sec peq", type: "button", onclick: () => alternar(x.id) }, concluida ? "Reativar" : "Concluir"),
+        h("button", { class: "btn sec peq", type: "button", onclick: (e) => confirmar(e.currentTarget, () => remover(x.id), "Apagar mesmo?") }, "Apagar"),
+      ),
+    ),
+  );
+}
+
+// Rótulo da aba com o nº de sugestões ativas (chamado pelo main.js e após cada mudança)
+export function aplicarRotuloSug() {
+  const b = $("t-sug");
+  if (!b) return;
+  const n = lista.filter((x) => x.estado !== "concluida").length;
+  const rot = n ? `Sugestões (${n})` : "Sugestões";
+  if (b.textContent !== rot) b.textContent = rot;
+}
+
+// ===== Utilidades pequenas =====
+function aviso(msg) {
+  avisoTexto = msg;
+  const seq = ++avisoSeq;
+  atualizarAvisoDOM();
+  setTimeout(() => { if (seq === avisoSeq) { avisoTexto = ""; atualizarAvisoDOM(); } }, 4000);
+}
+
+function atualizarAvisoDOM() {
+  const el = $("sug-aviso");
+  if (el) el.textContent = avisoTexto;
+}
+
+const dataBR = (iso) => {
+  const s = String(iso || "");
+  return s.length === 10 ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : s;
+};
+
+function baixar(blob, nome) {
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = nome; a.rel = "noopener";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}

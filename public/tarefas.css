@@ -64,3 +64,16 @@ input.prazo-data:focus{outline:2px solid var(--primary);outline-offset:1px}
   .mover .btn{padding:1px 7px}
   .tirar-dia{min-height:0;padding:1px 7px;font-size:.7rem;line-height:1}
 }
+
+/* Aba Sugestões */
+.pg-tarefas textarea{font:inherit;color:var(--ink);background:var(--subtle);border:1px solid transparent;border-radius:var(--r-ctl);padding:11px 14px;min-height:46px;transition:background var(--tr-fast),border-color var(--tr-fast)}
+.pg-tarefas textarea:focus-visible{outline:2px solid var(--primary);outline-offset:1px;background:var(--card);border-color:var(--primary)}
+.sug{display:flex;flex-direction:column;gap:var(--e2);padding:var(--e3);border-radius:var(--r-card);background:var(--card);border:1px solid var(--line)}
+.sug .sug-txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.sug .sug-rodape{display:flex;gap:var(--e2);align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:.8rem;color:var(--mute)}
+.sug-concluida .sug-txt{color:var(--mute)}
+.sug-toolbar{display:flex;gap:var(--e2);align-items:center;flex-wrap:wrap;justify-content:space-between;margin-bottom:var(--e2)}
+.sug-acoes{display:inline-flex;gap:var(--e1);flex-wrap:wrap}
+.sug-area{resize:vertical;min-height:96px;width:100%;box-sizing:border-box}
+details.sug{margin-top:var(--e2)}
+@media (max-width:640px){ .sug .sug-rodape{justify-content:flex-start} }

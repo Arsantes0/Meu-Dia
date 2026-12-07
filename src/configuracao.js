@@ -1,7 +1,7 @@
 // Configurações (metas etc.) guardadas no Notion, numa linha especial "__config__".
 import { CATEGORIAS, P, PFX, PROD } from "./colunas.js";
 import { dsId, notion } from "./notion.js";
-import { HttpErr, ID_RE, dataOk, limpa, num, txt } from "./util.js";
+import { HttpErr, ID_RE, dataOk, hojeBR, limpa, num, txt } from "./util.js";
 
 let cfgId = null; // id da página de configuração (não muda; evita uma consulta a cada gravação)
 
@@ -52,6 +52,7 @@ export function limpaConfig(c) {
   if (c.leitura != null) { const l = limpaLeitura(c.leitura); if (Object.keys(l).length) out.leitura = l; }
   if (c.estudo != null) { const e = limpaEstudo(c.estudo, false); if (Object.keys(e).length) out.estudo = e; }
   if (c.pedal != null) { const ped = limpaPedal(c.pedal); if (Object.keys(ped).length) out.pedal = ped; }
+  if (c.sugestoes != null) out.sugestoes = limpaSugestoes(c.sugestoes);
   return out;
 }
 
@@ -122,6 +123,31 @@ export function limpaPedal(pd_, estrito = true) {
   }
   const semMin = num(pd_.semanaMin);
   if (pd_.semanaMin != null && pd_.semanaMin !== "" && Number.isInteger(semMin) && semMin >= 1 && semMin <= 1440) out.semanaMin = semMin;
+  return out;
+}
+
+// Sugestões de melhorias do site (aba Sugestões, página Tarefas): lista enxuta guardada na configuração geral.
+// estrito = false (dados já salvos): ignora o que estiver inválido em vez de recusar.
+export function limpaSugestoes(lst, estrito = true) {
+  const erro = (m) => { if (estrito) throw new HttpErr(400, m); };
+  if (lst == null) return [];
+  if (!Array.isArray(lst)) { erro("Sugestões inválidas"); return []; }
+  const out = [], vistos = new Set();
+  let total = 0;
+  for (const x of lst.slice(0, 300)) {
+    if (!x || typeof x !== "object" || Array.isArray(x)) continue;
+    const texto = String(x.texto ?? "").trim().slice(0, 2000);
+    if (!texto) continue;
+    const estado = x.estado === "concluida" ? "concluida" : "ativa";
+    const criado = dataOk(String(x.criado ?? "")) ? String(x.criado) : hojeBR();
+    let id = String(x.id ?? "").trim().slice(0, 48);
+    if (!id || vistos.has(id)) id = "sg" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    while (vistos.has(id)) id += "x";
+    vistos.add(id);
+    total += texto.length;
+    out.push({ id, texto, estado, criado });
+  }
+  if (total > 15000) erro("Muitas sugestões: exporte e apague as antigas para liberar espaço.");
   return out;
 }
 

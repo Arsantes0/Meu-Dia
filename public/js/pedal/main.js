@@ -25,7 +25,7 @@ function render() {
   // Resumo do topo
   const tot7 = totalPeriodo(D.saidas, somaDias(D.hoje, -6), D.hoje);
   $("resumo").textContent = tot7.n
-    ? `${km1(tot7.km)} nos últimos 7 dias · ${tot7.n} saídas · ${hm(tot7.min)}`
+    ? `${km1(tot7.km)} km nos últimos 7 dias · ${tot7.n} saídas · ${hm(tot7.min)}`
     : "Nenhum pedal registrado ainda";
 
   // Abas

@@ -83,6 +83,10 @@ e ações sugeridas para hoje, esta semana e este mês. Cada área mostra seus n
 (`public/js/foco/analise.js`) é conservador: só afirma o que os dados suportam e avisa quando faltam dados. Consome apenas os GETs
 existentes (`/api/tudo`, `/api/estudo`, `/api/tarefas/dados`, `/api/pedal`); nada é gravado daqui e nenhuma base nova é necessária.
 
+## Sugestões (Tarefas → aba Sugestões)
+
+Uma aba para anotar **melhorias que você quer fazer no site** ("corrigir X", "adicionar Y"). Cada sugestão fica salva na sua conta, dentro da configuração geral (`__config__` no Notion), com status (ativa/concluída) e data. As **ativas** podem ser exportadas de uma vez em Markdown ou copiadas para colar direto na conversa com a IA. Limites confortáveis: ~2 mil caracteres por sugestão e até 300 itens — quando a lista crescer demais, exporte e apague as que já foram implementadas.
+
 ## Dados para IA (/dados)
 Página para **exportar tudo o que o site guarda** (Tempo, Leitura, Estudo, Tarefas e Casa) em arquivos prontos para uma IA analisar (Gemini, ChatGPT, Claude etc.).
 Acesso pelo botão **Exportar dados** no rodapé de Tarefas, Casa, Leitura e Estudo, e por **Exportar dados para IA** nas Análises do Tempo.
@@ -261,3 +265,10 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V80–V83 · Pedal refinado + Sugestões
+
+- **Pedal (v80)**: formulário reorganizado (grade responsiva com rótulos), duração aceita formatos como **1h30min** e a meta semanal passou a ser **espelhada da página Tempo** (categoria Atividade física, incluindo o modo “N vezes por semana”).
+- **Pedal (v81)**: esforço percebido virou escala de **1 a 10**.
+- **Pedal (v82)**: corrigida a aba Análises (ficava vazia por erro silencioso) e falhas de montagem agora aparecem em mensagem visível.
+- **v83**: resumo do Pedal com unidade (“71,2 km nos últimos 7 dias”); nova **aba Sugestões** na página Tarefas (anote melhorias do site e exporte as ativas em Markdown para a IA); preserva os campos próprios (Pedal/Sugestões) também ao salvar metas em outras páginas.
+
