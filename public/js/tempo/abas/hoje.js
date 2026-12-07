@@ -1,7 +1,7 @@
 // Aba Hoje: metas do dia, saldo da semana, sugestão e últimos registros.
 import { CATS, COR, ESTADO, PROD } from "../config.js";
 import { ehTmp, semNome, soma } from "../dados.js";
-import { addDias, dow, maxD, rotulo } from "../datas.js";
+import { addDias, dsem, maxD, rotulo } from "../datas.js";
 import { S, renderizar } from "../estado.js";
 import { fmt } from "../formato.js";
 import { ehSem, estadoDia, metaDia, saldoTela, seqInfo, vezesSem, vz } from "../metas.js";
@@ -14,9 +14,9 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
   const ini = maxD(iniAtual, d0);
   const cats = PROD.map((c) => {
     const v = mp[hoje]?.[c] || 0, m = metaDia(c, hoje), seq = seqInfo(mp, c, d0, hoje);
-    if (ehSem(c)) { // meta semanal: quantas vezes já foram (dom–sáb) e se ainda cabe cumprir
+    if (ehSem(c)) { // meta semanal: quantas vezes já foram (seg–dom) e se ainda cabe cumprir
       const n = S.freq[c], mn = S.metas[c], bateu = v >= mn, cnt = vezesSem(mp, c, iniAtual, hoje), faltam = Math.max(0, n - cnt);
-      const rest = 6 - dow(hoje) + (bateu ? 0 : 1); // dias que ainda dá para usar (hoje só conta se ainda não bateu)
+      const rest = 6 - dsem(hoje) + (bateu ? 0 : 1); // dias que ainda dá para usar (hoje só conta se ainda não bateu)
       return { c, v, m: 0, k: faltam === 0 ? "ok" : faltam > rest ? "atrasada" : "andamento", seq, sem: { n, mn, bateu, cnt, faltam, rest } };
     }
     return { c, v, m, k: estadoDia(v, m, hoje, hoje), seq };
