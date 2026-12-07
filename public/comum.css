@@ -450,11 +450,14 @@ html[data-tema="claro"]{color-scheme:light;--bg:#EEF2F6;--card:#FBFCFE;--subtle:
 .log{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.8rem;line-height:1.5;background:var(--subtle);border:1px solid var(--line);border-radius:var(--r-sm);padding:var(--e3);white-space:pre-wrap;max-height:280px;overflow:auto}
 
 /* ==========================================================================
-   MODO COMPUTADOR (telas ≥ 900px): aproveita a largura inteira da tela, com os
-   cartões organizados em colunas automáticas (uma coluna no celular/tablete).
+   MODO COMPUTADOR (telas ≥ 900px): ocupa a largura inteira da tela e organiza os
+   cartões em colunas contínuas (empacotamento denso, sem buracos entre blocos de
+   alturas diferentes — o encaixe segue a ordem da página, coluna por coluna).
+   Abaixo disso (celular/tablete): coluna única, como sempre foi.
    ========================================================================== */
 @media (min-width:900px){
   main{max-width:none;padding:var(--e5) var(--e6) 96px}
-  #app:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:var(--e4);align-items:start}
-  #app>.tabs,.tabs{grid-column:1/-1}
+  #app:not([hidden]){column-width:min(100%,26rem);column-gap:var(--e4)}
+  #app>.card{break-inside:avoid}
+  .tabs,nav[role=tablist]{column-span:all}
 }

@@ -196,6 +196,8 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
 ```
 
 > Observação: `test/ordem-core.test.mjs` usa `describe`/`it` do `node:test` (Node 22+). Em Node 18 acusa ausência desses exports — é limitação do ambiente, não do projeto.
+
+**Layout:** no celular/tablete há uma coluna; no computador (≥ 900 px) a página ocupa toda a largura e os cartões fluem em colunas contínuas.
 ## Novidades desta versão (v74)
 
 - **Importação/restauração dos próprios backups** (página Dados): aceita o `dados-completos.json` ou um CSV de uma tabela só; mostra a prévia do que será criado e pula tudo o que já existe — nada é alterado nem apagado. Tarefas concluídas voltam como concluídas (`status` opcional na API de criação). Módulo novo: `public/js/dados/importar.js`.
