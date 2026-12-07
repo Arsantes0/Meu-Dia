@@ -1,6 +1,6 @@
 // Página Tempo: desenha a aba atual e liga os eventos. Ponto de entrada (carregado como módulo).
 import { renderAnalises } from "./abas/analises.js";
-import { alternaLista, renderHoje } from "./abas/hoje.js";
+import { alternaLista, renderHoje, setFiltroCat } from "./abas/hoje.js";
 import { mudarMes, renderMeses } from "./abas/meses.js";
 import { irSemana, mudarSemana, renderSemanas } from "./abas/semanas.js";
 import { salvarMetas, textoMeta } from "./ajustes.js";
@@ -64,6 +64,7 @@ window.ACOES = {
   editar: (el, id) => editar(id),
   apagar: (el, id) => apagar(id, el),
   alternaLista: () => alternaLista(),
+  filtrarReg: (el, c) => setFiltroCat(c),
   mudarSemana: (el, n) => mudarSemana(Number(n)),
   irSemana: (el, n) => irSemana(Number(n)),
   mudarMes: (el, n) => mudarMes(Number(n)),

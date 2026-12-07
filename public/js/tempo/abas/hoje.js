@@ -10,6 +10,12 @@ import { $ } from "../../lib/dom.js";
 
 export function alternaLista() { S.listaCompleta = !S.listaCompleta; renderizar(); }
 
+// Filtro por categoria dos "últimos registros" ("" = todos). Estado local ao módulo:
+// sobrevive às re-renderizações da página sem poluir o estado global nem o Notion.
+let filtroCat = "";
+export function setFiltroCat(c) { filtroCat = c || ""; renderizar(); }
+
+
 export function renderHoje(mp, hoje, d0, iniAtual) {
   const ini = maxD(iniAtual, d0);
   const cats = PROD.map((c) => {
@@ -86,8 +92,18 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
   }).filter((x) => x.p < 1).sort((a, b) => a.p - b.p)[0];
   $("f-sug").innerHTML = falta ? `<span class="mut">${falta.urg ? "Precisa ser hoje (meta semanal):" : "Mais longe da meta hoje:"}</span> <button type="button" class="sec" data-ac="usarCat" data-a="${CATS.indexOf(falta.c)}">${falta.c}</button>` : "";
 
-  // Histórico: 6 mais recentes; "Mostrar mais" abre até 30
-  const todos = [...S.registros].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 30), rec = S.listaCompleta ? todos : todos.slice(0, 6);
+  // Histórico: 6 mais recentes; "Mostrar mais" abre até 30. Com filtro por categoria
+  // (chips no container reservado no HTML), que vale também para a lista estendida.
+  const catOK = new Set(S.registros.map((r) => r.categoria));
+  const presentes = CATS.filter((c) => catOK.has(c));
+  if (filtroCat && !catOK.has(filtroCat)) filtroCat = ""; // categoria saiu dos dados
+  const elFiltro = $("lista-filtro");
+  if (elFiltro) {
+    const chip = (rot, val) => `<button type="button" class="chip" aria-pressed="${val === filtroCat ? "true" : "false"}" data-ac="filtrarReg" data-a="${val}">${rot}</button>`;
+    elFiltro.innerHTML = chip("Todos", "") + presentes.map((c) => chip(c, c)).join("");
+  }
+  const filtrados = S.registros.filter((r) => !filtroCat || r.categoria === filtroCat).sort((a, b) => b.data.localeCompare(a.data));
+  const todos = filtrados.slice(0, 30), rec = S.listaCompleta ? todos : todos.slice(0, 6);
   $("lista").innerHTML = (rec.length ? rec.map((r) => {
     const rot = esc(semNome(r) ? r.categoria : r.nome);
     const acoes = r.externo ? `<span class="mut">da Leitura</span>` : ehTmp(r) || r.salvando ? `<span class="mut">salvando…</span>`
@@ -95,6 +111,6 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
     const quando = r.data === hoje ? "Hoje" : r.data === addDias(hoje, -1) ? "Ontem" : rotulo(r.data);
     return `<div class="reg${r.id === S.editId ? " editando" : ""}"><i class="reg-faixa" data-bg="${COR[r.categoria] || "var(--mute)"}"></i><div class="reg-corpo"><div class="reg-nome">${rot}</div>
       <div class="reg-meta">${quando}${semNome(r) ? "" : " · " + esc(r.categoria)}${r.estimado ? " · estimado pelas páginas" : ""}</div></div><div class="reg-lado"><span class="reg-dur">${r.estimado ? "~" : ""}${fmt(r.minutos)}</span>${acoes}</div></div>`;
-  }).join("") : `<div class="mut">Nenhum registro ainda.</div>`)
+  }).join("") : `<div class="mut">${S.registros.length ? "Nenhum registro neste filtro." : "Nenhum registro ainda."}</div>`)
     + (todos.length > 6 ? `<button class="sec mais" data-ac="alternaLista">${S.listaCompleta ? "Mostrar menos" : `Mostrar mais (${todos.length - 6})`}</button>` : "");
 }
