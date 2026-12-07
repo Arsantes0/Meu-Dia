@@ -194,12 +194,26 @@ document.addEventListener("click", (e) => {
 (function () {
   const mm = window.matchMedia("(prefers-reduced-motion: reduce)");
   let raf = 0;
+  // Centraliza a aba só na horizontal, dentro da faixa de abas. Não usa scrollIntoView: ele também rola a PÁGINA
+  // na vertical até a faixa de abas, e isso jogava a tela para o início a cada toque numa tarefa.
+  function rolavel(el) {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const ox = getComputedStyle(p).overflowX;
+      if ((ox === "auto" || ox === "scroll") && p.scrollWidth > p.clientWidth + 1) return p;
+    }
+    return null;
+  }
   function centrar(el) {
     if (!el || !el.isConnected) return;
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(function () {
       if (!el.isConnected) return;
-      el.scrollIntoView({ behavior: mm.matches ? "auto" : "smooth", inline: "center", block: "nearest" });
+      const c = rolavel(el);
+      if (!c) return;
+      const r = el.getBoundingClientRect(), cr = c.getBoundingClientRect();
+      const delta = (r.left + r.width / 2) - (cr.left + cr.width / 2);
+      if (Math.abs(delta) < 2) return;
+      c.scrollBy({ left: delta, top: 0, behavior: mm.matches ? "auto" : "smooth" });
     });
   }
   document.addEventListener("click", function (e) {
