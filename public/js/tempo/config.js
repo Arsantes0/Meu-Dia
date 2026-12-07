@@ -9,7 +9,8 @@ export const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "s
 
 export const ESTADO = { ok: { t: "Em dia", g: "✓", pill: "ok" }, atrasada: { t: "Abaixo da meta", g: "▼", pill: "warn" }, folga: { t: "Folga", g: "–", pill: "none" }, andamento: { t: "Em andamento", g: "…", pill: "none" } };
 
-export const JAN_DISP = 28, JAN_LAC = 90, JAN_TELA = 90, MIN_CORR = 21, NOMES3 = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+export const JAN_DISP = 28, JAN_LAC = 90, JAN_TELA = 90, MIN_CORR = 21, NOMES3 = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]; // indexado pelo dia do calendário (0 = domingo); usado também na exportação
+export const NOMES_SEM = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]; // indexado por dsem (0 = segunda)
 
 export const ABAS = [["hoje", "Hoje"], ["semanas", "Semanas"], ["meses", "Meses"], ["analises", "Análises"], ["ajustes", "Ajustes"]];
 export const NOMES_DIA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];

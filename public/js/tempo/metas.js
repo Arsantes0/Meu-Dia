@@ -1,6 +1,6 @@
 // Regras das metas: dias e semanas cumpridas, sequências, quebras, saldos e estado de cada dia.
 import { PROD } from "./config.js";
-import { addDias, dow, inicioSemana, maxD, minD } from "./datas.js";
+import { addDias, dow, dsem, inicioSemana, maxD, minD } from "./datas.js";
 import { S } from "./estado.js";
 
 // freq[c] = N (1 a 6): meta SEMANAL, "N vezes por semana em qualquer dia"; vazio/0 = meta por dia.
@@ -8,15 +8,15 @@ import { S } from "./estado.js";
 export const ehSem = (c) => (S.freq[c] || 0) > 0;
 export const metaDia = (c, d) => { if (ehSem(c)) return 0; const v = S.diasMeta[c]?.[dow(d)]; return v == null ? (S.metas[c] || 1) : v; }; // 0 = folga
 
-// Uma "vez" = um dia com pelo menos metas[c] minutos na categoria. Conta de s (domingo) até o sábado, ou até hoje.
+// Uma "vez" = um dia com pelo menos metas[c] minutos na categoria. Conta de s (segunda) até o domingo, ou até hoje.
 export const vz = (n) => (n === 1 ? "vez" : "vezes");
 export const vezesSem = (mp, c, s, hoje) => { let n = 0; for (let d = s; d <= minD(addDias(s, 6), hoje); d = addDias(d, 1)) if ((mp[d]?.[c] || 0) >= S.metas[c]) n++; return n; };
-export const primeiroDom = (a) => addDias(a, (7 - dow(a)) % 7);
+export const primeiroIni = (a) => addDias(a, (7 - dsem(a)) % 7); // primeira segunda-feira em/depois de a
 // Vezes cumpridas / vezes na meta, nas semanas que COMEÇAM entre a e b. Semana em andamento sem a meta ainda não conta;
 // semana que começou antes do 1º registro fica de fora.
 function taxaSem(mp, c, a, b, d0, hoje) {
   const n = S.freq[c]; let ok = 0, tot = 0;
-  for (let s = primeiroDom(a); s <= minD(b, hoje); s = addDias(s, 7)) {
+  for (let s = primeiroIni(a); s <= minD(b, hoje); s = addDias(s, 7)) {
     if (s < d0) continue;
     const v = Math.min(vezesSem(mp, c, s, hoje), n);
     if (addDias(s, 6) >= hoje && v < n) continue;
@@ -27,7 +27,7 @@ function taxaSem(mp, c, a, b, d0, hoje) {
 // Sequência em SEMANAS cumpridas. A semana atual ainda não cumprida não quebra a sequência.
 function seqSem(mp, c, d0, hoje) {
   const n = S.freq[c]; let run = 0, max = 0;
-  for (let s = primeiroDom(d0); s <= hoje; s = addDias(s, 7)) {
+  for (let s = primeiroIni(d0); s <= hoje; s = addDias(s, 7)) {
     if (vezesSem(mp, c, s, hoje) >= n) { run++; if (run > max) max = run; }
     else if (addDias(s, 6) >= hoje) continue;
     else run = 0;
@@ -36,7 +36,7 @@ function seqSem(mp, c, d0, hoje) {
 }
 function quebrasSem(mp, c, d0, hoje) {
   const n = S.freq[c], q = []; let run = 0;
-  for (let s = primeiroDom(d0); s <= hoje; s = addDias(s, 7)) {
+  for (let s = primeiroIni(d0); s <= hoje; s = addDias(s, 7)) {
     const v = vezesSem(mp, c, s, hoje);
     if (v >= n) run++;
     else if (addDias(s, 6) >= hoje) continue;
@@ -82,9 +82,9 @@ export function seqInfo(mp, c, d0, hoje) {
   if (ehSem(c)) return seqSem(mp, c, d0, hoje);
   let run = 0, max = 0, faltas = 0;
   // Se a janela começa no meio da semana, a tolerância dessa 1ª semana parcial é proporcional aos dias restantes
-  if (dow(d0) !== 0) faltas = S.tol - Math.floor((S.tol * (7 - dow(d0))) / 7);
+  if (dsem(d0) !== 0) faltas = S.tol - Math.floor((S.tol * (7 - dsem(d0))) / 7);
   for (let d = d0; d <= hoje; d = addDias(d, 1)) {
-    if (dow(d) === 0) faltas = 0;
+    if (dsem(d) === 0) faltas = 0;
     const m = metaDia(c, d);
     if (m === 0) continue;                                   // folga: não conta nem quebra
     if ((mp[d]?.[c] || 0) >= m) { run++; if (run > max) max = run; }
@@ -99,9 +99,9 @@ export function seqInfo(mp, c, d0, hoje) {
 export function quebrasSeq(mp, c, d0, hoje) {
   if (ehSem(c)) return quebrasSem(mp, c, d0, hoje);
   let run = 0, faltas = 0; const q = [];
-  if (dow(d0) !== 0) faltas = S.tol - Math.floor((S.tol * (7 - dow(d0))) / 7);
+  if (dsem(d0) !== 0) faltas = S.tol - Math.floor((S.tol * (7 - dsem(d0))) / 7);
   for (let d = d0; d <= hoje; d = addDias(d, 1)) {
-    if (dow(d) === 0) faltas = 0;
+    if (dsem(d) === 0) faltas = 0;
     const m = metaDia(c, d); if (m === 0) continue;
     const v = mp[d]?.[c] || 0;
     if (v >= m) run++;
@@ -118,27 +118,28 @@ export const estadoDia = (v, ref, d, hoje) => (ref === 0 ? "folga" : v >= ref ? 
 // (mesma regra da aba Hoje): conta as vezes cumpridas até o dia e verifica se ainda cabe cumprir.
 export const estadoSemanaCat = (mp, c, d, hoje) => {
   const n = S.freq[c] || 1, mn = S.metas[c] || 1;
-  const ini = inicioSemana(d), fim = addDias(ini, 6);   // domingo a sábado
+  const ini = inicioSemana(d), fim = addDias(ini, 6);   // segunda a domingo
   const fechado = fim < hoje;                          // semana já encerrou antes de hoje?
-  // dia passado da semana corrente: nunca fica "em andamento" — vale o resultado até agora;
-  // se a meta semanal ainda é alcançável, ela não pesa no estado desse dia (vale a meta diária)
-  if (!fechado && d < hoje) { const r = estadoSemanaCat(mp, c, hoje, hoje); return r === "andamento" ? "folga" : r; }
+  // dia passado da semana corrente: vale o resultado da semana até hoje
+  if (!fechado && d < hoje) return estadoSemanaCat(mp, c, hoje, hoje);
   const ate = fechado ? fim : d < hoje ? d : hoje;
   let cnt = 0;
   for (let x = ini; x <= ate; x = addDias(x, 1)) if ((mp[x]?.[c] || 0) >= mn) cnt++;
   if (fechado) return cnt >= n ? "ok" : "atrasada";    // semana fechada: vale o resultado final
   const faltam = Math.max(0, n - cnt);
-  const restoDias = 6 - dow(d) + ((mp[d]?.[c] || 0) >= mn ? 0 : 1);
+  const restoDias = 6 - dsem(d) + ((mp[d]?.[c] || 0) >= mn ? 0 : 1);
   return faltam === 0 ? "ok" : faltam > restoDias ? "atrasada" : "andamento";
 };
 
 // Junta o estado da soma das metas por dia (sem mudança para quem usa meta diária) com o
 // estado das categorias semanais (N×/semana): prevalece o mais grave (atrasada > andamento > ok > folga).
+// "Em andamento" de meta semanal só aparece em dia sem meta diária (se há meta por dia, ela é que vale).
 export const estadoDiaCombinado = (base, mp, d, hoje) => {
   const peso = { atrasada: 3, andamento: 2, ok: 1, folga: 0 };
   let k = base;
   for (const c of PROD) if (ehSem(c)) {
     const s = estadoSemanaCat(mp, c, d, hoje);
+    if (s === "andamento" && d !== hoje && base !== "folga") continue;
     if (peso[s] > peso[k]) k = s;
   }
   return k;

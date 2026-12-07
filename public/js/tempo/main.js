@@ -95,7 +95,7 @@ window.ACOES = {
       const defs = [
         { nome: "ultimos-14-dias", sel: "#grafico svg", titulo: "Minutos por dia — últimos 14 dias", unidade: "Unidade: minutos por dia (número sobre a barra = total do dia)",
           legenda: [...catQ, { tipo: "linha", texto: "Meta do dia" }, ...estados], nota: ["Barras empilhadas por categoria; a linha marca a meta do dia.", "Tela fica de fora (não entra no total produtivo)."] },
-        { nome: "mapa-de-calor", sel: "#heat svg", titulo: "Mapa de calor — 20 semanas (" + catHeat + ")", unidade: "Cada quadrado = 1 dia, em minutos · colunas = semanas · linhas = D S T Q Q S S",
+        { nome: "mapa-de-calor", sel: "#heat svg", titulo: "Mapa de calor — 20 semanas (" + catHeat + ")", unidade: "Cada quadrado = 1 dia, em minutos · colunas = semanas · linhas = S T Q Q S S D",
           legenda: heatMin
             ? [{ tipo: "quad", cor: sw(".sw0"), texto: "Sem registro" }, { tipo: "quad", cor: sw(".sw1"), texto: "Poucos minutos" }, { tipo: "quad", cor: sw(".sw2"), texto: "Médio" }, { tipo: "quad", cor: sw(".sw3"), texto: "Muitos minutos" }]
             : [{ tipo: "quad", cor: sw(".sw0"), texto: "Sem registro" }, { tipo: "quad", cor: sw(".sw1"), texto: "Abaixo da meta (claro)" }, { tipo: "quad", cor: sw(".sw3"), texto: "Abaixo da meta (escuro)" }, { tipo: "quadPonto", cor: sw(".sw4"), texto: "Em dia" }, { tipo: "quadTrac", texto: "Folga" }],
