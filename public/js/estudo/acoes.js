@@ -8,6 +8,7 @@ export const registrarSessao = (assunto, minutos, data, tipo, nota) => op(async 
   const r = await chamar(R + "/sessao", { assunto, minutos, data, tipo, ...(nota ? { nota } : {}) }, "POST");
   D.sessoes.push({ id: "tmp:" + ++S.seqTmp, assunto, data, minutos: Math.round(minutos), tipo, nota: nota || null });
   trocaAssunto(r.assunto); S.recarregar = true;
+  window.registrarMarco?.("estudo");
   if (r.aviso) setTimeout(() => mostrarErro(r.aviso), 0); // depois do fim da gravação, que limpa avisos antigos
 });
 // avaliação da revisão: grava uma sessão de Revisão com a nota; o servidor calcula a data da próxima

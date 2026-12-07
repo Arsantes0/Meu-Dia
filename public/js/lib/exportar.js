@@ -107,7 +107,7 @@ function paraPng({ xml, w, h }) {
 export { cor };
 
 // graficos: [{ nome, svg, titulo, unidade, legenda: [{tipo, cor?, g?, texto}], nota?: [linhas] }]
-export async function exportarGraficosZip(graficos, nomeZip) {
+export async function gerarArquivosGraficos(graficos) {
   const enc = new TextEncoder(), arqs = [];
   for (const g of graficos) {
     const s = montar(g.svg, g);
@@ -115,9 +115,40 @@ export async function exportarGraficosZip(graficos, nomeZip) {
     try { arqs.push({ nome: `${g.nome}.png`, dados: await paraPng(s) }); } catch {}
   }
   if (!arqs.length) throw new Error("Nenhum gráfico para exportar.");
+  return arqs;
+}
+
+function baixarZip(arqs, nomeZip) {
   const blob = criarZip(arqs), url = URL.createObjectURL(blob);
   const a = document.createElement("a"); a.href = url; a.download = nomeZip; a.rel = "noopener";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+export async function exportarGraficosZip(graficos, nomeZip) {
+  const arqs = await gerarArquivosGraficos(graficos);
+  baixarZip(arqs, nomeZip);
   return arqs.length;
+}
+
+/** Compartilha os gráficos via navigator.share (PNGs). Sem suporte/sem gesture, cai no
+ *  download do .zip (mesma experiência de sempre) — nunca falha silenciosamente. */
+export async function compartilharGraficos(graficos, nomeBase) {
+  const arqs = await gerarArquivosGraficos(graficos);
+  const pngs = arqs.filter((a) => a.nome.endsWith(".png"));
+  const podeShare = typeof navigator !== "undefined" && typeof navigator.share === "function"
+    && (!navigator.canShare || navigator.canShare({ files: pngs.map((a) => new File([a.dados], a.nome, { type: "image/png" })) }));
+  if (podeShare) {
+    try {
+      const files = pngs.map((a) => new File([a.dados], a.nome, { type: "image/png" }));
+      await navigator.share({ title: "Meu Dia — gráficos", files });
+      return { compartilhado: true, arquivos: files.length };
+    } catch (e) {
+      // usuário cancelou ou o navegador recusou: tenta a rota garantida
+      if (e && e.name === "AbortError") return { compartilhado: false, fallback: true, arquivos: arqs.length };
+      return { compartilhado: false, erro: String(e && e.message ? e.message : e), arquivos: arqs.length };
+    }
+  }
+  baixarZip(arqs, `${nomeBase || "graficos"}.zip`);
+  return { compartilhado: false, fallback: true, arquivos: arqs.length };
 }

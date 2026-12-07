@@ -11,7 +11,7 @@ export async function criarRegistro(v) {
   inicioGravacao(); S.registros.push(tmp); renderizar();
   try {
     const d = await chamar("/api/registro", v, "POST");
-    S.registros = S.registros.map((r) => (r.id === tmp.id ? d.registro : r)); salvaCache();
+    S.registros = S.registros.map((r) => (r.id === tmp.id ? d.registro : r)); salvaCache(); window.registrarMarco?.("tempo");
     if (d.avisoLivro && sessionStorage.getItem("av_livro") !== "1") { try { sessionStorage.setItem("av_livro", "1"); } catch {} aviso(d.avisoLivro, false); }
   } catch (e) {
     S.registros = S.registros.filter((r) => r.id !== tmp.id);

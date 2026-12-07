@@ -17,7 +17,7 @@ export async function concluir(id) {
   inicioGravacao(); troca(id, { ...t, ...previsto, pend: true }); renderizar();
   try {
     const r = await chamar(R + "/concluir", { id });
-    anterior.set(id, r.anterior); troca(id, r.tarefa);
+    anterior.set(id, r.anterior); troca(id, r.tarefa); window.registrarMarco?.("tarefas");
   } catch (e) { troca(id, t); falhaGravacao(`concluir "${t.nome}"`, e); }
   finally { fimGravacao(); }
 }

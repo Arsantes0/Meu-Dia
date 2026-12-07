@@ -203,3 +203,16 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
 - **Segurança reforçada**: cabeçalhos aplicados também nas respostas de API (nosniff, referrer, frame-ancestors/base-uri/form-action); `Permissions-Policy` bloqueando câmera/microfone/localização; HSTS quando a origem é https; rotação de `TOKEN_SECRET` documentada.
 - **Observabilidade privacy-first**: `POST /api/eventos` (Workers Analytics Engine, quando configurado) e `GET /api/status`; contador de exceções do app sem IP e com limite por sessão. Sem binding, responde 204 e não persiste nada.
 - **Aparência**: tema manual (Automático/Claro/Escuro) e Alto Contraste no painel “Ajuda e aparência” — escolhas ficam neste aparelho.
+
+### V75 · UX fino (resumo semanal, primeiros passos, compartilhar)
+
+- **Resumo semanal opcional**: notificação/badge uma vez por semana (domingo, ~20h30)
+  aproveitando a agenda persistente do Service Worker; liga/desliga no painel 🔔 Lembretes,
+  com botão de teste. O conteúdo é montado a partir dos dados já sincronizados na página Tempo
+  (`public/js/lib/resumo-semanal.js`) — nenhuma consulta extra ao Notion.
+- **Onboarding “Seu dia começa aqui”**: card discreto em todas as páginas com os primeiros
+  passos das quatro áreas (`public/js/onboarding/checklist.js`); a primeira conclusão de cada
+  área é registrada automaticamente e celebrada de forma discreta (toast suave). Fecha em
+  “Não agora” quando quiser.
+- **Compartilhar gráficos** (página Tempo → Análises): botão *Compartilhar* usa
+  `navigator.share` com os PNGs; sem suporte, cai no download do `.zip` (mesma rota de sempre).

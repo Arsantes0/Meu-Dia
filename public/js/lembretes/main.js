@@ -6,6 +6,7 @@ import { dataLocal, devidos, gerarIcs, horaValida } from "./core.js";
 import { mostraAviso, notificar, somSuave, vibra } from "./avisos.js";
 import { h } from "../lib/dom.js";
 import { notificarTeste, publicarPlano } from "../lib/agenda.js";
+import { lerPref, lerSnapshot, proximoAgendamento, salvarPref, publicarResumo, limparResumo } from "../lib/resumo-semanal.js";
 
 // ---------- verificação periódica ----------
 function checaLembretes() {
@@ -96,6 +97,25 @@ function desenha() {
         notificarTeste("Teste de notificação", "Se você viu isto, os avisos do app estão funcionando neste aparelho.", "/tarefas");
         status.textContent = "Teste enviado: se aparecer uma notificação, está tudo certo.";
       } }, "Testar notificação")),
+    h("h3", {}, "Resumo semanal"),
+    h("p", {}, "Uma notificação opcional aos domingos à noite resume os registros da semana."),
+    h("div", { class: "lem-acoes" },
+      h("label", { class: "chk" },
+        h("input", { type: "checkbox", ...(lerPref() ? { checked: true } : {}), onchange: async (ev) => {
+          const on = ev.target.checked;
+          salvarPref(on);
+          try {
+            if (on) { await publicarResumo("Seu resumo da semana está pronto 📊"); status.textContent = "Resumo semanal ligado. Próximo envio: domingo, 20h30."; }
+            else { await limparResumo(); status.textContent = "Resumo semanal desligado."; }
+          } catch { status.textContent = "Não foi possível ajustar o resumo semanal neste aparelho."; }
+        } }),
+        h("span", {}, "Ligar o resumo semanal")),
+      h("button", { type: "button", class: "sec", onclick: async () => {
+        const snap = lerSnapshot();
+        await notificarTeste("Resumo semanal (teste)", snap && snap.corpo ? snap.corpo : "Os dados desta semana vão aparecer aqui.", "/tempo");
+        status.textContent = "Teste enviado: procure a notificação em instantes.";
+      } }, "Enviar teste agora")),
+    h("p", { class: "mut" }, lerPref() ? "Status: ligado · envios estimados todo domingo, 20h30." : "Status: desligado."),
     h("h3", {}, "Para avisar com o app fechado"),
     h("p", {}, "Com o app aberto ou em segundo plano, os lembretes podem tocar pelo próprio sistema: o app programa os horários no navegador. Se o aparelho suspender tudo, a rota garantida continua sendo a agenda do celular — baixe o arquivo abaixo e abra no seu calendário. Os lembretes ligados viram eventos repetidos, com alarme na hora certa."),
     h("div", { class: "lem-acoes" },
