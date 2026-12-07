@@ -31,10 +31,10 @@ function cardSemana() {
   return h("div", { class: "card" },
     h("h2", { class: "u-mt0" }, "Esta semana"),
     h("div", { class: "mut" }, linha),
-    pct !== null && h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(pct), "data-bg": cor })),
+    pct !== null ? h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(pct), "data-bg": cor })) : null,
     h("div", { class: "linha-info mut" },
       `${int(wk.n)} saídas · ${hm(wk.min)} pedaladas`,
-      delta !== null && (delta >= 0 ? ` · ${Math.round(delta)}% a mais que a semana passada` : ` · ${Math.abs(Math.round(delta))}% abaixo da semana passada`),
+      delta !== null ? (delta >= 0 ? ` · ${Math.round(delta)}% a mais que a semana passada` : ` · ${Math.abs(Math.round(delta))}% abaixo da semana passada`) : null,
     ),
   );
 }

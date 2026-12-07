@@ -47,14 +47,13 @@ function graficoSemanas() {
 function distribuicaoTipos() {
   const m = porTipo(D.saidas);
   const linhas = Object.entries(m).sort((a, b) => b[1].km - a[1].km);
-  if (!linhas.length) return '<p class="mut">Sem saídas registradas.</p>';
+  if (!linhas.length) return [h("p", { class: "mut" }, "Sem saídas registradas.")];
   const max = Math.max(...linhas.map((x) => x[1].km), 1);
-  return linhas.map(([tipo, v]) => `
-    <div class="l-tmp-lin">
-      <span>${esc(tipo)}</span>
-      <div class="bar" aria-hidden="true"><i data-w="${String(Math.round((v.km / max) * 100))}" data-bg="var(--c-atividade)"></i></div>
-      <span class="mut">${km1(v.km)} km · ${v.n}×</span>
-    </div>`).join("");
+  return linhas.map(([tipo, v]) => h("div", { class: "l-tmp-lin" },
+    h("span", {}, tipo),
+    h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(Math.round((v.km / max) * 100)), "data-bg": "var(--c-atividade)" })),
+    h("span", { class: "mut" }, `${km1(v.km)} km · ${v.n}×`),
+  ));
 }
 
 // ------- resumo em palavras (regras sobre os dados reais) -------
@@ -178,7 +177,7 @@ export async function telaAnalises() {
     ),
     metaCard,
     h("div", { class: "card" }, h("h2", { class: "u-mt0" }, "Distribuição por tipo"),
-      h("div", { class: "l-tmp-lista" }, distribuicaoTipos())),
+      h("div", { class: "l-tmp-lista" }, ...distribuicaoTipos())),
     resumo,
   ];
   return blocos.filter(Boolean);

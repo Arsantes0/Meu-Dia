@@ -265,6 +265,12 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V84 · Correções pontuais (Pedal e topo no celular)
+
+- **Pedal – aba Análises**: corrigido o bloco “Distribuição por tipo” (exibia o HTML puro como texto).
+- **Pedal – aba Hoje**: removida a palavra “false” que aparecia no card “Esta semana” quando não há referência semanal definida.
+- **Celular**: a barra superior de páginas (agora com 7 entradas) não derruba mais a largura da tela — passa a rolar suavemente por dentro em telas pequenas.
+
 ### V80–V83 · Pedal refinado + Sugestões
 
 - **Pedal (v80)**: formulário reorganizado (grade responsiva com rótulos), duração aceita formatos como **1h30min** e a meta semanal passou a ser **espelhada da página Tempo** (categoria Atividade física, incluindo o modo “N vezes por semana”).

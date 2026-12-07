@@ -10,7 +10,7 @@ export function h(tag, attrs, ...filhos) {
     }
     else if (v !== false && v != null) el.setAttribute(k, v);
   }
-  for (const f of filhos.flat(Infinity)) if (f != null) el.append(f.nodeType ? f : document.createTextNode(f));
+  for (const f of filhos.flat(Infinity)) if (f != null && typeof f !== "boolean") el.append(f.nodeType ? f : document.createTextNode(f));
   return el;
 }
 // blocos recolhíveis que o usuário abriu (sobrevivem aos re-desenhos)

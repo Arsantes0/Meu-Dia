@@ -91,7 +91,11 @@ header{margin-top:var(--e5);display:flex;flex-wrap:wrap;align-items:baseline;jus
 @media (prefers-reduced-motion:reduce){.ob-toast{transition:none}}
 .produtos{--barra-h:calc(56px + env(safe-area-inset-top));position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:4px;height:var(--barra-h);padding-top:env(safe-area-inset-top);margin:var(--e2) var(--e3) var(--e3);padding-inline:var(--e3);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(180%) blur(14px);-webkit-backdrop-filter:saturate(180%) blur(14px);border:1px solid var(--line);border-radius:999px}
 .produtos a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--mute);text-decoration:none;font-size:.9375rem;font-weight:600;border:0;border-radius:999px;background:none;min-height:44px;padding:0 6px;white-space:nowrap;transition:color var(--tr-fast),background var(--tr-fast),transform var(--tr-fast)}
-@media (max-width:480px){.produtos a{font-size:.8rem;gap:3px}}
+@media (max-width:480px){
+  .produtos{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .produtos::-webkit-scrollbar{display:none}
+  .produtos a{flex:0 0 auto;font-size:.8rem;gap:3px;padding:0 10px}
+}
 .produtos a:hover{color:var(--ink);background:var(--subtle)}
 .produtos a[aria-current=page]{color:var(--primary-ink);background:var(--primary)}
 /* desktop: pílula segmentada compacta no topo */
