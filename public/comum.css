@@ -164,9 +164,18 @@ form.novo input[name=nome]{flex:1 1 200px}
 /* ---------- abas (um só componente: segmentado) ---------- */
 nav[role=tablist],.tabs{display:flex;gap:var(--e4);margin-bottom:var(--e4);background:var(--bg);border-bottom:1px solid var(--line)}
 .tabs{position:sticky;top:calc(var(--barra-h) + var(--cron-h,0px));z-index:5;overflow-x:auto;scrollbar-width:none}
+nav[role=tablist]{overflow-x:auto;scrollbar-width:none}
+nav[role=tablist]::-webkit-scrollbar,.tabs::-webkit-scrollbar{display:none}
 nav[role=tablist] button,.tabs button{flex:0 0 auto;width:auto;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;border-radius:0;background:none;color:var(--mute);font:inherit;font-size:.9375rem;font-weight:500;padding:var(--e3) 4px;min-height:44px;cursor:pointer;white-space:nowrap;transition:color var(--tr-fast),border-color var(--tr-fast)}
 nav[role=tablist] button:hover,.tabs button:hover{color:var(--ink)}
 nav[role=tablist] button[aria-selected=true],.tabs button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+
+/* ---------- tabelas simples (análises) — rolam por dentro em telas estreitas ---------- */
+.tab-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:var(--e2)}
+.tab-simples{border-collapse:collapse;width:100%;font-size:.875rem}
+.tab-simples th{color:var(--mute);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tab-simples td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.tab-simples td.num{text-align:right;font-variant-numeric:tabular-nums}
 
 /* ---------- estados: o mesmo vocabulário nos três apps (Em dia · Atrasada · Folga) ---------- */
 .pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:500;white-space:nowrap}
