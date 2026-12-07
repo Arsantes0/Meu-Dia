@@ -39,7 +39,7 @@ export function cardRitmo(ctx) {
   const { total, nDias, diasAtivos, diasMeta, seq, melhor, ssT, minRev, comp } = ctx;
   return h("div", { class: "painel" }, h("h2", { class: "e-h2" }, "Ritmo e constância"),
     h("div", { class: "e-grade" },
-      stat(hm(total), "Tempo total"), stat(hm(total / nDias), "Média por dia"), stat(ssT.length ? hm(Math.round(mediana(ssT.map((s) => s.minutos)))) : "—", "Mediana/sessão"), stat(`${diasAtivos}/${nDias}`, "Dias ativos"),
+      stat(hm(total), "Tempo total"), stat(hm(total / Math.max(1, diasAtivos)), "Média/dia (ativos)"), stat(ssT.length ? hm(Math.round(mediana(ssT.map((s) => s.minutos)))) : "—", "Mediana/sessão"), stat(`${diasAtivos}/${nDias}`, "Dias ativos"),
       stat(`${diasMeta}/${nDias}`, "Dias com meta"), stat(String(seq), "Sequência atual"), stat(String(melhor), "Melhor sequência")),
     sub(`${plural(ssT.length, "sessão", "sessões")}${ssT.length ? ` · média de ${hm(total / ssT.length)} por sessão` : ""} · Revisão: ${total ? Math.round((minRev / total) * 100) : 0}% do tempo${comp}`));
 }

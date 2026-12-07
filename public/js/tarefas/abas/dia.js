@@ -58,7 +58,7 @@ function grafico() {
 
 export function telaDia() {
   const doDia = D.tarefas.filter(noMeuDia);
-  if (!S.modoEscolhido && ordemSalva().length) S.modoOrdem = "manual"; // aparelho novo: já mostra a ordem manual que existe
+  if (!S.modoEscolhido) S.modoOrdem = "rotina"; // aparelho novo: o padrão é sempre "Minha rotina"
   if (S.modoOrdem === "rotina") sincronizaRotina(doDia.map((t) => t.id));
   const feita = (t) => feitaHoje(t) || t.status === "Feito";
   const ordem = { Alta: 0, "Média": 1, Baixa: 2 };

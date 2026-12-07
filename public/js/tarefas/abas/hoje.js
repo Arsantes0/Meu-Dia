@@ -64,7 +64,7 @@ export function telaHoje() {
     ? `${feitas.length} de ${total} tarefas de hoje concluídas` + (txtAtraso ? ` · ${txtAtraso}` : "")
     : txtAtraso || "Nenhuma tarefa para hoje.";
 
-  const ORDENS_HOJE = [["prioridade", "Prioridade"], ["venc", "Urgência"], ["tipo", "Tipo"], ["nome", "Nome (A–Z)"]];
+  const ORDENS_HOJE = [["prioridade", "Prioridade"], ["venc", "Urgência"]];
   const ordensChips = abertas.length >= 2 ? h("div", {},
     h("div", { class: "filtro" }, "Ordenar por"),
     h("div", { class: "chips", role: "group", "aria-label": "Ordenar listas" },

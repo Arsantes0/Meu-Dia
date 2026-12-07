@@ -14,16 +14,18 @@ import { mediana } from "../../lib/estat.js";
 
 export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
   resumoHumano(mp, hoje);
+  // Conta dias com algum registro no intervalo (as médias ignoram dias zerados)
+  const diasComRegistro = (a, b) => { let n = 0; for (let d = a; d <= b; d = addDias(d, 1)) if (totalDia(mp, d) > 0) n++; return n; };
   // Janelas
   const jan = [["Hoje", hoje, hoje], ["Ontem", addDias(hoje, -1), addDias(hoje, -1)], ["Últimos 7 dias", addDias(hoje, -6), hoje], ["Últimos 30 dias", addDias(hoje, -29), hoje]];
   $("janelas").innerHTML = `<div class="leg hist-leg">${PROD.map((c) => `<span><i class="dot" data-bg="${COR[c]}"></i>${curto(c)}</span>`).join("")}</div>` +
     jan.map(([n, a, b]) => {
       const v = PROD.map((c) => soma(mp, a, b, c)), t = v.reduce((s, x) => s + x, 0), nd = nDias(a, b);
       const seg = v.map((x, j) => (x ? `<i data-flex="${x}" data-bg="${COR[PROD[j]]}" title="${PROD[j]}: ${fmt(x)}"></i>` : "")).join("");
-      return `<div class="hist-lin"><div class="hist-topo"><span class="hist-sem">${n}</span><span class="hist-tot"><b>${t ? fmt(t) : "0"}</b>${nd > 1 && t ? ` <span class="mut">${fmt(t / nd)}/dia</span>` : ""}</span></div>
+      return `<div class="hist-lin"><div class="hist-topo"><span class="hist-sem">${n}</span><span class="hist-tot"><b>${t ? fmt(t) : "0"}</b>${nd > 1 && t ? ` <span class="mut">${fmt(t / Math.max(1, diasComRegistro(a, b)))}/dia${diasComRegistro(a, b) < nd ? ` (${diasComRegistro(a, b)} dias)` : ""}</span>` : ""}</span></div>
         <div class="hbar" aria-hidden="true"><div class="hstack"${t ? ' data-w="100"' : ""}>${seg}</div></div>
         <div class="hist-meta mut">${t ? PROD.map((c, j) => (v[j] ? `${curto(c)} ${fmt(v[j])}` : "")).filter(Boolean).join(" · ") : "Sem registros"}</div></div>`;
-    }).join("") + `<div class="u-mt6 mut">Cada janela é independente; a barra mostra como o total se divide entre as 3 categorias (sem Tela).</div>`;
+    }).join("") + `<div class="u-mt6 mut">Cada janela é independente; a barra mostra como o total se divide entre as 3 categorias (sem Tela). Média por dia conta apenas os dias com registro.</div>`;
 
   // Gráfico 14 dias: pilha por categoria, meta do dia e estado de cada dia (✓ Em dia · ▼ Atrasada · – Folga · … Em andamento)
   const dias = Array.from({ length: 14 }, (_, i) => addDias(hoje, i - 13));
@@ -92,7 +94,7 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
 
   // Média por dia da semana
   const cnt = Array(7).fill(0), sm = Array.from({ length: 7 }, () => ({}));
-  for (let d = d0; d <= hoje; d = addDias(d, 1)) { const w = dsem(d); cnt[w]++; for (const c of PROD) sm[w][c] = (sm[w][c] || 0) + (mp[d]?.[c] || 0); }
+  for (let d = d0; d <= hoje; d = addDias(d, 1)) { const w = dsem(d); if (totalDia(mp, d) > 0) cnt[w]++; for (const c of PROD) sm[w][c] = (sm[w][c] || 0) + (mp[d]?.[c] || 0); }
   const av = sm.map((o, w) => PROD.map((c) => (o[c] || 0) / (cnt[w] || 1))), tv = av.map((a) => a.reduce((s, x) => s + x, 0));
   const mx = Math.max(...tv, 1), SW = 52, nomes = NOMES_SEM;
   let s2 = `<svg class="graf" viewBox="0 0 ${SW * 7} 190" role="group" aria-label="Média por dia da semana">`;
@@ -100,10 +102,10 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
     let y = 160;
     PROD.forEach((c, i) => { const hh = (a[i] / mx) * 138; if (hh > 0) { s2 += `<rect x="${w * SW + 9}" y="${y - hh}" width="${SW - 18}" height="${hh}" fill="${COR[c]}" stroke="var(--card)" stroke-width="1" rx="2"/>`; y -= hh; } });
     s2 += `<text class="val" x="${w * SW + SW / 2}" y="${y - 5}" text-anchor="middle">${Math.round(tv[w])}</text><text class="dia" x="${w * SW + SW / 2}" y="178" text-anchor="middle">${nomes[w]}</text>`;
-    s2 += alvo(w * SW, 0, SW, 190, "s" + w, `${nomes[w]}: média de ${Math.round(tv[w])} min (${cnt[w]} dias) — ${PROD.map((c, i) => `${c} ${Math.round(a[i])}`).join(", ")}`);
+    s2 += alvo(w * SW, 0, SW, 190, "s" + w, `${nomes[w]}: média de ${Math.round(tv[w])} min (${cnt[w]} dia${cnt[w] === 1 ? "" : "s"} com registro) — ${PROD.map((c, i) => `${c} ${Math.round(a[i])}`).join(", ")}`);
   });
   const melhor = tv.indexOf(Math.max(...tv)), pior = tv.indexOf(Math.min(...tv));
-  $("dsem").innerHTML = s2 + `</svg><div class="mut">Média de minutos (3 categorias) desde ${rotulo(d0)}. Mais forte: <b>${nomes[melhor]}</b> · mais fraco: <b>${nomes[pior]}</b>.</div>`;
+  $("dsem").innerHTML = s2 + `</svg><div class="mut">Média dos dias com registro (3 categorias) desde ${rotulo(d0)}. Mais forte: <b>${nomes[melhor]}</b> · mais fraco: <b>${nomes[pior]}</b>.</div>`;
 
   const tabDsem = `<details class="tab-det"><summary>Ver dados em tabela</summary><div class="tab-wrap"><table class="tab-simples"><thead><tr><th>Dia</th>${PROD.map((c) => `<th>${curto(c)}</th>`).join("")}<th>Média total</th></tr></thead><tbody>${nomes.map((n, w) => `<tr><td>${n}</td>${av[w].map((x) => `<td class="num">${x ? Math.round(x) : "—"}</td>`).join("")}<td class="num"><b>${Math.round(tv[w])}</b></td></tr>`).join("")}</tbody></table></div></details>`;
   $("dsem").insertAdjacentHTML("beforeend", tabDsem);
@@ -181,9 +183,9 @@ function renderConsistencia(mp, hoje, d0, iniAtual) {
       if (ehSem(c)) return dispSem(c, mp, hoje, d0, iniAtual, nomeCat(c));
       const v = [];
       for (let d = ini; d <= fim; d = addDias(d, 1)) if (metaDia(c, d) > 0) v.push(mp[d]?.[c] || 0); // folgas ficam de fora
-      const n = v.length, tot = v.reduce((s, x) => s + x, 0), ativos = v.filter((x) => x > 0).length;
-      const m = n ? tot / n : 0, sd = desvio(v), cv = m > 0 ? sd / m : null;
-      const med = mediana(v);
+      const n = v.length, tot = v.reduce((s, x) => s + x, 0), ativosArr = v.filter((x) => x > 0), ativos = ativosArr.length;
+      const m = ativos ? tot / ativos : 0, sd = ativos ? desvio(ativosArr) : 0, cv = m > 0 ? sd / m : null;
+      const med = ativos ? mediana(ativosArr) : 0;
       const sem = [];
       for (let k = 1; k <= 8; k++) { const i0 = addDias(iniAtual, -7 * k); if (i0 >= d0) sem.push(soma(mp, i0, addDias(i0, 6), c)); }
       const mS = media(sem), cvS = sem.length >= 3 && mS > 0 ? desvio(sem) / mS : null;
@@ -192,11 +194,11 @@ function renderConsistencia(mp, hoje, d0, iniAtual) {
       return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">${nomeCat(c)}</span><span class="dchip ${pc}">${perfilCV(cv)}</span></div>
         <div class="bar" aria-hidden="true"><i data-w="${n ? Math.round((ativos / n) * 100) : 0}" data-bg="${COR[c]}"></i></div>
         <div class="rec-leg mut">Dias ativos: <b>${ativos}/${n}</b></div>
-        <div class="rec-grade g2">${st("Méd./dia", n ? fmt(m) : "—", "")}${st("Méd./dia ativo", ativos ? fmt(tot / ativos) : "—", "")}${st("Mediana/dia", n ? fmt(med) : "—", "")}${st("Desv. pad.", n ? fmt(sd) : "—", "")}${st("CV diário", cv == null ? "—" : f2(cv), cvS == null ? "" : "semanal " + f2(cvS))}</div></div>`;
+        <div class="rec-grade g2">${st("Média/dia (ativos)", ativos ? fmt(m) : "—", "")}${st("Mediana/dia (ativos)", ativos ? fmt(med) : "—", "")}${st("Desv. pad. (ativos)", ativos ? fmt(sd) : "—", "")}${st("CV diário", cv == null ? "—" : f2(cv), cvS == null ? "" : "semanal " + f2(cvS))}</div></div>`;
     }).join("");
     $("disp").innerHTML = `<div class="u-mb6 mut" >${rotulo(ini)}–${rotulo(fim)} · ${nDias(ini, fim)} dias (hoje e folgas ficam de fora)</div>
       ${linhas}
-      ${calc("Ver cálculo", `<b>Méd./dia</b> = minutos ÷ dias esperados (dias com meta &gt; 0; dia sem registro conta como zero).<br><b>Méd./dia ativo</b> = minutos ÷ dias com algum registro.<br><b>Mediana/dia</b> = valor central dos dias esperados — não é puxada por dias extremos.<br><b>Desv. pad.</b> = desvio padrão populacional dos minutos diários nos dias esperados.<br><b>CV</b> = desvio padrão ÷ média (quanto menor, mais regular). Diário: nos ${JAN_DISP} dias acima. Semanal: totais das últimas semanas completas (seg–dom, até 8), com no mínimo 3.<br><b>Perfil</b> (pelo CV diário): &lt; 0,5 constante · 0,5 a 1 irregular · &gt; 1 picos concentrados. Os limites são uma convenção prática, não um teste estatístico.<br>Metas semanais (N vezes por semana): mostram as últimas semanas completas (até 8), com quantas cumpriram a meta, a média de vezes e de minutos por semana.<br>Tarefas não entram: o Notion guarda só a última conclusão de cada tarefa, sem histórico.`)}`;
+      ${calc("Ver cálculo", `<b>Média/dia (ativos)</b>, <b>Mediana</b> e <b>Desv. pad.</b> usam apenas os dias com algum registro — dias sem registro ficam de fora da conta.<br><b>Mediana/dia</b> = valor central dos dias esperados — não é puxada por dias extremos.<br><b>Desv. pad.</b> = desvio padrão populacional dos minutos diários nos dias esperados.<br><b>CV</b> = desvio padrão ÷ média (quanto menor, mais regular). Diário: nos ${JAN_DISP} dias acima. Semanal: totais das últimas semanas completas (seg–dom, até 8), com no mínimo 3.<br><b>Perfil</b> (pelo CV diário): &lt; 0,5 constante · 0,5 a 1 irregular · &gt; 1 picos concentrados. Os limites são uma convenção prática, não um teste estatístico.<br>Metas semanais (N vezes por semana): mostram as últimas semanas completas (até 8), com quantas cumpriram a meta, a média de vezes e de minutos por semana.<br>Tarefas não entram: o Notion guarda só a última conclusão de cada tarefa, sem histórico.`)}`;
   }
 
   // 2) lacunas e quebras de sequência

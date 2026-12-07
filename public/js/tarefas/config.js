@@ -16,5 +16,5 @@ export const ESCOPOS_AN = [["todas", "Todas"], ["pontuais", "Uma vez só"], ["ro
 
 export const PERIODOS = [["Semanal", 7], ["Quinzenal", 15], ["Mensal", 30], ["Trimestral", 90], ["Semestral", 180], ["Anual", 365]];
 
-export const MODOS_ORDEM = [["prioridade", "Prioridade"], ["venc", "Vencimento"], ["rotina", "Minha rotina"], ["tipo", "Tipo"], ["nome", "Nome (A–Z)"], ["manual", "Manual"]];
+export const MODOS_ORDEM = [["prioridade", "Prioridade"], ["venc", "Vencimento"], ["rotina", "Minha rotina"], ["manual", "Manual"]];
 export const LS_ORD = "tarefas_ordem_modo", LS_MAN = "tarefas_ordem_manual", LS_ROT = "tarefas_rotina_ordem";

@@ -161,18 +161,19 @@ export function telaAnalises() {
     const rest = Math.max(0, l.paginas - lidas);
     const ss = D.sessoes.filter((s) => s.livro === l.id && s.paginas > 0 && String(s.data).slice(0, 10) >= somaDias(hoje, -30));
     const pags30 = ss.reduce((a, s) => a + s.paginas, 0);
-    const taxa = pags30 / 30;
+    const diasLidos = new Set(ss.map((s) => String(s.data).slice(0, 10))).size;
+    const taxa = pags30 / Math.max(1, diasLidos); // ignora dias sem leitura do livro
     const diasEst = taxa > 0 && rest > 0 ? Math.ceil(rest / taxa) : null;
     const dataEst = diasEst != null ? somaDias(hoje, diasEst) : null;
     const meta = D.metas.livros[l.id] || null;
     const situacao = !meta ? null : (dataEst && dataEst <= meta.fim ? "ok" : (dataEst ? "alerta" : null));
-    return { l, rest, taxa, diasEst, dataEst, meta, situacao };
+    return { l, rest, taxa, diasLidos, diasEst, dataEst, meta, situacao };
   }).sort((a, b) => (a.diasEst ?? 1e9) - (b.diasEst ?? 1e9));
   const cardPrevisao = prev.length ? h("div", { class: "card" },
     h("h2", { class: "u-mt0" }, "Previsão de conclusão"),
     prev.map((p) => h("div", { class: "l-prev-lin" },
       h("div", { class: "l-prev-tit" }, p.l.titulo),
-      h("div", { class: "l-prev-info" }, `${plural(p.rest, "página", "páginas")} faltam · ${p.taxa > 0 ? `ritmo de ${n1(p.taxa)} p/d nos últimos 30 dias` : "sem leitura nos últimos 30 dias"}`),
+      h("div", { class: "l-prev-info" }, `${plural(p.rest, "página", "páginas")} faltam · ${p.taxa > 0 ? `ritmo de ${n1(p.taxa)} p/d em ${p.diasLidos} dia${p.diasLidos === 1 ? "" : "s"} de leitura` : "sem leitura nos últimos 30 dias"}`),
       h("div", { class: "l-prev-dat" },
         p.dataEst ? h("b", {}, "~" + fmt(p.dataEst)) : h("span", { class: "mut" }, "sem dados recentes"),
         p.situacao === "ok" ? h("span", { class: "pill ok u-fs105" }, "dentro do prazo") : (p.situacao === "alerta" ? h("span", { class: "pill bad u-fs105" }, "fica além do prazo") : null))))) : h("p", { class: "vazio" }, "Nenhum livro em leitura no momento.");

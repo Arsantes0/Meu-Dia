@@ -448,3 +448,13 @@ html[data-tema="claro"]{color-scheme:light;--bg:#EEF2F6;--card:#FBFCFE;--subtle:
   .contraste-alta{--line:#9BA6B9;--field:#EAF0F7;--track:#4A5568;--mute:#C8D1DD}
 }
 .log{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.8rem;line-height:1.5;background:var(--subtle);border:1px solid var(--line);border-radius:var(--r-sm);padding:var(--e3);white-space:pre-wrap;max-height:280px;overflow:auto}
+
+/* ==========================================================================
+   MODO COMPUTADOR (telas ≥ 900px): aproveita a largura inteira da tela, com os
+   cartões organizados em colunas automáticas (uma coluna no celular/tablete).
+   ========================================================================== */
+@media (min-width:900px){
+  main{max-width:none;padding:var(--e5) var(--e6) 96px}
+  #app:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:var(--e4);align-items:start}
+  #app>.tabs,.tabs{grid-column:1/-1}
+}
