@@ -1,5 +1,5 @@
 /* estilos compartilhados: ver comum.css. Aqui só o que é de Leitura. */
-.painel .topo{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:var(--e2)}
+.painel .topo{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:var(--e2)}
 
 .painel .tit small{font-weight:500;color:var(--mute);margin-left:6px}
 
@@ -76,11 +76,11 @@ form.metas input{width:100%;padding:var(--e2) 10px}
 .l-st span{display:block;font-size:.75rem;color:var(--mute)}
 .l-bloco{margin-top:var(--e3);padding-top:var(--e3);border-top:1px solid var(--line)}
 .l-bloco:first-child{margin-top:0;padding-top:0;border-top:0}
-.l-topo{display:flex;align-items:baseline;justify-content:space-between;gap:var(--e2);font-size:.9rem}
+.l-topo{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--e2);font-size:.9rem}
 .l-sub{font-size:.8125rem;color:var(--mute);margin-top:4px;font-variant-numeric:tabular-nums}
 .l-livro-lin{padding:10px 0;border-top:1px solid var(--line)}
 .l-livro-lin:first-child{border-top:0;padding-top:0}
-.l-livro-topo{display:flex;align-items:baseline;justify-content:space-between;gap:var(--e2);font-size:.9rem}
+.l-livro-topo{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--e2);font-size:.9rem}
 .l-livro-tit{font-weight:600;overflow-wrap:anywhere}
 .l-livro-pct{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .l-sem-lin{display:grid;grid-template-columns:36px 1fr auto;gap:var(--e2);align-items:center;margin:6px 0;font-size:.82rem;font-variant-numeric:tabular-nums}

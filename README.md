@@ -265,6 +265,11 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V86 · Reforço de largura (auditoria da Leitura)
+
+- **Mídias**: imagem, SVG, vídeo e canvas não podem mais empurrar a página além da largura da tela (regra global de segurança).
+- **Linhas de título da Leitura**: cabeçalhos internos passam a aceitar quebra de linha em telas muito estreitas, evitando colisão entre título e valores.
+
 ### V85 · Largura no celular (sem mais “zoom out”)
 
 - **Abas das páginas**: a lista de botões (que agora inclui “Sugestões” na Tarefas) passa a rolar suavemente para o lado em telas estreitas, sem estourar a página.

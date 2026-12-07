@@ -55,6 +55,8 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--fw-normal) 1rem/var(--lh-normal) var(--f-family);letter-spacing:var(--ls-normal);-webkit-font-smoothing:antialiased}
+/* segurança: nenhuma mídia empurra a página além da largura da tela */
+img,svg,video,canvas{max-width:100%}
 ::selection{background:color-mix(in srgb,var(--accent) 30%,transparent);color:var(--ink)}
 :root{--barra-h:env(safe-area-inset-top,0px)}
 @media (min-width:768px){:root{--barra-h:calc(60px + env(safe-area-inset-top,0px))}}
