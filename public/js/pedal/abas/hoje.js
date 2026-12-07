@@ -1,7 +1,7 @@
 // Aba Hoje do Pedal: resumo da semana + últimas saídas.
 import { TIPOS } from "../config.js";
 import { D, S } from "../estado.js";
-import { esc, int, km1, quando } from "../formato.js";
+import { esc, int, km1, quando, esforcoTexto } from "../formato.js";
 import { apagarSaida, cancelarEdicaoSaida, editarSaida } from "../formulario.js";
 import { $, h } from "../../lib/dom.js";
 import { hm } from "../../lib/formato.js";
@@ -47,7 +47,7 @@ function itemSaida(s) {
       h("div", { class: "meta" },
         h("span", { class: "pill tipo" }, s.tipo || ""),
         " ",
-        `${km1(s.distancia)} km · ${hm(Number(s.duracao) || 0)}${s.percepcao ? ` · percepção: ${esc(s.percepcao)}` : ""}${s.fc ? ` · FC ${int(s.fc)}` : ""}${s.cadencia ? ` · cad ${int(s.cadencia)}` : ""}${s.bike ? ` · ${esc(s.bike)}` : ""}`,
+        `${km1(s.distancia)} km · ${hm(Number(s.duracao) || 0)}${s.percepcao ? ` · esforço: ${esc(esforcoTexto(s.percepcao))}` : ""}${s.fc ? ` · FC ${int(s.fc)}` : ""}${s.cadencia ? ` · cad ${int(s.cadencia)}` : ""}${s.bike ? ` · ${esc(s.bike)}` : ""}`,
       ),
       h("div", { class: "meta mut" }, quando(s.data, D.hoje) + (s.notas ? ` · ${esc(s.notas)}` : "")),
     ),

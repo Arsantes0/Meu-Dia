@@ -69,8 +69,9 @@ const validaSaida = (b, parcial = false) => {
   if (b.bike != null && b.bike !== "") out.bike = limpa(b.bike, 60);
 
   if (b.percepcao != null && b.percepcao !== "") {
-    if (!PERCEPCOES_PEDAL.includes(b.percepcao)) throw new HttpErr(400, "Percepção inválida");
-    out.percepcao = b.percepcao;
+    const pv = String(b.percepcao).trim();
+    if (!PERCEPCOES_PEDAL.includes(pv)) throw new HttpErr(400, "Percepção inválida (use 1 a 10)");
+    out.percepcao = pv;
   }
 
   if (b.notas != null && b.notas !== "") out.notas = limpa(b.notas, 1000);

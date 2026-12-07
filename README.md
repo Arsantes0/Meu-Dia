@@ -69,7 +69,7 @@ e a página fica indisponível — as outras continuam funcionando normalmente.
 
 Colunas da base **Pedal** (`PD_*`): `Nome` (título), `Data` (date), `Tipo` (select: Estrada, Mountain bike, Trilha, Indoor,
 Deslocamento, Competição), `Distância (km)` (número), `Duração (min)` (número), além das opcionais `FC média (bpm)`,
-`Cadência média (rpm)`, `Elevação (m)`, `Bicicleta` (texto), `Percepção` (select: Leve, Moderada, Intensa) e `Notas` (texto).
+`Cadência média (rpm)`, `Elevação (m)`, `Bicicleta` (texto), `Percepção` (select: escala de 1 a 10) e `Notas` (texto).
 
 O formulário fica na aba "Hoje" da própria página: cria via `POST /api/pedal`, edita com `PATCH /api/pedal` e apaga arquivando
 (`DELETE /api/pedal`). A meta semanal (km) e a meta de minutos ficam na configuração geral (linha `__config__`, campos

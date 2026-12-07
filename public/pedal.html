@@ -62,12 +62,34 @@
           <div><label for="f-pedal-elev">Elevação (opc.)</label><input id="f-pedal-elev" type="number" min="0" step="1" inputmode="numeric" placeholder="m"></div>
           <div><label for="f-pedal-bike">Bicicleta (opc.)</label><input id="f-pedal-bike" type="text" maxlength="40" placeholder="Ex.: Estrada vermelha"></div>
           <div><label for="f-pedal-perc">Esforço percebido</label>
+
             <select id="f-pedal-perc">
+
               <option value="">—</option>
-              <option>Leve</option>
-              <option>Moderada</option>
-              <option>Intensa</option>
+
+            <option value="1">1</option>
+
+            <option value="2">2</option>
+
+            <option value="3">3</option>
+
+            <option value="4">4</option>
+
+            <option value="5">5</option>
+
+            <option value="6">6</option>
+
+            <option value="7">7</option>
+
+            <option value="8">8</option>
+
+            <option value="9">9</option>
+
+            <option value="10">10</option>
+
             </select>
+
+            <div class="mut" id="f-pedal-perc-hint">Escala de 1 (muito leve) a 10 (esforço máximo)</div>
           </div>
           <div class="full"><label for="f-pedal-notas">Notas (opc.)</label><input id="f-pedal-notas" type="text" maxlength="200" placeholder="Percurso, terreno, como se sentiu…"></div>
         </div>

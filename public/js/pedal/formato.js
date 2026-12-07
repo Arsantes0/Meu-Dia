@@ -29,3 +29,11 @@ export function parseDuracao(txt) {
   if (m) return Math.round(Number(m[1]));
   return null;
 }
+
+// Esforço percebido: escala 1–10 (tolera valores legados de texto, exibidos como vieram).
+export function esforcoTexto(v) {
+  if (v === null || v === undefined || v === "") return "";
+  const n = Number(v);
+  if (Number.isFinite(n) && n >= 1 && n <= 10) return `${Math.round(n)}/10`;
+  return String(v);
+}

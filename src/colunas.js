@@ -61,4 +61,4 @@ export const PD = {
 };
 
 export const TIPOS_PEDAL = ["Estrada", "Mountain bike", "Trilha", "Indoor", "Deslocamento", "Competição"];
-export const PERCEPCOES_PEDAL = ["Leve", "Moderada", "Intensa"];
+export const PERCEPCOES_PEDAL = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];

@@ -4,8 +4,8 @@ export const CACHE = "pedal_cache", ULT = "pedal_ult_gravacao";
 
 // Tipos de pedal aceitos pela base (devem bater com TIPOS_PEDAL do src/colunas.js)
 export const TIPOS = ["Estrada", "Mountain bike", "Trilha", "Indoor", "Deslocamento", "Competição"];
-// Percepção subjetiva do esforço
-export const PERCEPCOES = ["Leve", "Moderada", "Intensa"];
+// Percepção subjetiva do esforço (escala 1 a 10)
+export const PERCEPCOES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
 
 // Cores por tipo (usam a paleta existente; o verde é a identidade do Pedal)
 export const COR_TIPO = {
