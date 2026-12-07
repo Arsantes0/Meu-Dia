@@ -3,6 +3,7 @@ import { R } from "./config.js";
 import { D, S, renderizar } from "./estado.js";
 import { chamar, op } from "./sync.js";
 import { hojeBR } from "../lib/datas.js";
+import { parseDuracao } from "./formato.js";
 import { $, confirmar } from "../lib/dom.js";
 
 const val = (id) => $(id)?.value ?? "";
@@ -43,7 +44,7 @@ export async function salvarSaida(ev) {
     data: val("f-pedal-data"),
     tipo: val("f-pedal-tipo"),
     distancia: Number(val("f-pedal-dist")),
-    duracao: Math.round(Number(val("f-pedal-dur"))),
+    duracao: parseDuracao(val("f-pedal-dur")),
     fc: val("f-pedal-fc") === "" ? null : Number(val("f-pedal-fc")),
     cadencia: val("f-pedal-cad") === "" ? null : Number(val("f-pedal-cad")),
     elevacao: val("f-pedal-elev") === "" ? null : Number(val("f-pedal-elev")),
@@ -53,7 +54,7 @@ export async function salvarSaida(ev) {
   };
   if (!body.data) return avisoPedal("Informe a data da saída.");
   if (!(body.distancia > 0)) return avisoPedal("Informe a distância em km (maior que zero).");
-  if (!(body.duracao >= 1)) return avisoPedal("Informe a duração em minutos (1 ou mais).");
+  if (body.duracao === null || body.duracao < 1) return avisoPedal("Duração inválida — use 90, 1h30 ou 1h30min.");
   if (body.fc !== null && !(body.fc > 0 && body.fc <= 300)) return avisoPedal("FC média entre 1 e 300 bpm.");
   if (body.cadencia !== null && !(body.cadencia > 0 && body.cadencia <= 300)) return avisoPedal("Cadência entre 1 e 300 rpm.");
   if (body.elevacao !== null && body.elevacao < 0) return avisoPedal("Elevação não pode ser negativa.");

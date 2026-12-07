@@ -15,3 +15,17 @@ export function quando(d, hoje) {
   if (y.toISOString().slice(0, 10) === hoje) return "Ontem";
   return fmt(d);
 }
+
+// Duração flexível: aceita "90", "90min", "1h30", "1h30min", "1:30" → minutos inteiros (ou null).
+export function parseDuracao(txt) {
+  const s = String(txt ?? "").trim().toLowerCase().replace(/\s+/g, "");
+  if (!s) return null;
+  if (/^\d+(\.\d+)?$/.test(s)) return Math.round(Number(s));
+  let m = /^(\d{1,2})h(\d{1,2})(?:min|m)?$/.exec(s);
+  if (m) return Number(m[1]) * 60 + Number(m[2]);
+  m = /^(\d{1,2}):(\d{2})$/.exec(s);
+  if (m && Number(m[1]) < 24) return Number(m[1]) * 60 + Number(m[2]);
+  m = /^(\d+(?:\.\d+)?)min$/.exec(s);
+  if (m) return Math.round(Number(m[1]));
+  return null;
+}

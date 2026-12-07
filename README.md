@@ -101,6 +101,13 @@ A página só **lê** (GET nas rotas que o site já usa: `/api/tudo`, `/api/estu
 Se uma área não estiver configurada no Worker (ex.: sem `DB_ESTUDO_*`), ela é pulada com um aviso e o resto sai normalmente. Registros com data depois de hoje ficam em `tempo_registros` e fora das séries (também geram aviso).
 Código em `public/js/dados/`: `coletar.js` (busca), `montar.js` (tabelas, CSV, LEIAME; módulo puro, com testes em `test/dados-montar.test.mjs`) e `main.js` (tela).
 
+## Meta semanal do Pedal × Tempo
+
+A referência semanal do Pedal **não é configurada em separado**: ela é lida automaticamente da sua meta de **Atividade física**
+na página Tempo — minutos por semana somados pelos dias efetivos (folgas contam zero), ou o modo “N× por semana” quando a
+categoria usa frequência. Mudou a meta no Tempo, mudou no Pedal, sem duplicar configuração. As saídas registradas no Pedal
+seguem alimentando as análises próprias da página (volume, tempo, velocidade, consistência).
+
 ### Estrutura do código (servidor)
 
 O Worker foi dividido em módulos ES (o Wrangler os empacota sozinho; `main` continua `src/worker.js`).

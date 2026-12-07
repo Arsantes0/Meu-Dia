@@ -2,7 +2,9 @@
 export const D = {
   hoje: "",                                  // data de hoje (do servidor)
   saidas: [],                                // registros de pedal (dos últimos ~400 dias)
-  meta: (() => { try { return JSON.parse(localStorage.getItem("pedal_meta")) || {}; } catch { return {}; } })(), // metas locais espelhadas do servidor
+  meta: (() => { try { return JSON.parse(localStorage.getItem("pedal_meta")) || {}; } catch { return {}; } })(), // metas próprias legadas (opcional)
+  metaRef: null,           // referência semanal espelhada da página Tempo ({modo, minSemana|vezes/minPorVez})
+  metaRefCarregado: false, // true depois da primeira tentativa de leitura
 };
 // O GET /api/pedal devolve { hoje, saidas, meta } e o sincronizador faz Object.assign(D, ...)
 

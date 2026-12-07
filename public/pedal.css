@@ -14,3 +14,13 @@
   .l-tmp-lin{grid-template-columns:1fr;gap:var(--e1)}
   .l-tmp-lin .mut{font-size:.8rem}
 }
+
+/* Formulário de registro — grade organizada (escopada à página Pedal) */
+.pg-pedal form.novo{display:block}
+.pg-pedal .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:var(--e2)}
+.pg-pedal .grid label{display:block;font-size:.8rem;color:var(--mute);margin-bottom:2px}
+.pg-pedal .grid .full{grid-column:1/-1}
+.pg-pedal form.novo input,.pg-pedal form.novo select{width:100%;box-sizing:border-box}
+.pg-pedal form.novo .acoes{display:flex;flex-wrap:wrap;gap:var(--e2);justify-content:flex-end;margin-top:var(--e3)}
+.pg-pedal .item .acoes{flex-direction:row;flex-wrap:wrap;align-items:center}
+.pg-pedal #f-pedal-msg:not([hidden]){display:block;background:var(--warn-bg);color:var(--warn-ink);border-radius:var(--r-ctl);padding:8px 12px;margin-top:var(--e2);font-size:.9rem}

@@ -12,6 +12,7 @@ import { hm } from "../lib/formato.js";
 import { int, km1 } from "./formato.js";
 import { totalPeriodo } from "./dados.js";
 import { somaDias } from "../lib/datas.js";
+import { atualizarMetaRef } from "./metaTempo.js";
 
 hooks.render = render;
 hooks.login = mostrarLogin;
@@ -58,3 +59,6 @@ const guardado = lerCache();
 if (guardado) { Object.assign(D, guardado); S.temDados = true; render(); }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 carregar();
+
+// Espelha a meta semanal da página Tempo (categoria Atividade física)
+atualizarMetaRef();

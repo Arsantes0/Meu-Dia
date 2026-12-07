@@ -124,7 +124,7 @@ export async function telaAnalises() {
 
   // Metas semanais (salvas na configuração geral do app)
   const metaForm = h("div", { class: "card" },
-    h("h2", { class: "u-mt0" }, "Meta semanal e consistência"),
+    h("h2", { class: "u-mt0" }, "Consistência e alvo próprio (opcional)"),
     h("div", { class: "flex2" },
       h("label", { for: "f-meta-km" }, "Alvo semanal (km)"),
       h("input", { id: "f-meta-km", type: "number", min: "0.1", step: "0.1", "inputmode": "decimal", value: meta || "", placeholder: "ex.: 150", class: "u-fx110" }),
@@ -132,17 +132,26 @@ export async function telaAnalises() {
     h("div", { class: "linha-info mut" },
       meta > 0
         ? `Sequência atual: ${st} semanas batendo a meta · das últimas ${sb.n} semanas fechadas, ${sb.ok} ficaram acima dela.`
-        : "Sem meta definida. Defina um alvo realista (ex.: 100–150 km/semana) para medir consistência."),
+        : "Sem alvo próprio definido — opcional. A referência semanal principal é a sua meta de Atividade física do Tempo."),
     h("div", { class: "acoes" },
       h("button", { class: "btn sec", type: "button", onclick: salvarMeta }, "Salvar meta"),
     ),
   );
 
   const cSemana = semanaCorrente(saidas, hoje);
+  const ref = D.metaRef;
+  let progW = 0, progTexto = `${km1(cSemana.km)} km registrados`;
+  if (ref && ref.modo === "minutos") {
+    progW = ref.minSemana > 0 ? Math.min(100, Math.round((cSemana.min / ref.minSemana) * 100)) : 0;
+    progTexto = `${hm(cSemana.min)} de ${hm(ref.minSemana)} da meta semanal (espelhada do Tempo) — ${progW}%`;
+  } else if (meta > 0) {
+    progW = Math.min(100, Math.round((cSemana.km / meta) * 100));
+    progTexto = `${km1(cSemana.km)} de ${km1(meta)} km`;
+  }
   const metaCard = h("div", { class: "card" },
     h("h2", { class: "u-mt0" }, "Progresso desta semana"),
-    h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(Math.round(cSemana.km && meta ? Math.min(100, (cSemana.km / meta) * 100) : 0)), "data-bg": "var(--c-atividade)" })),
-    h("div", { class: "linha-info mut" }, meta > 0 ? `${km1(cSemana.km)} de ${km1(meta)} km` : `${km1(cSemana.km)} km registrados`),
+    h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(progW), "data-bg": "var(--c-atividade)" })),
+    h("div", { class: "linha-info mut" }, progTexto),
   );
 
   const tituloJanela = jan === 0 ? "todo o histórico" : `últimos ${jan} dias`;
