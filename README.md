@@ -265,6 +265,10 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V87 · Corte lateral do seletor de livro (formulário “Registrar leitura”)
+
+- **Seletor de livro** deixa de criar largura própria pelo título mais longo: pode encolher até caber na tela e, em celulares, ocupa a linha inteira — sem cortar o nome na borda direita.
+
 ### V86 · Reforço de largura (auditoria da Leitura)
 
 - **Mídias**: imagem, SVG, vídeo e canvas não podem mais empurrar a página além da largura da tela (regra global de segurança).

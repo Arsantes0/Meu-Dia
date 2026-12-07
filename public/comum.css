@@ -133,6 +133,10 @@ input,select{font:inherit;color:var(--ink);background:var(--subtle);border:1px s
 input:focus-visible,select:focus-visible{outline:2px solid var(--primary);outline-offset:1px;background:var(--card);border-color:var(--primary)}
 form.novo{display:flex;flex-wrap:wrap;gap:var(--e2);margin-bottom:6px}
 form.novo input[name=nome]{flex:1 1 200px}
+/* flexbox encolhe itens até o 'mínimo automático'; selects com opção longa (títulos de livro)
+   ficavam maiores que a tela e eram cortados à direita: liberamos o encolhimento aqui */
+form.novo input,form.novo select{min-width:0}
+@media (max-width:480px){form.novo select[name=livro]{flex:1 1 100%}}
 .editar label{display:flex;flex-direction:column;gap:2px;font-size:.8rem;color:var(--mute)}
 .editar .linha>label{flex:1 1 140px;min-width:0}
 /* o form é uma coluna flex: sem isto o flex-basis (140px / 100%) virava ALTURA e abria vãos enormes entre os campos */
