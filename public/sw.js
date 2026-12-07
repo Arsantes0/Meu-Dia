@@ -1,7 +1,7 @@
 // Service Worker do Meu Dia: pré-cache das páginas e arquivos + agenda de avisos.
 // v73: a lista ASSETS passou a ser gerada no build (scripts/gerar-sw-assets.mjs) e
 // entraram os timers persistentes de lembretes/cronômetros vindos do app.
-const V = "v78";
+const V = "v79";
 // >>> [sw-assets] bloco gerado por scripts/gerar-sw-assets.mjs — não editar à mão >>>
 const ASSETS = [
   "/tarefas",
@@ -22,6 +22,8 @@ const ASSETS = [
   "/dados.html",
   "/estudo.css",
   "/estudo.html",
+  "/foco.css",
+  "/foco.html",
   "/icon-maskable-192.png",
   "/icon-maskable-512.png",
   "/js/casa/main.js",
@@ -48,6 +50,8 @@ const ASSETS = [
   "/js/estudo/sessao.js",
   "/js/estudo/sync.js",
   "/js/estudo/ui.js",
+  "/js/foco/analise.js",
+  "/js/foco/main.js",
   "/js/guia/conteudo.js",
   "/js/guia/main.js",
   "/js/leitura/abas/analises.js",
@@ -90,6 +94,17 @@ const ASSETS = [
   "/js/lib/sincronizar.js",
   "/js/lib/wake-lock.js",
   "/js/onboarding/checklist.js",
+  "/js/pedal/abas/analises.js",
+  "/js/pedal/abas/hoje.js",
+  "/js/pedal/cache.js",
+  "/js/pedal/config.js",
+  "/js/pedal/dados.js",
+  "/js/pedal/estado.js",
+  "/js/pedal/formato.js",
+  "/js/pedal/formulario.js",
+  "/js/pedal/main.js",
+  "/js/pedal/sessao.js",
+  "/js/pedal/sync.js",
   "/js/tarefas/abas/analises.js",
   "/js/tarefas/abas/dia.js",
   "/js/tarefas/abas/hoje.js",
@@ -135,6 +150,8 @@ const ASSETS = [
   "/js/tempo/ui.js",
   "/leitura.css",
   "/leitura.html",
+  "/pedal.css",
+  "/pedal.html",
   "/tarefas.css",
   "/tarefas.html",
   "/tempo.css",

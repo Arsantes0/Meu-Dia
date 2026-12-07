@@ -1,0 +1,15 @@
+/* Página Foco — estilos próprios */
+.foco-col{margin-bottom:var(--e4)}
+.foco-col:last-child{margin-bottom:0}
+.foco-ul{list-style:none;margin:var(--e2) 0 0;padding:0;display:grid;gap:var(--e2)}
+.foco-ul li{padding-left:20px;position:relative;font-size:.94rem;line-height:1.45}
+.foco-ul li::before{content:"→";position:absolute;left:0;top:0;color:var(--accent);font-weight:700}
+.fl{list-style:none;margin:var(--e2) 0 0;padding:0;display:grid;gap:var(--e2)}
+.fl li{padding-left:22px;position:relative;font-size:.94rem;line-height:1.45}
+.fl-forcas li::before{content:"✓";position:absolute;left:0;top:0;color:var(--ok);font-weight:800}
+.fl-atencoes li::before{content:"•";position:absolute;left:6px;top:0;color:var(--warn);font-weight:800}
+.numeros-por-area{list-style:none;margin:var(--e2) 0 0;padding:0;display:grid;gap:var(--e1)}
+.numeros-por-area li{font-size:.92rem;line-height:1.5;padding:var(--e1) 0;border-bottom:1px dashed var(--line)}
+.numeros-por-area li:last-child{border-bottom:0}
+.aviso-card{background:var(--warn-bg);color:var(--warn-ink)}
+.aviso-card .mut{color:var(--warn-ink);opacity:.85}

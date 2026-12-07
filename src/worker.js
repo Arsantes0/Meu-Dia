@@ -7,6 +7,7 @@
 // Leitura (site em /leitura): usa DB_LEITURA_SESSOES e DB_LEITURA_LIVROS; as metas (diária, mensal, anual e por livro)
 //        ficam na linha "__config__" da base de tempo, junto das outras configurações (nenhuma variável nova)
 // Estudo (site em /estudo): DB_ESTUDO_ASSUNTOS e DB_ESTUDO_SESSOES (as duas juntas ativam as rotas /api/estudo/*)
+// Pedal (site em /pedal): DB_PEDAL (ID da base "Pedal"); opcional: DS_PEDAL. Meta semanal fica na configuração geral.
 // Datas: sempre "AAAA-MM-DD" no calendário de Brasília. Quem decide o "hoje" é o site (America/Sao_Paulo);
 //        o Worker só confere se a data existe e nunca converte fuso.
 // O site (index.html, tarefas.html, leitura.html) e os arquivos do app (PWA) ficam na pasta public/ (Static Assets);
@@ -28,6 +29,7 @@ import { rotasEstudo } from "./rotas/estudo.js";
 import { rotasLeitura } from "./rotas/leitura.js";
 import { rotasTarefas } from "./rotas/tarefas.js";
 import { rotasTempo } from "./rotas/tempo.js";
+import { rotasPedal } from "./rotas/pedal.js";
 import { HEADERS_BASE, HttpErr, corpo, json } from "./util.js";
 import { rotasObservabilidade } from "./rotas/observabilidade.js";
 
@@ -40,7 +42,7 @@ const SEG = {
   "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
 };
 
-const ROTAS = [rotasTempo, rotasLeitura, rotasEstudo, rotasTarefas, rotasObservabilidade];
+const ROTAS = [rotasTempo, rotasLeitura, rotasEstudo, rotasTarefas, rotasPedal, rotasObservabilidade];
 
 export default {
   async fetch(req, env) {

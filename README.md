@@ -60,6 +60,29 @@ sequências, evolução das últimas 8 semanas, tempo por matéria, média por d
 Passos: crie as duas bases, conecte a integração do Notion nas duas (menu "..." → Conexões) e adicione `DB_ESTUDO_ASSUNTOS` e
 `DB_ESTUDO_SESSOES` nas variáveis do Worker (Settings → Variables), ou em `wrangler.jsonc` → `vars`. Sem elas, `/api/estudo` responde com um aviso.
 
+## Pedal (/pedal)
+
+Registra saídas de bicicleta e analisa desempenho. Como Estudo e Leitura, usa base própria: **Base "Pedal"**
+(`DB_PEDAL`), opcionalmente com o data source dela (`DS_PEDAL`, evita uma consulta extra). Crie a base, conecte a integração
+do Notion e adicione `DB_PEDAL` nas variáveis do Worker (`wrangler.jsonc` → `vars`). Sem ela, `/api/pedal` responde com um aviso
+e a página fica indisponível — as outras continuam funcionando normalmente.
+
+Colunas da base **Pedal** (`PD_*`): `Nome` (título), `Data` (date), `Tipo` (select: Estrada, Mountain bike, Trilha, Indoor,
+Deslocamento, Competição), `Distância (km)` (número), `Duração (min)` (número), além das opcionais `FC média (bpm)`,
+`Cadência média (rpm)`, `Elevação (m)`, `Bicicleta` (texto), `Percepção` (select: Leve, Moderada, Intensa) e `Notas` (texto).
+
+O formulário fica na aba "Hoje" da própria página: cria via `POST /api/pedal`, edita com `PATCH /api/pedal` e apaga arquivando
+(`DELETE /api/pedal`). A meta semanal (km) e a meta de minutos ficam na configuração geral (linha `__config__`, campos
+`pedal.semanaKm` e `pedal.semanaMin`), configuráveis pela rota `POST /api/pedal/meta`. As Análises mostram evolução semanal,
+ritmo por tipo de pedal, percepção, recordes e consistência — sempre ignorando dias sem registro nas médias.
+
+## Foco (/foco)
+
+Página **somente leitura** que reúne Tarefas, Tempo, Leitura, Estudo e Pedal num diagnóstico único: pontos fortes, pontos de atenção
+e ações sugeridas para hoje, esta semana e este mês. Cada área mostra seus números reais (sem opinião) e o motor de regras
+(`public/js/foco/analise.js`) é conservador: só afirma o que os dados suportam e avisa quando faltam dados. Consome apenas os GETs
+existentes (`/api/tudo`, `/api/estudo`, `/api/tarefas/dados`, `/api/pedal`); nada é gravado daqui e nenhuma base nova é necessária.
+
 ## Dados para IA (/dados)
 Página para **exportar tudo o que o site guarda** (Tempo, Leitura, Estudo, Tarefas e Casa) em arquivos prontos para uma IA analisar (Gemini, ChatGPT, Claude etc.).
 Acesso pelo botão **Exportar dados** no rodapé de Tarefas, Casa, Leitura e Estudo, e por **Exportar dados para IA** nas Análises do Tempo.
@@ -94,6 +117,7 @@ src/
     tempo.js         // /api/tudo, /api/data, /api/registro*, /api/config, /api/schema
     leitura.js       // /api/leitura*, /api/sessao, /api/livro*, /api/capa
     estudo.js        // /api/estudo*
+    pedal.js         // /api/pedal (base "Pedal") e /api/pedal/meta
     tarefas.js       // /api/tarefas/* (usado por /tarefas e /casa)
 public/js/estudo/revisao.js   // regra das revisões espaçadas, usada pelo Worker e pelo navegador
 public/js/lib/datas.js        // datas (fuso de São Paulo), também usadas pelo Worker
@@ -117,7 +141,7 @@ public/js/
     erro.js            // faixa de aviso (#erro)
     api.js             // criaApi(): fetch com timeout, 401 → login, marca de gravação
     login.js           // formulário de senha, entrar e sair
-  estudo/ leitura/ tarefas/ tempo/ dados/
+  estudo/ leitura/ tarefas/ tempo/ dados/ pedal/ foco/
     main.js            // ponto de entrada: render(), eventos e inicialização
     config.js          // constantes (rotas, chaves do localStorage, status, categorias)
     estado.js          // D (dados) e S (estado da tela); no Tempo só S. Ganchos hooks.render e hooks.login
@@ -132,7 +156,7 @@ public/js/
 
 Cada página acrescenta o que é só dela: `estudo/revisao.js` (regra das revisões espaçadas, sem DOM), `leitura/plano.js`
 (plano de leitura), `tarefas/ordem.js` (ordem do Meu dia e trilha "Minha rotina"; colunas Número "Ordem do dia" e "Ordem da rotina" no Notion), `tempo/metas.js` (regras das metas e sequências),
-`tempo/comparacao.js` (semana × semana, mês × mês) e `tempo/cronometro.js`.
+`tempo/comparacao.js` (semana × semana, mês × mês) e `tempo/cronometro.js`; `pedal/dados.js` (totais, semanas e sequências do Pedal); `foco/analise.js` (motor de sinais e sugestões do Foco).
 
 Regras que valem para todas: os módulos importam `D` e `S` e os alteram por propriedade (`S.aba = "livros"`), e quem precisa
 redesenhar chama `renderizar()` (de `estado.js`), que chama o `render()` registrado pelo `main.js`; assim as ações não importam a tela.
@@ -218,3 +242,15 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   “Não agora” quando quiser.
 - **Compartilhar gráficos** (página Tempo → Análises): botão *Compartilhar* usa
   `navigator.share` com os PNGs; sem suporte, cai no download do `.zip` (mesma rota de sempre).
+### V76–V78 · Ajustes finos
+
+- **Filtros nos últimos registros** (Tempo → Hoje): chips por categoria agora funcionam de verdade (o container já existia no HTML).
+- **Ordenação**: “Minha rotina” virou o modo padrão do Meu dia; “Tipo” e “Nome” saíram das barras de ordenação.
+- **Modo computador (≥ 900 px)**: páginas ocupam toda a largura, com cartões em colunas contínuas (sem lacunas).
+
+### V79 · Pedal e Foco
+
+- **Nova página Pedal**: registro de saídas (distância, duração, FC, cadência, elevação, bicicleta, percepção e notas) com análise
+  de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
+- **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
+- Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.

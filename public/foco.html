@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foco</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#EEF2F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0F14" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meu Dia">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="alternate icon" type="image/png" href="/icon-192.png">
+<link rel="stylesheet" href="/comum.css">
+<link rel="stylesheet" href="/foco.css">
+</head>
+<body class="pg-foco">
+      <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+<main id="conteudo">
+  <nav class="produtos" aria-label="Aplicativos">
+    <a href="/tarefas">Tarefas</a>
+    <a href="/casa">Casa</a>
+    <a href="/tempo">Tempo</a>
+    <a href="/leitura">Leitura</a>
+    <a href="/estudo">Estudo</a>
+    <a href="/pedal">Pedal</a>
+    <a href="/foco" aria-current="page">Foco</a>
+  </nav>
+  <header>
+    <h1>Foco</h1>
+    <span class="data" id="data"></span>
+  </header>
+  <p class="resumo" id="resumo"></p>
+  <div id="erro"></div>
+  <div id="app" role="region" aria-label="Análise unificada do dia, semana e mês">
+    <div class="skels" aria-hidden="true">
+      <div class="skel"></div><div class="skel"></div><div class="skel"></div>
+    </div>
+  </div>
+  <div class="rodape">
+    <button class="btn sec" id="recarregar">Atualizar</button>
+    <a class="btn sec" href="/dados">Exportar dados</a>
+    <button class="btn sec" id="sair">Sair</button>
+  </div>
+</main>
+
+<script type="module" src="/js/foco/main.js"></script>
+<script src="/comum.js"></script>
+<script type="module" src="/js/lembretes/main.js"></script>
+<script type="module" src="/js/guia/main.js"></script>
+<script type="module" src="/js/onboarding/checklist.js"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+// Página Pedal: desenha a aba atual e liga os eventos. Ponto de entrada (módulo).
+import { telaHoje } from "./abas/hoje.js";
+import { telaAnalises } from "./abas/analises.js";
+import { iniciarFormPedal } from "./formulario.js";
+import { lerCache } from "./cache.js";
+import { D, S, hooks, renderizar } from "./estado.js";
+import { mostrarLogin, sair } from "./sessao.js";
+import { carregar } from "./sync.js";
+import { $ } from "../lib/dom.js";
+import { hojeBR } from "../lib/datas.js";
+import { hm } from "../lib/formato.js";
+import { int, km1 } from "./formato.js";
+import { totalPeriodo } from "./dados.js";
+import { somaDias } from "../lib/datas.js";
+
+hooks.render = render;
+hooks.login = mostrarLogin;
+
+function render() {
+  if (!S.logado || !S.temDados) return;
+  const foco = document.activeElement;
+  $("data").textContent = new Date(D.hoje + "T12:00:00Z").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+
+  // Resumo do topo
+  const tot7 = totalPeriodo(D.saidas, somaDias(D.hoje, -6), D.hoje);
+  $("resumo").textContent = tot7.n
+    ? `${km1(tot7.km)} nos últimos 7 dias · ${tot7.n} saídas · ${hm(tot7.min)}`
+    : "Nenhum pedal registrado ainda";
+
+  // Abas
+  for (const [id, k] of [["t-hoje", "hoje"], ["t-analises", "analises"]]) $(id)?.setAttribute("aria-selected", String(S.aba === k));
+  const pHoje = $("p-hoje"), pAna = $("p-analises");
+  if (pHoje) pHoje.hidden = S.aba !== "hoje";
+  if (pAna) pAna.hidden = S.aba !== "analises";
+  if (S.aba === "hoje") {
+    const alvo = $("pedal-hoje");
+    if (alvo) alvo.replaceChildren(...telaHoje());
+  } else {
+    const alvo = $("pedal-analises");
+    Promise.resolve(telaAnalises()).then((blocos) => {
+      if (alvo && S.aba === "analises") alvo.replaceChildren(...blocos);
+    });
+  }
+  if (foco && foco !== document.activeElement && foco.isConnected && ($("app")?.contains(foco))) foco.focus({ preventScroll: true });
+}
+
+// ===== Eventos =====
+$("t-hoje")?.addEventListener("click", () => { S.aba = "hoje"; renderizar(); });
+$("t-analises")?.addEventListener("click", () => { S.aba = "analises"; renderizar(); });
+$("recarregar")?.addEventListener("click", () => { if (S.logado) carregar(true); });
+$("sair")?.addEventListener("click", () => sair());
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S.logado) carregar(); });
+
+// ===== Boot =====
+iniciarFormPedal();
+D.hoje = hojeBR();
+const guardado = lerCache();
+if (guardado) { Object.assign(D, guardado); S.temDados = true; render(); }
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+carregar();

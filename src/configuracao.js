@@ -51,6 +51,7 @@ export function limpaConfig(c) {
   out.tol = tol; out.pag = Math.round(pag);
   if (c.leitura != null) { const l = limpaLeitura(c.leitura); if (Object.keys(l).length) out.leitura = l; }
   if (c.estudo != null) { const e = limpaEstudo(c.estudo, false); if (Object.keys(e).length) out.estudo = e; }
+  if (c.pedal != null) { const ped = limpaPedal(c.pedal); if (Object.keys(ped).length) out.pedal = ped; }
   return out;
 }
 
@@ -106,6 +107,21 @@ export function limpaLeitura(l, estrito = true) {
     livros[id] = { inicio: m.inicio, fim: m.fim };
   }
   if (Object.keys(livros).length) out.livros = livros;
+  return out;
+}
+
+// Metas do Pedal guardadas na configuração: volume semanal alvo (km). estrito = false ignora inválidos.
+export function limpaPedal(pd_, estrito = true) {
+  const out = {}, erro = (m) => { if (estrito) throw new HttpErr(400, m); };
+  if (!pd_ || typeof pd_ !== "object" || Array.isArray(pd_)) { erro("Metas de pedal inválidas"); return out; }
+  for (const [k, nome] of [["semanaKm", "semanal (km)"], ["mesKm", "mensal (km)"]]) {
+    if (pd_[k] == null || pd_[k] === "") continue;
+    const n = num(pd_[k]);
+    if (!Number.isFinite(n) || n <= 0 || n > 5000) { erro("Meta " + nome + " inválida"); continue; }
+    out[k] = Math.round(n * 10) / 10;
+  }
+  const semMin = num(pd_.semanaMin);
+  if (pd_.semanaMin != null && pd_.semanaMin !== "" && Number.isInteger(semMin) && semMin >= 1 && semMin <= 1440) out.semanaMin = semMin;
   return out;
 }
 

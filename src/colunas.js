@@ -43,3 +43,22 @@ export const PT = { nome: "Tarefa", tipo: "Tipo", comodo: "Cômodo", prioridade:
 export const STATUS_T = ["A fazer", "Fazendo", "Feito"];
 
 export const PRIORIDADES = ["Alta", "Média", "Baixa"];
+
+// ====== PEDAL: base própria de saídas de bicicleta (site em /pedal, API em /api/pedal/*) ======
+// Variável: DB_PEDAL (ID da base "Pedal"). Opcional: DS_PEDAL (ID do data source, pula a busca automática)
+export const PD = {
+  titulo: "Nome",              // título (texto da saída; gerado automaticamente se não informado)
+  data: "Data",                // date
+  tipo: "Tipo",                // select (TIPOS_PEDAL)
+  dist: "Distância (km)",      // number
+  dur: "Duração (min)",        // number
+  fc: "FC média (bpm)",        // número (opcional)
+  cad: "Cadência média (rpm)", // número (opcional)
+  elev: "Elevação (m)",        // número (opcional) ganho de elevação da saída
+  bike: "Bicicleta",           // texto (opcional)
+  perc: "Percepção",           // select (PERCEPCOES_PEDAL; opcional)
+  notas: "Notas",              // texto (opcional)
+};
+
+export const TIPOS_PEDAL = ["Estrada", "Mountain bike", "Trilha", "Indoor", "Deslocamento", "Competição"];
+export const PERCEPCOES_PEDAL = ["Leve", "Moderada", "Intensa"];

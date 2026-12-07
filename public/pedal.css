@@ -1,0 +1,16 @@
+/* Página Pedal — estilos próprios (usa os tokens globais de cor/espaçamento) */
+.grid-num{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:var(--e2);margin-bottom:var(--e4)}
+.stat{background:var(--subtle);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--e3) var(--e2);text-align:center;display:flex;flex-direction:column;gap:2px}
+.stat b{font-size:var(--fs-metric);font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{font-size:.8rem;color:var(--mute)}
+.flex2{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e3)}
+.flex2 label{font-size:.9rem;font-weight:var(--fw-semibold)}
+.l-tmp-lista{display:grid;gap:var(--e2)}
+.l-tmp-lin{display:grid;grid-template-columns:minmax(80px,1fr) minmax(60px,2fr) auto;gap:var(--e3);align-items:center;font-size:.9rem}
+.l-tmp-lin .bar{margin:0}
+.u-overflow-x{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.graf{width:100%;height:auto;display:block;min-width:0}
+@media (max-width:480px){
+  .l-tmp-lin{grid-template-columns:1fr;gap:var(--e1)}
+  .l-tmp-lin .mut{font-size:.8rem}
+}
