@@ -5,8 +5,8 @@ export const PASSOS = [
   { t: "Comece pelo “Meu dia”", p: ["Em Tarefas, o “Meu dia” mostra só o que vence hoje ou ficou pendente, com a próxima ação em destaque. O resto fica em grupos fechados: toque na seta para abrir.", "“Pendente” é só uma informação de que a data passou. Não é falha, e você pode remarcar ou pular sem culpa."] },
   { t: "Você controla quanta informação vê", p: ["Logo abaixo do menu há botões que ajustam a tela ao seu jeito:"],
     l: ["Só o essencial: esconde números, gráficos e abas de análise.", "Ocultar contagens: esconde pendências em número e sequências de dias.", "Ajuda e aparência: tamanho do texto, espaçamento e animações."] },
-  { t: "Avisos e lembretes (opcionais)", p: ["No botão 🔔 Lembretes você liga lembretes diários e escolhe se quer som, vibração ou notificação. Tudo começa desligado.", "No cronômetro, escolha “Contagem regressiva” para ver o tempo acabando. Com o app fechado, só a agenda do celular avisa: o painel gera um arquivo para ela."] },
-  { t: "Sempre dá para voltar aqui", p: ["A faixa no topo diz se tudo foi salvo (“Tudo salvo”, “Salvando…” ou “Sem conexão”). Se algo não salvar, a tela volta ao que era e o app avisa com calma.", "Este passo a passo e o significado das palavras do app ficam sempre no botão “Ajuda e aparência”."] },
+  { t: "Avisos e lembretes (opcionais)", p: ["No botão 🔔 Lembretes você liga lembretes diários e escolhe se quer som, vibração ou notificação. Tudo começa desligado.", "No cronômetro, escolha “Contagem regressiva” para ver o tempo acabando. Em segundo plano, o app pode avisar pelo sistema; se o aparelho suspender tudo, a garantia é a agenda do celular — o painel gera um arquivo para ela."] },
+  { t: "Sempre dá para voltar aqui", p: ["A faixa no topo diz se tudo foi salvo (“Tudo salvo”, “Salvando…” ou “Sem conexão”). Sem conexão, o app guarda as alterações e tenta enviar sozinho quando a rede voltar — nada se perde nem se duplica. Se algo falhar, a tela volta ao que era e o app avisa com calma.", "Este passo a passo e o significado das palavras do app ficam sempre no botão “Ajuda e aparência”."] },
 ];
 
 export const GLOSSARIO = [

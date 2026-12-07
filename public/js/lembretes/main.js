@@ -5,6 +5,7 @@ import { gravaCfg, gravaFeito, lerCfg, lerFeitos } from "./cfg.js";
 import { dataLocal, devidos, gerarIcs, horaValida } from "./core.js";
 import { mostraAviso, notificar, somSuave, vibra } from "./avisos.js";
 import { h } from "../lib/dom.js";
+import { notificarTeste, publicarPlano } from "../lib/agenda.js";
 
 // ---------- verificação periódica ----------
 function checaLembretes() {
@@ -27,6 +28,15 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) tick
 window.addEventListener("focus", tick);
 window.addEventListener("storage", (e) => { if (e.key === "lembretes_cfg") tick(); });
 tick();
+
+// Mantém a agenda do Service Worker alinhada aos lembretes deste aparelho: publica
+// o plano dos próximos dias quando algo muda e de tempos em tempos (nunca fica velho).
+function republishPlano() {
+  try { publicarPlano(lerCfg().lista).catch(() => {}); } catch {}
+}
+setInterval(republishPlano, 30 * 60 * 1000);
+window.addEventListener("storage", (e) => { if (e.key === "lembretes_cfg") republishPlano(); });
+republishPlano();
 
 // ---------- painel ----------
 function baixar(texto, nome, tipo) {
@@ -51,7 +61,7 @@ function abrir() {
   if (!dlg.open) dlg.showModal();
 }
 function desenha() {
-  const cfg = lerCfg(), salva = () => gravaCfg(cfg);
+  const cfg = lerCfg(), salva = () => { gravaCfg(cfg); republishPlano(); };
   const linha = (l) => h("div", { class: "lem-linha" },
     h("input", { type: "checkbox", checked: l.ativo ? "" : false, "aria-label": "Lembrete ligado", onchange: (e) => { l.ativo = e.target.checked; salva(); } }),
     h("input", { type: "time", value: l.hora, "aria-label": "Hora do lembrete", onchange: (e) => { if (horaValida(e.target.value)) { l.hora = e.target.value; salva(); } else e.target.value = l.hora; } }),
@@ -81,9 +91,13 @@ function desenha() {
         if (!("Notification" in window)) return;
         try { await Notification.requestPermission(); } catch {}
         status.textContent = statusNotificacao();
-      } }, "Ativar notificações")),
+      } }, "Ativar notificações"),
+      h("button", { type: "button", class: "sec", onclick: () => {
+        notificarTeste("Teste de notificação", "Se você viu isto, os avisos do app estão funcionando neste aparelho.", "/tarefas");
+        status.textContent = "Teste enviado: se aparecer uma notificação, está tudo certo.";
+      } }, "Testar notificação")),
     h("h3", {}, "Para avisar com o app fechado"),
-    h("p", {}, "O navegador não deixa um app comum acordar sozinho. A agenda do celular deixa: baixe o arquivo abaixo e abra no seu calendário. Os lembretes ligados viram eventos repetidos, com alarme na hora certa."),
+    h("p", {}, "Com o app aberto ou em segundo plano, os lembretes podem tocar pelo próprio sistema: o app programa os horários no navegador. Se o aparelho suspender tudo, a rota garantida continua sendo a agenda do celular — baixe o arquivo abaixo e abra no seu calendário. Os lembretes ligados viram eventos repetidos, com alarme na hora certa."),
     h("div", { class: "lem-acoes" },
       h("button", { type: "button", class: "principal", onclick: () => {
         const ativos = cfg.lista.filter((l) => l.ativo);

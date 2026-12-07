@@ -10,7 +10,7 @@ import { plural } from "../../lib/formato.js";
 
 /* (o CSS que estava aqui foi para tarefas.css: a CSP não permite injetar <style>) */
 
-export const tDia = h("button", { role: "tab", id: "t-dia", "aria-selected": "false" }, "Meu dia");
+export const tDia = h("button", { role: "tab", id: "t-dia", "aria-selected": "false", "aria-controls": "app" }, "Meu dia");
 
 const diaBusca = h("input", { name: "nome", maxlength: 200, autocomplete: "off", placeholder: "Buscar ou criar tarefa", "aria-label": "Buscar ou criar tarefa", style: "flex:1 1 200px" });
 const diaVer = h("button", { type: "button", class: "btn sec peq" }, "Escolher das existentes");

@@ -116,11 +116,12 @@ document.addEventListener("click", (e) => {
   aplica();
 
   /* --- status de sincronização: alimentado por js/lib/api.js (window.statusSync) --- */
-  const est = { gravando: 0, offline: typeof navigator !== "undefined" && navigator.onLine === false, falhou: false, ultima: 0 };
-  let elSync = null, elTxt = null, timer = null;
+  const est = { gravando: 0, offline: typeof navigator !== "undefined" && navigator.onLine === false, falhou: false, ultima: 0, pend: 0 };
+  let elSync = null, elTxt = null, timer = null, filaTimer = null;
   const hora = (t) => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   function texto() {
     if (est.gravando > 0) return ["salvando", est.gravando === 1 ? "Salvando…" : "Salvando " + est.gravando + " alterações…"];
+    if (est.pend > 0) return ["pendente", est.pend === 1 ? "1 alteração pronta para enviar quando houver conexão" : est.pend + " alterações prontas para enviar quando houver conexão"];
     if (est.falhou) return ["falhou", "Não foi possível salvar a última alteração. Confira antes de tentar de novo."];
     if (est.offline) return ["offline", "Sem conexão · mostrando a cópia deste aparelho"];
     if (est.ultima) return ["ok", "Tudo salvo · " + hora(est.ultima)];
@@ -149,6 +150,18 @@ document.addEventListener("click", (e) => {
   };
   window.addEventListener("offline", () => { est.offline = true; mostra(); });
   window.addEventListener("online", () => { est.offline = false; mostra(); });
+  // Fila de reenvio (js/lib/fila-sync.js): mostra o contador de pendências e dá
+  // uma confirmação suave quando alguma alteração finalmente sobe.
+  window.addEventListener("fila:delta", (e) => { est.pend = (e.detail && e.detail.pendentes) || 0; mostra(); });
+  window.addEventListener("fila:sincronizada", () => piscaConfirmacao("Alterações sincronizadas ✅"));
+  window.addEventListener("fila:sem-sessao", () => piscaConfirmacao("Entre de novo para enviar o que ficou pendente"));
+  function piscaConfirmacao(textoTmp) {
+    if (!elSync) return;
+    clearTimeout(filaTimer);
+    elSync.dataset.estado = "ok";
+    elTxt.textContent = textoTmp;
+    filaTimer = setTimeout(mostra, 2500);
+  }
 
   /* --- aba escondida pelo modo essencial: leva para a primeira aba que continua visível --- */
   function garanteAba() {
@@ -261,3 +274,110 @@ if (typeof document.startViewTransition === "function") {
     document.startViewTransition(function () { location.assign(a.href); });
   });
 }
+
+
+/* ==========================================================================
+   NOVA VERSÃO DISPONÍVEL — avisa quando um deploy novo está pronto e oferece
+   recarregar. Checa pelo evento de controllerchange e também periodicamente.
+   ========================================================================== */
+(function () {
+  let jaOfereceu = false;
+  function oferecerRecarga() {
+    if (jaOfereceu) return;
+    jaOfereceu = true;
+    const msg = document.createElement("span");
+    msg.className = "update-msg";
+    msg.setAttribute("role", "status");
+    msg.textContent = "Nova versão disponível.";
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.textContent = "Atualizar";
+    b.title = "Carrega a versão mais recente deste app neste aparelho.";
+    b.addEventListener("click", () => { try { location.reload(); } catch {} });
+    const barra = document.querySelector(".calma .calma-btns");
+    if (barra) barra.prepend(msg, b);
+    else {
+      const nav = document.querySelector(".produtos");
+      if (nav) nav.after(msg, b);
+    }
+  }
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("controllerchange", oferecerRecarga);
+    setInterval(() => {
+      (async () => {
+        try {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) await reg.update();
+        } catch {}
+      })();
+    }, 5 * 60 * 1000);
+    setTimeout(() => {
+      (async () => {
+        try {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg && reg.waiting) oferecerRecarga();
+        } catch {}
+      })();
+    }, 30 * 1000);
+  }
+})();
+
+/* ===== abas acessíveis: navegação por setas/Home/End (roving tabindex) ===== */
+(function () {
+  const SEL = '[role="tablist"], .tabs';
+  function roving(cont) {
+    const todos = [...cont.querySelectorAll('[role="tab"]')];
+    if (!todos.length) return;
+    const ativa = todos.find((t) => t.getAttribute("aria-selected") === "true" || t.getAttribute("aria-current") === "page" || t.classList.contains("on")) || todos[0];
+    todos.forEach((t) => { t.tabIndex = t === ativa ? 0 : -1; });
+  }
+  let raf = 0;
+  new MutationObserver(() => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => document.querySelectorAll(SEL).forEach(roving));
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "aria-selected", "aria-current"] });
+  document.querySelectorAll(SEL).forEach(roving);
+  document.addEventListener("keydown", (e) => {
+    const alvo = e.target && e.target.closest ? e.target.closest("[role='tab']") : null;
+    if (!alvo) return;
+    const cont = alvo.closest(SEL);
+    if (!cont) return;
+    const lista = [...cont.querySelectorAll('[role="tab"]')].filter((b) => b.offsetParent !== null);
+    const i = lista.indexOf(alvo);
+    if (i < 0) return;
+    let j = i;
+    if (e.key === "ArrowRight") j = (i + 1) % lista.length;
+    else if (e.key === "ArrowLeft") j = (i - 1 + lista.length) % lista.length;
+    else if (e.key === "Home") j = 0;
+    else if (e.key === "End") j = lista.length - 1;
+    else return;
+    e.preventDefault();
+    lista.forEach((t) => { t.tabIndex = -1; });
+    lista[j].tabIndex = 0;
+    lista[j].focus();
+  });
+})();
+
+/* ===== link "pular para o conteúdo" (acessibilidade por teclado) ===== */
+document.addEventListener("click", (e) => {
+  const a = e.target && e.target.closest ? e.target.closest("a.skip-link") : null;
+  if (!a) return;
+  const id = (a.getAttribute("href") || "").replace(/^#/, "");
+  if (!id) return;
+  e.preventDefault();
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+  el.setAttribute("tabindex", "-1");
+  el.focus({ preventScroll: true });
+});
+
+/* ===== badge do ícone: zera quando o app volta a ficar visível ===== */
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden) return;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (reg && reg.controller) reg.controller.postMessage({ type: "badge-reset" });
+  } catch {}
+});

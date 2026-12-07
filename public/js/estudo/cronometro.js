@@ -8,21 +8,47 @@ import { hojeBR } from "../lib/datas.js";
 import { $, confirmar, h } from "../lib/dom.js";
 import { fmtT, hm } from "../lib/formato.js";
 import { alvoMs, estadoRegressiva, legendaTempo, rotuloAlvo, textoTempo } from "../lib/regressiva.js";
+import { agendarFimCronometro, limparProdutor } from "../lib/agenda.js";
+import { ligarWakeLock, soltarWakeLock } from "../lib/wake-lock.js";
 
 export const cronLer = () => { try { const c = JSON.parse(localStorage.getItem(CRON)); return c && c.assunto && c.t0 ? c : null; } catch { return null; } };
-export const cronSalvar = (c) => { try { c ? localStorage.setItem(CRON, JSON.stringify(c)) : localStorage.removeItem(CRON); } catch {} };
+export const cronSalvar = (c) => {
+  try { c ? localStorage.setItem(CRON, JSON.stringify(c)) : localStorage.removeItem(CRON); } catch {}
+  sincronizaAgendaEstudo(); // toda mudança de estado refaz (ou apaga) a programação do aviso
+};
 export const cronMs = (c) => (c.acc || 0) + (c.pausado ? 0 : Date.now() - c.t0);
 const ALVO_K = "estudo_ultalvo";
 const alvoPref = () => { try { return Number(localStorage.getItem(ALVO_K)) || 0; } catch { return 0; } };
 // contagem escolhida agora; sem escolha, vale a sugerida para o tipo (Prática oral = 10 min, Simulado = 3 h) ou a última usada
 const alvoDe = (tipo) => S.alvoSel ?? ALVO_TIPO[tipo] ?? alvoPref();
-export function cronIniciar() { if (!S.selAssunto) return; cronSalvar({ id: Date.now(), assunto: S.selAssunto, tipo: S.tipoSel, t0: Date.now(), acc: 0, pausado: false, alvo: alvoMs(alvoDe(S.tipoSel)) }); S.alvoSel = undefined; renderizar(); }
+// Revisa a agenda do Service Worker conforme o cronômetro deste aparelho: quando há
+// contagem correndo, programa o aviso do fim; quando não há mais, apaga a programação.
+function sincronizaAgendaEstudo() {
+  try {
+    const c = cronLer();
+    if (!c || c.pausado) { limparProdutor("estudo-cronometro").catch(() => {}); return; }
+    const resta = (c.alvo || 0) - cronMs(c);
+    if (!c.alvo || resta <= 0) { limparProdutor("estudo-cronometro").catch(() => {}); return; }
+    const a = assuntoPor(c.assunto);
+    agendarFimCronometro("estudo-cronometro", "Fim do cronômetro de estudo", (a && a.titulo) || "", resta, "/estudo").catch(() => {});
+  } catch {
+    limparProdutor("estudo-cronometro").catch(() => {});
+  }
+}
+export function cronIniciar() {
+  if (!S.selAssunto) return;
+  const alvo = alvoMs(alvoDe(S.tipoSel));
+  cronSalvar({ id: Date.now(), assunto: S.selAssunto, tipo: S.tipoSel, t0: Date.now(), acc: 0, pausado: false, alvo });
+  S.alvoSel = undefined;
+  if (alvo) ligarWakeLock("estudo").catch(() => {});
+  renderizar();
+}
 export function cronPausa() { const c = cronLer(); if (!c) return; if (c.pausado) { c.pausado = false; c.t0 = Date.now(); } else { c.acc = cronMs(c); c.pausado = true; } cronSalvar(c); renderizar(); }
 export async function cronConcluir() {
   const c = cronLer(); if (!c) return;
   if (c.tipo === "Revisão") { c.acc = cronMs(c); c.pausado = true; c.avaliar = true; cronSalvar(c); return renderizar(); } // pede a nota antes de registrar
   const min = Math.max(1, Math.round(cronMs(c) / 60000));
-  if (await registrarSessao(c.assunto, min, hojeBR(), c.tipo)) { cronSalvar(null); renderizar(); }
+  if (await registrarSessao(c.assunto, min, hojeBR(), c.tipo)) { cronSalvar(null); soltarWakeLock().catch(() => {}); renderizar(); }
 }
 // atualiza o tempo (restante, se houver contagem regressiva), a faixa que encolhe e a legenda
 function pintaTempo() {

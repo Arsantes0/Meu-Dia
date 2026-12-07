@@ -1,7 +1,33 @@
-const V = "v72";
+// Service Worker do Meu Dia: pré-cache das páginas e arquivos + agenda de avisos.
+// v73: a lista ASSETS passou a ser gerada no build (scripts/gerar-sw-assets.mjs) e
+// entraram os timers persistentes de lembretes/cronômetros vindos do app.
+const V = "v73";
+// >>> [sw-assets] bloco gerado por scripts/gerar-sw-assets.mjs — não editar à mão >>>
 const ASSETS = [
-  "/tarefas", "/casa", "/tempo", "/leitura", "/estudo", "/manifest.json", "/icon-192.png", "/icon-512.png", "/icon.svg", "/comum.css", "/tempo.css", "/casa.css", "/tarefas.css", "/leitura.css", "/estudo.css", "/comum.js",
+  "/tarefas",
+  "/casa",
+  "/tempo",
+  "/leitura",
+  "/estudo",
+  "/dados",
+  "/manifest.json",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/icon.svg",
+  "/casa.css",
+  "/casa.html",
+  "/comum.css",
+  "/comum.js",
+  "/dados.css",
+  "/dados.html",
+  "/estudo.css",
+  "/estudo.html",
+  "/icon-maskable-192.png",
+  "/icon-maskable-512.png",
   "/js/casa/main.js",
+  "/js/dados/coletar.js",
+  "/js/dados/main.js",
+  "/js/dados/montar.js",
   "/js/estudo/abas/analises.js",
   "/js/estudo/abas/assuntos.js",
   "/js/estudo/abas/desempenho.js",
@@ -21,6 +47,8 @@ const ASSETS = [
   "/js/estudo/sessao.js",
   "/js/estudo/sync.js",
   "/js/estudo/ui.js",
+  "/js/guia/conteudo.js",
+  "/js/guia/main.js",
   "/js/leitura/abas/analises.js",
   "/js/leitura/abas/livros.js",
   "/js/leitura/abas/metas.js",
@@ -36,24 +64,29 @@ const ASSETS = [
   "/js/leitura/sessao.js",
   "/js/leitura/sync.js",
   "/js/leitura/ui.js",
+  "/js/lembretes/alarme.js",
+  "/js/lembretes/avisos.js",
+  "/js/lembretes/cfg.js",
+  "/js/lembretes/core.js",
+  "/js/lembretes/main.js",
+  "/js/lib/agenda.js",
   "/js/lib/api.js",
   "/js/lib/datas.js",
   "/js/lib/dom.js",
-  "/js/lib/erro.js",
   "/js/lib/erro-humano.js",
-  "/js/lib/regressiva.js",
-  "/js/guia/main.js",
-  "/js/guia/conteudo.js",
-  "/js/lembretes/main.js",
-  "/js/lembretes/core.js",
-  "/js/lembretes/cfg.js",
-  "/js/lembretes/avisos.js",
-  "/js/lembretes/alarme.js",
+  "/js/lib/erro.js",
   "/js/lib/estat.js",
   "/js/lib/exportar.js",
+  "/js/lib/fila-sync.js",
   "/js/lib/formato.js",
   "/js/lib/login.js",
+  "/js/lib/regressiva.js",
+  "/js/lib/repeticao-ui.js",
+  "/js/lib/repeticao.js",
   "/js/lib/resumo.js",
+  "/js/lib/sessaoApp.js",
+  "/js/lib/sincronizar.js",
+  "/js/lib/wake-lock.js",
   "/js/tarefas/abas/analises.js",
   "/js/tarefas/abas/dia.js",
   "/js/tarefas/abas/hoje.js",
@@ -66,8 +99,8 @@ const ASSETS = [
   "/js/tarefas/estado.js",
   "/js/tarefas/main.js",
   "/js/tarefas/novo.js",
-  "/js/tarefas/ordem.js",
   "/js/tarefas/ordem-core.js",
+  "/js/tarefas/ordem.js",
   "/js/tarefas/sessao.js",
   "/js/tarefas/sync.js",
   "/js/tarefas/ui.js",
@@ -97,8 +130,20 @@ const ASSETS = [
   "/js/tempo/sessao.js",
   "/js/tempo/sync.js",
   "/js/tempo/ui.js",
+  "/leitura.css",
+  "/leitura.html",
+  "/tarefas.css",
+  "/tarefas.html",
+  "/tempo.css",
+  "/tempo.html",
 ];
-const pagina = (p) => (p === "/tarefas" || p === "/tarefas/" ? "/tarefas" : p === "/casa" || p === "/casa/" ? "/casa" : p === "/leitura" || p === "/leitura/" ? "/leitura" : p === "/estudo" || p === "/estudo/" ? "/estudo" : p === "/tempo" || p === "/tempo/" ? "/tempo" : "/tarefas");
+// <<< [sw-assets] fim do bloco gerado <<<
+
+const pagina = (p) => {
+  const k = String(p || "").replace(/\/+$/, "") || "/";
+  const canon = { "/tarefas": "/tarefas", "/casa": "/casa", "/tempo": "/tempo", "/leitura": "/leitura", "/estudo": "/estudo", "/dados": "/dados" };
+  return canon[k] || "/tarefas";
+};
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(V).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
@@ -135,12 +180,201 @@ self.addEventListener("fetch", (e) => {
   }));
 });
 
+/* ====================== AGENDA DE AVISOS PROGRAMADOS ====================== */
+// O app (lembretes e cronômetros) envia os horários já calculados no fuso local:
+//   {type:"agenda-set", produtor:"lembrnetes", itens:[{chave,titulo,corpo,url,tag,atMs}]}
+//   {type:"agenda-remove", produtor:"tempo-cronometro", chaves?:[...]}
+//   {type:"badge-reset"}
+// Os itens ficam em IndexedDB e o Service Worker mantém um timer em cadeia. É um
+// REFORÇO de aviso (funciona com a página fechada apenas enquanto o navegador
+// mantiver o Service Worker vivo e o aparelho ligado); a agenda do celular (.ics)
+// continua sendo a rota garantida. Avisos vencidos demais (app fechado por horas)
+// são silenciados, para não virar rajada ao reconectar.
+const AG_DB = "meudia-agenda";
+const AG_ITENS = "itens";
+const AG_META = "meta";
+const AG_ATRASO_MAX_MS = 2 * 3600 * 1000; // tolerância máxima para entregar um aviso vencido
+let agDBPromise = null;
+let agTimer = null;
+
+function abrirAgDB() {
+  if (!agDBPromise) {
+    agDBPromise = new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(AG_DB, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(AG_ITENS)) db.createObjectStore(AG_ITENS, { keyPath: "chave" });
+          if (!db.objectStoreNames.contains(AG_META)) db.createObjectStore(AG_META, { keyPath: "k" });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch { resolve(null); }
+    });
+  }
+  return agDBPromise;
+}
+
+function agTodos(db, loja) {
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(loja, "readonly");
+      const req = tx.objectStore(loja).getAll();
+      tx.oncomplete = () => resolve(req.result || []);
+      tx.onerror = () => resolve([]);
+    } catch { resolve([]); }
+  });
+}
+
+function agPut(db, loja, valor) {
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(loja, "readwrite");
+      tx.objectStore(loja).put(valor);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch { resolve(false); }
+  });
+}
+
+function agDel(db, loja, chave) {
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(loja, "readwrite");
+      tx.objectStore(loja).delete(chave);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch { resolve(false); }
+  });
+}
+
+/** Substitui todos os itens de um produtor pelos novos (chamada única por refresh). */
+async function agSubstituirProdutor(db, produtor, itens) {
+  const antigos = await agTodos(db, AG_ITENS);
+  for (const a of antigos) {
+    if (a.produtor === produtor) await agDel(db, AG_ITENS, a.chave);
+  }
+  for (const it of itens) {
+    if (!it || !it.chave) continue;
+    await agPut(db, AG_ITENS, {
+      chave: it.chave,
+      produtor: produtor || "sem-produtor",
+      titulo: String(it.titulo || "Meu Dia").slice(0, 80),
+      corpo: String(it.corpo || "").slice(0, 180),
+      url: typeof it.url === "string" && /^\//.test(it.url) ? it.url : "/tarefas",
+      tag: it.tag ? String(it.tag) : undefined,
+      atMs: Number(it.atMs) || 0,
+    });
+  }
+}
+
+async function agLimparProdutor(db, produtor) {
+  const antigos = await agTodos(db, AG_ITENS);
+  for (const a of antigos) {
+    if (a.produtor === produtor) await agDel(db, AG_ITENS, a.chave);
+  }
+}
+
+async function agApagarChaves(db, chaves) {
+  for (const k of chaves || []) await agDel(db, AG_ITENS, k);
+}
+
+async function agMetaN(delta) {
+  const db = await abrirAgDB();
+  if (!db) return 0;
+  const metas = await agTodos(db, AG_META);
+  const atual = Number((metas.find((m) => m.k === "badge") || {}).n || 0) + delta;
+  const seguro = Math.max(0, Math.min(atual, 99));
+  await agPut(db, AG_META, { k: "badge", n: seguro });
+  return seguro;
+}
+
+function agBroadcast(payload) {
+  self.clients.matchAll({ type: "window" }).then((ws) => {
+    ws.forEach((w) => { try { w.postMessage(payload); } catch {} });
+  });
+}
+
+/** Dispara uma notificação e soma no badge do app (ícone com pontinho/contagem). */
+async function agNotificar(it) {
+  try {
+    await self.registration.showNotification(it.titulo || "Meu Dia", {
+      body: it.corpo || "",
+      tag: it.tag || it.chave,
+      icon: "/icon-192.png",
+      vibrate: [120, 60, 120],
+      data: { url: it.url || "/tarefas" },
+    });
+  } catch (e) {
+    console.warn("[agenda] a notificação falhou:", e && e.message);
+  }
+  try {
+    const n = await agMetaN(1);
+    if (self.registration && self.registration.setAppBadge) await self.registration.setAppBadge(n);
+  } catch {}
+}
+
+/** Marca como entregue e sai da agenda; avisa as páginas abertas para anotarem. */
+async function agEncerrar(db, it, entregar) {
+  await agDel(db, AG_ITENS, it.chave);
+  if (entregar) await agNotificar(it);
+  agBroadcast({ type: "agenda-disparado", chave: it.chave, produtor: it.produtor, titulo: it.titulo, corpo: it.corpo, url: it.url, entregue: !!entregar });
+}
+
+/** Processa vencidos e arma o timer para o próximo horário. */
+async function agProcessar() {
+  clearTimeout(agTimer);
+  const db = await abrirAgDB();
+  if (!db) return;
+  let itens = await agTodos(db, AG_ITENS);
+  const agora = Date.now();
+  itens.sort((a, b) => a.atMs - b.atMs);
+  for (const it of itens) {
+    if (it.atMs > agora) continue;
+    const atraso = agora - it.atMs;
+    await agEncerrar(db, it, atraso <= AG_ATRASO_MAX_MS); // vence dentro da tolerância? entrega; senão, silencia
+  }
+  const futuros = (await agTodos(db, AG_ITENS)).filter((x) => x.atMs > Date.now());
+  if (futuros.length) {
+    const espera = Math.min(futuros[0].atMs - Date.now(), 2147483647);
+    agTimer = setTimeout(() => { agProcessar().catch(() => {}); }, Math.max(1000, espera));
+  }
+}
+
+self.addEventListener("message", (event) => {
+  const msg = event.data || {};
+  if (!msg || !msg.type) return;
+  const trabalho = (async () => {
+    if (msg.type === "agenda-set") {
+      const db = await abrirAgDB();
+      if (db) { await agSubstituirProdutor(db, msg.produtor, Array.isArray(msg.itens) ? msg.itens : []); await agProcessar(); }
+    } else if (msg.type === "agenda-remove") {
+      const db = await abrirAgDB();
+      if (db) {
+        if (msg.produtor) await agLimparProdutor(db, msg.produtor);
+        if (Array.isArray(msg.chaves)) await agApagarChaves(db, msg.chaves);
+        await agProcessar();
+      }
+    } else if (msg.type === "badge-reset") {
+      try {
+        if (self.registration && self.registration.setAppBadge) await self.registration.setAppBadge(0);
+        const db = await abrirAgDB();
+        if (db) await agPut(db, AG_META, { k: "badge", n: 0 });
+      } catch {}
+    } else if (msg.type === "ping") {
+      try { event.source && event.source.postMessage && event.source.postMessage({ type: "pong", versao: V }); } catch {}
+    }
+  })();
+  event.waitUntil(trabalho.catch((e) => console.warn("[agenda]", e && e.message)));
+});
+
 // toque na notificação: foca o app (ou abre a página do lembrete)
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const url = (e.notification.data && e.notification.data.url) || "/tarefas";
   e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((ws) => {
-    const w = ws.find((x) => new URL(x.url).pathname.replace(/\/$/, "") === url);
+    const alvo = url.replace(/\/$/, "");
+    const w = ws.find((x) => new URL(x.url).pathname.replace(/\/$/, "") === alvo);
     if (w) return w.focus();
     return ws.length && ws[0].navigate ? ws[0].navigate(url).then((x) => x && x.focus()) : clients.openWindow(url);
   }));

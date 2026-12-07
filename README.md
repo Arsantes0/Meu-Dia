@@ -176,3 +176,22 @@ Sem dependências nem build: tudo roda direto no Node.
   `node --test` (na raiz do projeto; ele acha a pasta `test/` sozinho. `node --test test/` não funciona no Node 22) — requer Node 22+ (em versões anteriores: `node --experimental-require-module test/*.test.mjs`)
 - **Consistência das colunas** do Notion × `src/colunas.js`: compara as bases reais de produção e de preview, acusa coluna faltante ou de tipo errado (usa a API do Notion com o mesmo token do Worker):
   `NOTION_TOKEN=<token> node scripts/checar-colunas.mjs`
+## Novidades desta versão (v73)
+
+- **Fila de reenvio automática**: gravações perdidas por rede ou servidor ficam guardadas no aparelho (IndexedDB em `public/js/lib/fila-sync.js`) e são tentadas sozinhas quando a conexão volta. Cada operação carrega uma chave de idempotência (`X-Idempotencia-Key`); o Worker memoriza a primeira resposta em `src/idempotencia.js` e nunca executa duas vezes a mesma alteração.
+- **Lembretes e alarmes com o app fechado**: os horários passam a viver no Service Worker (timers persistentes, `showNotification` com `tag`, badge com nº de pendências e abertura no link certo). A ponte está em `public/js/lib/agenda.js`; o painel ganhou o botão "Testar notificação". No cronômetro, há WakeLock opcional (“manter a tela acesa”) enquanto a contagem corre. Limitação honesta: Android suspende o navegador; iOS impõe regras próprias — mantenha o `.ics` como rota alternativa para a agenda do celular.
+- **Atualização visível de PWA**: o aviso “Nova versão disponível” aparece sozinho (evento `controllerchange` + checagens periódicas) e oferece recarregar. A lista de assets do SW passa a ser gerada no build (abaixo).
+- **Abas acessíveis por teclado**: navegação com setas, Home e End (roving tabindex), `aria-controls` ligando aba ↔ painel e link “Pular para o conteúdo”.
+- **CI mínimo** (GitHub Actions): roda `npm test`, `npm run check:js` e `npm run sw:check` nos pushes e PRs.
+- **Ícones maskable dedicados** (`icon-maskable-192.png` / `icon-maskable-512.png`) no manifesto, para o fluxo de instalação no Android.
+
+### Comandos úteis (Node 22+)
+
+```bash
+npm test              # testes das regras puras (repetição, ordenação, semanas…)
+npm run check:js      # faz o parse de todos os .js entregues aos navegadores
+npm run sw:assets     # regenera a lista de assets pré-cacheados no public/sw.js
+npm run sw:check      # confere se a lista do SW está atualizada (usado no CI)
+```
+
+> Observação: `test/ordem-core.test.mjs` usa `describe`/`it` do `node:test` (Node 22+). Em Node 18 acusa ausência desses exports — é limitação do ambiente, não do projeto.

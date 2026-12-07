@@ -1,34 +1,70 @@
-import { MSG_DEMORA, MSG_SEM_REDE, humanizaErro } from "./erro-humano.js";
 // Chamadas à API do Worker (o site e a API ficam no mesmo endereço).
 // Cada página cria a sua com criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp? }).
 // mensagemHttp(status) é o texto do erro quando o servidor não manda uma mensagem própria.
 // Informa ao status de sincronização (faixa "Tudo salvo · Salvando… · Sem conexão", em comum.js) o que está acontecendo.
+// Falhas de rede/servidor viram entradas numa FILA de reenvio (js/lib/fila-sync.js):
+// são tentadas de novo sozinhas quando a conexão volta, SEM duplicar nada — cada
+// pedido carrega uma chave de idempotência calculada a partir da URL + corpo, e o
+// Worker memoriza a primeira resposta daquela chave (src/idempotencia.js).
+import { MSG_DEMORA, MSG_SEM_REDE, humanizaErro } from "./erro-humano.js";
+import { adicionar } from "./fila-sync.js";
+
 const avisa = (...a) => { try { if (typeof window.statusSync === "function") window.statusSync(...a); } catch {} };
+
+// Chave estável para cada pedido: mesma URL + mesmo corpo => mesma chave. Assim um
+// reenvio (automático ou manual) é reconhecido como repetição pelo servidor.
+async function chaveDoPedido(caminho, corpo) {
+  const texto = caminho + "|" + JSON.stringify(corpo ?? null);
+  try {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+    const b = new Uint8Array(buf);
+    let hex = "";
+    for (let i = 0; i < 12; i++) hex += b[i].toString(16).padStart(2, "0");
+    return "idem" + hex;
+  } catch {}
+  try { return "idem" + crypto.randomUUID(); } catch {}
+  return "idem" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
+
 export function criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp = () => "Não foi possível concluir agora. Tente de novo em instantes." }) {
   const marcaGravacao = () => { try { localStorage.setItem(chaveUltimaGravacao, String(Date.now())); } catch {} };
   const gravouHaPouco = () => { try { return Date.now() - Number(localStorage.getItem(chaveUltimaGravacao) || 0) < 60000; } catch { return true; } };
   async function chamar(caminho, corpo, metodo) {
     if (!metodo) metodo = corpo ? "POST" : "GET"; // com corpo e sem método informado é POST (GET com corpo o navegador recusa)
     const grava = metodo !== "GET";
+    const idemKey = grava ? await chaveDoPedido(caminho, corpo) : null;
     if (grava) { marcaGravacao(); avisa("inicio", true); }
     let r;
     try {
       r = await fetch(caminho, {
         method: metodo || "GET", credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(idemKey ? { "X-Idempotencia-Key": idemKey } : {}) },
         body: corpo ? JSON.stringify(corpo) : undefined,
         signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(20000) : undefined,
       });
     } catch (e) {
       // tempo esgotado não é falta de internet: o servidor só demorou a responder
       const demora = e?.name === "TimeoutError" || e?.name === "AbortError";
+      if (grava) {
+        // A resposta pode ter se perdido no caminho: enfileira a MESMA operação para
+        // tentar de novo mais tarde; se ela já tiver chegado, o servidor devolve a
+        // primeira resposta (deduplicação pela chave acima).
+        adicionar({ chave: idemKey, url: caminho, metodo, corpo }).catch(() => {});
+      }
       avisa("fim", grava, demora ? "servidor" : "rede");
       throw new Error(demora ? MSG_DEMORA : MSG_SEM_REDE);
     }
     finally { if (grava) marcaGravacao(); }
     const d = await r.json().catch(() => ({}));
     if (r.status === 401) { avisa("fim", grava, "sessao"); aoSessaoExpirada("Sessão expirada. Entre novamente."); const e = new Error("Sessão expirada. Entre novamente."); e.login = true; throw e; }
-    if (!r.ok) { avisa("fim", grava, "servidor"); throw new Error(humanizaErro(r.status, d.erro) || mensagemHttp(r.status)); }
+    if (!r.ok) {
+      if (grava && r.status >= 500) {
+        // erro passageiro do servidor: tenta de novo sozinho mais tarde (mesma chave)
+        adicionar({ chave: idemKey, url: caminho, metodo, corpo }).catch(() => {});
+      }
+      avisa("fim", grava, "servidor");
+      throw new Error(humanizaErro(r.status, d.erro) || mensagemHttp(r.status));
+    }
     avisa("fim", grava, "ok");
     return d;
   }

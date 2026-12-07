@@ -16,7 +16,8 @@
 <link rel="stylesheet" href="/tarefas.css">
 </head>
 <body class="pg-tarefas">
-<main>
+      <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+<main id="conteudo">
   <nav class="produtos" aria-label="Aplicativos">
     <a href="/tarefas" aria-current="page">Tarefas</a>
     <a href="/casa">Casa</a>
@@ -30,9 +31,9 @@
   </header>
   <p class="resumo" id="resumo"></p>
   <nav role="tablist">
-    <button role="tab" id="t-hoje" aria-selected="true">Tarefas</button>
-    <button role="tab" id="t-manut" aria-selected="false">Manutenção</button>
-    <button role="tab" id="t-analises" aria-selected="false">Análises</button>
+    <button role="tab" id="t-hoje" aria-controls="app" aria-selected="true">Tarefas</button>
+    <button role="tab" id="t-manut" aria-controls="app" aria-selected="false">Manutenção</button>
+    <button role="tab" id="t-analises" aria-controls="app" aria-selected="false">Análises</button>
   </nav>
   <div id="erro"></div>
   <form class="novo" id="novo" hidden>
@@ -44,7 +45,7 @@
     <input name="data" type="date" aria-label="Data de vencimento" hidden>
     <button class="btn">Adicionar</button>
   </form>
-  <div id="app">
+  <div id="app" role="tabpanel" aria-label="Conteúdo da aba atual">
     <div class="skels" aria-hidden="true">
       <div class="skel"></div><div class="skel"></div><div class="skel"></div>
     </div>

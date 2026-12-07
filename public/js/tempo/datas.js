@@ -3,6 +3,7 @@ import { hojeBR, somaDias } from "../lib/datas.js";
 
 export const hojeStr = hojeBR;
 export const addDias = somaDias;
+export { somaDias }; // nome original, esperado por usos externos/testes
 const dt = (s) => new Date(s + "T12:00:00Z");
 export const dow = (s) => dt(s).getUTCDay(); // 0 = domingo
 export const dsem = (s) => (dow(s) + 6) % 7; // posição na semana: 0 = segunda … 6 = domingo (a semana começa na segunda)

@@ -22,6 +22,7 @@
 //   src/rotas/*.js       uma rota por assunto: tempo, leitura, estudo, tarefas
 //   public/js/estudo/revisao.js  regra das revisões espaçadas (compartilhada com o navegador)
 import { SESSAO_SEG, bloqueado, criaToken, falhou, lerCookie, senhaOk, setCookie, tokenOk } from "./auth.js";
+import { guardarVista, lerVista, respostaDaVista } from "./idempotencia.js";
 import { limpaCache } from "./notion.js";
 import { rotasEstudo } from "./rotas/estudo.js";
 import { rotasLeitura } from "./rotas/leitura.js";
@@ -78,12 +79,28 @@ export default {
       // Todas as outras rotas exigem sessão válida
       if (!(await tokenOk(env, lerCookie(req)))) throw new HttpErr(401, "Não autenticado");
 
+      // Deduplicação de retries (X-Idempotencia-Key): quem tenta de novo uma gravação
+      // que talvez tenha se perdido na rede recebe exatamente a primeira resposta
+      // registrada para aquela chave — nada executa duas vezes. Sem a chave, tudo
+      // funciona como sempre.
+      const idemKey = req.headers.get("X-Idempotencia-Key") || null;
+      if (idemKey && !fresco) {
+        const vista = await lerVista(env, idemKey, rota);
+        if (vista) return respostaDaVista(vista);
+      }
+
       if (grava) limpaCache(); // antes de gravar (e de novo no fim, no "finally")
 
       const c = { req, env, url, rota, fresco, grava };
       for (const tratar of ROTAS) {
         const resposta = await tratar(c);
-        if (resposta) return resposta;
+        if (resposta) {
+          if (idemKey && grava && resposta.status < 500) {
+            // memoriza a resposta desta gravação para eventuais reenvios
+            await guardarVista(env, idemKey, rota, resposta).catch(() => {});
+          }
+          return resposta;
+        }
       }
       return json({ erro: "Rota não encontrada" }, 404);
     } catch (e) {

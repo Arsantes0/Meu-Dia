@@ -272,8 +272,8 @@ main:has(#cfg:not([hidden])) #msg:not(:empty),main:has(#app input[type=password]
 .sync{display:inline-flex;align-items:center;gap:var(--e2);margin:0;font-size:var(--fs-sm);line-height:var(--lh-dense);color:var(--mute)}
 .sync-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ok)}
 .sync[data-estado=conectando] .sync-dot{background:var(--none)}
-.sync[data-estado=salvando] .sync-dot,.sync[data-estado=offline] .sync-dot,.sync[data-estado=falhou] .sync-dot{background:var(--pend)}
-.sync[data-estado=falhou],.sync[data-estado=offline]{color:var(--pend-ink)}
+.sync[data-estado=salvando] .sync-dot,.sync[data-estado=offline] .sync-dot,.sync[data-estado=falhou] .sync-dot,.sync[data-estado=pendente] .sync-dot{background:var(--pend)}
+.sync[data-estado=falhou],.sync[data-estado=offline],.sync[data-estado=pendente]{color:var(--pend-ink)}
 .calma-btns{display:flex;flex-wrap:wrap;gap:var(--e1)}
 .calma .chip{min-height:40px;padding:6px 12px;font-size:.8125rem}
 /* Tempo tem uma regra global ".pg-tempo button" (fundo primário, largura 100%) que ganha de .chip; aqui o botão da faixa volta a ser igual ao das outras páginas */
@@ -406,3 +406,13 @@ nav[role=tablist] button:active,.tabs button:active{opacity:.75}
 .skel:nth-child(2){width:72%}
 .skel:nth-child(3){width:54%}
 @keyframes skel-shim{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* ==========================================================================
+   ACESSÓRIOS DE ACESSIBILIDADE E AVISO DE ATUALIZAÇÃO — complementam o sistema
+   visual compartilhado (pular para o conteúdo, "nova versão disponível" e foco
+   das abas navegáveis por teclado).
+   ========================================================================== */
+.skip-link{position:absolute;left:-999px;top:auto;width:1px;height:1px;overflow:hidden;z-index:1000;font-size:.875rem}
+.skip-link:focus{left:var(--e3);top:var(--e3);width:auto;height:auto;padding:8px 14px;background:var(--primary);color:var(--primary-ink);border-radius:var(--r-sm);font-weight:var(--fw-semibold);box-shadow:var(--shadow-md)}
+.update-msg{display:inline-flex;align-items:center;gap:var(--e2);font-size:var(--fs-sm);color:var(--mute)}
+[role="tab"]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-pill)}

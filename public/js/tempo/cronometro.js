@@ -7,6 +7,8 @@ import { criarRegistro, somarTempo } from "./registros.js";
 import { $, confirmar } from "../lib/dom.js";
 import { fmtT } from "../lib/formato.js";
 import { OPCOES_ALVO, alvoMs, estadoRegressiva, legendaTempo, rotuloAlvo, textoTempo } from "../lib/regressiva.js";
+import { agendarFimCronometro, limparProdutor } from "../lib/agenda.js";
+import { ligarWakeLock, soltarWakeLock } from "../lib/wake-lock.js";
 
 // cron = { cat, nome, data, t0 (início do trecho atual), acc (ms já acumulados), pausado, alvo (ms da contagem regressiva; 0 = contar para cima) }
 const TITULO = document.title;
@@ -33,6 +35,7 @@ export function cronUI() {
     ? `<div class="grid"><button data-ac="cronPausar"${dis}>${S.cron.pausado ? "Retomar" : "Pausar"}</button><button data-ac="cronParar"${dis}>${S.cronSalvando ? "Salvando…" : "Parar e salvar"}</button><button class="u-w100 sec full"  data-ac="cronDescartar"${dis}>Descartar</button></div>`
     : `<button data-ac="cronIniciar">Iniciar</button>`;
   cronTick();
+  agendaFimDoCronometro(); // mantém a agenda alinhada em qualquer redesenho da tela
 }
 // opções de contagem: só dá para trocar antes de iniciar
 function montaAlvo(run) {
@@ -62,12 +65,34 @@ function cronTick() {
 }
 setInterval(cronTick, 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) cronTick(); });
+
+// ---------- integração com a agenda (Service Worker) e WakeLock ----------
+// Com contagem regressiva ligada, o app pede para manter a tela acesa (quando o
+// aparelho permite) e programa o aviso no Service Worker — ele toca mesmo com a
+// página fechada ou escondida atrás de outro app. Sem contagem, nada é agendado.
+function ligaWakeSePrecisa() {
+  try {
+    if (S.cron && S.cron.alvo) ligarWakeLock("registro").catch(() => {});
+  } catch {}
+}
+function agendaFimDoCronometro() {
+  try {
+    if (!S.cron || S.cron.pausado || !S.cron.alvo) throw new Error("sem contagem ativa");
+    const resta = S.cron.alvo - decorrido();
+    if (resta <= 0) throw new Error("já venceu");
+    agendarFimCronometro("tempo-cronometro", "Fim da contagem · " + S.cron.cat, S.cron.nome || "", resta, "/tempo").catch(() => {});
+  } catch {
+    limparProdutor("tempo-cronometro").catch(() => {});
+  }
+}
 export function cronIniciar() {
   const lv = $("c-livro"), pg = $("c-pags");
   const liv = lv && lv.selectedOptions[0] ? lv.selectedOptions[0].textContent : "";
   const npg = pg && Number.isFinite(Number(pg.value)) && Number(pg.value) > 0 ? Number(pg.value) : 0;
   S.cron = { id: Date.now(), cat: $("c-cat").value, nome: $("c-nome").value.trim(), t0: Date.now(), acc: 0, pausado: false, data: hojeStr(), alvo: alvoMs($("c-alvo").value), livro: liv, paginas: npg };
   ls.set("tempo_ultcat", S.cron.cat); guardaCron(); cronUI();
+  ligaWakeSePrecisa();
+  agendaFimDoCronometro();
 }
 export function cronCat() { ls.set("tempo_ultcat", $("c-cat").value); }
 export function cronNome() { if (S.cron) { S.cron.nome = $("c-nome").value; guardaCron(); } }
@@ -76,8 +101,13 @@ export function cronPausar() {
   if (S.cron.pausado) { S.cron.t0 = Date.now(); S.cron.pausado = false; }
   else { S.cron.acc = decorrido(); S.cron.pausado = true; }
   guardaCron(); cronUI();
+  agendaFimDoCronometro(); // reprograma (ou cancela) o aviso conforme pausa/retomada
 }
-const cronZera = () => { S.cron = null; guardaCron(); $("c-nome").value = ""; };
+const cronZera = () => {
+  S.cron = null; guardaCron(); $("c-nome").value = "";
+  limparProdutor("tempo-cronometro").catch(() => {});
+  soltarWakeLock().catch(() => {});
+};
 export function cronDescartar(btn) { confirmar(btn, () => { cronZera(); cronUI(); }, "confirmar?"); }
 export async function cronParar() {
   if (!S.cron || S.cronSalvando) return;

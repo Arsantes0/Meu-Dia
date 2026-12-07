@@ -16,7 +16,8 @@
 <link rel="stylesheet" href="/estudo.css">
 </head>
 <body class="pg-estudo">
-<main>
+      <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+<main id="conteudo">
   <nav class="produtos" aria-label="Aplicativos">
     <a href="/tarefas">Tarefas</a>
     <a href="/casa">Casa</a>
@@ -30,13 +31,13 @@
   </header>
   <p class="resumo" id="resumo"></p>
   <nav role="tablist">
-    <button role="tab" id="t-estudar" aria-selected="true">Estudar</button>
-    <button role="tab" id="t-assuntos" aria-selected="false">Assuntos</button>
-    <button role="tab" id="t-plano" aria-selected="false">Plano</button>
-    <button role="tab" id="t-analises" aria-selected="false">Análises</button>
+    <button role="tab" id="t-estudar" aria-controls="app" aria-selected="true">Estudar</button>
+    <button role="tab" id="t-assuntos" aria-controls="app" aria-selected="false">Assuntos</button>
+    <button role="tab" id="t-plano" aria-controls="app" aria-selected="false">Plano</button>
+    <button role="tab" id="t-analises" aria-controls="app" aria-selected="false">Análises</button>
   </nav>
   <div id="erro"></div>
-  <div id="app">
+  <div id="app" role="tabpanel" aria-label="Conteúdo da aba atual">
     <div class="skels" aria-hidden="true">
       <div class="skel"></div><div class="skel"></div><div class="skel"></div>
     </div>
