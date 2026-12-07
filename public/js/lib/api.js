@@ -1,4 +1,4 @@
-import { MSG_SEM_REDE, humanizaErro } from "./erro-humano.js";
+import { MSG_DEMORA, MSG_SEM_REDE, humanizaErro } from "./erro-humano.js";
 // Chamadas à API do Worker (o site e a API ficam no mesmo endereço).
 // Cada página cria a sua com criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp? }).
 // mensagemHttp(status) é o texto do erro quando o servidor não manda uma mensagem própria.
@@ -18,7 +18,12 @@ export function criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp = 
         body: corpo ? JSON.stringify(corpo) : undefined,
         signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(20000) : undefined,
       });
-    } catch { avisa("fim", grava, "rede"); throw new Error(MSG_SEM_REDE); }
+    } catch (e) {
+      // tempo esgotado não é falta de internet: o servidor só demorou a responder
+      const demora = e?.name === "TimeoutError" || e?.name === "AbortError";
+      avisa("fim", grava, demora ? "servidor" : "rede");
+      throw new Error(demora ? MSG_DEMORA : MSG_SEM_REDE);
+    }
     finally { if (grava) marcaGravacao(); }
     const d = await r.json().catch(() => ({}));
     if (r.status === 401) { avisa("fim", grava, "sessao"); aoSessaoExpirada("Sessão expirada. Entre novamente."); const e = new Error("Sessão expirada. Entre novamente."); e.login = true; throw e; }
