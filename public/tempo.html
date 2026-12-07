@@ -40,7 +40,12 @@
   <div class="card dia" data-tab="hoje" id="resumo-dia" aria-label="Resumo do dia"></div>
   <div class="card" data-tab="hoje"><h2>Cronômetro</h2>
     <div class="grid"><div><select id="c-cat" aria-label="Categoria do cronômetro" ></select></div><div id="c-tempo">00:00</div>
+      <div class="full"><select id="c-alvo" aria-label="Contagem regressiva do cronômetro"></select></div>
+      <div class="full regress" id="c-regress" hidden><i></i></div>
+      <div class="full" id="c-legenda" hidden></div>
       <div class="full"><input id="c-nome" type="text" maxlength="200" placeholder="Nome (opcional)" aria-label="Nome do registro do cronômetro" ></div>
+      <div id="c-livro-box" hidden><label for="c-livro">Livro</label><select id="c-livro"><option value="">Sem vincular</option></select></div>
+      <div id="c-pags-box" hidden><label for="c-pags">Páginas lidas</label><input id="c-pags" type="number" min="0" max="10000" inputmode="numeric" placeholder="0"></div>
       <div class="full" id="c-btns"></div></div></div>
   <div class="card" data-tab="hoje">
     <h2 id="reg-titulo">Registrar tempo</h2>
@@ -51,6 +56,8 @@
       <div><label for="f-data">Data</label><input id="f-data" type="date">
         <div class="quick"><button type="button" class="sec" data-ac="porData" data-a="f-data,0">Hoje</button><button type="button" class="sec" data-ac="porData" data-a="f-data,-1">Ontem</button></div></div>
       <div><label for="f-nome">Nome (opcional)</label><input id="f-nome" type="text" placeholder="Ex.: Pesquisa do mestrado"></div>
+      <div id="f-livro-box" hidden><label for="f-livro">Livro</label><select id="f-livro"><option value="">Sem vincular</option></select></div>
+      <div id="f-pags-box" hidden><label for="f-pags">Páginas lidas</label><input id="f-pags" type="number" min="0" max="10000" inputmode="numeric" placeholder="0"></div>
       <div class="full" id="f-sug"></div>
       <div class="full"><button id="btn-reg" data-ac="registrar">Salvar registro</button>
         <button class="u-mt6 u-w100 sec" id="btn-cancel" hidden  data-ac="cancelarEdicao">Cancelar edição</button></div>
@@ -58,11 +65,12 @@
   </div>
   <div class="card" data-tab="hoje"><h2>Últimos registros</h2><div id="lista-filtro" class="chips" role="group" aria-label="Filtrar registros por categoria"></div><div id="lista"></div></div>
 
-  <div class="card" data-tab="semanas"><h2>Semana (dom–sáb) × semana anterior</h2><div id="semana"></div></div>
+  <div class="card" data-tab="semanas"><h2>Semana (seg–dom) × semana anterior</h2><div id="semana"></div></div>
   <div class="card" data-tab="semanas"><h2>Histórico por semana (toque para abrir)</h2><div id="hist"></div></div>
 
   <div class="card" data-tab="meses"><h2>Mês × mês anterior</h2><div id="mes"></div></div>
 
+  <div class="card resumo-humano" data-tab="analises"><h2 class="u-mt0">Em palavras</h2><div id="resumo-humano"></div></div>
   <div class="card" data-tab="analises"><h2>Últimos 14 dias</h2><div id="grafico"></div><div class="det" id="det-grafico" aria-live="polite" hidden></div><div class="leg" id="leg"></div><div class="leg" id="leg-estados"></div></div>
   <div class="card" data-tab="analises"><h2>Mapa de calor (20 semanas)</h2>
     <select id="heat-cat" aria-label="Categoria do mapa de calor"  class="u-mb8"></select><div id="heat"></div><div class="det" id="det-heat" aria-live="polite" hidden></div></div>
@@ -72,10 +80,14 @@
   <div class="card" data-tab="analises"><h2>Consistência (últimos 28 dias)</h2><div id="disp"></div></div>
   <div class="card" data-tab="analises"><h2>Lacunas e quebras de sequência</h2><div id="lac"></div></div>
   <div class="card" data-tab="analises"><h2>Tela: estouros e relação com o produtivo</h2><div id="telaAn"></div></div>
+  <div class="card" data-tab="analises"><h2>Exportar gráficos</h2>
+    <div class="mut u-mb8">Baixa os gráficos desta aba (últimos 14 dias, mapa de calor e média por dia da semana) em SVG e PNG, num arquivo .zip.</div>
+    <button class="sec" data-ac="exportarGraficos">Exportar gráficos (.zip)</button>
+    <div id="exp-msg" class="u-mt8 mut" aria-live="polite" hidden></div></div>
 
   <div class="card" data-tab="ajustes">
     <details open><summary>Metas (minutos; Tela é limite máximo)</summary>
-      <div class="u-mt10 mut">Em Estudo, Leitura e Atividade você escolhe <b>Meta por dia</b> ou <b>N× por semana</b>. Na semanal, cada vez é um dia com pelo menos o mínimo de minutos, em qualquer dia da semana (dom–sáb).</div>
+      <div class="u-mt10 mut">Em Estudo, Leitura e Atividade você escolhe <b>Meta por dia</b> ou <b>N× por semana</b>. Na semanal, cada vez é um dia com pelo menos o mínimo de minutos, em qualquer dia da semana (seg–dom).</div>
       <div class="u-mt10 grid" id="metas" ></div>
       <div class="u-mt12 mut" >Exceções por dia da semana (só nas metas por dia): vazio = usa a meta; 0 = folga (não quebra a sequência)</div>
       <div id="dias"></div>
@@ -94,7 +106,7 @@
 </div>
 </main>
 
-<script src="/tempo.js"></script>
+<script type="module" src="/js/tempo/main.js"></script>
 <script src="/comum.js"></script>
 </body>
 </html>
