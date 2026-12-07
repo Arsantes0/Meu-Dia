@@ -32,7 +32,7 @@ tr.clk{cursor:pointer} tr.sel td{background:var(--track)}
 
 /* chips de minutos (+15, +30, +60, Hoje, Ontem) */
 .quick{display:flex;gap:6px;margin:var(--e2) 0 2px}
-.pg-tempo .quick button{width:auto;min-height:34px;padding:4px 12px;border-radius:999px;font-size:.875rem;border-color:var(--field)}
+.pg-tempo .quick button{width:auto;min-height:40px;padding:4px 12px;border-radius:999px;font-size:.875rem;border-color:var(--field)}
 
 /* ---- Hoje: resumo do dia (progresso + saldo + sequência) e uma linha por categoria ---- */
 .dia-topo{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--e2) var(--e3)}
@@ -92,7 +92,7 @@ details.saldo summary{margin:0;font-size:.9rem}
 .swf{border:1.5px dashed var(--mute)}
 .leg .sws{display:inline-flex;gap:2px}
 #f-sug{display:flex;align-items:center;gap:var(--e2);flex-wrap:wrap}
-.pg-tempo #f-sug button{padding:4px 12px;min-height:34px;border-radius:999px;border-color:var(--field)}
+.pg-tempo #f-sug button{padding:4px 12px;min-height:40px;border-radius:999px;border-color:var(--field)}
 .card.editando{border-color:var(--ink)}
 .edit-info{margin:calc(-1*var(--e1)) 0 var(--e3);padding:var(--e2) 10px;border-radius:var(--r-ctl);background:color-mix(in srgb,var(--primary) 12%,var(--card));font-size:.875rem}
 .reg.editando{background:color-mix(in srgb,var(--primary) 12%,transparent);border-radius:var(--r-ctl);padding-inline:var(--e2)}
