@@ -40,6 +40,12 @@ function render() {
     const alvo = $("pedal-analises");
     Promise.resolve(telaAnalises()).then((blocos) => {
       if (alvo && S.aba === "analises") alvo.replaceChildren(...blocos);
+    }).catch((e) => {
+      if (!alvo || S.aba !== "analises") return;
+      const p = document.createElement("p");
+      p.className = "vazio";
+      p.textContent = "Não foi possível montar as análises agora" + (e && e.message ? " (" + e.message + ")" : "") + ". Tente atualizar.";
+      alvo.replaceChildren(p);
     });
   }
   if (foco && foco !== document.activeElement && foco.isConnected && ($("app")?.contains(foco))) foco.focus({ preventScroll: true });

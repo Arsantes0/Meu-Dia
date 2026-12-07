@@ -138,7 +138,7 @@ export async function telaAnalises() {
     ),
   );
 
-  const cSemana = semanaCorrente(saidas, hoje);
+  const cSemana = semanaCorrente(D.saidas, hoje);
   const ref = D.metaRef;
   let progW = 0, progTexto = `${km1(cSemana.km)} km registrados`;
   if (ref && ref.modo === "minutos") {
@@ -177,7 +177,6 @@ export async function telaAnalises() {
       h("div", { class: "mut linha-info" }, "Cada barra é uma semana seg–dom. Linha tracejada = meta semanal."),
     ),
     metaCard,
-    cSemana.km > 0 || meta > 0 ? metaCard : null,
     h("div", { class: "card" }, h("h2", { class: "u-mt0" }, "Distribuição por tipo"),
       h("div", { class: "l-tmp-lista" }, distribuicaoTipos())),
     resumo,
