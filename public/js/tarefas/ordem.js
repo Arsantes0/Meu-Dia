@@ -27,8 +27,9 @@ const rotinaLocal = () => {
 export const rotinaSalva = () => rotinaNoNotion()
   ? D.tarefas.filter((t) => t.rotina != null).sort((a, b) => a.rotina - b.rotina).map((t) => t.id)
   : rotinaLocal();
-// Limites de itens por requisição nos endpoints de ordem (o Worker aplica os mesmos limites)
-const OPS_MAX_ORD = 100, OPS_MAX_ROT = 300;
+// Itens por requisição nos endpoints de ordem. O Worker grava 3 por vez no Notion; lotes pequenos terminam
+// bem antes do limite de espera do navegador (20 s) e dos limites de subrequisições do Worker.
+const OPS_MAX_ORD = 15, OPS_MAX_ROT = 15;
 async function sincRotina(ops) {                  // envia só a última trilha pedida, uma requisição por vez
   S.rotinaFila = ops;
   if (S.rotinaEnviando) return;
