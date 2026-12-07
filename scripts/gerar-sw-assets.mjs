@@ -12,7 +12,10 @@ import { fileURLToPath } from "node:url";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "..");
-const publicDir = resolve(raiz, "public");
+// Aceita --public=<pasta>: usado pelo build para calcular a lista dentro de dist/,
+// sem mudar a fonte (public/sw.js continua sendo a referência dos devs).
+const argPublic = process.argv.find((a) => a.startsWith("--public="));
+const publicDir = argPublic ? resolve(raiz, argPublic.slice("--public=".length)) : resolve(raiz, "public");
 const swPath = resolve(publicDir, "sw.js");
 
 // Páginas conhecidas (rota limpa -> arquivo .html). Entram primeiro, na ordem abaixo.
@@ -36,7 +39,7 @@ function varrer(dir) {
 function montarAssets() {
   const arquivos = varrer(publicDir)
     .map((p) => "/" + relative(publicDir, p).split(/[\\/]/).join("/"))
-    .filter((u) => u !== "/sw.js");
+    .filter((u) => u !== "/sw.js" && !u.toLowerCase().endsWith(".map"));
   const conj = new Set(arquivos);
 
   const paginas = [];

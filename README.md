@@ -192,6 +192,14 @@ npm test              # testes das regras puras (repetição, ordenação, seman
 npm run check:js      # faz o parse de todos os .js entregues aos navegadores
 npm run sw:assets     # regenera a lista de assets pré-cacheados no public/sw.js
 npm run sw:check      # confere se a lista do SW está atualizada (usado no CI)
+npm run build         # (opcional) gera dist/ com bundle por página via esbuild
 ```
 
 > Observação: `test/ordem-core.test.mjs` usa `describe`/`it` do `node:test` (Node 22+). Em Node 18 acusa ausência desses exports — é limitação do ambiente, não do projeto.
+## Novidades desta versão (v74)
+
+- **Importação/restauração dos próprios backups** (página Dados): aceita o `dados-completos.json` ou um CSV de uma tabela só; mostra a prévia do que será criado e pula tudo o que já existe — nada é alterado nem apagado. Tarefas concluídas voltam como concluídas (`status` opcional na API de criação). Módulo novo: `public/js/dados/importar.js`.
+- **Build opcional** (esbuild): `npm run build` gera `dist/public` com um JavaScript minificado por página (+ sourcemaps), copia CSS/HTML/imagens e regenera a lista do Service Worker já na pasta de saída. Sem esbuild instalado, o aviso orienta. Para quem prefere “zero build”, tudo continua funcionando como antes.
+- **Segurança reforçada**: cabeçalhos aplicados também nas respostas de API (nosniff, referrer, frame-ancestors/base-uri/form-action); `Permissions-Policy` bloqueando câmera/microfone/localização; HSTS quando a origem é https; rotação de `TOKEN_SECRET` documentada.
+- **Observabilidade privacy-first**: `POST /api/eventos` (Workers Analytics Engine, quando configurado) e `GET /api/status`; contador de exceções do app sem IP e com limite por sessão. Sem binding, responde 204 e não persiste nada.
+- **Aparência**: tema manual (Automático/Claro/Escuro) e Alto Contraste no painel “Ajuda e aparência” — escolhas ficam neste aparelho.

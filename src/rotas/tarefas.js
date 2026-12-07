@@ -126,6 +126,7 @@ export async function rotasTarefas(c) {
       const c = await corpo(req);
       const nome = limpa(c.nome);
       if (!nome) throw new HttpErr(400, "Falta o nome da tarefa");
+      if (c.status && c.status !== "A fazer" && c.status !== "Feito") throw new HttpErr(400, "Status inválido");
       if (c.prioridade && !PRIORIDADES.includes(c.prioridade)) throw new HttpErr(400, "Prioridade inválida");
       if (c.tipo && (typeof c.tipo !== "string" || c.tipo.length > 40)) throw new HttpErr(400, "Tipo inválido");
       const lista = c.comodos ?? [];
@@ -143,7 +144,7 @@ export async function rotasTarefas(c) {
       if (c.ultima && (!dataOk(c.ultima) || c.ultima > hojeBR())) throw new HttpErr(400, "Última conclusão inválida");
       const pg = await notion(env, "/pages", "POST", {
         parent: { type: "data_source_id", data_source_id: await dsTarefas(env) },
-        properties: propsTarefa({ nome, tipo: c.tipo, comodos, prioridade: c.prioridade, ciclo, repete, venc: c.venc || undefined, ultima: c.ultima || undefined, status: "A fazer", meuDia: c.meuDia === true ? hojeBR() : undefined }),
+        properties: propsTarefa({ nome, tipo: c.tipo, comodos, prioridade: c.prioridade, ciclo, repete, venc: c.venc || undefined, ultima: c.ultima || undefined, status: c.status === "Feito" ? "Feito" : "A fazer", meuDia: c.meuDia === true ? hojeBR() : undefined }),
       });
       return json({ tarefa: lerTarefa(pg) });
     }

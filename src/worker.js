@@ -28,21 +28,23 @@ import { rotasEstudo } from "./rotas/estudo.js";
 import { rotasLeitura } from "./rotas/leitura.js";
 import { rotasTarefas } from "./rotas/tarefas.js";
 import { rotasTempo } from "./rotas/tempo.js";
-import { HttpErr, corpo, json } from "./util.js";
+import { HEADERS_BASE, HttpErr, corpo, json } from "./util.js";
+import { rotasObservabilidade } from "./rotas/observabilidade.js";
 
 // Cabeçalhos de segurança do site
 const SEG = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
   "X-Frame-Options": "DENY",
   "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
 };
 
-const ROTAS = [rotasTempo, rotasLeitura, rotasEstudo, rotasTarefas];
+const ROTAS = [rotasTempo, rotasLeitura, rotasEstudo, rotasTarefas, rotasObservabilidade];
 
 export default {
   async fetch(req, env) {
-    if (req.method === "OPTIONS") return new Response(null, { status: 204 });
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: HEADERS_BASE });
 
     const url = new URL(req.url);
     const rota = url.pathname;
@@ -56,6 +58,9 @@ export default {
       const h = new Headers(r.headers);
       if ((h.get("Content-Type") || "").includes("text/html")) for (const [k, v] of Object.entries(SEG)) h.set(k, v);
       if (rota === "/sw.js") h.set("Cache-Control", "no-cache");
+      // HSTS na origem própria (só faz sentido servindo em https; deixa o navegador
+      // lembrar que este site deve ser acessado sempre cifrado)
+      if (url.protocol === "https:") h.set("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
       return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
     }
 

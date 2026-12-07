@@ -2,12 +2,21 @@
 // Site e API ficam no mesmo endereço, então não há CORS aberto (outros sites não podem chamar a API).
 export const CORS = {};
 
+// Cabeçalhos de segurança aplicados em TODAS as respostas de API (as páginas têm
+// os seus no worker.js; a API passou a receber os equivalentes: nosniff, referrer
+// restrito e permissões negadas para câmera/microfone/localização, que não são usados).
+export const HEADERS_BASE = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+};
+
 export class HttpErr extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 
 export const json = (obj, status = 200, extra = {}) =>
   new Response(JSON.stringify(obj), {
     status,
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS, ...extra },
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...HEADERS_BASE, ...CORS, ...extra },
   });
 
 export const espera = (ms) => new Promise((r) => setTimeout(r, ms));

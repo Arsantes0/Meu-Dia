@@ -6,6 +6,7 @@
     "test": "node --test test/*.mjs",
     "check:js": "node --experimental-vm-modules scripts/checar-sintaxe.mjs",
     "sw:assets": "node scripts/gerar-sw-assets.mjs",
-    "sw:check": "node scripts/gerar-sw-assets.mjs --check"
+    "sw:check": "node scripts/gerar-sw-assets.mjs --check",
+    "build": "node scripts/build.mjs"
   }
 }

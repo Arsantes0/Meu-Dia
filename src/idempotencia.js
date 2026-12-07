@@ -5,6 +5,8 @@
 // retry nunca duplica conclusões, registros ou edições.
 // Guardamos no Workers KV (RATE_KV, reaproveitado) com TTL de 24h; sem binding,
 // cai numa memória LRU bem pequena (suficiente para os testes locais).
+import { HEADERS_BASE } from "./util.js";
+
 const TTL_SEG = 86400;          // 24 horas de validade da resposta memorizada
 const MAX_CORPO = 4096;         // só memoriza respostas JSON pequenas
 const MAX_MEMORIA = 200;        // fallback em memória: nº máximo de chaves
@@ -61,6 +63,6 @@ export async function guardarVista(env, idemKey, rota, resposta) {
 export function respostaDaVista(visto) {
   return new Response(visto.body, {
     status: visto.status,
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...HEADERS_BASE },
   });
 }

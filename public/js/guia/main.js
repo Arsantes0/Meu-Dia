@@ -48,6 +48,8 @@ function ajuda() {
     h("p", {}, "Ajustes só para este aparelho. Mudam na hora."),
     opcoes("pref_fonte", "Tamanho do texto", [["", "Padrão"], ["fonte-g", "Grande"], ["fonte-gg", "Maior"]]),
     opcoes("pref_densidade", "Espaçamento", [["dens-folgada", "Folgado"], ["", "Padrão"], ["dens-compacta", "Compacto"]]),
+    opcoes("pref_tema", "Tema", [["", "Automático (do aparelho)"], ["claro", "Claro"], ["escuro", "Escuro"]]),
+    opcoes("pref_contraste", "Contraste", [["", "Padrão"], ["1", "Alto contraste"]]),
     opcoes("pref_animacao", "Animações", [["", "Como o aparelho está configurado"], ["1", "Sempre sem animação"]]),
     h("h3", {}, "O que significam as palavras do app"),
     h("dl", {}, GLOSSARIO.map(([t, x]) => [h("dt", {}, t), h("dd", {}, x)])),

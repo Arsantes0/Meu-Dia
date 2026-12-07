@@ -8,10 +8,12 @@ import { criarZip } from "../lib/exportar.js";
 import { encerrarSessao, mostrarFormLogin, tentarEntrar } from "../lib/login.js";
 import { coletar } from "./coletar.js";
 import { montar } from "./montar.js";
+import { analisar, executar } from "./importar.js";
 
 const AREAS = [["tempo", "Tempo"], ["leitura", "Leitura"], ["estudo", "Estudo"], ["tarefas", "Tarefas e Casa"]];
 const PERIODOS = [[0, "Todo o histórico"], [365, "Último ano"], [180, "Últimos 6 meses"], [90, "Últimos 90 dias"], [30, "Últimos 30 dias"]];
 const S = { areas: { tempo: true, leitura: true, estudo: true, tarefas: true }, periodo: 0, ocupado: false, pronto: null };
+const IMP = { plano: null, rodando: false };
 
 const { chamar } = criaApi({ chaveUltimaGravacao: "dados_ult_gravacao", aoSessaoExpirada: (msg) => mostrarLogin(msg) });
 
@@ -88,6 +90,63 @@ async function preparar() {
 
 function limpar() { S.pronto = null; desenhaResultado(); }
 
+// ----- importação / restauração -----
+const AREA_NOMES = { tarefas: "Tarefas e Casa", tempo: "Tempo", leitura: "Leitura", estudo: "Estudo" };
+
+function cardImportacao() {
+  return h("div", { class: "card" },
+    h("h2", {}, "Importar ou restaurar"),
+    h("p", { class: "mut" }, "Restaura dados dos próprios arquivos exportados daqui. Recomendado: o arquivo ", h("b", {}, "dados-completos.json"), " (restaura tudo). Também aceita um CSV de uma tabela só. O que já existe é pulado; nada é alterado nem apagado."),
+    h("input", { type: "file", id: "imp-arquivo", accept: ".json,.csv,application/json,text/csv", hidden: "", onchange: escolherArquivo }),
+    h("div", { class: "acoes" },
+      h("button", { class: "btn sec", type: "button", onclick: () => { const el = $("imp-arquivo"); if (el) el.click(); } }, "Escolher arquivo…"),
+      h("button", { class: "btn", type: "button", id: "imp-executar", hidden: "", onclick: importarAgora }, "Importar")),
+    h("p", { class: "mut", id: "imp-msg", role: "status", "aria-live": "polite" }),
+    h("pre", { class: "log", id: "imp-log", hidden: "" }));
+}
+
+async function escolherArquivo(ev) {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  const msg = $("imp-msg"); msg.textContent = "";
+  try {
+    const texto = await f.text();
+    const p = analisar(texto);
+    if (!p.registramentos || !totalDoPlano(p)) {
+      IMP.plano = null;
+      return mostrarErro("Não encontrei registros reconhecíveis neste arquivo. Use a exportação gerada pelo próprio app.");
+    }
+    IMP.plano = p;
+    const contagens = Object.entries(p.contagens).map(([a, n]) => n + " × " + AREA_NOMES[a]).join(", ");
+    msg.textContent = "Reconhecido: " + contagens + (p.avisos.length ? " — " + p.avisos.join(" ") : "");
+    const execBtn = $("imp-executar"); execBtn.hidden = false; execBtn.disabled = false;
+    const logEl = $("imp-log"); logEl.hidden = true; logEl.textContent = "";
+  } catch (e) { mostrarErro("Não foi possível ler este arquivo: " + e.message); }
+}
+function totalDoPlano(p) { return Object.values(p.registramentos).reduce((n, l) => n + l.length, 0); }
+
+async function importarAgora() {
+  if (!IMP.plano || IMP.rodando) return;
+  IMP.rodando = true;
+  const btn = $("imp-executar"); btn.disabled = true; btn.textContent = "Importando…";
+  const logEl = $("imp-log"); logEl.hidden = false; let acc = "";
+  try {
+    const r = await executar(IMP.plano, { chamar }, (linha) => {
+      acc = (acc + linha + "\n").slice(-3000);
+      logEl.textContent = acc;
+    });
+    const partes = r.resumo.map((x) => x.nome + ": " + x.criadas + " criadas" + (x.puladas ? ", " + x.puladas + " já existiam" : "") + (x.erros ? ", " + x.erros + " falhas" : "")).join(" · ");
+    logEl.textContent = (partes + "\n\n" + r.detalhes.join("\n")).slice(-6000);
+    if (r.totalCriadas) mostrarErro(null);
+    const msg = $("imp-msg");
+    msg.textContent = r.totalCriadas ? "Importação concluída. Recarregue esta página para ver os dados novos." : "Nada para importar: todos os registros já existem.";
+  } catch (e) {
+    if (!e.login) { mostrarErro(e); logEl.textContent = (logEl.textContent + "\nErro: " + e.message).slice(-4000); }
+  } finally {
+    IMP.rodando = false; btn.disabled = false; btn.textContent = "Importar";
+  }
+}
+
 // ----- tela -----
 const milhares = (n) => (n >= 1000 ? Math.round(n / 1000) + " mil" : String(n));
 
@@ -123,6 +182,7 @@ function render() {
       h("p", { class: "mut" }, "Tarefas, Casa, livros e assuntos saem sempre completos, porque mostram o estado de hoje."),
       h("button", { class: "btn", type: "button", id: "preparar", onclick: preparar }, "Preparar dados")),
     h("div", { id: "resultado" }),
+    cardImportacao(),
     h("div", { class: "card" },
       h("h2", {}, "Como usar com uma IA"),
       h("ol", { class: "passos" },

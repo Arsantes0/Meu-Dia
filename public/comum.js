@@ -109,6 +109,11 @@ document.addEventListener("click", (e) => {
       classes.forEach((c) => c && raiz.classList.toggle(c, c === v));
     }
     raiz.classList.toggle("sem-animacao", le("pref_animacao"));
+    // tema manual (automático/claro/escuro) e alto contraste: escolhas deste aparelho
+    const tema = le("pref_tema");
+    if (tema === "claro" || tema === "escuro") raiz.setAttribute("data-tema", tema);
+    else raiz.removeAttribute("data-tema");
+    raiz.classList.toggle("contraste-alta", le("pref_contraste") === "1");
   }
   window.aplicaApresentacao = aplicaApresentacao;
   aplicaApresentacao();
@@ -380,4 +385,31 @@ document.addEventListener("visibilitychange", async () => {
     const reg = await navigator.serviceWorker.getRegistration();
     if (reg && reg.controller) reg.controller.postMessage({ type: "badge-reset" });
   } catch {}
-});
+});/* ==========================================================================
+   OBSERVABILIDADE PRIVACY-FIRST: conta exceções do próprio app para o endpoint
+   /api/eventos (Workers Analytics Engine, quando configurado). Nunca envia IP,
+   conteúdo de dados ou URLs com parâmetros; respeita "não rastrear". Se o serviço
+   estiver inacessível, o app ignora — nunca depende dele para funcionar.
+   ========================================================================== */
+(function () {
+  var limite = 6, feitos = 0;
+  function enviar(tipo, msg) {
+    if (++feitos > limite) return;
+    if (navigator.doNotTrack === "1" || navigator.globalPrivacy === true) return;
+    var corpo = JSON.stringify({ tipo: tipo, onde: location.pathname, msg: String(msg || "").slice(0, 140) });
+    try {
+      if (navigator.sendBeacon) { navigator.sendBeacon("/api/eventos", new Blob([corpo], { type: "application/json" })); return; }
+    } catch {}
+    try { fetch("/api/eventos", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: corpo, keepalive: true }).catch(function () {}); } catch {}
+  }
+  window.addEventListener("error", function (e) {
+    var t = e && e.target;
+    if (t && t.tagName && /^(IMG|SCRIPT|LINK|IFRAME|VIDEO|SOURCE)$/.test(t.tagName)) return; // carga de recursos não é erro do app
+    enviar("erro_script", e && e.message ? e.message : "");
+  });
+  // avisa silenciosamente quantas alterações ficaram pendentes ao fechar a página (só quem usa fila enxerga)
+  window.addEventListener("pagehide", function () {
+    var pend = document.querySelector(".sync[data-estado=pendente]");
+    if (pend && pend.dataset && pend.dataset.estado === "pendente") enviar("fim_pendencias", "página fechou com alterações aguardando envio");
+  });
+})();
