@@ -47,18 +47,6 @@ export function semanasLista(saidas, hoje, nSem = 12) {
   return out.reverse();
 }
 
-// Totais por tipo de pedal
-export function porTipo(saidas) {
-  const m = {};
-  for (const s of saidas) {
-    const t = s.tipo || "Outro";
-    const x = m[t] || { km: 0, min: 0, n: 0 };
-    x.km += kmDo(s); x.min += minDo(s); x.n++;
-    m[t] = x;
-  }
-  return m;
-}
-
 // Velocidade média (km/h) a partir dos totais
 export function velMediaKmH(tot) { return tot.min > 0 ? tot.km / (tot.min / 60) : null; }
 

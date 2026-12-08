@@ -53,7 +53,7 @@ const CAMPOS_GRUPO = {
  * opc   = { hoje, desde (AAAA-MM-DD ou null = tudo), areas: { tempo, leitura, estudo, tarefas }, geradoEm (ISO), metaEstudoLocal, avisos }
  */
 export function montar(dados, opc) {
-  const { tudo = null, estudo = null, tarefas = null } = dados || {};
+  const { tudo = null, estudo = null, tarefas = null, pedal = null } = dados || {};
   const { hoje, desde = null, areas, geradoEm, metaEstudoLocal = null } = opc;
   const avisos = [...(opc.avisos || [])];
   const tabelas = [];
@@ -217,6 +217,22 @@ export function montar(dados, opc) {
       }));
   }
 
+  // ================= PEDAL =================
+  if (areas.pedal && pedal) {
+    const saidas = (pedal.saidas || []).filter((s) => noPeriodo(s.data));
+    tabelas.push(tab("pedal_saidas", "Saídas de pedal", "Uma saída por linha (distância, duração e opcionais), dentro do período escolhido.",
+      ["data", "dia_semana", "distancia_km", "duracao_min", "fc_media_bpm", "cadencia_rpm", "elevacao_m", "bicicleta", "percepcao_esforco", "notas"],
+      saidas.map((s) => [s.data, NOMES3[dow(s.data)], Number(s.distancia) || 0, Number(s.duracao) || 0, s.fc ?? "", s.cadencia ?? "", s.elevacao ?? "", s.bike || "", s.percepcao || "", s.notas || ""]).sort(porData), {
+        distancia_km: "distância da saída em quilômetros",
+        duracao_min: "duração em minutos",
+        percepcao_esforco: "esforço percebido de 1 a 10 (vazio = não informado)",
+      }));
+    cfg.pedal = {
+      meta_semanal_km: pedal.meta && pedal.meta.semanaKm ? pedal.meta.semanaKm : null,
+      observacao: "A referência principal usada pelo app é a meta de Atividade física da página Tempo; esta meta própria do Pedal é opcional.",
+    };
+  }
+
   // ================= arquivos =================
   const tabelasComDados = tabelas;
   const dadosJson = {
@@ -249,7 +265,7 @@ function textoLeiame({ tabelas, hoje, desde, geradoEm, avisos }) {
   const periodo = desde ? `de ${desde} até ${hoje}` : `todo o histórico, até ${hoje}`;
   const L = [];
   L.push("# Meus dados do Gerente de Tempo — para análise", "");
-  L.push(`Exportado em ${quando} (horário de Brasília). Período dos registros de tempo, leitura e estudo: ${periodo}.`);
+  L.push(`Exportado em ${quando} (horário de Brasília). Período dos registros de tempo, leitura, estudo e pedal: ${periodo}.`);
   L.push("São dados pessoais do meu app de organização (site próprio + Notion). Use estes arquivos como única fonte: faça as contas com os números daqui, mostre os valores que usou e diga claramente quando algo não puder ser respondido com estes dados.", "");
   L.push("## Como ler os dados", "");
   L.push(

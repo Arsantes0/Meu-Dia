@@ -3,6 +3,7 @@
 // Só lê (GETs); nada é enviado ou alterado daqui.
 
 import { analisar } from "./analise.js";
+import { aconselhar } from "./conselho.js";
 import { $, h } from "../lib/dom.js";
 import { hojeBR } from "../lib/datas.js";
 import { criarSessao } from "../lib/sessaoApp.js";
@@ -80,6 +81,40 @@ function listaItens(titulo, itens, classe) {
   );
 }
 
+function resumoCard(titulo, texto) {
+  return h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, titulo),
+    h("p", { class: "mut" }, texto || "Sem dados suficientes ainda.")
+  );
+}
+
+function sequenciasCard(s) {
+  s = s || {};
+  const itens = [
+    ["Leitura", (s.leitura || 0) + " dia(s) seguido(s)"],
+    ["Estudo", (s.estudo || 0) + " dia(s) seguido(s)"],
+    ["Tempo", (s.tempo || 0) + " dia(s) seguido(s)"],
+    ["Pedal", (s.pedal || 0) + " semana(s) com saída"],
+  ];
+  return h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, "Sequências atuais"),
+    h("ul", { class: "numeros-por-area" }, ...itens.map(([n, t]) => h("li", {}, h("b", {}, n + ":"), " ", h("span", { class: "mut" }, t))))
+  );
+}
+
+function conselhoCard(lista) {
+  if (!lista || !lista.length) {
+    return h("div", { class: "card" },
+      h("h2", { class: "u-mt0" }, "O Conselho"),
+      h("p", { class: "mut" }, "Ainda faltam dados para o Conselho opinar — siga registrando.")
+    );
+  }
+  return h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, "O Conselho"),
+    h("ul", { class: "fl fl-conselho" }, ...lista.map((c) => h("li", {}, h("b", {}, c.nome + ":"), " ", c.texto)))
+  );
+}
+
 function numerosPorArea(m) {
   const linhas = [];
   let txt;
@@ -111,12 +146,16 @@ function renderPainel(r) {
   const cards = [];
   const av = avisoCard();
   if (av) cards.push(av);
+  cards.push(resumoCard("Resumo do dia", r.resumo && r.resumo.dia));
+  cards.push(resumoCard("Resumo da semana", r.resumo && r.resumo.semana));
   cards.push(colunaFoco("Foco de hoje", r.focoDia));
   cards.push(colunaFoco("Foco da semana", r.focoSemana));
   cards.push(colunaFoco("Foco do mês", r.focoMes));
   cards.push(listaItens("Pontos fortes", r.forcas, "fl fl-forcas"));
   cards.push(listaItens("Pontos de atenção", r.atencao, "fl fl-atencoes"));
+  cards.push(conselhoCard(aconselhar(r)));
   cards.push(numerosCard(numerosPorArea(r.metricas)));
+  cards.push(sequenciasCard(r.sequencias));
   return cards;
 }
 

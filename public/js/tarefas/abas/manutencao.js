@@ -86,7 +86,7 @@ const formManut = h("form", { class: "item editar" },
   h("div", { class: "linha" },
     campo("Última vez que fez (opcional)", h("span", { class: "campo-com-limpar" }, mUltima, botaoLimpar(mUltima, "a última vez"))),
     campo("Próximo vencimento (opcional)", h("span", { class: "campo-com-limpar" }, mVencInp, botaoLimpar(mVencInp, "o vencimento")))),
-  h("div", { class: "meta" }, "Sem vencimento: conta o ciclo a partir da última vez. Se nunca foi feita, vence hoje."),
+  h("div", { class: "meta" }, "Sem vencimento e sem última conclusão, a tarefa fica sem data. Com última conclusão, o vencimento cai um ciclo depois."),
   h("div", { class: "linha" }, h("button", { class: "btn" }, "Adicionar tarefa")));
 
 export const caixaManut = h("details", {}, h("summary", {}, "＋ Nova tarefa de manutenção"), formManut);
@@ -116,9 +116,9 @@ async function criarManut(ev) {
   if (v.ultima && v.ultima > D.hoje) return mostrarErro("A última conclusão não pode estar no futuro.");
   const tipo = v.tipo;
   const comodos = [...new Set(listaComodos(v.comodos))];
-  const venc = v.venc || (v.ultima ? somaDias(v.ultima, ciclo) : D.hoje);
-  const envio = { nome, tipo, comodos, prioridade: v.prioridade, ciclo, venc, ultima: v.ultima || undefined };
-  const tmp = { id: "tmp:" + ++S.seqTmp, nome, tipo, comodos, prioridade: v.prioridade, ciclo, ultima: v.ultima || null, venc, status: "A fazer", pend: true };
+  const venc = v.venc || (v.ultima ? somaDias(v.ultima, ciclo) : null);
+  const envio = { nome, tipo, comodos, prioridade: v.prioridade, ciclo, venc: venc || undefined, ultima: v.ultima || undefined };
+  const tmp = { id: "tmp:" + ++S.seqTmp, nome, tipo, comodos, prioridade: v.prioridade, ciclo, ultima: v.ultima || null, venc: venc || null, status: "A fazer", pend: true };
   inicioGravacao(); D.tarefas.push(tmp);
   S.tipoFiltro = "Todas"; S.sitFiltro = "Todas"; // para a tarefa nova não ficar escondida
   formManut.reset(); mTipo.value = "Doméstica"; renderizar();

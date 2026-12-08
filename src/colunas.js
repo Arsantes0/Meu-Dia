@@ -49,7 +49,7 @@ export const PRIORIDADES = ["Alta", "Média", "Baixa"];
 export const PD = {
   titulo: "Nome",              // título (texto da saída; gerado automaticamente se não informado)
   data: "Data",                // date
-  tipo: "Tipo",                // select (TIPOS_PEDAL)
+  tipo: "Tipo",                // select (campo legado; vazio quando não informado)
   dist: "Distância (km)",      // number
   dur: "Duração (min)",        // number
   fc: "FC média (bpm)",        // número (opcional)
@@ -60,5 +60,7 @@ export const PD = {
   notas: "Notas",              // texto (opcional)
 };
 
-export const TIPOS_PEDAL = ["Estrada", "Mountain bike", "Trilha", "Indoor", "Deslocamento", "Competição"];
+// TIPOS_PEDAL saiu do app (v88): a coluna "Tipo" da base virou campo legado de leitura;
+// o formulário não pede mais tipo e nenhuma validação é feita sobre ela.
+const TIPOS_PEDAL_LEGADO = ["Estrada", "Mountain bike", "Trilha", "Indoor", "Deslocamento", "Competição"];
 export const PERCEPCOES_PEDAL = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];

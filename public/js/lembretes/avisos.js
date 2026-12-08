@@ -37,6 +37,18 @@ export async function notificar(titulo, corpo, url, tag) {
   } catch {}
 }
 
+// Notificação imediata para testes/feedback — vale mesmo com a página aberta.
+export async function notificarTesteLocal(titulo, corpo, url) {
+  try {
+    if (!("Notification" in window) || Notification.permission !== "granted") return false;
+    const opc = { body: corpo, icon: "/icon-192.png", data: { url: url || "/tarefas" } };
+    const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : null;
+    if (reg && reg.showNotification) await reg.showNotification(titulo, opc);
+    else new Notification(titulo, opc);
+    return true;
+  } catch { return false; }
+}
+
 // faixa suave dentro da página (sem vermelho, sem culpa); uma por id
 export function mostraAviso(id, texto, { url, botao } = {}) {
   const raiz = document.querySelector("main"); if (!raiz) return;

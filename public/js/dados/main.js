@@ -10,8 +10,8 @@ import { coletar } from "./coletar.js";
 import { montar } from "./montar.js";
 import { analisar, executar } from "./importar.js";
 
-const AREAS = [["tempo", "Tempo"], ["leitura", "Leitura"], ["estudo", "Estudo"], ["tarefas", "Tarefas e Casa"]];
-const PERIODOS = [[0, "Todo o histórico"], [365, "Último ano"], [180, "Últimos 6 meses"], [90, "Últimos 90 dias"], [30, "Últimos 30 dias"]];
+const AREAS = [["tempo", "Tempo"], ["leitura", "Leitura"], ["estudo", "Estudo"], ["tarefas", "Tarefas e Casa"], ["pedal", "Pedal"]];
+const PERIODOS = [[0, "Todo o histórico"], [365, "Último ano"], [180, "Últimos 6 meses"], [90, "Últimos 90 dias"], [30, "Últimos 30 dias"], [7, "Última semana"], [1, "Último dia"]];
 const S = { areas: { tempo: true, leitura: true, estudo: true, tarefas: true }, periodo: 0, ocupado: false, pronto: null };
 const IMP = { plano: null, rodando: false };
 
@@ -176,7 +176,7 @@ function render() {
       h("div", { class: "opcoes", role: "group", "aria-label": "Áreas" },
         ...AREAS.map(([k, nome]) => h("label", { class: "chk" },
           h("input", { type: "checkbox", checked: S.areas[k] ? "" : false, onchange: (e) => { S.areas[k] = e.target.checked; limpar(); } }), nome))),
-      h("label", { class: "campo" }, h("span", { class: "mut" }, "Período dos registros de tempo, leitura e estudo"),
+      h("label", { class: "campo" }, h("span", { class: "mut" }, "Período dos registros de tempo, leitura, estudo e pedal"),
         h("select", { onchange: (e) => { S.periodo = Number(e.target.value); limpar(); } },
           ...PERIODOS.map(([n, nome]) => h("option", { value: n, selected: n === S.periodo ? "" : false }, nome)))),
       h("p", { class: "mut" }, "Tarefas, Casa, livros e assuntos saem sempre completos, porque mostram o estado de hoje."),

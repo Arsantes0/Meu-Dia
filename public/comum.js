@@ -110,10 +110,14 @@ document.addEventListener("click", (e) => {
     }
     raiz.classList.toggle("sem-animacao", le("pref_animacao"));
     // tema manual (automático/claro/escuro) e alto contraste: escolhas deste aparelho
-    const tema = le("pref_tema");
+    // (são valores em texto: "claro"/"escuro"; para contraste, "1")
+    let tema = "";
+    try { tema = localStorage.getItem("pref_tema") || ""; } catch {}
     if (tema === "claro" || tema === "escuro") raiz.setAttribute("data-tema", tema);
     else raiz.removeAttribute("data-tema");
-    raiz.classList.toggle("contraste-alta", le("pref_contraste") === "1");
+    let contraste = "";
+    try { contraste = localStorage.getItem("pref_contraste") || ""; } catch {}
+    raiz.classList.toggle("contraste-alta", contraste === "1");
   }
   window.aplicaApresentacao = aplicaApresentacao;
   aplicaApresentacao();

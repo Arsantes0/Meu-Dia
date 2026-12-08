@@ -1,5 +1,5 @@
 // Aba Análises do Pedal: volumes, metas semanais, gráficos e resumo em palavras.
-import { JANELAS, PERCEPCOES, TIPOS } from "../config.js";
+import { JANELAS, PERCEPCOES } from "../config.js";
 import { D, S, renderizar } from "../estado.js";
 import { chamar, op } from "../sync.js";
 import { esc, int, km1, km2, rot } from "../formato.js";
@@ -7,7 +7,7 @@ import { $, h } from "../../lib/dom.js";
 import { hm } from "../../lib/formato.js";
 import { somaDias } from "../../lib/datas.js";
 import {
-  diasComSaida, iniJanela, maiorSaida, porTipo, segundaDe, semanaCorrente, semanasBatidas,
+  diasComSaida, iniJanela, maiorSaida, segundaDe, semanaCorrente, semanasBatidas,
   semanasLista, streakSemanas, totalPeriodo, velMediaKmH,
 } from "../dados.js";
 
@@ -41,19 +41,6 @@ function graficoSemanas() {
   });
   svg += "</svg>";
   return `<div class="u-overflow-x">${svg}</div>`;
-}
-
-// ------- distribuição por tipo (barras horizontais %) -------
-function distribuicaoTipos() {
-  const m = porTipo(D.saidas);
-  const linhas = Object.entries(m).sort((a, b) => b[1].km - a[1].km);
-  if (!linhas.length) return [h("p", { class: "mut" }, "Sem saídas registradas.")];
-  const max = Math.max(...linhas.map((x) => x[1].km), 1);
-  return linhas.map(([tipo, v]) => h("div", { class: "l-tmp-lin" },
-    h("span", {}, tipo),
-    h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(Math.round((v.km / max) * 100)), "data-bg": "var(--c-atividade)" })),
-    h("span", { class: "mut" }, `${km1(v.km)} km · ${v.n}×`),
-  ));
 }
 
 // ------- resumo em palavras (regras sobre os dados reais) -------
@@ -176,8 +163,6 @@ export async function telaAnalises() {
       h("div", { class: "mut linha-info" }, "Cada barra é uma semana seg–dom. Linha tracejada = meta semanal."),
     ),
     metaCard,
-    h("div", { class: "card" }, h("h2", { class: "u-mt0" }, "Distribuição por tipo"),
-      h("div", { class: "l-tmp-lista" }, ...distribuicaoTipos())),
     resumo,
   ];
   return blocos.filter(Boolean);

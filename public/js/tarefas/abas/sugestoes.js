@@ -15,6 +15,7 @@ let erroCarga = false;
 let rascunho = "";     // texto já digitado mas ainda não adicionado (sobrevive aos redesenhos)
 let avisoTexto = "";
 let avisoSeq = 0;
+let editandoId = null;   // sugestão em modo de edição na tela
 
 // ===== Carregamento / persistência =====
 export async function carregarSugestoes() {
@@ -82,6 +83,19 @@ function remover(id) {
   lista.splice(i, 1);
   renderizar();
   tentarSalvar("Sugestão apagada.");
+}
+
+function iniciarEdicao(id) { editandoId = id; renderizar(); }
+function cancelarEdicao() { editandoId = null; renderizar(); }
+function salvarEdicao(id, novoTexto) {
+  const x = ach(id);
+  if (!x) return;
+  const t = String(novoTexto ?? "").trim();
+  if (!t) { aviso("A sugestão não pode ficar vazia."); return; }
+  x.texto = t.slice(0, 2000);
+  editandoId = null;
+  renderizar();
+  tentarSalvar("Sugestão atualizada ✔");
 }
 
 const ach = (id) => lista.find((x) => x.id === id);
@@ -183,13 +197,23 @@ export function telaSugestoes() {
 }
 
 function itemBloco(x, concluida = false) {
+  const editando = editandoId === x.id;
   return h("div", { class: "sug" + (concluida ? " sug-concluida" : "") },
-    h("div", { class: "sug-txt" }, x.texto),
+    editando
+      ? h("textarea", {
+          class: "sug-area", rows: "3", maxlength: "2000", value: x.texto, id: "sug-edit-" + x.id,
+          onkeydown: (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); salvarEdicao(x.id, e.target.value); } },
+        })
+      : h("div", { class: "sug-txt" }, x.texto),
     h("div", { class: "sug-rodape" },
       h("span", {}, `criada em ${dataBR(x.criado)}`),
       h("span", { class: "sug-acoes" },
-        h("button", { class: "btn sec peq", type: "button", onclick: () => alternar(x.id) }, concluida ? "Reativar" : "Concluir"),
-        h("button", { class: "btn sec peq", type: "button", onclick: (e) => confirmar(e.currentTarget, () => remover(x.id), "Apagar mesmo?") }, "Apagar"),
+        ...(editando
+          ? [h("button", { class: "btn peq", type: "button", onclick: () => salvarEdicao(x.id, $("sug-edit-" + x.id)?.value ?? x.texto) }, "Salvar"),
+             h("button", { class: "btn sec peq", type: "button", onclick: cancelarEdicao }, "Cancelar")]
+          : [h("button", { class: "btn sec peq", type: "button", onclick: () => iniciarEdicao(x.id) }, "Editar"),
+             h("button", { class: "btn sec peq", type: "button", onclick: () => alternar(x.id) }, concluida ? "Reativar" : "Concluir"),
+             h("button", { class: "btn sec peq", type: "button", onclick: (e) => confirmar(e.currentTarget, () => remover(x.id), "Apagar mesmo?") }, "Apagar")]),
       ),
     ),
   );

@@ -1,6 +1,6 @@
 // Pedal: saídas de bicicleta (base própria no Notion) + metas semanais na configuração geral.
 // Variável: DB_PEDAL (obrigatória para ativar /api/pedal*); opcional: DS_PEDAL (pula a busca automática).
-import { PERCEPCOES_PEDAL, PD, TIPOS_PEDAL } from "../colunas.js";
+import { PERCEPCOES_PEDAL, PD } from "../colunas.js";
 import { gravaConfig, lerConfig, limpaPedal } from "../configuracao.js";
 import { comCache, consultaDb, dsDe, notion, paginaDe } from "../notion.js";
 import { HttpErr, corpo, dataOk, diasEntre, hojeBR, json, limpa, num, somaDias, txt } from "../util.js";
@@ -9,7 +9,7 @@ const saidaDe = (p) => ({
   id: p.id,
   titulo: txt(p.properties[PD.titulo]?.title),
   data: p.properties[PD.data]?.date?.start?.slice(0, 10) || "",
-  tipo: p.properties[PD.tipo]?.select?.name || "Estrada",
+  tipo: p.properties[PD.tipo]?.select?.name || "", // campo legado (opcional)
   distancia: p.properties[PD.dist]?.number ?? null,
   duracao: p.properties[PD.dur]?.number ?? null,
   fc: p.properties[PD.fc]?.number ?? null,
@@ -48,9 +48,9 @@ const validaSaida = (b, parcial = false) => {
   } else if (!parcial) throw new HttpErr(400, "Informe a data da saída");
 
   if (b.tipo != null && b.tipo !== "") {
-    if (!TIPOS_PEDAL.includes(b.tipo)) throw new HttpErr(400, "Tipo inválido");
-    out.tipo = b.tipo;
-  } else if (!parcial) throw new HttpErr(400, "Selecione o tipo de pedal");
+    out.tipo = limpa(b.tipo, 60); // campo legado aceito; o formulário não pede mais tipo
+  }
+  // O tipo passou a ser opcional (v88): sem ele, a saída segue válida.
 
   if (b.distancia != null && b.distancia !== "") {
     out.distancia = numOp(b.distancia, 0.01, 1000, "Distância (km)");
@@ -83,10 +83,10 @@ const validaSaida = (b, parcial = false) => {
 const propsSaida = (v) => {
   const props = {
     [PD.data]: { date: { start: v.data } },
-    [PD.tipo]: { select: { name: v.tipo } },
     [PD.dist]: { number: v.distancia },
     [PD.dur]: { number: v.duracao },
   };
+  if (v.tipo) props[PD.tipo] = { select: { name: v.tipo } };
   if (v.titulo) props[PD.titulo] = { title: [{ text: { content: v.titulo } }] };
   if (v.fc != null) props[PD.fc] = { number: v.fc };
   if (v.cadencia != null) props[PD.cad] = { number: v.cadencia };
@@ -120,7 +120,7 @@ export async function rotasPedal(c) {
     const v = validaSaida(b);
     const props = propsSaida(v);
     if (!props[PD.titulo]) {
-      const t = `${v.tipo} · ${String(v.distancia).replace(".", ",")} km`;
+      const t = (v.tipo ? v.tipo + " · " : "") + String(v.distancia).replace(".", ",") + " km";
       props[PD.titulo] = { title: [{ text: { content: t } }] };
     }
     const ds = await dsDe(env, env.DB_PEDAL);

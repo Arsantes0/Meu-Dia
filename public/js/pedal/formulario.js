@@ -14,7 +14,6 @@ export function editarSaida(t) {
   const f = $("form-pedal");
   if (!f) return;
   $('f-pedal-data').value = t.data || "";
-  $('f-pedal-tipo').value = t.tipo || "Estrada";
   $('f-pedal-dist').value = t.distancia ?? "";
   $('f-pedal-dur').value = t.duracao ?? "";
   $('f-pedal-fc').value = t.fc ?? "";
@@ -42,7 +41,6 @@ export async function salvarSaida(ev) {
   ev?.preventDefault();
   const body = {
     data: val("f-pedal-data"),
-    tipo: val("f-pedal-tipo"),
     distancia: Number(val("f-pedal-dist")),
     duracao: parseDuracao(val("f-pedal-dur")),
     fc: val("f-pedal-fc") === "" ? null : Number(val("f-pedal-fc")),

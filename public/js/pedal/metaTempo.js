@@ -30,7 +30,9 @@ export async function atualizarMetaRef() {
   try {
     const r = await fetch("/api/config", { credentials: "same-origin", headers: { Accept: "application/json" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
-    const cfg = await r.json();
+    const bruto = await r.json();
+    // O endpoint devolve { config: {...} }; aceita também o objeto direto por segurança
+    const cfg = bruto && typeof bruto === "object" && bruto.config ? bruto.config : bruto;
     D.metaRef = metaSemanaAtividade(cfg);
   } catch { D.metaRef = null; }
   finally {

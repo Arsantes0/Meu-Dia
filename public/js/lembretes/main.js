@@ -3,7 +3,7 @@
 import { checaAlarmes } from "./alarme.js";
 import { gravaCfg, gravaFeito, lerCfg, lerFeitos } from "./cfg.js";
 import { dataLocal, devidos, gerarIcs, horaValida } from "./core.js";
-import { mostraAviso, notificar, somSuave, vibra } from "./avisos.js";
+import { mostraAviso, notificar, notificarTesteLocal, somSuave, vibra } from "./avisos.js";
 import { h } from "../lib/dom.js";
 import { notificarTeste, publicarPlano } from "../lib/agenda.js";
 import { lerPref, lerSnapshot, proximoAgendamento, salvarPref, publicarResumo, limparResumo } from "../lib/resumo-semanal.js";
@@ -25,7 +25,7 @@ function checaLembretes() {
 }
 function tick() { try { checaAlarmes(); checaLembretes(); } catch {} }
 setInterval(tick, 1000 * 5);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); republishPlano(); } });
 window.addEventListener("focus", tick);
 window.addEventListener("storage", (e) => { if (e.key === "lembretes_cfg") tick(); });
 tick();
@@ -92,10 +92,23 @@ function desenha() {
         if (!("Notification" in window)) return;
         try { await Notification.requestPermission(); } catch {}
         status.textContent = statusNotificacao();
+        if (Notification.permission === "granted") {
+          const okLocal = await notificarTesteLocal("Notificações ligadas ✅", "Se você viu isto, os avisos do app chegam neste aparelho.", "/tarefas");
+          status.textContent = okLocal
+            ? "Notificações liberadas — enviei um teste agora."
+            : "Permissão concedida. Se o teste não aparecer em instantes, confira as configurações do aparelho.";
+        }
       } }, "Ativar notificações"),
-      h("button", { type: "button", class: "sec", onclick: () => {
+      h("button", { type: "button", class: "sec", onclick: async () => {
         notificarTeste("Teste de notificação", "Se você viu isto, os avisos do app estão funcionando neste aparelho.", "/tarefas");
-        status.textContent = "Teste enviado: se aparecer uma notificação, está tudo certo.";
+        let mensagem = "Teste enviado: se aparecer uma notificação, está tudo certo.";
+        if (Notification.permission === "granted") {
+          const okLocal = await notificarTesteLocal("Teste de notificação", "Se você viu isto, os avisos do app estão funcionando neste aparelho.", "/tarefas");
+          if (okLocal) mensagem = "Teste enviado pelos dois caminhos (imediato e agendado).";
+        } else {
+          mensagem = "Ainda sem permissão: toque antes em “Ativar notificações”.";
+        }
+        status.textContent = mensagem;
       } }, "Testar notificação")),
     h("h3", {}, "Resumo semanal"),
     h("p", {}, "Uma notificação opcional aos domingos à noite resume os registros da semana."),

@@ -14,7 +14,9 @@ export function situacao(t) {
   const restantes = dias(D.hoje, t.venc);
   const passados = t.ultima ? dias(t.ultima, D.hoje) : null;
   const pct = t.ciclo && passados != null ? Math.min(100, Math.max(4, Math.round((passados / t.ciclo) * 100))) : restantes < 0 ? 100 : 4;
-  if (restantes >= 0) return { cls: "m-ok", texto: "Em dia", restantes, passados, pct };
+  if (restantes > 0) return { cls: "m-ok", texto: "Em dia", restantes, passados, pct };
+  // Tarefa que vence hoje ainda é pendente: "em dia" só quando falta pelo menos um dia
+  if (restantes === 0) return { cls: "m-warn", texto: "Pendente", restantes, passados, pct: 100 };
   return { cls: -restantes <= ATRASO_LEVE ? "m-warn" : "m-bad", texto: -restantes <= ATRASO_LEVE ? "Pendente" : "Pendente há mais tempo", restantes, passados, pct: 100 };
 }
 export const atrasada = (t) => ["m-warn", "m-bad"].includes(situacao(t).cls);

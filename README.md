@@ -265,6 +265,16 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V88 · Sugestões aplicadas (08/12/2026)
+
+- **Pedal**: o **tipo de pedal saiu do app** (formulário, lista e análises; o campo continua aceito só como legado na API) e o gráfico “Distribuição por tipo” foi removido. A meta semanal continua espelhada de Tempo › Atividade física — **corrigida a leitura** que mostrava “nenhuma meta ativa” (o endpoint devolve `{ config: … }`).
+- **Manutenção**: tarefa que vence **hoje** conta como **pendente** (não mais “em dia”); criar recorrente **sem data** deixa a tarefa **sem vencimento** até a primeira conclusão (se houver última conclusão, o vencimento segue o ciclo).
+- **Aparência**: o **tema claro/escuro** voltou a ser aplicado pelos botões do painel “Ajuda e aparência” (bug de persistência) — o alto contraste já funcionava e segue igual.
+- **Tarefas › Sugestões**: agora dá para **editar** o texto de cada sugestão (salva direto na configuração).
+- **Foco**: novos cards **“Resumo do dia”**, **“Resumo da semana”** e **“Sequências atuais”** (tempo produtivo, leitura, estudo e pedal); e o **Conselho** — um grupo fictício (os Guardiões do Ritmo) que avalia os últimos 14 dias e dá um conselho para hoje, esta semana e este mês.
+- **Dados para IA**: períodos **“Última semana”** e **“Último dia”**; o **Pedal passou a entrar na exportação** (tabela `pedal_saidas` + meta em `configuracao.json`).
+- **Notificações**: fluxo mais honesto e testável — “Ativar notificações” manda um aviso de teste na hora, “Testar notificação” tenta pelos dois caminhos (imediato e agendado) e o plano de horários é retomado ao voltar para o app.
+
 ### V87 · Corte lateral do seletor de livro (formulário “Registrar leitura”)
 
 - **Seletor de livro** deixa de criar largura própria pelo título mais longo: pode encolher até caber na tela e, em celulares, ocupa a linha inteira — sem cortar o nome na borda direita.

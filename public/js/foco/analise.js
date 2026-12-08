@@ -74,7 +74,7 @@ function metricasEstudo(dados, hoje) {
   }
   const matOrdenada = Object.entries(porMateria).sort((a, b) => b[1] - a[1]);
   return {
-    fez7, pend, totalMin30,
+    fe7: fez7, pend, totalMin30,
     topMat: matOrdenada.length ? matOrdenada[0][0] : null,
     dom: (es.assuntos || []).filter((a) => a.status === "Dominado").length,
     totalAss: (es.assuntos || []).length,
@@ -179,10 +179,67 @@ export function analisar(dadosRaw, hoje) {
   focoSemana.push(P.bateu ? "Manter a sequência: repetir o volume que funcionou nesta semana." : "Fechar a semana com alguns quilômetros (leve, se for preciso).");
   focoMes.push(P.bateu ? "Progressão: aumentar a meta semanal em 5–10% e sustentar por 4 semanas." : "Construir regularidade: meta semanal cumprida em pelo menos 3 das últimas 4 semanas.");
 
+  // ----- resumo rápido (dia/semana) para os cards da página Foco -----
+  const regsProd = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data && r.categoria !== "Tela");
+  const minHoje = regsProd.filter((r) => r.data === hoje).reduce((t, r) => t + num(r.minutos), 0);
+  const sesLei = ((dados.tempo && dados.tempo.sessoes) || []);
+  const pagHoje = sesLei.filter((s) => s.data === hoje).reduce((t, s) => t + num(s.paginas), 0);
+  const pag7 = sesLei.filter((s) => s.data >= somaDias(hoje, -6)).reduce((t, s) => t + num(s.paginas), 0);
+  const esHoje = ((dados.estudo && dados.estudo.sessoes) || []).filter((s) => s.data === hoje).length;
+  const pedSaidas = (dados.pedal && dados.pedal.saidas) || [];
+  const pedHoje = pedSaidas.filter((s) => s.data === hoje).reduce((t, s) => t + num(s.distancia), 0);
+  const tarFeitasHoje = ((dados.tarefas && dados.tarefas.tarefas) || []).filter((t) => t.status === "Feito" && t.ultima === hoje).length;
+
+  const parteDia = [];
+  if (minHoje > 0) parteDia.push(minHoje + " min de tempo registrado");
+  if (tarFeitasHoje > 0) parteDia.push(tarFeitasHoje + " tarefa(s) concluída(s)");
+  if (pagHoje > 0) parteDia.push(Math.round(pagHoje) + " páginas lidas");
+  if (esHoje > 0) parteDia.push(esHoje + " sessão(ões) de estudo");
+  if (pedHoje > 0) parteDia.push(Math.round(pedHoje * 10) / 10 + " km pedalados");
+  const resumoDia = parteDia.length ? parteDia.join(" · ") + "." : "Nenhum registro feito até agora.";
+
+  const parteSem = [];
+  parteSem.push(T.prod7 + " min produtivos em " + T.ativos7 + " dia(s)");
+  parteSem.push(R.feitaSem + " tarefa(s) concluída(s)");
+  if (pag7 > 0) parteSem.push(Math.round(pag7) + " páginas lidas");
+  parteSem.push(E.fe7 + " sessão(ões) de estudo");
+  parteSem.push(Math.round(P.semana * 10) / 10 + " km pedalados");
+  const resumoSemana = parteSem.join(" · ") + ".";
+
+  // ----- sequências atuais (dias/semanas seguidas com registro) -----
+  const datasTempo = new Set(regsProd.map((r) => r.data));
+  let seqTempo = 0;
+  for (let i = 0; i < 366; i++) {
+    const d = new Date(hoje + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() - i);
+    if (datasTempo.has(d.toISOString().slice(0, 10))) seqTempo++; else break;
+  }
+  const datasEstudo = new Set(((dados.estudo && dados.estudo.sessoes) || []).map((s) => s.data));
+  let seqEstudo = 0;
+  for (let i = 0; i < 366; i++) {
+    const d = new Date(hoje + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() - i);
+    if (datasEstudo.has(d.toISOString().slice(0, 10))) seqEstudo++; else break;
+  }
+  // Semanas seg–dom com pelo menos uma saída de pedal. Se a semana atual ainda
+  // não tem saída, mede-se a partir da última semana fechada (sem zerar a série).
+  const dowHoje = (new Date(hoje + "T00:00:00Z").getUTCDay() + 6) % 7;
+  const iniSeg = somaDias(hoje, -dowHoje);
+  const temNaSemana = (ini) => pedSaidas.some((x) => x.data >= ini && x.data <= somaDias(ini, 6));
+  let basePedal = iniSeg;
+  if (!temNaSemana(basePedal)) basePedal = somaDias(basePedal, -7); // semana corrente vazia: âncora na anterior
+  let seqPedal = 0;
+  for (let k = 0; k < 52; k++) {
+    const ini = somaDias(basePedal, -7 * k);
+    if (temNaSemana(ini)) seqPedal++; else break;
+  }
+
   return {
     hoje,
     forcas, atencao,
     focoDia, focoSemana, focoMes,
+    resumo: { dia: resumoDia, semana: resumoSemana },
+    sequencias: { leitura: L.seq, tempo: seqTempo, estudo: seqEstudo, pedal: seqPedal },
     metricas: { tempo: T, leitura: L, estudo: E, tarefas: R, pedal: P },
   };
 }
