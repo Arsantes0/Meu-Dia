@@ -111,7 +111,9 @@ function conselhoCard(lista) {
   }
   return h("div", { class: "card" },
     h("h2", { class: "u-mt0" }, "O Conselho"),
-    h("ul", { class: "fl fl-conselho" }, ...lista.map((c) => h("li", {}, h("b", {}, c.nome + ":"), " ", c.texto)))
+    h("p", { class: "mut" }, "Cada conselheiro responde por uma página do app e só opina sobre ela."),
+    h("ul", { class: "fl fl-conselho" }, ...lista.map((c) => h("li", {},
+      h("b", {}, c.nome), " ", h("span", { class: "mut" }, "(" + c.area + ")"), ": ", c.texto)))
   );
 }
 

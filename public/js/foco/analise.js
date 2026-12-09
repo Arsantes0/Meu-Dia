@@ -151,7 +151,7 @@ export function analisar(dadosRaw, hoje) {
     focoDia.push("Liquidação das revisões pendentes (" + E.pend + ").");
   }
   if (E.fe7 >= 3) forcas.push(E.fe7 + " sessões de estudo/revisão nos últimos 7 dias — ritmo constante.");
-  else if (E.fe7 === 0 && E.totalAss > 0) atencao.push("Sem sessões nos últimos 7 dias — recomece pela menor revisão.");
+  else if (E.fe7 === 0 && E.totalAss > 0) atencao.push("Sem sessões de estudo nos últimos 7 dias — recomece pela menor revisão.");
   if (E.topMat) forcas.push(E.topMat + " lidera os minutos estudados neste mês.");
   focoSemana.push(E.pend > 0 ? "Deixar a fila de revisões zerada até domingo." : "Adiantar uma revisão futura para ganhar folga na agenda.");
   focoMes.push("Ampliar matérias em estado Dominado: cada uma libera espaço no ciclo de revisões.");

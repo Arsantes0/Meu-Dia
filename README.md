@@ -265,6 +265,11 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V89 · Sugestões aplicadas (08/12/2026)
+
+- **Conselho reformulado**: cada membro passa a ser responsável por uma página do app — Téo (Tempo), Marina (Leitura), Jorge (Estudo), Cida (Tarefas e Casa) e Bia (Pedal, nova) — e só opina sobre aquela área; o card mostra o selo da área de cada conselho.
+- **Atenção de estudo especificada**: “Sem sessões nos últimos 7 dias” virou “Sem sessões **de estudo** …”, deixando claro de qual página se trata.
+
 ### V88 · Sugestões aplicadas (08/12/2026)
 
 - **Pedal**: o **tipo de pedal saiu do app** (formulário, lista e análises; o campo continua aceito só como legado na API) e o gráfico “Distribuição por tipo” foi removido. A meta semanal continua espelhada de Tempo › Atividade física — **corrigida a leitura** que mostrava “nenhuma meta ativa” (o endpoint devolve `{ config: … }`).
