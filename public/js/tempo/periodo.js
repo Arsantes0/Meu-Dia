@@ -4,6 +4,7 @@ import { COR, PROD } from "./config.js";
 import { soma } from "./dados.js";
 import { addDias, addMes, nDias } from "./datas.js";
 import { S } from "./estado.js";
+import { ehSem, metaDia } from "./metas.js";
 import { fmt } from "./formato.js";
 
 // Plano de um período: mesma regra do plano de leitura (meta distribuída igualmente pelos dias do período).
@@ -35,9 +36,18 @@ export function estadoPeriodo(p) {
 
 const CLS_NIVEL = { ok: "up", media: "", ruim: "down" }; // classes de cor já existentes (a CSP não aceita style inline)
 
+// Meta do período derivada da meta SEMANAL de Ajustes: soma, dia a dia, a meta de cada dia (respeita folgas e
+// exceções por dia da semana); em "N× por semana" é N × o mínimo por vez, proporcional aos dias do período.
+export function metaDerivada(c, ini, fim) {
+  if (ehSem(c)) return Math.round((S.freq[c] * (S.metas[c] || 0) * nDias(ini, fim)) / 7);
+  let t = 0;
+  for (let d = ini; d <= fim; d = addDias(d, 1)) t += metaDia(c, d);
+  return t;
+}
+
 function painel(c, titulo, sub, ini, fim, meta, mp, hoje) {
   const cabeca = `<div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</span><span class="dabs">${titulo} · ${sub}</span></div>`;
-  if (!meta) return `<div class="cmp-cat">${cabeca}<div class="mut">Meta não definida — defina em Ajustes › Metas do mês e do ano.</div></div>`;
+  if (!meta) return `<div class="cmp-cat">${cabeca}<div class="mut">Sem meta neste período (folga ou meta zerada) — veja Ajustes › Metas.</div></div>`;
   const feito = soma(mp, ini, fim, c), p = planoPeriodo(ini, fim, meta, feito, hoje, mp[hoje]?.[c] || 0), est = estadoPeriodo(p);
   const pct = Math.min(100, Math.round((feito / meta) * 100));
   const linhas = [`${fmt(feito)} de ${fmt(meta)} (${pct}%)`];
@@ -55,11 +65,13 @@ function painel(c, titulo, sub, ini, fim, meta, mp, hoje) {
 export function htmlMetasPeriodo(mp, hoje) {
   const ano = hoje.slice(0, 4), iniMes = hoje.slice(0, 8) + "01", fimMes = addDias(addMes(iniMes, 1), -1);
   const iniAno = ano + "-01-01", fimAno = ano + "-12-31";
-  const cats = PROD.filter((c) => S.periodo?.[c]?.mes || S.periodo?.[c]?.ano);
-  if (!cats.length) return `<div class="mut">Nenhuma meta de mês ou de ano definida. Em <b>Ajustes › Metas do mês e do ano</b> você informa o total de minutos e o app mostra quanto falta, quanto precisa por dia e quanto está a mais que a meta.</div>`;
+  const cats = PROD;
   const rotMes = `dia ${Number(hoje.slice(8))} de ${Number(fimMes.slice(8))}`, rotAno = `${ano} · dia ${nDias(iniAno, hoje)} de ${nDias(iniAno, fimAno)}`;
   return cats.map((c) => {
-    const m = S.periodo[c] || {};
-    return (m.mes ? painel(c, "Meta do mês", rotMes, iniMes, fimMes, m.mes, mp, hoje) : "") + (m.ano ? painel(c, "Meta do ano", rotAno, iniAno, fimAno, m.ano, mp, hoje) : "");
+    const m = S.periodo?.[c] || {};
+    // meta própria (opcional, em Ajustes) vence; sem ela vale a meta semanal multiplicada pelos dias do período
+    const mes = m.mes || metaDerivada(c, iniMes, fimMes), ano = m.ano || metaDerivada(c, iniAno, fimAno);
+    return painel(c, "Meta do mês" + (m.mes ? "" : " (da meta semanal)"), rotMes, iniMes, fimMes, mes, mp, hoje)
+      + painel(c, "Meta do ano" + (m.ano ? "" : " (da meta semanal)"), rotAno, iniAno, fimAno, ano, mp, hoje);
   }).join("");
 }

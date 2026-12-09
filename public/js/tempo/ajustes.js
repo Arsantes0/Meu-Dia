@@ -29,8 +29,8 @@ export function montarAjustes() {
     [1, 2, 3, 4, 5, 6, 0].map((w) => { const v = S.diasMeta[c]?.[w]; return `<label class="dia-cel${v === 0 ? " folga" : ""}"><span class="mut">${["D", "S", "T", "Q", "Q", "S", "S"][w]}</span><input id="d${i}_${w}" type="number" min="0" placeholder="${S.metas[c]}" aria-label="${c}, ${NOMES_DIA[w]}" value="${v == null ? "" : v}"></label>`; }).join("") + `</div></div>`).join("") +
     `<div class="dias-leg mut"><span><i class="dot pr"></i>número = meta própria</span><span><i class="dot vz"></i>vazio = usa a meta</span><span><i class="dot fo"></i>0 = folga</span></div>`;
   $("periodo").innerHTML = PROD.map((c, i) => `<div class="meta-c"><label for="pm${i}"><i class="dot" data-bg="${COR[c]}"></i>${c}</label>
-    <input id="pm${i}" type="number" min="1" inputmode="numeric" placeholder="Mês (min)" aria-label="${c}: meta do mês em minutos" value="${S.periodo?.[c]?.mes || ""}">
-    <input id="pa${i}" type="number" min="1" inputmode="numeric" placeholder="Ano (min)" aria-label="${c}: meta do ano em minutos" class="u-mt6" value="${S.periodo?.[c]?.ano || ""}"></div>`).join("");
+    <input id="pm${i}" type="number" min="1" inputmode="numeric" placeholder="Mês: automático" aria-label="${c}: meta do mês em minutos" value="${S.periodo?.[c]?.mes || ""}">
+    <input id="pa${i}" type="number" min="1" inputmode="numeric" placeholder="Ano: automático" aria-label="${c}: meta do ano em minutos" class="u-mt6" value="${S.periodo?.[c]?.ano || ""}"></div>`).join("");
   $("tol").value = String(S.tol);
   CATS.forEach((_, i) => textoMeta(i));
 }
