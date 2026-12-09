@@ -265,6 +265,13 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V92 · Correção da contagem de tarefas concluídas (Foco)
+
+- O cartão **Tarefas e Casa** continuava subnotificando: completou **13** tarefas mas mostrava **3**.
+  Motivo: há **duas formas de recorrência** — por intervalo de dias (`Ciclo`) e por dias da semana
+  (`Repetição`), e a contagem diária considerava apenas a segunda. Rotinas e manutenções por ciclo
+  voltam ao status “A fazer” ao serem concluídas, então não entravam. Corrigido: qualquer tarefa
+  recorrente com execução registrada hoje conta como concluída (mesma definição da aba Hoje de Tarefas).
 ### V91 · Correção nas métricas de Tarefas (Foco)
 
 - O cartão **Tarefas e Casa** mostrava zeros mesmo com tarefas concluídas: as contagens de

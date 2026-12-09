@@ -85,12 +85,14 @@ function metricasTarefas(dados) {
   const ta = (dados.tarefas && dados.tarefas.tarefas) || [];
   // A base não traz campo de pendência: pendente é tudo que ainda não está "Feito"
   const pendente = (t) => t.status !== "Feito";
-  // Concluída = única finalizada ("Feito") ou recorrente com execução registrada (rotina cumprida)
-  const concluida = (t) => t.status === "Feito" || Boolean(t.repete);
+  // Recorrente = ciclo (dias) ou regra por dia da semana — as duas registram "última execução" ao concluir
+  const recorrente = (t) => t.ciclo > 0 || Boolean(t.repete);
+  // Concluída = única finalizada ("Feito") ou recorrente com execução registrada
+  const concluida = (t) => t.status === "Feito" || recorrente(t);
   const feitaSem = ta.filter((t) => concluida(t) && t.ultima && t.ultima >= somaDias(dados.hoje, -6)).length;
   const atrasadas = ta.filter((t) => pendente(t) && t.venc && t.venc < dados.hoje).length;
   const meuDiaPend = ta.filter((t) => t.meuDia && pendente(t)).length;
-  const rotina = ta.filter((t) => t.repete && pendente(t));
+  const rotina = ta.filter((t) => recorrente(t) && pendente(t));
   const rotinaEmDia = rotina.filter((t) => !t.ultima || t.ultima >= somaDias(dados.hoje, -6)).length;
   return { feitaSem, atrasadas, meuDiaPend, rotinaTotal: rotina.length, rotinaEmDia };
 }
@@ -192,7 +194,9 @@ export function analisar(dadosRaw, hoje) {
   const esHoje = ((dados.estudo && dados.estudo.sessoes) || []).filter((s) => s.data === hoje).length;
   const pedSaidas = (dados.pedal && dados.pedal.saidas) || [];
   const pedHoje = pedSaidas.filter((s) => s.data === hoje).reduce((t, s) => t + num(s.distancia), 0);
-  const tarFeitasHoje = ((dados.tarefas && dados.tarefas.tarefas) || []).filter((t) => (t.status === "Feito" || Boolean(t.repete)) && t.ultima === hoje).length;
+  // Completa = única finalizada OU recorrente executada hoje — recorrente é tanto "ciclo (dias)" quanto
+  // regra por dia da semana ("repete"); as duas formas gravam Última conclusão = hoje ao concluir.
+  const tarFeitasHoje = ((dados.tarefas && dados.tarefas.tarefas) || []).filter((t) => (t.status === "Feito" || t.ciclo > 0 || Boolean(t.repete)) && t.ultima === hoje).length;
 
   const parteDia = [];
   if (minHoje > 0) parteDia.push(minHoje + " min de tempo registrado");
