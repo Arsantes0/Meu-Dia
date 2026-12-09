@@ -2,6 +2,7 @@
 import { COR, PROD } from "./config.js";
 import { soma } from "./dados.js";
 import { nDias, rotulo } from "./datas.js";
+import { S } from "./estado.js";
 import { fmt } from "./formato.js";
 import { ehSem, saldoCat, saldoTela, taxa } from "./metas.js";
 import { curto } from "./ui.js";
@@ -75,8 +76,8 @@ export function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
       const L = PROD.map((c) => ({ c, x: saldoCat(mp, c, a0, a1, d0), y: saldoCat(mp, c, b0, b1, d0), nome: c, falta: "abaixo" }))
         .concat([{ c: "Tela", x: sA, y: sB, nome: "Tela", falta: "acima" }]);
       const mx = Math.max(1, ...L.flatMap((l) => [Math.abs(l.x.saldo), Math.abs(l.y.saldo)]));
-      return L.map((l) => `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[l.c]}"></i>${l.nome}</span>${l.x.dias ? `<span class="dabs">${l.x[l.falta === "abaixo" ? "abaixo" : "acima"]} dia(s) ${l.falta} ${l.falta === "abaixo" ? "da meta" : "do limite"}</span>` : ""}</div>
+      return L.map((l) => `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[l.c]}"></i>${l.nome}</span>${l.x.dias ? (l.x.sem ? `<span class="dabs">meta semanal: ${S.freq[l.c]}× de ${fmt(S.metas[l.c])}</span>` : `<span class="dabs">${l.x[l.falta === "abaixo" ? "abaixo" : "acima"]} dia(s) ${l.falta} ${l.falta === "abaixo" ? "da meta" : "do limite"}</span>`) : ""}</div>
         ${linhaSaldo(l.x, mx, false)}${linhaSaldo(l.y, mx, true)}</div>`).join("");
     })()}
-    <div class="u-mt6 mut" >Estudo, Leitura e Atividade: feito − meta dos dias do período (+ = acima da meta, − = falta). Tela: limite − uso (+ = abaixo do limite). "Dias abaixo" conta os dias abaixo da meta; em Tela, os dias acima do limite. Folgas ficam de fora; dia sem registro conta como zero.${(nA < 7 || nB < 7) ? " Atenção: períodos com menos de 7 dias tornam as variações percentuais instáveis — considere também os valores absolutos." : ""}${PROD.some(ehSem) ? " Metas semanais (N vezes por semana) não entram no saldo: veja Metas batidas acima, onde cada vez é um dia com o mínimo." : ""}</div>`;
+    <div class="u-mt6 mut" >Estudo, Leitura e Atividade: feito − meta dos dias do período (+ = acima da meta, − = falta). Tela: limite − uso (+ = abaixo do limite). "Dias abaixo" conta os dias abaixo da meta; em Tela, os dias acima do limite. Folgas ficam de fora; dia sem registro conta como zero.${(nA < 7 || nB < 7) ? " Atenção: períodos com menos de 7 dias tornam as variações percentuais instáveis — considere também os valores absolutos." : ""}${PROD.some(ehSem) ? " Em metas semanais (N vezes por semana), a meta do período é N × o mínimo por vez, proporcional aos dias do período; as vezes cumpridas aparecem em Metas batidas." : ""}</div>`;
 }

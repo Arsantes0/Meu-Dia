@@ -11,6 +11,8 @@ import { $, abertos, h } from "../../lib/dom.js";
 import { plural } from "../../lib/formato.js";
 import { pendenteHa } from "../../lib/resumo.js";
 
+const prioridadeOrdena = () => S.modoOrdem !== "rotina" && S.modoOrdem !== "manual";
+
 export function itemHoje(t) {
   if (S.editId === t.id) return formEditar(t);
   const feito = feitaHoje(t) || t.status === "Feito";
@@ -31,7 +33,9 @@ export function itemHoje(t) {
       h("div", { class: "meta" },
         fazendo ? [h("span", { class: "pill andamento" }, "Em andamento"), " "] : null,
         h("span", { class: "pill tipo" }, t.ciclo ? "↻ " + rotuloRepete(t) : "Uma vez só"), " ",
-        feito ? (t.prioridade ? h("span", { class: "pill " + cls }, t.prioridade) : null) : btnPrioridade(t)),
+        // Prioridade só aparece onde ela de fato ordena a lista (modos Prioridade, Vencimento e Tipo).
+        // Em "Minha rotina" e "Manual" a ordem é a sua, então o rótulo seria só ruído (continua editável em Editar).
+        !prioridadeOrdena() ? null : feito ? (t.prioridade ? h("span", { class: "pill " + cls }, t.prioridade) : null) : btnPrioridade(t)),
       h("div", { class: "meta" },
         !feito ? [campoDataRapida(t), " "] : (prazo ? [prazo, " "] : null),
         resto || t.pend ? [resto, t.pend ? " · salvando…" : null] : null)),

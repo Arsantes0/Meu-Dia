@@ -152,13 +152,12 @@ export function telaSugestoes() {
     h("h2", { class: "u-mt0" }, "Melhorias para o site"),
     h("p", { class: "mut" }, "Anote o que você quer mudar ou acrescentar no app. As sugestões ativas ficam listadas abaixo e saem daqui exportadas de uma vez para a conversa com a IA."),
     h("label", { for: "f-sug-texto", class: "mut" }, "Nova sugestão"),
-    h("textarea", {
+    areaTexto({
       id: "f-sug-texto", class: "sug-area", rows: "3", maxlength: "2000",
       placeholder: "Ex.: melhorar o gráfico semanal do Pedal com cores por tipo de pedal.",
-      value: rascunho,
       oninput: (e) => { rascunho = e.target.value; },
       onkeydown: (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); adicionarDoFormulario(); } },
-    }),
+    }, rascunho),
     h("div", { class: "acoes" }, h("button", { class: "btn", type: "button", onclick: adicionarDoFormulario }, "Adicionar sugestão")),
   ));
 
@@ -200,10 +199,10 @@ function itemBloco(x, concluida = false) {
   const editando = editandoId === x.id;
   return h("div", { class: "sug" + (concluida ? " sug-concluida" : "") },
     editando
-      ? h("textarea", {
-          class: "sug-area", rows: "3", maxlength: "2000", value: x.texto, id: "sug-edit-" + x.id,
+      ? areaTexto({
+          class: "sug-area", rows: "3", maxlength: "2000", id: "sug-edit-" + x.id,
           onkeydown: (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); salvarEdicao(x.id, e.target.value); } },
-        })
+        }, x.texto, true)
       : h("div", { class: "sug-txt" }, x.texto),
     h("div", { class: "sug-rodape" },
       h("span", {}, `criada em ${dataBR(x.criado)}`),
@@ -226,6 +225,16 @@ export function aplicarRotuloSug() {
   const n = lista.filter((x) => x.estado !== "concluida").length;
   const rot = n ? `Sugestões (${n})` : "Sugestões";
   if (b.textContent !== rot) b.textContent = rot;
+}
+
+// <textarea> não lê o atributo "value": o texto precisa ir na propriedade .value.
+// Sem isso o campo de edição abria vazio e a "edição" virava uma reescrita.
+// focar = true: ao abrir a edição, o cursor vai para o fim do texto original.
+function areaTexto(attrs, texto, focar = false) {
+  const el = h("textarea", attrs);
+  el.value = String(texto ?? "");
+  if (focar) setTimeout(() => { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }, 0);
+  return el;
 }
 
 // ===== Utilidades pequenas =====

@@ -97,6 +97,19 @@ function metricasTarefas(dados) {
   return { feitaSem, atrasadas, meuDiaPend, rotinaTotal: rotina.length, rotinaEmDia };
 }
 
+// Meta semanal de pedal espelhada da categoria "Atividade física" do Tempo (mesma regra da página Pedal).
+// Modo "minutos": soma das metas dos 7 dias da semana · modo "vezes": N× de pelo menos X min por semana.
+function metaAtividade(cfg) {
+  const base = Number(cfg && cfg.metas && cfg.metas["Atividade física"]) || 0;
+  if (!base) return null;
+  const freq = Number(cfg.freq && cfg.freq["Atividade física"]) || 0;
+  if (freq > 0) return { modo: "vezes", vezes: freq, minPorVez: base };
+  const dm = Array.isArray(cfg.dias && cfg.dias["Atividade física"]) ? cfg.dias["Atividade física"] : [];
+  let total = 0;
+  for (let i = 0; i < 7; i++) { const v = dm[i]; const m = v == null ? base : v; if (m > 0) total += m; }
+  return { modo: "minutos", minSemana: total };
+}
+
 function metricasPedal(dados, hoje) {
   const pd = dados.pedal || {};
   const saidas = pd.saidas || [];
@@ -104,8 +117,14 @@ function metricasPedal(dados, hoje) {
   const soma = (ini, fim) => saidas.filter((s) => s.data >= ini && s.data <= fim).reduce((t, s) => t + num(s.distancia), 0);
   const semana = soma(somaDias(hoje, -6), hoje);
   const prev = soma(somaDias(hoje, -13), somaDias(hoje, -7));
+  // Semana de calendário (seg–dom), como na página Pedal: tempo pedalado e nº de saídas
+  const dow = new Date(hoje + "T00:00:00Z").getUTCDay();
+  const seg = somaDias(hoje, -((dow + 6) % 7));
+  const daSemana = saidas.filter((s) => s.data >= seg && s.data <= hoje);
+  const minCal = daSemana.reduce((t, s) => t + num(s.duracao), 0);
+  const ref = metaAtividade(dados.tempo && dados.tempo.config);
   return {
-    semana, prev, meta,
+    semana, prev, meta, ref, minCal, nCal: daSemana.length,
     bateu: meta > 0 && semana >= meta,
     delta: prev > 0 ? Math.round(((semana - prev) / prev) * 100) : null,
   };
@@ -263,7 +282,7 @@ export function analisar(dadosRaw, hoje) {
       leitura: { pagHoje, taxa: L.taxa, metaDia: Number(L.metaDia) || 0 },
       estudo: { sesHoje: esHoje, fe7: E.fe7, pend: E.pend },
       tarefas: { feitasHoje: tarFeitasHoje, vencidas: R.atrasadas, rotinasOk: R.rotinaEmDia, rotinasTot: R.rotinaTotal },
-      pedal: { kmHoje: pedHoje, kmSemana: P.semana, metaKm: Number(P.meta) || 0 },
+      pedal: { kmHoje: pedHoje, kmSemana: P.semana, metaKm: Number(P.meta) || 0, ref: P.ref, minCal: P.minCal, nCal: P.nCal },
     },
   };
 }

@@ -68,8 +68,15 @@ export function saldoTela(mp, a, b, d0) {
 }
 
 // Saldo das categorias produtivas: feito - meta dos dias do período (folgas têm meta 0). Positivo = acima da meta.
+// Meta semanal (N× por semana, mín. X min): a meta do período é N × X minutos por semana, proporcional aos dias
+// do período (7 dias = 1 semana cheia), para que semana parcial/mês também tenham saldo comparável.
 export function saldoCat(mp, c, a, b, d0) {
-  if (ehSem(c)) return { feito: 0, meta: 0, dias: 0, abaixo: 0, saldo: 0 }; // meta semanal: vê-se em "Metas batidas"
+  if (ehSem(c)) {
+    let feito = 0, dias = 0;
+    for (let d = maxD(a, d0); d <= b; d = addDias(d, 1)) { feito += mp[d]?.[c] || 0; dias++; }
+    const meta = Math.round((S.freq[c] * (S.metas[c] || 1) * dias) / 7);
+    return { feito, meta, dias, abaixo: 0, saldo: feito - meta, sem: true };
+  }
   let feito = 0, meta = 0, dias = 0, abaixo = 0;
   for (let d = maxD(a, d0); d <= b; d = addDias(d, 1)) {
     const m = metaDia(c, d), v = mp[d]?.[c] || 0; feito += v; meta += m; dias++;

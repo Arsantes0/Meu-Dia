@@ -6,6 +6,7 @@ import { analisar } from "./analise.js";
 import { aconselhar } from "./conselho.js";
 import { $, h } from "../lib/dom.js";
 import { hojeBR } from "../lib/datas.js";
+import { hm } from "../lib/formato.js";
 import { criarSessao } from "../lib/sessaoApp.js";
 
 const S = { logado: false, temDados: false };
@@ -153,9 +154,20 @@ function heroCard(v) {
   cards.push(metricaItem("area-tarefas", "Tarefas e Casa", ta.feitasHoje || 0, "concluída(s)",
     `${ta.vencidas || 0} vencida(s)${rotTxt}`,
     ta.rotinasTot > 0 ? ((ta.rotinasOk || 0) / ta.rotinasTot) * 100 : null));
+  // Meta do pedal: a própria em km (se houver) ou a de Atividade física do Tempo (minutos ou N× por semana)
+  let subPedal = "sem meta definida ainda", pctPedal = null;
+  if (p.metaKm > 0) {
+    subPedal = `meta de ${p.metaKm} km na semana`;
+    pctPedal = ((p.kmSemana || 0) / p.metaKm) * 100;
+  } else if (p.ref && p.ref.modo === "minutos" && p.ref.minSemana > 0) {
+    subPedal = `${hm(p.minCal || 0)} de ${hm(p.ref.minSemana)} da meta semanal (do Tempo)`;
+    pctPedal = ((p.minCal || 0) / p.ref.minSemana) * 100;
+  } else if (p.ref && p.ref.modo === "vezes") {
+    subPedal = `${p.nCal || 0} de ${p.ref.vezes} saída(s) na semana · mín. ${hm(p.ref.minPorVez)} (meta do Tempo)`;
+    pctPedal = ((p.nCal || 0) / p.ref.vezes) * 100;
+  }
   cards.push(metricaItem("area-pedal", "Pedal", numBR(Math.round((p.kmSemana || 0) * 10) / 10), "km",
-    p.metaKm > 0 ? `meta de ${p.metaKm} km na semana` : "sem meta definida ainda",
-    p.metaKm > 0 ? ((p.kmSemana || 0) / p.metaKm) * 100 : null));
+    subPedal, pctPedal));
   return h("div", { class: "hero-foco" }, ...cards);
 }
 
