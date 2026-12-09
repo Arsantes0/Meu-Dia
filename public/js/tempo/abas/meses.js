@@ -3,9 +3,11 @@ import { tabelaComp } from "../comparacao.js";
 import { MESES } from "../config.js";
 import { addDias, addMes, minD } from "../datas.js";
 import { S, renderizar } from "../estado.js";
+import { htmlMetasPeriodo } from "../periodo.js";
 import { $ } from "../../lib/dom.js";
 
 export function renderMeses(mp, hoje, d0) {
+  const mm = $("metas-periodo"); if (mm) mm.innerHTML = htmlMetasPeriodo(mp, hoje);
   // Mês selecionado × anterior
   const mIni = addMes(hoje, S.mesOff), mFim = minD(addDias(addMes(mIni, 1), -1), hoje), pIni = addMes(mIni, -1);
   $("mes").innerHTML = `<div class="nav">

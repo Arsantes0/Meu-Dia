@@ -49,6 +49,7 @@ export function limpaConfig(c) {
   if (!Number.isInteger(tol) || tol < 0 || tol > 2) throw new HttpErr(400, "Tolerância inválida");
   if (!Number.isFinite(pag) || pag < 1 || pag > 10000) throw new HttpErr(400, "Meta de páginas inválida");
   out.tol = tol; out.pag = Math.round(pag);
+  if (c.periodo != null) { const pe = limpaPeriodo(c.periodo, true); if (Object.keys(pe).length) out.periodo = pe; }
   if (c.leitura != null) { const l = limpaLeitura(c.leitura); if (Object.keys(l).length) out.leitura = l; }
   if (c.estudo != null) { const e = limpaEstudo(c.estudo, false); if (Object.keys(e).length) out.estudo = e; }
   if (c.pedal != null) { const ped = limpaPedal(c.pedal); if (Object.keys(ped).length) out.pedal = ped; }
@@ -108,6 +109,26 @@ export function limpaLeitura(l, estrito = true) {
     livros[id] = { inicio: m.inicio, fim: m.fim };
   }
   if (Object.keys(livros).length) out.livros = livros;
+  return out;
+}
+
+// Metas de mês e de ano (em minutos) das categorias produtivas do Tempo: { Estudo: { mes, ano }, ... }.
+// Ausente/vazio = sem meta nesse período. estrito = false (dados já salvos): ignora o que estiver inválido.
+export function limpaPeriodo(pe, estrito = true) {
+  const out = {}, erro = (m) => { if (estrito) throw new HttpErr(400, m); };
+  if (!pe || typeof pe !== "object" || Array.isArray(pe)) { erro("Metas de mês e ano inválidas"); return out; }
+  for (const k of PROD) {
+    const o = pe[k];
+    if (o == null || typeof o !== "object") continue;
+    const r = {};
+    for (const [campo, max, nome] of [["mes", 44640, "do mês"], ["ano", 525600, "do ano"]]) {
+      if (o[campo] == null || o[campo] === "") continue;
+      const n = num(o[campo]);
+      if (!Number.isInteger(n) || n < 1 || n > max) { erro("Meta " + nome + " inválida em " + k); continue; }
+      r[campo] = n;
+    }
+    if (Object.keys(r).length) out[k] = r;
+  }
   return out;
 }
 

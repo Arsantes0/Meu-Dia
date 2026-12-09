@@ -73,6 +73,7 @@
   <div class="card" data-tab="semanas"><h2>Semana (seg–dom) × semana anterior</h2><div id="semana"></div></div>
   <div class="card" data-tab="semanas"><h2>Histórico por semana (toque para abrir)</h2><div id="hist"></div></div>
 
+  <div class="card" data-tab="meses"><h2>Metas do mês e do ano</h2><div id="metas-periodo"></div></div>
   <div class="card" data-tab="meses"><h2>Mês × mês anterior</h2><div id="mes"></div></div>
 
   <div class="card resumo-humano" data-tab="analises"><h2 class="u-mt0">Em palavras</h2><div id="resumo-humano"></div></div>
@@ -100,6 +101,10 @@
       <div class="u-mt8"><label class="mut" for="tol">Faltas toleradas por semana sem quebrar a sequência (metas por dia)</label>
         <select id="tol"><option value="0">Nenhuma</option><option value="1">1 por semana</option><option value="2">2 por semana</option></select></div>
       <button class="u-mt8" data-ac="salvarMetas">Salvar (sincroniza entre aparelhos)</button>
+    </details>
+    <details class="u-mt8"><summary>Metas do mês e do ano (minutos)</summary>
+      <div class="u-mt10 mut">Opcional. Informe o total de minutos que quer fazer no mês e/ou no ano em cada categoria; vazio = sem meta. A aba Meses mostra quanto falta, quanto precisa por dia e quanto está a mais que a meta. Salve pelo botão de Metas acima.</div>
+      <div class="u-mt10 grid" id="periodo"></div>
     </details>
     <details class="u-mt8"><summary>Unificar registros repetidos</summary>
       <div class="u-mt8 mut" >Junta num só, somando os minutos, os registros sem nome da mesma data e categoria (dos últimos 400 dias). Registros com nome próprio não são alterados.</div>

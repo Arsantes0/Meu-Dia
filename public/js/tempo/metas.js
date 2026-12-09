@@ -157,5 +157,7 @@ export function cfgPayload() {
   const dias = {};
   for (const c of PROD) { const a = S.diasMeta[c]; if (Array.isArray(a) && a.some((v) => v != null)) dias[c] = a; }
   const fr = {}; for (const c of PROD) if ((S.freq[c] || 0) > 0) fr[c] = S.freq[c];
-  return { metas: S.metas, dias, tol: S.tol, freq: fr };
+  const periodo = {};
+  for (const c of PROD) { const o = S.periodo?.[c] || {}, r = {}; if (o.mes > 0) r.mes = o.mes; if (o.ano > 0) r.ano = o.ano; if (Object.keys(r).length) periodo[c] = r; }
+  return { metas: S.metas, dias, tol: S.tol, freq: fr, periodo };
 }
