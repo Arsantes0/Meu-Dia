@@ -56,6 +56,13 @@ const sessao = criarSessao({
 export const mostrarLogin = sessao.mostrarLogin;
 export const sair = sessao.sair;
 
+// Cores por área — cada classe define --area-cor no foco.css
+const AREA_CLASSE = {
+  "Tempo": "area-tempo", "Leitura": "area-leitura", "Estudo": "area-estudo",
+  "Tarefas e Casa": "area-tarefas", "Pedal": "area-pedal", "Geral": "area-geral",
+};
+const numBR = (n) => Number(n).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+
 // ------- composição dos cards (foco primeiro, evidências depois) -------
 function colunaFoco(titulo, itens) {
   const lista = itens.length
@@ -88,17 +95,19 @@ function resumoCard(titulo, texto) {
   );
 }
 
-function sequenciasCard(s) {
+function streaksCard(s) {
   s = s || {};
   const itens = [
-    ["Leitura", (s.leitura || 0) + " dia(s) seguido(s)"],
-    ["Estudo", (s.estudo || 0) + " dia(s) seguido(s)"],
-    ["Tempo", (s.tempo || 0) + " dia(s) seguido(s)"],
-    ["Pedal", (s.pedal || 0) + " semana(s) com saída"],
+    { nome: "Leitura", n: s.leitura || 0, un: "dias seguidos", cor: "area-leitura" },
+    { nome: "Estudo", n: s.estudo || 0, un: "dias seguidos", cor: "area-estudo" },
+    { nome: "Tempo", n: s.tempo || 0, un: "dias seguidos", cor: "area-tempo" },
+    { nome: "Pedal", n: s.pedal || 0, un: "semanas com saída", cor: "area-pedal" },
   ];
   return h("div", { class: "card" },
     h("h2", { class: "u-mt0" }, "Sequências atuais"),
-    h("ul", { class: "numeros-por-area" }, ...itens.map(([n, t]) => h("li", {}, h("b", {}, n + ":"), " ", h("span", { class: "mut" }, t))))
+    h("p", { class: "mut" }, "Por quantos dias (ou semanas) cada hábito segue vivo."),
+    h("div", { class: "streak-grid" }, ...itens.map((x) => h("div", { class: "streak " + x.cor },
+      h("b", {}, x.n), h("span", {}, x.un + " · " + x.nome))))
   );
 }
 
@@ -113,8 +122,53 @@ function conselhoCard(lista) {
     h("h2", { class: "u-mt0" }, "O Conselho"),
     h("p", { class: "mut" }, "Cada conselheiro responde por uma página do app e só opina sobre ela."),
     h("ul", { class: "fl fl-conselho" }, ...lista.map((c) => h("li", {},
+      h("span", { class: "cons-avatar " + (AREA_CLASSE[c.area] || "area-geral") }, c.nome.charAt(0)),
       h("b", {}, c.nome), " ", h("span", { class: "mut" }, "(" + c.area + ")"), ": ", c.texto)))
   );
+}
+
+function metricaItem(cor, rotulo, valor, unidade, sub, pct) {
+  const temBarra = pct !== null && pct !== undefined;
+  const p = temBarra ? Math.min(100, Math.max(0, Math.round(pct))) : null;
+  return h("div", { class: "metrica " + cor },
+    h("div", { class: "rotulo" }, rotulo),
+    h("div", { class: "valor" }, valor, unidade ? h("span", { class: "unidade" }, " " + unidade) : null),
+    temBarra ? h("div", { class: "barra-fina", "aria-hidden": "true" }, h("i", { "data-w": String(p) })) : null,
+    sub ? h("div", { class: "sub mut" }, sub) : null,
+  );
+}
+
+function heroCard(v) {
+  v = v || {};
+  const t = v.tempo || {}, l = v.leitura || {}, e = v.estudo || {}, ta = v.tarefas || {}, p = v.pedal || {};
+  const cards = [];
+  cards.push(metricaItem("area-tempo", "Tempo", t.minHoje || 0, "min",
+    `${t.minSemana || 0} min na semana · ${t.ativos7 || 0} dia(s) com registro`));
+  cards.push(metricaItem("area-leitura", "Leitura", Math.round(l.pagHoje || 0), "pág",
+    `${Math.round(l.taxa || 0)} pág/dia ativo${l.metaDia > 0 ? " · meta " + l.metaDia + "/dia" : ""}`,
+    l.metaDia > 0 ? ((l.taxa || 0) / l.metaDia) * 100 : null));
+  cards.push(metricaItem("area-estudo", "Estudo", e.sesHoje || 0, "sessão(ões)",
+    `${e.fe7 || 0} em 7 dias · ${e.pend || 0} revisão(ões) pendente(s)`));
+  cards.push(metricaItem("area-tarefas", "Tarefas e Casa", ta.feitasHoje || 0, "concluída(s)",
+    `${ta.vencidas || 0} vencida(s) · rotina ${ta.rotinasOk || 0}/${ta.rotinasTot || 0} em dia`,
+    ta.rotinasTot > 0 ? ((ta.rotinasOk || 0) / ta.rotinasTot) * 100 : null));
+  cards.push(metricaItem("area-pedal", "Pedal", numBR(Math.round((p.kmSemana || 0) * 10) / 10), "km",
+    p.metaKm > 0 ? `meta de ${p.metaKm} km na semana` : "sem meta definida ainda",
+    p.metaKm > 0 ? ((p.kmSemana || 0) / p.metaKm) * 100 : null));
+  return h("div", { class: "hero-foco" }, ...cards);
+}
+
+function graficoCard(ult7) {
+  if (!Array.isArray(ult7) || !ult7.length) return null;
+  const max = Math.max(...ult7.map((x) => x.min), 1);
+  const linhas = ult7.map((x) => h("div", { class: "mini-lin" + (x.data === hojeBR() ? " hoje" : "") },
+    h("span", { class: "d" }, x.dia),
+    h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(Math.round((x.min / max) * 100)) })),
+    h("span", { class: "v" }, x.min > 0 ? x.min + " min" : "—")));
+  return h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, "Últimos 7 dias · Tempo produtivo"),
+    h("p", { class: "mut" }, "Minutos fora de Tela a cada dia (inclui Leitura e Estudo lançados no Tempo)."),
+    h("div", { class: "mini-lista" }, ...linhas));
 }
 
 function numerosPorArea(m) {
@@ -148,6 +202,9 @@ function renderPainel(r) {
   const cards = [];
   const av = avisoCard();
   if (av) cards.push(av);
+  cards.push(heroCard(r.visuais));
+  const gf = graficoCard(r.visuais && r.visuais.tempo && r.visuais.tempo.ult7);
+  if (gf) cards.push(gf);
   cards.push(resumoCard("Resumo do dia", r.resumo && r.resumo.dia));
   cards.push(resumoCard("Resumo da semana", r.resumo && r.resumo.semana));
   cards.push(colunaFoco("Foco de hoje", r.focoDia));
@@ -157,7 +214,7 @@ function renderPainel(r) {
   cards.push(listaItens("Pontos de atenção", r.atencao, "fl fl-atencoes"));
   cards.push(conselhoCard(aconselhar(r)));
   cards.push(numerosCard(numerosPorArea(r.metricas)));
-  cards.push(sequenciasCard(r.sequencias));
+  cards.push(streaksCard(r.sequencias));
   return cards;
 }
 

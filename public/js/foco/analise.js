@@ -234,6 +234,15 @@ export function analisar(dadosRaw, hoje) {
     if (temNaSemana(ini)) seqPedal++; else break;
   }
 
+  // ----- números para os blocos visuais da página (hero, gráfico, sequências) -----
+  const DOW = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  const ult7 = [];
+  for (let k = 6; k >= 0; k--) {
+    const d = somaDias(hoje, -k);
+    const mins = regsProd.filter((r) => r.data === d).reduce((t, r) => t + num(r.minutos), 0);
+    ult7.push({ data: d, dia: DOW[new Date(d + "T00:00:00Z").getUTCDay()], min: mins });
+  }
+
   return {
     hoje,
     forcas, atencao,
@@ -241,5 +250,12 @@ export function analisar(dadosRaw, hoje) {
     resumo: { dia: resumoDia, semana: resumoSemana },
     sequencias: { leitura: L.seq, tempo: seqTempo, estudo: seqEstudo, pedal: seqPedal },
     metricas: { tempo: T, leitura: L, estudo: E, tarefas: R, pedal: P },
+    visuais: {
+      tempo: { minHoje, minSemana: T.prod7, ativos7: T.ativos7, ult7 },
+      leitura: { pagHoje, taxa: L.taxa, metaDia: Number(L.metaDia) || 0 },
+      estudo: { sesHoje: esHoje, fe7: E.fe7, pend: E.pend },
+      tarefas: { feitasHoje: tarFeitasHoje, vencidas: R.atrasadas, rotinasOk: R.rotinaEmDia, rotinasTot: R.rotinaTotal },
+      pedal: { kmHoje: pedHoje, kmSemana: P.semana, metaKm: Number(P.meta) || 0 },
+    },
   };
 }

@@ -265,6 +265,10 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V90 · Sugestões aplicadas (08/12/2026)
+
+- **Foco ficou mais visual**: painel de métricas no topo (“termômetro” das cinco páginas, cada uma com sua cor e barra de progresso quando há meta), mini gráfico de barras dos **últimos 7 dias de tempo produtivo**, sequências atuais agora em cartões destacáveis com número grande, e o Conselho com avatares coloridos por área. Os números vêm do motor de análise (`visuais` no retorno de `analisar()`).
+
 ### V89 · Sugestões aplicadas (08/12/2026)
 
 - **Conselho reformulado**: cada membro passa a ser responsável por uma página do app — Téo (Tempo), Marina (Leitura), Jorge (Estudo), Cida (Tarefas e Casa) e Bia (Pedal, nova) — e só opina sobre aquela área; o card mostra o selo da área de cada conselho.
