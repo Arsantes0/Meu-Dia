@@ -149,8 +149,9 @@ function heroCard(v) {
     l.metaDia > 0 ? ((l.taxa || 0) / l.metaDia) * 100 : null));
   cards.push(metricaItem("area-estudo", "Estudo", e.sesHoje || 0, "sessão(ões)",
     `${e.fe7 || 0} em 7 dias · ${e.pend || 0} revisão(ões) pendente(s)`));
+  const rotTxt = ta.rotinasTot > 0 ? ` · rotina ${ta.rotinasOk || 0}/${ta.rotinasTot} em dia` : "";
   cards.push(metricaItem("area-tarefas", "Tarefas e Casa", ta.feitasHoje || 0, "concluída(s)",
-    `${ta.vencidas || 0} vencida(s) · rotina ${ta.rotinasOk || 0}/${ta.rotinasTot || 0} em dia`,
+    `${ta.vencidas || 0} vencida(s)${rotTxt}`,
     ta.rotinasTot > 0 ? ((ta.rotinasOk || 0) / ta.rotinasTot) * 100 : null));
   cards.push(metricaItem("area-pedal", "Pedal", numBR(Math.round((p.kmSemana || 0) * 10) / 10), "km",
     p.metaKm > 0 ? `meta de ${p.metaKm} km na semana` : "sem meta definida ainda",

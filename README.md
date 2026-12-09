@@ -265,6 +265,13 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V91 · Correção nas métricas de Tarefas (Foco)
+
+- O cartão **Tarefas e Casa** mostrava zeros mesmo com tarefas concluídas: as contagens de
+  vencidas/rotinas usavam um campo (`pend`) que a base nunca devolveu desde sempre, e rotinas
+  executadas não eram somadas às “concluídas do dia”. Corrigido: pendência passa a ser derivada
+  do status (`!= Feito`) e uma rotina cumprida hoje conta como concluída.
+- Sem rotinas cadastradas, o texto deixa de exibir “0/0” e mostra apenas as vencidas.
 ### V90 · Sugestões aplicadas (08/12/2026)
 
 - **Foco ficou mais visual**: painel de métricas no topo (“termômetro” das cinco páginas, cada uma com sua cor e barra de progresso quando há meta), mini gráfico de barras dos **últimos 7 dias de tempo produtivo**, sequências atuais agora em cartões destacáveis com número grande, e o Conselho com avatares coloridos por área. Os números vêm do motor de análise (`visuais` no retorno de `analisar()`).
