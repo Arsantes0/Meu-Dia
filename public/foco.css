@@ -43,7 +43,6 @@
 .streak{border:1px solid var(--line);border-radius:var(--r-item);padding:var(--e3) var(--e2);text-align:center;background:var(--subtle)}
 .streak>b{display:block;font-size:var(--fs-xl);font-weight:800;color:var(--area-cor);font-variant-numeric:tabular-nums;line-height:1.1}
 .streak>span{font-size:.78rem;color:var(--mute)}
-.cons-avatar{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;font-size:.72rem;font-weight:800;color:var(--area-cor);background:color-mix(in srgb,var(--area-cor) 16%,transparent);margin-right:6px;vertical-align:middle;text-transform:uppercase}
 @media (prefers-reduced-motion:no-preference){.barra-fina>i{transition:width var(--tr-slow)}}
 
 /* ---- v96 · Fase 1: próximos passos unificados, grade dupla e recolhível Ver mais ---- */

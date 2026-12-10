@@ -45,7 +45,7 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
     svg += alvo(x, 0, SL, BASE + 36, d, `${rotulo(d)} · ${ESTADO[k].t}: ${tot[i]} min${metasDias[i] ? ` (meta ${metasDias[i]})` : ""} — ${PROD.map((c) => `${c} ${mp[d]?.[c] || 0}`).join(", ")} · Tela ${mp[d]?.["Tela"] || 0}`);
   });
   const tab14 = `<details class="tab-det"><summary>Ver dados em tabela</summary><div class="tab-wrap"><table class="tab-simples"><thead><tr><th>Dia</th>${PROD.map((c) => `<th>${curto(c)}</th>`).join("")}<th>Total</th><th>Meta</th><th>Estado</th></tr></thead><tbody>${dias.map((d, i) => { const k = estadoDiaCombinado(estadoDia(totD[i], metasDias[i], d, hoje), mp, d, hoje); return `<tr><td>${rotulo(d)}</td>${PROD.map((c) => `<td class="num" data-label="${curto(c)}">${mp[d]?.[c] || 0}</td>`).join("")}<td class="num" data-label="Total"><b>${tot[i]}</b></td><td class="num" data-label="Meta">${metasDias[i] || "—"}</td><td data-label="Estado">${ESTADO[k].t}</td></tr>`; }).join("")}</tbody></table></div></details>`;
-  const nota14 = `<div class="u-mt6 mut">Estado do dia: nas categorias com meta por dia vale a meta do dia; nas categorias semanais (N×/semana), conta o progresso dentro da semana.</div>`;
+  const nota14 = `<div class="u-mt6">${calc("Como ler o estado do dia", "Nas categorias com meta por dia vale a meta do dia; nas categorias semanais (N×/semana), conta o progresso dentro da semana.")}</div>`;
   $("grafico").innerHTML = svg + "</svg>" + tab14 + nota14;
   $("leg").innerHTML = PROD.map((c) => `<span><i class="dot" data-bg="${COR[c]}"></i>${c}</span>`).join("")
     + `<span><svg width="16" height="8" aria-hidden="true"><line x1="1" x2="15" y1="4" y2="4" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>Meta do dia (soma das categorias com meta por dia)</span>`;
@@ -109,7 +109,7 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
     s2 += alvo(w * SW, 0, SW, 190, "s" + w, `${nomes[w]}: média de ${Math.round(tv[w])} min (${cnt[w]} dia${cnt[w] === 1 ? "" : "s"} com registro) — ${PROD.map((c, i) => `${c} ${Math.round(a[i])}`).join(", ")}`);
   });
   const melhor = tv.indexOf(Math.max(...tv)), pior = tv.indexOf(Math.min(...tv));
-  $("dsem").innerHTML = s2 + `</svg><div class="mut">Média dos dias com registro (3 categorias) desde ${rotulo(d0)}. Mais forte: <b>${nomes[melhor]}</b> · mais fraco: <b>${nomes[pior]}</b>.</div>`;
+  $("dsem").innerHTML = s2 + `</svg><div class="mut">Mais forte: <b>${nomes[melhor]}</b> · mais fraco: <b>${nomes[pior]}</b>.</div><div class="u-mt6">${calc("Como é calculado", `Média dos dias com registro (3 categorias) desde ${rotulo(d0)}.`)}</div>`;
 
   const tabDsem = `<details class="tab-det"><summary>Ver dados em tabela</summary><div class="tab-wrap"><table class="tab-simples"><thead><tr><th>Dia</th>${PROD.map((c) => `<th>${curto(c)}</th>`).join("")}<th>Média total</th></tr></thead><tbody>${nomes.map((n, w) => `<tr><td>${n}</td>${av[w].map((x, i) => `<td class="num" data-label="${curto(PROD[i])}">${x ? Math.round(x) : "—"}</td>`).join("")}<td class="num" data-label="Média total"><b>${Math.round(tv[w])}</b></td></tr>`).join("")}</tbody></table></div></details>`;
   $("dsem").insertAdjacentHTML("beforeend", tabDsem);
@@ -238,7 +238,7 @@ function renderConsistencia(mp, hoje, d0, iniAtual) {
       <div class="gchips">${gaps.length ? gaps.slice(0, 3).map((g) => `<span class="gchip" role="button" tabindex="0" data-gap="${esc(`${rotulo(g.ini)}–${rotulo(g.fim)}: ${g.n} dia(s) consecutivo(s) sem registro na categoria.`)}">${rotulo(g.ini)}–${rotulo(g.fim)} <b>${g.n} d</b></span>`).join("") : `<span class="mut">nenhuma</span>`}<div class="det gap-det" aria-live="polite" hidden></div></div>
       <div class="lac-sub mut">Pausas na sequência</div>
       ${quebras.length ? quebras.map(linhaQuebra).join("") : `<span class="mut">nenhuma no histórico</span>`}</div>`;
-  }).join("") + `<div class="u-mt6 mut">${S.tol ? `Uma pausa só é contada depois de usar as ${S.tol} falta(s) tolerada(s) da semana.` : "Sem tolerância configurada."}</div>` + calc("Ver cálculo", `<b>Lacuna</b> = dias esperados (meta &gt; 0) consecutivos sem nenhum minuto na categoria; folgas não contam nem interrompem. Só aparecem lacunas de 2 dias ou mais.<br><b>Pausa na sequência</b> = mesma regra da sequência atual: um dia abaixo da meta zera a sequência quando a tolerância semanal (${S.tol} por semana) já foi usada. Hoje nunca quebra, porque ainda dá tempo de bater a meta.<br>Metas semanais (N vezes por semana): a tira tem um quadrado por semana, e a sequência conta semanas seguidas cumpridas; a semana em andamento não quebra a sequência.`);
+  }).join("") + calc("Ver cálculo", `${S.tol ? `Uma pausa só é contada depois de usar as ${S.tol} falta(s) tolerada(s) da semana.` : "Sem tolerância configurada."}<br><b>Lacuna</b> = dias esperados (meta &gt; 0) consecutivos sem nenhum minuto na categoria; folgas não contam nem interrompem. Só aparecem lacunas de 2 dias ou mais.<br><b>Pausa na sequência</b> = mesma regra da sequência atual: um dia abaixo da meta zera a sequência quando a tolerância semanal (${S.tol} por semana) já foi usada. Hoje nunca quebra, porque ainda dá tempo de bater a meta.<br>Metas semanais (N vezes por semana): a tira tem um quadrado por semana, e a sequência conta semanas seguidas cumpridas; a semana em andamento não quebra a sequência.`);
 
   // 3) Tela
   const iniT = maxD(d0, addDias(hoje, -(JAN_TELA - 1))), lim = S.metas["Tela"] || 1;
@@ -267,12 +267,12 @@ function renderConsistencia(mp, hoje, d0, iniAtual) {
     const mxP = Math.max(1, acima.length ? media(acima) : 0, dentro.length ? media(dentro) : 0);
     const barP = (rot, arr, cor) => `<div class="cmp-lin"><span class="tela-d wide">${rot}</span><div class="bar cmp-b" aria-hidden="true"><i data-w="${arr.length ? Math.max(2, Math.round((media(arr) / mxP) * 100)) : 0}" data-bg="${cor}"></i></div><span class="cmp-v">${arr.length ? fmt(media(arr)) : "—"} <span class="mut">${arr.length} d</span></span></div>`;
     $("telaAn").innerHTML = `<div class="u-mb6 mut" >${rotulo(iniT)}–${rotulo(fim)} · limite de ${fmt(lim)} por dia</div>
-      <div class="tela-leg mut">Média por dia da semana · a linha marca o limite · <span class="down">n/n</span> = dias acima do limite</div>${tab}
+      <div class="tela-leg mut">Média por dia da semana</div>${tab}
       <div class="u-mt6 mut" >${totAc ? `${totAc} de ${totD} dias acima do limite (${Math.round((totAc / totD) * 100)}%). Dia mais crítico: <b>${NOMES_SEM[pior]}</b>.` : "Nenhum dia acima do limite no período."}</div>
       <div class="sub">Relação com o tempo produtivo</div>
       ${linhaR("Mesmo dia", r0, xs.length)}${linhaR("Dia seguinte", r1, x1.length)}
       <div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">Produtivo médio por dia</span></div>${barP("Acima do limite", acima, "var(--bad)")}${barP("Dentro do limite", dentro, "var(--ok)")}</div>
-      ${calc("Ver cálculo", `<b>Estouro</b> = dia com Tela acima do limite diário. <b>Média</b> = minutos de Tela ÷ dias da semana no período (dia sem registro conta como zero).<br><b>r</b> = correlação de Pearson entre os minutos de Tela e o total produtivo (Estudo + Leitura + Atividade), só em dias com algum registro. "Dia seguinte" compara a Tela de um dia com o produtivo do dia depois. Só é calculado com ${MIN_CORR}+ dias. Escala: |r| &lt; 0,2 nenhuma · &lt; 0,4 fraca · &lt; 0,6 moderada · demais forte.<br>Correlação mostra associação, não causa: um dia cheio de compromissos pode reduzir as duas coisas ao mesmo tempo.`)}`;
+      ${calc("Ver cálculo", `Na lista por dia da semana, a linha marca o limite e n/n = dias acima do limite.<br><b>Estouro</b> = dia com Tela acima do limite diário. <b>Média</b> = minutos de Tela ÷ dias da semana no período (dia sem registro conta como zero).<br><b>r</b> = correlação de Pearson entre os minutos de Tela e o total produtivo (Estudo + Leitura + Atividade), só em dias com algum registro. "Dia seguinte" compara a Tela de um dia com o produtivo do dia depois. Só é calculado com ${MIN_CORR}+ dias. Escala: |r| &lt; 0,2 nenhuma · &lt; 0,4 fraca · &lt; 0,6 moderada · demais forte.<br>Correlação mostra associação, não causa: um dia cheio de compromissos pode reduzir as duas coisas ao mesmo tempo.`)}`;
   }
 }
 

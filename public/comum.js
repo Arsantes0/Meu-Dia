@@ -417,3 +417,38 @@ document.addEventListener("visibilitychange", async () => {
     if (pend && pend.dataset && pend.dataset.estado === "pendente") enviar("fim_pendencias", "página fechou com alterações aguardando envio");
   });
 })();
+
+
+/* ==========================================================================
+   DICA AO TOQUE NOS GRÁFICOS — no celular não há hover, então o texto do
+   atributo title de barras, colunas e dias de calendário aparece perto do dedo.
+   (A página Tempo tem o próprio tratamento em js/tempo/detalhe.js.)
+   ========================================================================== */
+(function () {
+  if (document.body && document.body.classList.contains("pg-tempo")) return;
+  let tip = null, timer = 0;
+  document.addEventListener("click", function (e) {
+    const alvo = e.target.closest && e.target.closest(".coluna[title], .cal-d[title], .sem-meta[title], .tira i[title], i[title]");
+    if (!alvo || alvo.closest("button, a")) return;
+    const texto = alvo.getAttribute("title");
+    if (!texto) return;
+    if (!tip) {
+      tip = document.createElement("div");
+      tip.className = "hm-tip";
+      tip.setAttribute("role", "status");
+      document.body.appendChild(tip);
+    }
+    tip.textContent = texto;
+    tip.style.left = "0px"; tip.style.top = "0px";
+    const r = tip.getBoundingClientRect(), pad = 8, vw = window.innerWidth, vh = window.innerHeight;
+    const x = e.clientX || 0, y = e.clientY || 0;
+    const left = Math.min(Math.max(x, r.width / 2 + pad), vw - r.width / 2 - pad);
+    let top = y - r.height - 12;
+    if (top < pad) top = Math.min(y + 16, vh - r.height - pad);
+    tip.style.left = Math.round(left - r.width / 2) + "px";
+    tip.style.top = Math.round(top) + "px";
+    tip.classList.add("vis");
+    clearTimeout(timer);
+    timer = setTimeout(function () { tip.classList.remove("vis"); }, 2600);
+  });
+})();

@@ -281,11 +281,10 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
 - Sem rotinas cadastradas, o texto deixa de exibir “0/0” e mostra apenas as vencidas.
 ### V90 · Sugestões aplicadas (08/12/2026)
 
-- **Foco ficou mais visual**: painel de métricas no topo (“termômetro” das cinco páginas, cada uma com sua cor e barra de progresso quando há meta), mini gráfico de barras dos **últimos 7 dias de tempo produtivo**, sequências atuais agora em cartões destacáveis com número grande, e o Conselho com avatares coloridos por área. Os números vêm do motor de análise (`visuais` no retorno de `analisar()`).
+- **Foco ficou mais visual**: painel de métricas no topo (“termômetro” das cinco páginas, cada uma com sua cor e barra de progresso quando há meta), mini gráfico de barras dos **últimos 7 dias de tempo produtivo**, sequências atuais agora em cartões destacáveis com número grande. Os números vêm do motor de análise (`visuais` no retorno de `analisar()`).
 
 ### V89 · Sugestões aplicadas (08/12/2026)
 
-- **Conselho reformulado**: cada membro passa a ser responsável por uma página do app — Téo (Tempo), Marina (Leitura), Jorge (Estudo), Cida (Tarefas e Casa) e Bia (Pedal, nova) — e só opina sobre aquela área; o card mostra o selo da área de cada conselho.
 - **Atenção de estudo especificada**: “Sem sessões nos últimos 7 dias” virou “Sem sessões **de estudo** …”, deixando claro de qual página se trata.
 
 ### V88 · Sugestões aplicadas (08/12/2026)
@@ -294,7 +293,7 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
 - **Manutenção**: tarefa que vence **hoje** conta como **pendente** (não mais “em dia”); criar recorrente **sem data** deixa a tarefa **sem vencimento** até a primeira conclusão (se houver última conclusão, o vencimento segue o ciclo).
 - **Aparência**: o **tema claro/escuro** voltou a ser aplicado pelos botões do painel “Ajuda e aparência” (bug de persistência) — o alto contraste já funcionava e segue igual.
 - **Tarefas › Sugestões**: agora dá para **editar** o texto de cada sugestão (salva direto na configuração).
-- **Foco**: novos cards **“Resumo do dia”**, **“Resumo da semana”** e **“Sequências atuais”** (tempo produtivo, leitura, estudo e pedal); e o **Conselho** — um grupo fictício (os Guardiões do Ritmo) que avalia os últimos 14 dias e dá um conselho para hoje, esta semana e este mês.
+- **Foco**: novos cards **“Resumo do dia”**, **“Resumo da semana”** e **“Sequências atuais”** (tempo produtivo, leitura, estudo e pedal). _(O Conselho foi removido depois.)_
 - **Dados para IA**: períodos **“Última semana”** e **“Último dia”**; o **Pedal passou a entrar na exportação** (tabela `pedal_saidas` + meta em `configuracao.json`).
 - **Notificações**: fluxo mais honesto e testável — “Ativar notificações” manda um aviso de teste na hora, “Testar notificação” tenta pelos dois caminhos (imediato e agendado) e o plano de horários é retomado ao voltar para o app.
 

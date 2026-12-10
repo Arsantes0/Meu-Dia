@@ -38,7 +38,7 @@ function blocoBarra(nome, cor, a, b, nA, nB, max, inv) {
 function linhaPips(t, c, prev) {
   if (!t.n) return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="pips"></div><span class="cmp-v mut">—</span></div>`;
   const pips = Array.from({ length: t.n }, (_, i) => (i < t.ok ? `<i data-bg="${COR[c]}"></i>` : "<i></i>")).join("");
-  return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="pips" aria-hidden="true">${pips}</div><span class="cmp-v">${t.pct}% <span class="mut">${t.ok}/${t.n}${t.sem ? " vezes" : ""}</span></span></div>`;
+  return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="pips" aria-hidden="true">${pips}</div><span class="cmp-v">${t.pct}% <span class="mut">${t.ok}/${t.n}${t.sem ? " vezes" : ""}${t.andamento ? " · em andamento" : ""}</span></span></div>`;
 }
 
 function linhaSaldo(x, max, prev) {
@@ -62,12 +62,19 @@ export function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
     if (!ehSem(c) || !hoje || hoje < a0 || hoje > a1) return "";
     let t = 0;
     for (let d = a0; d <= hoje; d = addDias(d, 1)) if ((mp[d]?.[c] || 0) >= S.metas[c]) t++;
-    const previsto = Math.max(1, Math.round(S.freq[c] * nDias(a0, hoje) / 7));
-    return `<div class="mut">Em andamento neste período: <b>${t}</b> vez(es) cumprida(s) (~${previsto} previstas até agora · meta de ${S.freq[c]}× por semana).</div>`;
+    return `<div class="mut">Em andamento neste período: <b>${t}</b> vez(es) cumprida(s) até agora · meta de ${S.freq[c]}× por semana.</div>`;
   };
   const taxas = PROD.map((c) => {
-    const a = taxa(mp, c, a0, a1, d0, hoje), b = taxa(mp, c, b0, b1, d0, hoje);
-    const chip = a.n && b.n ? (a.pct === b.pct ? `<span class="dchip neu">＝ igual</span>` : `<span class="dchip ${a.pct > b.pct ? "up" : "down"}">${a.pct > b.pct ? "▲ +" : "▼ "}${a.pct - b.pct} p.p.</span>`) : `<span class="dchip neu">—</span>`;
+    let a = taxa(mp, c, a0, a1, d0, hoje);
+    const b = taxa(mp, c, b0, b1, d0, hoje);
+    // Período em andamento de categoria semanal: mostra o progresso até agora nos quadradinhos
+    if (!a.n && ehSem(c) && hoje && hoje >= a0 && hoje <= a1) {
+      let v = 0;
+      for (let d = a0; d <= hoje; d = addDias(d, 1)) if ((mp[d]?.[c] || 0) >= S.metas[c]) v++;
+      const prev = nDias(a0, a1) <= 7 ? S.freq[c] : Math.max(1, Math.round(S.freq[c] * nDias(a0, a1) / 7));
+      a = { ok: Math.min(v, prev), n: prev, pct: Math.round((Math.min(v, prev) / prev) * 100), sem: true, andamento: true };
+    }
+    const chip = a.andamento ? `<span class="dchip neu">em andamento</span>` : a.n && b.n ? (a.pct === b.pct ? `<span class="dchip neu">＝ igual</span>` : `<span class="dchip ${a.pct > b.pct ? "up" : "down"}">${a.pct > b.pct ? "▲ +" : "▼ "}${a.pct - b.pct} p.p.</span>`) : `<span class="dchip neu">—</span>`;
     return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</span><span class="dtopo">${chip}</span></div>${linhaPips(a, c, false)}${linhaPips(b, c, true)}${parcialMeta(c)}</div>`;
   }).join("");
   const sA = saldoTela(mp, a0, a1, d0), sB = saldoTela(mp, b0, b1, d0);

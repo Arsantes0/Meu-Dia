@@ -5,7 +5,7 @@ import { soma } from "../dados.js";
 import { addDias, minD, nDias, rotulo } from "../datas.js";
 import { S, renderizar } from "../estado.js";
 import { fmt } from "../formato.js";
-import { curto } from "../ui.js";
+import { calc, curto } from "../ui.js";
 import { $ } from "../../lib/dom.js";
 
 export function renderSemanas(mp, hoje, d0, iniAtual) {
@@ -16,8 +16,7 @@ export function renderSemanas(mp, hoje, d0, iniAtual) {
       <b>${rotulo(ini)} a ${rotulo(fim)}${S.semOff === 0 ? " (atual)" : ""}</b>
       <button class="sec" data-ac="mudarSemana" data-a="1" ${S.semOff === 0 ? "disabled" : ""}>Próxima ▶</button></div>
     ${tabelaComp(mp, ini, fim, addDias(ini, -7), addDias(ini, -1), d0, hoje)}
-    <div class="u-mt6 mut" >${S.semOff === 0 ? "Semana atual parcial: use a média/dia para comparar. " : ""}Compara com a semana imediatamente anterior.
-      ${S.semOff !== 0 ? `<button class="u-ml6 sec"  data-ac="irSemana" data-a="0">Voltar à atual</button>` : ""}</div>`;
+    <div class="u-mt6">${S.semOff !== 0 ? `<button class="sec" data-ac="irSemana" data-a="0">Voltar à semana atual</button>` : ""}${calc("Como comparar", `${S.semOff === 0 ? "Semana atual parcial: use a média/dia para comparar. " : ""}Compara com a semana imediatamente anterior.`)}</div>`;
 
   renderHistorico(mp, hoje, iniAtual);
 }
@@ -44,7 +43,7 @@ function renderHistorico(mp, hoje, iniAtual) {
         <div class="hbar" aria-hidden="true"><div class="hstack" data-w="${larg}">${seg}</div></div>
         <div class="hist-meta mut">${w.t ? PROD.map((c, j) => (w.v[j] ? `${curto(c)} ${fmt(w.v[j])}` : "")).filter(Boolean).join(" · ") + ` · média ${fmt(md)}/dia` : "Sem registros"}</div></div>`;
     }).join("") : `<div class="mut">Nenhuma semana com registro ainda.</div>`) +
-    `<div class="u-mt6 mut">Toque numa semana para abrir. A seta compara o total com a semana anterior da lista.</div>`;
+    `<div class="u-mt6">${calc("Como ler o histórico", "Toque numa semana para abrir. A seta compara o total com a semana imediatamente anterior. Semanas sem nenhum registro ficam fora da lista.")}</div>`;
 }
 
 export function mudarSemana(n) { S.semOff = Math.min(0, S.semOff + n); renderizar(); }
