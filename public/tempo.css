@@ -31,7 +31,7 @@ tr.clk{cursor:pointer} tr.sel td{background:var(--track)}
 .comp>i{display:block;height:100%}
 
 /* chips de minutos (+15, +30, +60, Hoje, Ontem) */
-.quick{display:flex;gap:6px;margin:var(--e2) 0 2px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin:var(--e2) 0 2px}
 .pg-tempo .quick button{width:auto;min-height:40px;padding:4px 12px;border-radius:999px;font-size:.875rem;border-color:var(--field)}
 
 /* ---- Hoje: resumo do dia (progresso + saldo + sequência) e uma linha por categoria ---- */
@@ -211,7 +211,7 @@ details.saldo summary{margin:0;font-size:.9rem}
 /* Fase 4 — Histórico unificado, grupos das análises e conforto mobile */
 .his-toggle{display:flex;gap:var(--e1);margin-bottom:var(--e3)}
 .his-toggle button{flex:1;padding:9px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:.9rem;cursor:pointer}
-.his-toggle button[aria-selected=true]{background:var(--primary);border-color:var(--primary);color:#fff}
+.his-toggle button[aria-selected=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
 .an-group{display:block;margin:0 0 var(--e5);padding:var(--e3);border-radius:16px;background:var(--subtle);border:1px solid var(--line)}
 .opt-avanc{margin-top:var(--e3)}
 .opt-avanc summary{cursor:pointer;color:var(--mute);font-size:.85rem}
@@ -234,7 +234,7 @@ details.saldo summary{margin:0;font-size:.9rem}
 .guia-q{font-size:.8125rem;font-weight:700;color:var(--ink)}
 .guia-hint{font-size:.78rem;color:var(--mute)}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
-.pill-r{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:.875rem;font-weight:600;cursor:pointer}
+.pill-r{width:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:.875rem;font-weight:600;cursor:pointer}
 .pill-r[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
 .chips-freq{display:flex;flex-wrap:wrap;gap:6px}
 .chip-n{width:auto;min-height:40px;padding:5px 12px;border-radius:999px;border:1px solid var(--field);background:var(--card);color:var(--ink);font-weight:600;font-size:.875rem;cursor:pointer}

@@ -111,7 +111,7 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
   const melhor = tv.indexOf(Math.max(...tv)), pior = tv.indexOf(Math.min(...tv));
   $("dsem").innerHTML = s2 + `</svg><div class="mut">Média dos dias com registro (3 categorias) desde ${rotulo(d0)}. Mais forte: <b>${nomes[melhor]}</b> · mais fraco: <b>${nomes[pior]}</b>.</div>`;
 
-  const tabDsem = `<details class="tab-det"><summary>Ver dados em tabela</summary><div class="tab-wrap"><table class="tab-simples"><thead><tr><th>Dia</th>${PROD.map((c) => `<th>${curto(c)}</th>`).join("")}<th>Média total</th></tr></thead><tbody>${nomes.map((n, w) => `<tr><td>${n}</td>${av[w].map((x) => `<td class="num" data-label="${curto(c)}">${x ? Math.round(x) : "—"}</td>`).join("")}<td class="num" data-label="Média total"><b>${Math.round(tv[w])}</b></td></tr>`).join("")}</tbody></table></div></details>`;
+  const tabDsem = `<details class="tab-det"><summary>Ver dados em tabela</summary><div class="tab-wrap"><table class="tab-simples"><thead><tr><th>Dia</th>${PROD.map((c) => `<th>${curto(c)}</th>`).join("")}<th>Média total</th></tr></thead><tbody>${nomes.map((n, w) => `<tr><td>${n}</td>${av[w].map((x, i) => `<td class="num" data-label="${curto(PROD[i])}">${x ? Math.round(x) : "—"}</td>`).join("")}<td class="num" data-label="Média total"><b>${Math.round(tv[w])}</b></td></tr>`).join("")}</tbody></table></div></details>`;
   $("dsem").insertAdjacentHTML("beforeend", tabDsem);
 
   // Recordes

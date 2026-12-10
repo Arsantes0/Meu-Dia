@@ -1,7 +1,7 @@
 // Aba Histórico: une Semanas e Meses numa só tela com alternador (Fase 4 da reorganização).
 import { renderSemanas } from "./semanas.js";
 import { renderMeses } from "./meses.js";
-import { S } from "../estado.js";
+import { S, renderizar } from "../estado.js";
 import { $ } from "../../lib/dom.js";
 import { ls } from "../ls.js";
 
@@ -22,8 +22,8 @@ function initToggle() {
     bSem.setAttribute("aria-selected", String(m === "sem"));
     bMes.setAttribute("aria-selected", String(m === "mes"));
   };
-  bSem.addEventListener("click", () => { ls.set("tempo_hist_modo", "sem"); aplic("sem"); });
-  bMes.addEventListener("click", () => { ls.set("tempo_hist_modo", "mes"); aplic("mes"); });
+  bSem.addEventListener("click", () => { ls.set("tempo_hist_modo", "sem"); aplic("sem"); renderizar(); });
+  bMes.addEventListener("click", () => { ls.set("tempo_hist_modo", "mes"); aplic("mes"); renderizar(); });
   // Link antigo (#meses) abre direto na visão de mês; senão retoma a última escolha salva
   if (String(location.hash || "") === "#meses") aplic("mes");
   else aplic(modoInicial());
