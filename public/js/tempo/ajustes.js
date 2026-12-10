@@ -16,14 +16,39 @@ export function aplicarConfig(c) {
 // Texto de apoio de cada meta e visibilidade das exceções por dia (não se aplicam a metas semanais)
 export function textoMeta(i) {
   const c = CATS[i], m = Number($("m" + i).value) || 0, f = c === "Tela" ? 0 : Number($("f" + i)?.value) || 0;
-  $("mf" + i).textContent = m > 0 ? (f ? `mín. ${fmt(m)} por vez · ${f}× por semana` : fmt(m) + " por dia") : "—";
+  const txt = c === "Tela" ? (m > 0 ? `${fmt(m)} min como limite máx.` : "—") : (m > 0 ? (f ? `mín. ${fmt(m)} por vez · ${f}× por semana` : `${fmt(m)} min por dia`) : "—");
+  const mf = $("mf" + i); if (mf) mf.textContent = txt;
+  const pv = $("pv" + i);
+  if (pv) pv.textContent = !m ? "Informe os minutos para ver a prévia." : (c === "Tela" ? `= limite de ${fmt(m)} min por dia` : (f > 0 ? `= ${fmt(m * f)} min/semana (${f}× ${fmt(m)} min)` : `= ${fmt(m * 7)} min/semana (${fmt(m)} min por dia)`));
   const dc = $("dc" + i); if (dc) dc.hidden = f > 0;
+  const box = document.getElementById("ritmo-" + i);
+  if (box) box.querySelectorAll("[data-ritmo]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ritmo === "0" ? f === 0 : f > 0)));
+  const fr = document.getElementById("freq-" + i);
+  if (fr) { fr.hidden = f === 0; fr.querySelectorAll(".chip-n").forEach((ch) => ch.setAttribute("aria-pressed", String(Number(ch.dataset.freq) === f))); }
 }
 export function montarAjustes() {
   $("metas").innerHTML = CATS.map((c, i) => {
     const prod = c !== "Tela";
-    const sel = prod ? `<select id="f${i}" class="u-mb6" aria-label="${c}: tipo de meta">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}"${(S.freq[c] || 0) === n ? " selected" : ""}>${n ? n + "× por semana" : "Meta por dia"}</option>`).join("")}</select>` : "";
-    return `<div class="meta-c"><label for="m${i}"><i class="dot" data-bg="${COR[c]}"></i>${prod ? c : "Tela (limite máx.)"}</label>${sel}<input id="m${i}" type="number" min="1" value="${S.metas[c]}"><div class="mut meta-f" id="mf${i}"></div></div>`;
+    const f = S.freq[c] || 0;
+    const ritmos = prod ? `<div class="pills" id="ritmo-${i}" role="group" aria-label="${c}: tipo de meta">
+        <button type="button" class="pill-r" data-ac="metaRitmo" data-a="${i},d" data-ritmo="0" aria-pressed="${f === 0}">Todo dia</button>
+        <button type="button" class="pill-r" data-ac="metaRitmo" data-a="${i},w" data-ritmo="w" aria-pressed="${f > 0}">Por vezes na semana</button>
+      </div>` : `<div class="guia-hint">Limite máximo diário — vale todos os dias da semana.</div>`;
+    const frequencia = prod ? `<div class="guia-sub" id="freq-${i}"${f === 0 ? " hidden" : ""}><span class="guia-hint">Quantas vezes por semana?</span>
+        <div class="chips-freq">${[1, 2, 3, 4, 5, 6].map((n) => `<button type="button" class="chip-n" data-ac="metaRitmo" data-a="${i},${n}" data-freq="${n}" aria-pressed="${f === n}">${n}×</button>`).join("")}</div></div>` : "";
+    const passoRitmo = prod ? `<div class="guia-passo"><span class="guia-q">1 · Com que ritmo?</span>${ritmos}${frequencia}</div>`
+      : `<div class="guia-passo"><span class="guia-q">Qual o limite diário de Tela?</span>${ritmos}</div>`;
+    return `<details class="meta-guia"${i === 0 ? " open" : ""}>
+      <summary><i class="dot" data-bg="${COR[c]}"></i>${prod ? c : "Tela (limite máx.)"}<span class="meta-f" id="mf${i}"></span></summary>
+      <div class="guia-b">
+        ${passoRitmo}
+        <div class="guia-passo"><span class="guia-q">${prod ? "2" : "1"} · Quantos minutos por vez?</span>
+          <input id="m${i}" type="number" min="1" value="${S.metas[c]}" inputmode="numeric" aria-label="${c}: minutos">
+          <div class="quick">${[15, 30, 45, 60, 90].map((v) => `<button type="button" class="sec" data-ac="metaMin" data-a="${i},${v}">${v} min</button>`).join("")}</div>
+        </div>
+        <div class="guia-prev" id="pv${i}"></div>
+        <select id="f${i}" hidden aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}"${f === n ? " selected" : ""}</option>`)}</select>
+      </div></details>`;
   }).join("");
   $("dias").innerHTML = PROD.map((c, i) => `<div class="dias-c" id="dc${i}"${(S.freq[c] || 0) > 0 ? " hidden" : ""}><div class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</div><div class="dias-l">` +
     [1, 2, 3, 4, 5, 6, 0].map((w) => { const v = S.diasMeta[c]?.[w]; return `<label class="dia-cel${v === 0 ? " folga" : ""}"><span class="mut">${["D", "S", "T", "Q", "Q", "S", "S"][w]}</span><input id="d${i}_${w}" type="number" min="0" placeholder="${S.metas[c]}" aria-label="${c}, ${NOMES_DIA[w]}" value="${v == null ? "" : v}"></label>`; }).join("") + `</div></div>`).join("") +
@@ -48,4 +73,22 @@ export async function salvarMetas() {
   ls.set("tempo_metas", S.metas); ls.set("tempo_dias", S.diasMeta); ls.set("tempo_tol", S.tol); ls.set("tempo_freq", S.freq); ls.set("tempo_periodo", S.periodo); renderizar();
   try { await chamar("/api/config", cfgPayload(), "PUT"); aviso("Metas salvas e sincronizadas ✅", true); }
   catch (e) { if (!e.login) aviso("Salvas só neste aparelho: " + e.message, false); }
+}
+
+// ===== Modo guiado das metas (botões do formulário) =====
+export function escolherRitmo(i, nRaw) {
+  const c = CATS[i]; if (!c) return;
+  const atual = S.freq[c] || 0;
+  let v;
+  if (nRaw === "d") v = 0;
+  else if (nRaw === "w") v = atual > 0 ? atual : 3;
+  else v = Math.min(6, Math.max(1, Number(nRaw) || 3));
+  const sel = $("f" + i); if (sel) sel.value = String(v);
+  textoMeta(i);
+}
+export function definirMinutos(i, v) {
+  const inp = $("m" + i); if (!inp) return;
+  inp.value = v;
+  inp.dispatchEvent(new Event("input", { bubbles: true }));
+  inp.focus();
 }

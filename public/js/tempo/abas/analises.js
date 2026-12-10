@@ -44,7 +44,7 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
     svg += `<text class="gl ${k}" x="${x + SL / 2}" y="${BASE + 31}" text-anchor="middle">${ESTADO[k].g}</text>`;
     svg += alvo(x, 0, SL, BASE + 36, d, `${rotulo(d)} · ${ESTADO[k].t}: ${tot[i]} min${metasDias[i] ? ` (meta ${metasDias[i]})` : ""} — ${PROD.map((c) => `${c} ${mp[d]?.[c] || 0}`).join(", ")} · Tela ${mp[d]?.["Tela"] || 0}`);
   });
-  const tab14 = `<details class="tab-det"><summary>Ver dados em tabela</summary><div class="tab-wrap"><table class="tab-simples"><thead><tr><th>Dia</th>${PROD.map((c) => `<th>${curto(c)}</th>`).join("")}<th>Total</th><th>Meta</th><th>Estado</th></tr></thead><tbody>${dias.map((d, i) => { const k = estadoDiaCombinado(estadoDia(totD[i], metasDias[i], d, hoje), mp, d, hoje); return `<tr><td>${rotulo(d)}</td>${PROD.map((c) => `<td class="num">${mp[d]?.[c] || 0}</td>`).join("")}<td class="num"><b>${tot[i]}</b></td><td class="num">${metasDias[i] || "—"}</td><td>${ESTADO[k].t}</td></tr>`; }).join("")}</tbody></table></div></details>`;
+  const tab14 = `<details class="tab-det"><summary>Ver dados em tabela</summary><div class="tab-wrap"><table class="tab-simples"><thead><tr><th>Dia</th>${PROD.map((c) => `<th>${curto(c)}</th>`).join("")}<th>Total</th><th>Meta</th><th>Estado</th></tr></thead><tbody>${dias.map((d, i) => { const k = estadoDiaCombinado(estadoDia(totD[i], metasDias[i], d, hoje), mp, d, hoje); return `<tr><td>${rotulo(d)}</td>${PROD.map((c) => `<td class="num" data-label="${curto(c)}">${mp[d]?.[c] || 0}</td>`).join("")}<td class="num" data-label="Total"><b>${tot[i]}</b></td><td class="num" data-label="Meta">${metasDias[i] || "—"}</td><td data-label="Estado">${ESTADO[k].t}</td></tr>`; }).join("")}</tbody></table></div></details>`;
   const nota14 = `<div class="u-mt6 mut">Estado do dia: nas categorias com meta por dia vale a meta do dia; nas categorias semanais (N×/semana), conta o progresso dentro da semana.</div>`;
   $("grafico").innerHTML = svg + "</svg>" + tab14 + nota14;
   $("leg").innerHTML = PROD.map((c) => `<span><i class="dot" data-bg="${COR[c]}"></i>${c}</span>`).join("")
@@ -53,7 +53,11 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
     .map(([k, n]) => `<span><b class="gl ${k}" aria-hidden="true">${ESTADO[k].g}</b>${n}</span>`).join("");
 
   // Mapa de calor (20 semanas): degraus discretos; ponto = Em dia, tracejado = Folga
-  const hc = $("heat-cat").value || "tot", NS = 20, iniH = addDias(iniAtual, -7 * (NS - 1)), X0 = 20, PAS = 17;
+  const hc = $("heat-cat").value || "tot", NS = 20, iniH = addDias(iniAtual, -7 * (NS - 1));
+  // Medida na largura real do contêiner: os quadrados cabem sempre na tela (sem zoom nem rolagem horizontal)
+  const larguraBox = Math.max(280, ($("heat").parentElement?.clientWidth || 350) - 8);
+  const PAS = Math.max(11, Math.min(17, Math.floor((larguraBox - 18) / NS)));
+  const X0 = 16, lado = Math.max(9, PAS - 2), ALTURA = 7 * PAS + 12;
   const refDia = (d) => (hc === "tot" ? metaDoDia(d) : ehSem(hc) ? S.metas[hc] : metaDia(hc, d)); // categoria semanal: "vez" = dia com o mínimo
   $("heat").style.setProperty("--hc", hc === "tot" ? "var(--primary)" : COR[hc]);
   // Sem nenhuma meta diária (as 3 categorias são semanais), o total não tem referência por dia: pinta pela quantidade de minutos
@@ -61,18 +65,18 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
   $("heat").dataset.modo = modoMin ? "min" : "";
   let maxV = 1;
   if (modoMin) for (let i = 0; i < NS * 7; i++) { const d = addDias(iniH, i); if (d <= hoje) maxV = Math.max(maxV, totalDia(mp, d)); }
-  let hm = `<svg class="graf" viewBox="0 0 ${X0 + NS * PAS} 122" role="group" aria-label="Mapa de calor">`;
-  "STQQSSD".split("").forEach((l, r) => { hm += `<text class="u-fs105 dia" x="0" y="${r * PAS + 11}" >${l}</text>`; });
+  let hm = `<svg class="graf" viewBox="0 0 ${X0 + NS * PAS} ${ALTURA}" role="group" aria-label="Mapa de calor">`;
+  "STQQSSD".split("").forEach((l, r) => { hm += `<text class="u-fs105 dia" x="1" y="${r * PAS + lado / 2 + 4}" >${l}</text>`; });
   for (let w = 0; w < NS; w++) for (let r = 0; r < 7; r++) {
     const d = addDias(iniH, w * 7 + r); if (d > hoje) continue;
     const v = hc === "tot" ? totalDia(mp, d) : (mp[d]?.[hc] || 0), vk = hc === "tot" ? totalDiaD(mp, d) : v, ref = refDia(d), k = estadoDia(vk, ref, d, hoje);
     const cl = modoMin ? (v <= 0 ? "hm-0" : "hm-" + (v / maxV < 0.34 ? 1 : v / maxV < 0.67 ? 2 : 3)) : k === "folga" ? (v > 0 ? "hm-3 hm-f" : "hm-n hm-f") : k === "ok" ? "hm-4" : vk <= 0 ? "hm-0" : "hm-" + (vk / ref < 0.34 ? 1 : vk / ref < 0.67 ? 2 : 3);
     const nk = ehSem(hc) ? (k === "ok" ? "Vez cumprida" : k === "atrasada" ? "Sem vez" : ESTADO[k].t) : ESTADO[k].t;
     const texto = modoMin ? `${rotulo(d)}: ${v} min` : `${rotulo(d)} · ${nk}: ${v} min${ref > 0 ? ` (${ehSem(hc) ? "mínimo" : "meta"} ${ref})` : ""}`, cx = X0 + w * PAS, cy = r * PAS;
-    hm += `<rect class="hm ${cl}" x="${cx}" y="${cy}" width="14" height="14" rx="3" tabindex="${d === hoje ? 0 : -1}" role="button" aria-pressed="false" aria-label="${texto}" data-k="${d}" data-det="${texto}"><title>${texto}</title></rect>`;
-    if (!modoMin && k === "ok") hm += `<circle class="hm-pt" cx="${cx + 7}" cy="${cy + 7}" r="2.3"/>`;
+    hm += `<rect class="hm ${cl}" x="${cx}" y="${cy}" width="${lado}" height="${lado}" rx="3" tabindex="${d === hoje ? 0 : -1}" role="button" aria-pressed="false" aria-label="${texto}" data-k="${d}" data-det="${texto}"><title>${texto}</title></rect>`;
+    if (!modoMin && k === "ok") hm += `<circle class="hm-pt" cx="${cx + lado / 2}" cy="${cy + lado / 2}" r="${(lado / 6).toFixed(1)}"/>`;
   }
-  $("heat").innerHTML = hm + `</svg><div class="leg"><span><i class="sw sw0"></i>Sem registro</span>${modoMin ? `<span><span class="sws"><i class="sw sw1"></i><i class="sw sw2"></i><i class="sw sw3"></i></span>Minutos no dia — quanto mais escuro, mais minutos (em relação ao melhor dia)</span>` : `<span><span class="sws"><i class="sw sw1"></i><i class="sw sw2"></i><i class="sw sw3"></i></span>Abaixo da meta — quanto mais escuro, mais perto de bater</span><span><i class="sw sw4"></i>Em dia</span><span><i class="sw swf"></i>Folga</span>`}</div><div class="u-mt6 mut" >${modoMin ? "Todas as categorias têm meta semanal, então o total é mostrado por minutos no dia (melhor dia = " + maxV + " min). Toque num quadrado para ver o dia." : "Toque num quadrado para ver o dia, o estado e a meta."}${modoMin ? "" : PROD.some(ehSem) ? (hc === "tot" ? " No total, o estado do dia considera só as categorias com meta por dia." : ehSem(hc) ? " Meta semanal: cada quadrado em dia é uma vez (dia com o mínimo)." : "") : ""}</div>`;
+  $("heat").innerHTML = hm + `</svg><div class="hm-leg"><span><i class="sw sw0"></i>Sem registro</span>${modoMin ? `<span><span class="sws"><i class="sw sw1"></i><i class="sw sw2"></i><i class="sw sw3"></i></span>Minutos no dia — quanto mais escuro, mais minutos (em relação ao melhor dia)</span>` : `<span><span class="sws"><i class="sw sw1"></i><i class="sw sw2"></i><i class="sw sw3"></i></span>Abaixo da meta — quanto mais escuro, mais perto de bater</span><span><i class="sw sw4"></i>Em dia</span><span><i class="sw swf"></i>Folga</span>`}</div><div class="u-mt6 mut" >${modoMin ? "Todas as categorias têm meta semanal, então o total é mostrado por minutos no dia (melhor dia = " + maxV + " min). Toque num quadrado para ver o dia." : "Toque num quadrado para ver o dia, o estado e a meta."}${modoMin ? "" : PROD.some(ehSem) ? (hc === "tot" ? " No total, o estado do dia considera só as categorias com meta por dia." : ehSem(hc) ? " Meta semanal: cada quadrado em dia é uma vez (dia com o mínimo)." : "") : ""}</div>`;
 
   const tabCal = (() => {
     let s = `<details class="tab-det"><summary>Ver calendário em tabela</summary><div class="tab-wrap"><table class="tab-simples tab-cal"><thead><tr><th>Semana</th>` +
@@ -107,7 +111,7 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
   const melhor = tv.indexOf(Math.max(...tv)), pior = tv.indexOf(Math.min(...tv));
   $("dsem").innerHTML = s2 + `</svg><div class="mut">Média dos dias com registro (3 categorias) desde ${rotulo(d0)}. Mais forte: <b>${nomes[melhor]}</b> · mais fraco: <b>${nomes[pior]}</b>.</div>`;
 
-  const tabDsem = `<details class="tab-det"><summary>Ver dados em tabela</summary><div class="tab-wrap"><table class="tab-simples"><thead><tr><th>Dia</th>${PROD.map((c) => `<th>${curto(c)}</th>`).join("")}<th>Média total</th></tr></thead><tbody>${nomes.map((n, w) => `<tr><td>${n}</td>${av[w].map((x) => `<td class="num">${x ? Math.round(x) : "—"}</td>`).join("")}<td class="num"><b>${Math.round(tv[w])}</b></td></tr>`).join("")}</tbody></table></div></details>`;
+  const tabDsem = `<details class="tab-det"><summary>Ver dados em tabela</summary><div class="tab-wrap"><table class="tab-simples"><thead><tr><th>Dia</th>${PROD.map((c) => `<th>${curto(c)}</th>`).join("")}<th>Média total</th></tr></thead><tbody>${nomes.map((n, w) => `<tr><td>${n}</td>${av[w].map((x) => `<td class="num" data-label="${curto(c)}">${x ? Math.round(x) : "—"}</td>`).join("")}<td class="num" data-label="Média total"><b>${Math.round(tv[w])}</b></td></tr>`).join("")}</tbody></table></div></details>`;
   $("dsem").insertAdjacentHTML("beforeend", tabDsem);
 
   // Recordes
