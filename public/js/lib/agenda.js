@@ -73,7 +73,7 @@ export function planoDeLembrete(l, agora, horizonteDias = 7) {
     out.push({
       chave: `lmt:${l.id}:${isoLocal(dia)}`,
       titulo: "Lembrete · " + (l.hora || ""),
-      corpo: (l.texto || "").slice(0, 180) || "Gerente de Tempo",
+      corpo: (l.texto || "").slice(0, 180) || "Meu Dia",
       url: l.url || "/tarefas",
       tag: "lembrete-" + l.id,
       atMs,

@@ -10,7 +10,9 @@ import { dias, somaDias } from "../../lib/datas.js";
 import { $, botaoLimpar, h } from "../../lib/dom.js";
 import { mostrarErro } from "../../lib/erro.js";
 import { plural } from "../../lib/formato.js";
+import { passaBusca } from "../../lib/busca-tarefa.js";
 
+const baseTarefas = () => (S.busca ? D.tarefas.filter((t) => passaBusca(t, S.busca)) : D.tarefas);
 const FILTROS_SIT = [["Todas", () => true], ["Pendentes", atrasada], ["Nunca feitas", (t) => !t.ultima]];
 
 // Diagnóstico das recorrentes: saúde = parte das que têm vencimento e estão em dia
@@ -30,7 +32,7 @@ function painel(lista) {
 }
 
 export function telaManutencao() {
-  const rec = D.tarefas.filter(ehManut);
+  const rec = baseTarefas().filter(ehManut);
   const tipos = ["Todas", ...tiposFormulario()];
   if (!tipos.includes(S.tipoFiltro)) S.tipoFiltro = "Todas";
   const doTipo = rec.filter((t) => S.tipoFiltro === "Todas" || t.tipo === S.tipoFiltro);

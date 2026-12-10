@@ -43,7 +43,8 @@ export function telaPlano() {
         a.meta ? [regua((min / a.meta) * 100, "var(--primary)"), h("div", { class: "meta" }, falta === 0 ? `✅ Meta de tempo cumprida (${hm(min)})` : d < 0 ? `Faltaram ${hm(falta)} de ${hm(a.meta)}` : `${hm(min)} de ${hm(a.meta)} · precisa de ${hm(Math.ceil(falta / (d + 1)))}/dia`)] : null,
         a.metaItens ? [regua(((a.feitos || 0) / a.metaItens) * 100, "var(--ok)"), h("div", { class: "meta" }, ritmoItens(a, d))] : null,
         !a.meta && !a.metaItens ? h("div", { class: "meta" }, "Defina uma meta de tempo ou de itens no assunto para ver o ritmo necessário.") : null); })) : null;
-  return [secPend, painelMestrado(), painelFrentes(), agenda, secPrazos, painelBarema(), curva()];
+  // Ordem pelo fluxo real de uso (Fase 5): agenda → prazos → revisões → metas → autoavaliação → como funciona
+  return [agenda, secPrazos, secPend, painelMestrado(), painelFrentes(), painelBarema(), curva()];
 }
 // ritmo necessário para a meta por contagem (por dia; por semana quando o prazo está longe)
 function ritmoItens(a, d) {

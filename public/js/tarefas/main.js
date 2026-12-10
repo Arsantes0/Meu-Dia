@@ -18,6 +18,7 @@ import { repeteRapido } from "../lib/repeticao-ui.js";
 }
 
 import { $, h } from "../lib/dom.js";
+import { campoBusca } from "../lib/busca-tarefa.js";
 import { mostrarErro } from "../lib/erro.js";
 
 function renderAbas() {
@@ -59,6 +60,9 @@ hooks.login = mostrarLogin;
 $("t-hoje").before(tDia);
 $("app").before(caixaManut);
 $("app").before(caixaDia);
+
+const buscaBox = campoBusca({ onInput: (v) => { S.busca = v; renderizar(); } });
+document.querySelector(".pg-tarefas nav[role=tablist]").before(buscaBox);
 
 $("t-hoje").onclick = () => { S.aba = "hoje"; try { history.replaceState(null, "", "#hoje"); } catch {} fecharEdicao(); renderizar(); };
 $("t-manut").onclick = () => { S.aba = "manut"; try { history.replaceState(null, "", "#manut"); } catch {} fecharEdicao(); renderizar(); };

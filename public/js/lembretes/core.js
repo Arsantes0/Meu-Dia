@@ -59,13 +59,13 @@ const carimbo = (d) => `${d.getUTCFullYear()}${dois(d.getUTCMonth() + 1)}${dois(
 
 export function gerarIcs(lista, agora = new Date()) {
   const ativos = lista.filter((l) => l.ativo && horaValida(l.hora));
-  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Gerente de Tempo//Lembretes//PT-BR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:Gerente de Tempo"];
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Meu Dia//Lembretes//PT-BR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:Meu Dia"];
   for (const l of ativos) {
     // primeira data: hoje (ou o próximo dia útil, nos lembretes de segunda a sexta). Horário "flutuante": vale no fuso do aparelho.
     const d = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
     while (!aplicaNoDia(l, d)) d.setDate(d.getDate() + 1);
     const ini = `${d.getFullYear()}${dois(d.getMonth() + 1)}${dois(d.getDate())}T${l.hora.replace(":", "")}00`;
-    const texto = l.texto || "Gerente de Tempo";
+    const texto = l.texto || "Meu Dia";
     L.push("BEGIN:VEVENT", `UID:${l.id}-lembrete@gerentedetempo`, `DTSTAMP:${carimbo(agora)}`, `DTSTART:${ini}`, "DURATION:PT10M",
       `RRULE:FREQ=${l.dias === "semana" ? "WEEKLY;BYDAY=MO,TU,WE,TH,FR" : "DAILY"}`, `SUMMARY:${esc(texto)}`,
       "TRANSP:TRANSPARENT", "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(texto)}`, "TRIGGER:PT0M", "END:VALARM", "END:VEVENT");

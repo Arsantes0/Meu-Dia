@@ -125,7 +125,7 @@ test("arquivos: LEIAME, CSVs, configuração e JSON completo; tudo-em-um contém
   assert.equal(completo.configuracao.tempo.metas_minutos_por_dia.Leitura, 15); // padrão quando a config não define
   assert.equal(completo.configuracao.leitura.meta_paginas_por_dia, 15);
   assert.equal(completo.configuracao.leitura.prazos_por_livro[0].livro, "Dom Casmurro");
-  assert.ok(r.tudoEmUm.includes("```csv") && r.tudoEmUm.includes("# Meus dados do Gerente de Tempo"));
+  assert.ok(r.tudoEmUm.includes("```csv") && r.tudoEmUm.includes("# Meus dados — Meu Dia"));
 });
 
 test("sem nenhum registro de tempo: tabelas vazias, sem travar", () => {

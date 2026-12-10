@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gerente de Tempo</title>
+<title>Tempo</title>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#EEF2F6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0B0F14" media="(prefers-color-scheme: dark)">
@@ -28,7 +28,7 @@
     <a href="/foco">Foco</a>
   </nav>
 <header>
-  <h1>Gerente de Tempo</h1>
+  <h1>Tempo</h1>
   <span class="data" id="data"></span>
 </header>
 <div id="msg" role="status" aria-live="polite"></div>
@@ -70,36 +70,57 @@
   </div>
   <div class="card" data-tab="hoje"><h2>Últimos registros</h2><div id="lista-filtro" class="chips" role="group" aria-label="Filtrar registros por categoria"></div><div id="lista"></div></div>
 
-  <div class="card" data-tab="semanas"><h2>Semana (seg–dom) × semana anterior</h2><div id="semana"></div></div>
-  <div class="card" data-tab="semanas"><h2>Histórico por semana (toque para abrir)</h2><div id="hist"></div></div>
+  <div class="card" data-tab="historico">
+    <div class="his-toggle" role="group" aria-label="Escolher visão do histórico">
+      <button type="button" id="his-sem" aria-selected="true">Semana</button>
+      <button type="button" id="his-mes" aria-selected="false">Mês</button>
+    </div>
+    <div data-his="sem">
+      <h2>Semana (seg–dom) × semana anterior</h2><div id="semana"></div>
+      <h2>Histórico por semana (toque para abrir)</h2><div id="hist"></div>
+    </div>
 
-  <div class="card" data-tab="meses"><h2>Metas do mês e do ano</h2><div id="metas-periodo"></div></div>
-  <div class="card" data-tab="meses"><h2>Mês × mês anterior</h2><div id="mes"></div></div>
+    <div data-his="mes" hidden>
+      <h2>Metas do mês e do ano</h2><div id="metas-periodo"></div>
+      <h2>Mês × mês anterior</h2><div id="mes"></div>
+    </div>
+  </div>
 
   <div class="card resumo-humano" data-tab="analises"><h2 class="u-mt0">Em palavras</h2><div id="resumo-humano"></div></div>
-  <div class="card" data-tab="analises"><h2>Últimos 14 dias</h2><div id="grafico"></div><div class="det" id="det-grafico" aria-live="polite" hidden></div><div class="leg" id="leg"></div><div class="leg" id="leg-estados"></div></div>
-  <div class="card" data-tab="analises"><h2>Mapa de calor (20 semanas)</h2>
-    <select id="heat-cat" aria-label="Categoria do mapa de calor"  class="u-mb8"></select><div id="heat"></div><div class="det" id="det-heat" aria-live="polite" hidden></div></div>
-  <div class="card" data-tab="analises"><h2>Média por dia da semana</h2><div id="dsem"></div><div class="det" id="det-dsem" aria-live="polite" hidden></div></div>
-  <div class="card" data-tab="analises"><h2>Recordes</h2><div id="rec"></div></div>
-  <div class="card" data-tab="analises"><h2>Janelas de tempo (soma, em minutos)</h2><div id="janelas"></div></div>
-  <div class="card" data-tab="analises"><h2>Consistência (últimos 28 dias)</h2><div id="disp"></div></div>
-  <div class="card" data-tab="analises"><h2>Lacunas e quebras de sequência</h2><div id="lac"></div></div>
-  <div class="card" data-tab="analises"><h2>Tela: estouros e relação com o produtivo</h2><div id="telaAn"></div></div>
-  <div class="card" data-tab="analises"><h2>Exportar gráficos</h2>
+  <section class="an-group" data-tab="analises">
+  <div class="card" data-tab="analises"><h2>Últimos 14 dias</h2><div id="grafico"></div><div class="det" id="det-grafico" aria-live="polite" hidden></div><div class="leg" id="leg"></div><div class="leg" id="leg-estados"></div></div>  <div class="card" data-tab="analises"><h2>Exportar gráficos</h2>
     <div class="mut u-mb8">Baixa os gráficos desta aba (últimos 14 dias, mapa de calor e média por dia da semana) em SVG e PNG, num arquivo .zip. Ou compartilhe direto pelo botão Compartilhar.</div>
     <button class="sec" data-ac="exportarGraficos">Exportar gráficos (.zip)</button>
     <button class="sec" data-ac="compartilharGraficos">Compartilhar</button>
     <div id="exp-msg" class="u-mt8 mut" aria-live="polite" hidden></div></div>
+
+
+  </section>
+  <section class="an-group" data-tab="analises">
+  <div class="card" data-tab="analises"><h2>Mapa de calor (20 semanas)</h2>
+    <select id="heat-cat" aria-label="Categoria do mapa de calor"  class="u-mb8"></select><div id="heat"></div><div class="det" id="det-heat" aria-live="polite" hidden></div></div>
+  <div class="card" data-tab="analises"><h2>Média por dia da semana</h2><div id="dsem"></div><div class="det" id="det-dsem" aria-live="polite" hidden></div></div>
+  </section>
+  <section class="an-group" data-tab="analises">
+  <div class="card" data-tab="analises"><h2>Recordes</h2><div id="rec"></div></div>
+  <div class="card" data-tab="analises"><h2>Janelas de tempo (soma, em minutos)</h2><div id="janelas"></div></div>
+  </section>
+  <section class="an-group" data-tab="analises">
+  <div class="card" data-tab="analises"><h2>Consistência (últimos 28 dias)</h2><div id="disp"></div></div>
+  <div class="card" data-tab="analises"><h2>Lacunas e quebras de sequência</h2><div id="lac"></div></div>
+  </section>
+  <div class="card" data-tab="analises"><h2>Tela: estouros e relação com o produtivo</h2><div id="telaAn"></div></div>
 
   <div class="card" data-tab="ajustes">
     <details open><summary>Metas (minutos; Tela é limite máximo)</summary>
       <div class="u-mt10 mut">Em Estudo, Leitura e Atividade você escolhe <b>Meta por dia</b> ou <b>N× por semana</b>. Na semanal, cada vez é um dia com pelo menos o mínimo de minutos, em qualquer dia da semana (seg–dom).</div>
       <div class="u-mt10 grid" id="metas" ></div>
       <div class="u-mt12 mut" >Exceções por dia da semana (só nas metas por dia): vazio = usa a meta; 0 = folga (não quebra a sequência)</div>
-      <div id="dias"></div>
+      <details class="opt-avanc"><summary>Opções avançadas (folgas e tolerâncias)</summary>
+<div id="dias"></div>
       <div class="u-mt8"><label class="mut" for="tol">Faltas toleradas por semana sem quebrar a sequência (metas por dia)</label>
         <select id="tol"><option value="0">Nenhuma</option><option value="1">1 por semana</option><option value="2">2 por semana</option></select></div>
+      </details>
       <button class="u-mt8" data-ac="salvarMetas">Salvar (sincroniza entre aparelhos)</button>
     </details>
     <details class="u-mt8"><summary>Metas do mês e do ano (minutos)</summary>

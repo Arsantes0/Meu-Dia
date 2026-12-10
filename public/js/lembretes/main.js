@@ -15,11 +15,11 @@ function checaLembretes() {
   for (const { l, atrasoMin } of devidos(cfg.lista, agora, lerFeitos())) {
     gravaFeito(l.id, dataLocal(agora));
     const quando = l.hora + (atrasoMin > 10 ? ` (o app estava fechado)` : "");
-    mostraAviso("lembrete-" + l.id, `Lembrete das ${quando}: ${l.texto || "Gerente de Tempo"}`, { url: l.url, botao: "Abrir" });
+    mostraAviso("lembrete-" + l.id, `Lembrete das ${quando}: ${l.texto || "Meu Dia"}`, { url: l.url, botao: "Abrir" });
     if (atrasoMin <= 10) { // só toca quando é "de agora"
       if (cfg.som) somSuave();
       if (cfg.vibra) vibra();
-      notificar("Lembrete · " + l.hora, l.texto || "Gerente de Tempo", l.url, "lembrete-" + l.id);
+      notificar("Lembrete · " + l.hora, l.texto || "Meu Dia", l.url, "lembrete-" + l.id);
     }
   }
 }
@@ -135,7 +135,7 @@ function desenha() {
       h("button", { type: "button", class: "principal", onclick: () => {
         const ativos = cfg.lista.filter((l) => l.ativo);
         if (!ativos.length) { status.textContent = "Ligue pelo menos um lembrete (a caixinha à esquerda) para gerar o arquivo."; return; }
-        baixar(gerarIcs(cfg.lista), "lembretes-gerente-de-tempo.ics", "text/calendar;charset=utf-8");
+        baixar(gerarIcs(cfg.lista), "lembretes-meu-dia.ics", "text/calendar;charset=utf-8");
         status.textContent = "Arquivo baixado. Abra-o para adicionar à agenda. Se mudar os lembretes aqui, baixe de novo.";
       } }, "Baixar para a agenda (.ics)")),
     h("div", { class: "lem-acoes" }, h("button", { type: "button", onclick: () => dlg.close() }, "Fechar"))));

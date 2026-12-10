@@ -9,6 +9,8 @@ import { pendenteHa } from "../lib/resumo.js";
 import { primeiraData, proximaDe, rotuloRepete as rotuloRepeteBase } from "../lib/repeticao.js";
 import { campoRepete, repeteDoForm, repeteDoRapido, repeteRapido } from "../lib/repeticao-ui.js";
 import { encerrarSessao, mostrarFormLogin, tentarEntrar } from "../lib/login.js";
+import { campoBusca, passaBusca } from "../lib/busca-tarefa.js";
+import { legendaTaxonomia } from "../lib/taxonomia.js";
 
 // ===== Configuração =====
 const R = "/api/tarefas", CACHE = "casa_cache", ULT = "casa_ult_gravacao";
@@ -24,6 +26,8 @@ const FILTROS_SIT = [["Todas", () => true], ["Pendentes", (t) => atrasada(t)], [
 // ===== Estado =====
 let D = { hoje: hojeBR(), tarefas: [] }; // só tarefas domésticas
 const S = { aba: "hoje", logado: true, temDados: false, pendentes: 0, versao: 0, recarregar: false, msgCarga: "", editId: null, formAtual: null, seq: 0, filtroComodo: "Todos", filtroSit: "Todas" };
+S.busca = ""; // busca única da página
+const baseTarefas = () => (S.busca ? D.tarefas.filter((t) => passaBusca(t, S.busca)) : D.tarefas);
 const anterior = new Map(); // estado antes de concluir (para desfazer nesta sessão)
 
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
@@ -290,11 +294,11 @@ function item(t, { regua = false, mostraComodos = true } = {}) {
 
 // ===== Telas =====
 function telaHoje() {
-  const abertas = D.tarefas.filter((t) => !concluida(t));
+  const abertas = baseTarefas().filter((t) => !concluida(t));
   const porVenc = (a, b) => a.venc.localeCompare(b.venc) || porPrio(a, b);
   const atrasadas = abertas.filter((t) => t.venc && t.venc < D.hoje).sort(porVenc);
   const hoje = abertas.filter((t) => t.venc === D.hoje).sort(porPrio);
-  const feitas = D.tarefas.filter(feitaHoje).sort((a, b) => pt(a.nome, b.nome));
+  const feitas = baseTarefas().filter(feitaHoje).sort((a, b) => pt(a.nome, b.nome));
   const em7 = somaDias(D.hoje, 7);
   const semana = abertas.filter((t) => t.venc && t.venc > D.hoje && t.venc <= em7).sort(porVenc);
   const depois = abertas.filter((t) => t.venc && t.venc > em7).sort(porVenc);
@@ -310,7 +314,7 @@ function telaHoje() {
 }
 
 function telaComodos() {
-  const ativas = D.tarefas.filter((t) => t.status !== "Feito");
+  const ativas = baseTarefas().filter((t) => t.status !== "Feito");
   const grupos = porComodo(ativas);
   const nAtr = ativas.filter(atrasada).length;
   $("resumo").textContent = ativas.length ? `${plural(grupos.length, "cômodo", "cômodos")} · ${plural(ativas.length, "tarefa", "tarefas")} · ${nAtr ? plural(nAtr, "pendente", "pendentes") : "nenhuma pendente"}` : "Nenhuma tarefa doméstica.";
@@ -323,18 +327,19 @@ function telaComodos() {
 }
 
 function telaTodas() {
-  const ativas = D.tarefas.filter((t) => t.status !== "Feito");
+  const ativas = baseTarefas().filter((t) => t.status !== "Feito");
   const comodos = ["Todos", ...porComodo(ativas).map(([n]) => n)];
   if (!comodos.includes(S.filtroComodo)) S.filtroComodo = "Todos";
   const doComodo = ativas.filter((t) => S.filtroComodo === "Todos" || (t.comodos.length ? t.comodos : [SEM_COMODO]).includes(S.filtroComodo));
   const filtroSit = FILTROS_SIT.find(([n]) => n === S.filtroSit)[1];
   const lista = doComodo.filter((t) => filtroSit(t) || t.id === S.editId).sort(urgencia);
-  const feitas = D.tarefas.filter((t) => t.status === "Feito").sort((a, b) => (b.ultima || "").localeCompare(a.ultima || ""));
+  const feitas = baseTarefas().filter((t) => t.status === "Feito").sort((a, b) => (b.ultima || "").localeCompare(a.ultima || ""));
   const nAtr = ativas.filter(atrasada).length, nNunca = ativas.filter((t) => t.ciclo && !t.ultima).length;
   $("resumo").textContent = `${plural(ativas.length, "tarefa", "tarefas")} · ${nAtr ? plural(nAtr, "pendente", "pendentes") : "nenhuma pendente"}` + (nNunca ? ` · ${nNunca} nunca feitas` : "");
   const chips = (rotulo, opcoes, atual, escolher) => [h("div", { class: "filtro" }, rotulo),
     h("div", { class: "chips", role: "group", "aria-label": rotulo }, opcoes.map(([valor, texto]) => h("button", { class: "chip", "aria-pressed": String(valor === atual), onclick: () => { escolher(valor); render(); } }, texto)))];
   return [
+    legendaTaxonomia(),
     ...chips("Cômodo", comodos.map((x) => [x, x]), S.filtroComodo, (v) => { S.filtroComodo = v; }),
     ...chips("Situação", FILTROS_SIT.map(([n, f]) => [n, `${n} (${doComodo.filter(f).length})`]), S.filtroSit, (v) => { S.filtroSit = v; }),
     ...(lista.length ? lista.map((t) => item(t, { regua: true })) : [h("p", { class: "vazio" }, "Nenhuma tarefa com esses filtros.")]),
@@ -362,6 +367,9 @@ function render() {
   if (foco && foco !== document.activeElement && foco.isConnected && $("app").contains(foco)) foco.focus({ preventScroll: true });
 }
 const irAba = (a) => { S.aba = a; try { history.replaceState(null, "", "#" + a); } catch {} fecharEdicao(); render(); };
+
+const buscaBox = campoBusca({ onInput: (v) => { S.busca = v; render(); } });
+document.querySelector(".pg-casa header").after(buscaBox);
 
 // ===== Eventos e inicialização =====
 for (const a of Object.keys(TELAS)) $("t-" + a).onclick = () => irAba(a);

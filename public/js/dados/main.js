@@ -43,7 +43,7 @@ function baixar(blob, nome) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 const aviso = (t) => { const el = $("dados-msg"); if (el) el.textContent = t; };
-const nomeBase = () => "dados-gerente-de-tempo-" + S.pronto.hoje;
+const nomeBase = () => "meus-dados-" + S.pronto.hoje;
 
 function baixarMd() {
   baixar(new Blob([S.pronto.tudoEmUm], { type: "text/markdown;charset=utf-8" }), nomeBase() + ".md");
@@ -61,7 +61,7 @@ async function copiar() {
 async function compartilhar() {
   let f = new File([S.pronto.tudoEmUm], nomeBase() + ".md", { type: "text/markdown" });
   if (!navigator.canShare({ files: [f] })) f = new File([S.pronto.tudoEmUm], nomeBase() + ".txt", { type: "text/plain" });
-  try { await navigator.share({ files: [f], title: "Meus dados do Gerente de Tempo" }); }
+  try { await navigator.share({ files: [f], title: "Meus dados — Meu Dia" }); }
   catch (e) { if (e.name !== "AbortError") aviso("Não foi possível compartilhar: " + e.message); }
 }
 const podeCompartilhar = () => {
@@ -166,7 +166,10 @@ function resultado() {
 }
 function desenhaResultado() {
   const el = $("resultado");
-  if (el) el.replaceChildren(...(S.pronto ? [resultado()] : []));
+  if (el) {
+    el.replaceChildren(...(S.pronto ? [resultado()] : []));
+    if (S.pronto) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
 }
 
 function render() {

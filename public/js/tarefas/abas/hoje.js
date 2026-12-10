@@ -10,8 +10,11 @@ import { dias, fmt } from "../../lib/datas.js";
 import { $, abertos, h } from "../../lib/dom.js";
 import { plural } from "../../lib/formato.js";
 import { pendenteHa } from "../../lib/resumo.js";
+import { passaBusca } from "../../lib/busca-tarefa.js";
+import { legendaTaxonomia } from "../../lib/taxonomia.js";
 
 const prioridadeOrdena = () => S.modoOrdem !== "rotina" && S.modoOrdem !== "manual";
+const baseTarefas = () => (S.busca ? D.tarefas.filter((t) => passaBusca(t, S.busca)) : D.tarefas);
 
 export function itemHoje(t) {
   if (S.editId === t.id) return formEditar(t);
@@ -53,14 +56,14 @@ export function grupoRecolhido(chave, elementos, comEdicao = false) {
 export function telaHoje() {
   const ordem = { Alta: 0, "Média": 1, Baixa: 2 };
   const cmp = comparador(() => 0, ordem);
-  const abertas = D.tarefas.filter((t) => t.status !== "Feito" && !feitaHoje(t));
+  const abertas = baseTarefas().filter((t) => t.status !== "Feito" && !feitaHoje(t));
   const atrasadas = abertas.filter((t) => t.venc && t.venc < D.hoje).sort(cmp);
   const pontuais = atrasadas.filter((t) => !t.ciclo), rotina = atrasadas.filter(ehRotina), manut = atrasadas.filter(ehManut);
   const hoje = abertas.filter((t) => t.venc === D.hoje).sort(cmp);
-  const feitas = D.tarefas.filter(feitaHoje);
+  const feitas = baseTarefas().filter(feitaHoje);
   const proximas = abertas.filter((t) => t.venc && t.venc > D.hoje).sort(cmp);
   const semData = abertas.filter((t) => !t.venc).sort(cmp);
-  const feitasAntes = D.tarefas.filter((t) => t.status === "Feito" && !feitaHoje(t));
+  const feitasAntes = baseTarefas().filter((t) => t.status === "Feito" && !feitaHoje(t));
 
   const total = hoje.length + feitas.length;
   const txtAtraso = atrasadas.length ? [pontuais.length ? plural(pontuais.length, "pontual pendente", "pontuais pendentes") : "", rotina.length ? plural(rotina.length, "de rotina pendente", "de rotina pendentes") : "", manut.length ? plural(manut.length, "de manutenção pendente", "de manutenção pendentes") : ""].filter(Boolean).join(" · ") : "";
@@ -76,5 +79,5 @@ export function telaHoje() {
   const bloco = (titulo, lista) => (lista.length ? [h("h2", {}, titulo, h("small", {}, lista.length)), ...lista.map(itemHoje)] : []);
   const recolhido = (titulo, lista) => grupoRecolhido(titulo, lista.map(itemHoje), lista.some((t) => t.id === S.editId));
 
-  return [...(ordensChips ? [ordensChips] : []), ...bloco("Uma vez só · pendentes", pontuais), ...bloco("Rotina (repete em 1 a 6 dias) · pendente", rotina), ...bloco("Manutenção (repete em 7 dias ou mais) · pendente", manut), ...bloco("Vence hoje", hoje), ...recolhido("Concluídas hoje", feitas), ...recolhido("Sem data", semData), ...recolhido("Próximas", proximas), ...recolhido("Concluídas antes", feitasAntes)];
+  return [...(ordensChips ? [ordensChips] : []), legendaTaxonomia(), ...bloco("Uma vez só · pendentes", pontuais), ...bloco("Rotina (repete em 1 a 6 dias) · pendente", rotina), ...bloco("Manutenção (repete em 7 dias ou mais) · pendente", manut), ...bloco("Vence hoje", hoje), ...recolhido("Concluídas hoje", feitas), ...recolhido("Sem data", semData), ...recolhido("Próximas", proximas), ...recolhido("Concluídas antes", feitasAntes)];
 }

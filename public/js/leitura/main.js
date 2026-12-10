@@ -8,7 +8,7 @@ import { atualizaLivrosForm, defineModo, estima, registrar } from "./registrar.j
 import { mostrarLogin, sair } from "./sessao.js";
 import { carregar } from "./sync.js";
 import { hojeBR } from "../lib/datas.js";
-import { $ } from "../lib/dom.js";
+import { $, h } from "../lib/dom.js";
 import { mostrarErro } from "../lib/erro.js";
 {
   const h0 = String(location.hash || "").replace(/^#/, "");
@@ -23,7 +23,7 @@ function render() {
   $("t-metas").setAttribute("aria-selected", S.aba === "metas");
   $("t-livros").setAttribute("aria-selected", S.aba === "livros");
   $("t-analises").setAttribute("aria-selected", S.aba === "analises");
-  $("novo").hidden = S.aba !== "metas";
+    $("novo").hidden = S.aba !== "metas" && !S.registroAberto;
   if (!$("novo").elements.data.value) $("novo").elements.data.value = D.hoje;
   atualizaLivrosForm(); estima();
   $("app").replaceChildren(...(S.aba === "metas" ? telaMetas() : S.aba === "livros" ? telaLivros() : telaAnalises()));
@@ -33,6 +33,15 @@ function render() {
 // ===== Eventos =====
 hooks.render = render;
 hooks.login = mostrarLogin;
+
+// Botão global de registro — acessível em qualquer aba (Fase 5)
+const regBtn = h("button", { type: "button", class: "btn sec peq", id: "reg-abrir", "aria-expanded": "false" }, "+ Registrar leitura");
+document.querySelector(".pg-leitura header")?.append(regBtn);
+regBtn.addEventListener("click", () => {
+  S.registroAberto = !S.registroAberto;
+  regBtn.setAttribute("aria-expanded", String(S.registroAberto));
+  renderizar();
+});
 
 $("t-metas").onclick = () => { S.aba = "metas"; try { history.replaceState(null, "", "#metas"); } catch {} fecharEdicao(); renderizar(); };
 $("t-livros").onclick = () => { S.aba = "livros"; try { history.replaceState(null, "", "#livros"); } catch {} fecharEdicao(); renderizar(); };

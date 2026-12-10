@@ -264,7 +264,7 @@ function textoLeiame({ tabelas, hoje, desde, geradoEm, avisos }) {
   const quando = new Date(geradoEm).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
   const periodo = desde ? `de ${desde} até ${hoje}` : `todo o histórico, até ${hoje}`;
   const L = [];
-  L.push("# Meus dados do Gerente de Tempo — para análise", "");
+  L.push("# Meus dados — Meu Dia (para análise)", "");
   L.push(`Exportado em ${quando} (horário de Brasília). Período dos registros de tempo, leitura, estudo e pedal: ${periodo}.`);
   L.push("São dados pessoais do meu app de organização (site próprio + Notion). Use estes arquivos como única fonte: faça as contas com os números daqui, mostre os valores que usou e diga claramente quando algo não puder ser respondido com estes dados.", "");
   L.push("## Como ler os dados", "");

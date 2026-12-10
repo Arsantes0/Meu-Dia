@@ -1,4 +1,4 @@
-/* Tempo: o que é só do Gerente de Tempo. Tokens e componentes vêm de comum.css. */
+/* Tempo: o que é só desta página. Tokens e componentes vêm de comum.css. */
 .pg-tempo button,.pg-tempo input,.pg-tempo select{width:100%}
 .pg-tempo .tabs button{width:auto}
 /* chips de filtro: mesmo visual das outras páginas (a regra geral .pg-tempo button sobrepõe .chip) */
@@ -207,3 +207,19 @@ details.saldo summary{margin:0;font-size:.9rem}
 .dia-cel.folga input{border-style:dashed;background:var(--track);color:var(--mute)}
 .dias-leg{display:flex;flex-wrap:wrap;gap:var(--e1) var(--e4);margin-top:var(--e3);font-size:.8125rem}
 .dias-leg>span{display:inline-flex;align-items:center}
+
+/* Fase 4 — Histórico unificado, grupos das análises e conforto mobile */
+.his-toggle{display:flex;gap:var(--e1);margin-bottom:var(--e3)}
+.his-toggle button{flex:1;padding:9px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:.9rem;cursor:pointer}
+.his-toggle button[aria-selected=true]{background:var(--primary);border-color:var(--primary);color:#fff}
+.an-group{display:block;margin:0 0 var(--e5);padding:var(--e3);border-radius:16px;background:var(--subtle);border:1px solid var(--line)}
+.opt-avanc{margin-top:var(--e3)}
+.opt-avanc summary{cursor:pointer;color:var(--mute);font-size:.85rem}
+@media (max-width:640px){
+  .cmp-lin,.cmp-cat .cmp-lin{flex-wrap:wrap}
+  .cmp-lin .cmp-v{order:-1;min-width:auto;text-align:left;width:100%}
+  table{font-size:.8rem}
+}
+
+/* Mapa de calor e gráficos respondem sem rolagem horizontal */
+#heat svg,.card canvas,.card svg{max-width:100%;height:auto;display:block}

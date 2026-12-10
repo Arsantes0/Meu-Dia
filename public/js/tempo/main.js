@@ -1,8 +1,9 @@
 // Página Tempo: desenha a aba atual e liga os eventos. Ponto de entrada (carregado como módulo).
 import { renderAnalises } from "./abas/analises.js";
 import { alternaLista, renderHoje, setFiltroCat } from "./abas/hoje.js";
-import { mudarMes, renderMeses } from "./abas/meses.js";
-import { irSemana, mudarSemana, renderSemanas } from "./abas/semanas.js";
+import { mudarMes } from "./abas/meses.js"; // reutilizado pelo Histórico
+import { irSemana, mudarSemana } from "./abas/semanas.js"; // reutilizados pelo Histórico
+import { renderHistorico } from "./abas/historico.js";
 import { salvarMetas, textoMeta } from "./ajustes.js";
 import { ABAS, COR, DIAS_BUSCA, ESTADO, PROD } from "./config.js";
 import { cronAlvo, cronCat, cronDescartar, cronIniciar, cronNome, cronParar, cronPausar, cronSetLivro, cronSetPaginas } from "./cronometro.js";
@@ -26,8 +27,7 @@ function render() {
   const iniAtual = inicioSemana(hoje);
   // só a aba visível é redesenhada
   if (S.aba === "hoje") renderHoje(mp, hoje, d0, iniAtual);
-  else if (S.aba === "semanas") renderSemanas(mp, hoje, d0, iniAtual);
-  else if (S.aba === "meses") renderMeses(mp, hoje, d0);
+  else if (S.aba === "historico") renderHistorico(mp, hoje, d0, iniAtual);
   else if (S.aba === "analises") renderAnalises(mp, hoje, d0, iniAtual, datas);
 }
 

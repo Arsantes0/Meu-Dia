@@ -7,6 +7,7 @@ import { alcaArrastar, barraOrdem, botoesMover, comparador, ordemSalva, sincroni
 import { fmt } from "../../lib/datas.js";
 import { $, h } from "../../lib/dom.js";
 import { plural } from "../../lib/formato.js";
+import { passaBusca } from "../../lib/busca-tarefa.js";
 
 /* (o CSS que estava aqui foi para tarefas.css: a CSP não permite injetar <style>) */
 
@@ -57,7 +58,8 @@ function grafico() {
 /* (o CSS que estava aqui foi para tarefas.css: a CSP não permite injetar <style>) */
 
 export function telaDia() {
-  const doDia = D.tarefas.filter(noMeuDia);
+  const baseTarefas = () => (S.busca ? D.tarefas.filter((t) => passaBusca(t, S.busca)) : D.tarefas);
+  const doDia = baseTarefas().filter(noMeuDia);
   if (!S.modoEscolhido) S.modoOrdem = "rotina"; // aparelho novo: o padrão é sempre "Minha rotina"
   if (S.modoOrdem === "rotina") sincronizaRotina(doDia.map((t) => t.id));
   const feita = (t) => feitaHoje(t) || t.status === "Feito";

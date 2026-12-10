@@ -5,6 +5,7 @@ import { ls } from "./ls.js";
 import { $ } from "../lib/dom.js";
 
 export function mostrarAba() {
+  if (S.aba === "semanas" || S.aba === "meses") S.aba = "historico"; // legado: Semanas/Meses viraram Histórico
   if (!ABAS.some(([k]) => k === S.aba)) S.aba = "hoje";
   document.querySelectorAll("[data-tab]").forEach((el) => { el.hidden = el.dataset.tab !== S.aba; });
   const caixa = $("tabs");
