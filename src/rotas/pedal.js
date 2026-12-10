@@ -162,8 +162,10 @@ export async function rotasPedal(c) {
     const b = await corpo(req);
     const cfg = (await lerConfig(env).catch(() => null)) || {};
     const pd_ = limpaPedal({ semanaKm: b.semanaKm, semanaMin: b.semanaMin }, false);
-    if (!Object.keys(pd_).length) throw new HttpErr(400, "Nenhuma meta válida informada");
-    cfg.pedal = pd_;
+    // Valor zero/vazio significa "remover a meta exclusiva" (volta a seguir a meta do Tempo)
+    const limparExclusiva = b.semanaKm !== undefined && !(Number(b.semanaKm) > 0);
+    if (!Object.keys(pd_).length && !limparExclusiva) throw new HttpErr(400, "Nenhuma meta válida informada");
+    cfg.pedal = limparExclusiva ? {} : pd_;
     await gravaConfig(env, cfg);
     return json({ ok: true, meta: pd_ });
   }

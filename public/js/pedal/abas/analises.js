@@ -4,10 +4,11 @@ import { D, S, renderizar } from "../estado.js";
 import { chamar, op } from "../sync.js";
 import { esc, int, km1, km2, rot } from "../formato.js";
 import { $, h } from "../../lib/dom.js";
+import { cardProgressoSemana } from "../semana-progresso.js";
 import { hm } from "../../lib/formato.js";
 import { somaDias } from "../../lib/datas.js";
 import {
-  diasComSaida, iniJanela, maiorSaida, segundaDe, semanaCorrente, semanasBatidas,
+  diasComSaida, esforcoMedio, iniJanela, maiorSaida, segundaDe, semanaCorrente, semanasBatidas,
   semanasLista, streakSemanas, totalPeriodo, velMediaKmH,
 } from "../dados.js";
 
@@ -90,7 +91,6 @@ export async function telaAnalises() {
   const ini = iniJanela(hoje, jan), fim = hoje;
   const tot = totalPeriodo(D.saidas, ini, fim);
   const ativas = diasComSaida(D.saidas, ini, fim);
-  const mediaPorDia = ativas > 0 ? tot.km / ativas : 0;
   const vm = velMediaKmH(tot);
   const meta = Number(D.meta?.semanaKm) || 0;
   const sb = semanasBatidas(D.saidas, meta, hoje, 12);
@@ -102,48 +102,52 @@ export async function telaAnalises() {
   const cardsNum = h("div", { class: "grid-num" },
     stat(`${km1(tot.km)} km`, "Volume no período"),
     stat(hm(tot.min), "Tempo de pedal"),
-    stat(int(tot.n), "Saídas"),
-    stat(ativas === 0 ? "—" : `${km1(mediaPorDia)} km`, "Média/dia ativo"),
     stat(vm == null ? "—" : `${km2(vm)} km/h`, "Velocidade média"),
     stat(ativas, "Dias com saída"),
   );
 
-  // Metas semanais (salvas na configuração geral do app)
-  const metaForm = h("div", { class: "card" },
-    h("h2", { class: "u-mt0" }, "Consistência e alvo próprio (opcional)"),
-    h("div", { class: "flex2" },
-      h("label", { for: "f-meta-km" }, "Alvo semanal (km)"),
-      h("input", { id: "f-meta-km", type: "number", min: "0.1", step: "0.1", "inputmode": "decimal", value: meta || "", placeholder: "ex.: 150", class: "u-fx110" }),
-    ),
-    h("div", { class: "linha-info mut" },
-      meta > 0
-        ? `Sequência atual: ${st} semanas batendo a meta · das últimas ${sb.n} semanas fechadas, ${sb.ok} ficaram acima dela.`
-        : "Sem alvo próprio definido — opcional. A referência semanal principal é a sua meta de Atividade física do Tempo."),
-    h("div", { class: "acoes" },
-      h("button", { class: "btn sec", type: "button", onclick: salvarMeta }, "Salvar meta"),
-    ),
-  );
-
-  const cSemana = semanaCorrente(D.saidas, hoje);
-  const ref = D.metaRef;
-  let progW = 0, progTexto = `${km1(cSemana.km)} km registrados`;
-  if (ref && ref.modo === "minutos") {
-    progW = ref.minSemana > 0 ? Math.min(100, Math.round((cSemana.min / ref.minSemana) * 100)) : 0;
-    progTexto = `${hm(cSemana.min)} de ${hm(ref.minSemana)} da meta semanal (espelhada do Tempo) — ${progW}%`;
-  } else if (meta > 0) {
-    progW = Math.min(100, Math.round((cSemana.km / meta) * 100));
-    progTexto = `${km1(cSemana.km)} de ${km1(meta)} km`;
+  // Meta semanal única: referência espelhada do Tempo + opção de alvo exclusivo em km
+  const metaExcl = meta;
+  const mostrarEditor = metaExcl > 0 || S.metaPending;
+  const refInfo = [];
+  if (metaExcl > 0) {
+    refInfo.push(`Sequência atual: ${st} semanas batendo a meta exclusiva · das últimas ${sb.n} semanas fechadas, ${sb.ok} ficaram acima dela.`);
+  } else if (!D.metaRefCarregado) {
+    refInfo.push('Buscando a sua referência semanal…');
+  } else if (!D.metaRef) {
+    refInfo.push('Sem meta de Atividade física definida no Tempo — defina por lá para acompanhar aqui.');
+  } else if (D.metaRef.modo === 'minutos') {
+    refInfo.push(`Referência ativa (Tempo · Atividade física): ${hm(D.metaRef.minSemana)} de atividade por semana.`);
+  } else {
+    refInfo.push(`Referência ativa (Tempo · Atividade física): ${D.metaRef.vezes}× de pelo menos ${hm(D.metaRef.minPorVez)}.`);
   }
-  const metaCard = h("div", { class: "card" },
-    h("h2", { class: "u-mt0" }, "Progresso desta semana"),
-    h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(progW), "data-bg": "var(--c-pedal)" })),
-    h("div", { class: "linha-info mut" }, progTexto),
+  const metaExclusivaCard = h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, "Meta semanal única"),
+    h("p", { class: "mut" }, "Seu alvo de pedal segue a meta de Atividade física do Tempo. Marque a opção abaixo apenas se quiser um número só daqui, em km."),
+    h("label", { class: "chk-linha" },
+      h("input", { type: "checkbox", checked: mostrarEditor ? "" : false, onchange: (e) => {
+        if (e.target.checked) { S.metaPending = true; renderizar(); }
+        else { S.metaPending = false; if (metaExcl > 0) removerMetaExclusiva(); else renderizar(); }
+      } }),
+      ' Meta exclusiva em km (opcional)'),
+    mostrarEditor ? h("div", { class: "flex2 u-mt8" },
+      h("label", { for: "f-meta-km" }, "Alvo semanal (km)"),
+      h("input", { id: "f-meta-km", type: "number", min: "0.1", step: "0.1", "inputmode": "decimal", value: metaExcl || "", placeholder: "ex.: 150", class: "u-fx110" }),
+    ) : null,
+    mostrarEditor ? h("div", { class: "acoes" },
+      h("button", { class: "btn sec", type: "button", onclick: salvarMeta }, "Salvar meta exclusiva"),
+      metaExcl > 0 ? h("button", { class: "btn sec perigo", type: "button", onclick: () => removerMetaExclusiva() }, "Remover e voltar à do Tempo") : null,
+    ) : null,
+    h("div", { class: "linha-info mut" }, refInfo.join(' ')),
   );
 
   const tituloJanela = jan === 0 ? "todo o histórico" : `últimos ${jan} dias`;
+  const ef = esforcoMedio(D.saidas, ini, fim);
+  const efFmt = ef.avg != null ? ef.avg.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : null;
   const resumo = h("div", { class: "card" },
     h("h2", { class: "u-mt0" }, `Resumo em palavras (${tituloJanela})`),
     ...frasesAnalise().map((t) => h("p", {}, t)),
+    efFmt != null ? h("p", {}, "Esforço percebido: ", h("b", {}, `${efFmt}/10`), ` nas saídas com percepção registrada no período.`) : null,
   );
 
   // Chips de janela (mesma mecânica das outras páginas)
@@ -162,13 +166,14 @@ export async function telaAnalises() {
       elFromHtml(graficoSemanas()),
       h("div", { class: "mut linha-info" }, "Cada barra é uma semana seg–dom. Linha tracejada = meta semanal."),
     ),
-    metaCard,
+    cardProgressoSemana(),
+    metaExclusivaCard,
     resumo,
   ];
   return blocos.filter(Boolean);
 }
 
-// Salva a meta semanal na configuração geral (POST /api/pedal/meta)
+// Salva a meta semanal exclusiva na configuração geral (POST /api/pedal/meta)
 async function salvarMeta(ev) {
   ev?.preventDefault?.();
   const inp = $("f-meta-km");
@@ -180,10 +185,26 @@ async function salvarMeta(ev) {
     try { localStorage.setItem("pedal_meta", JSON.stringify(D.meta)); } catch {}
   });
   if (ok) {
+    S.metaPending = false;
     const msg = $("#pedal-msg");
-    if (msg) { msg.textContent = "Meta salva."; msg.hidden = false; setTimeout(() => { msg.hidden = true; }, 2500); }
+    if (msg) { msg.textContent = "Meta exclusiva salva."; msg.hidden = false; setTimeout(() => { msg.hidden = true; }, 2500); }
     renderizar();
   }
+}
+
+// Remove a meta exclusiva: volta a seguir apenas a meta de Atividade física do Tempo
+async function removerMetaExclusiva() {
+  const ok = await op(async () => {
+    const r = await chamar("/api/pedal/meta", { semanaKm: 0 }, "POST");
+    D.meta = r.meta || {};
+    try { localStorage.setItem("pedal_meta", JSON.stringify(D.meta)); } catch {}
+  });
+  S.metaPending = false;
+  if (ok) {
+    const msg = $("#pedal-msg");
+    if (msg) { msg.textContent = "Agora seguindo a meta de Atividade física do Tempo."; msg.hidden = false; setTimeout(() => { msg.hidden = true; }, 3000); }
+  }
+  renderizar();
 }
 
 export function mostrarErroMeta(t) {

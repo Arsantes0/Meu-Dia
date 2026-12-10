@@ -10,7 +10,7 @@ import { $ } from "../lib/dom.js";
 import { hojeBR } from "../lib/datas.js";
 import { hm } from "../lib/formato.js";
 import { int, km1 } from "./formato.js";
-import { totalPeriodo } from "./dados.js";
+import { esforcoMedio, totalPeriodo } from "./dados.js";
 import { somaDias } from "../lib/datas.js";
 import { atualizarMetaRef } from "./metaTempo.js";
 
@@ -24,8 +24,10 @@ function render() {
 
   // Resumo do topo
   const tot7 = totalPeriodo(D.saidas, somaDias(D.hoje, -6), D.hoje);
+  const ef7 = esforcoMedio(D.saidas, somaDias(D.hoje, -29), D.hoje);
+  const efTxt = ef7.avg != null ? ` · esforço médio ${ef7.avg.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}/10` : "";
   $("resumo").textContent = tot7.n
-    ? `${km1(tot7.km)} km nos últimos 7 dias · ${tot7.n} saídas · ${hm(tot7.min)}`
+    ? `${km1(tot7.km)} km nos últimos 7 dias · ${tot7.n} saídas · ${hm(tot7.min)}${efTxt}`
     : "Nenhum pedal registrado ainda";
 
   // Abas

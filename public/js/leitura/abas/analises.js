@@ -27,6 +27,11 @@ export function telaAnalises() {
   const ritmoReg = ritmoRegistrado();
   const velHistorico = velJanela === 0 && ritmoReg > 0 ? 60 / ritmoReg : 0;
   const velPagHora = velJanela || velHistorico;
+// Ritmo principal das análises em min/página (medida principal desta página)
+const mpJanela = pagComMin > 0 && minInformados > 0 ? minInformados / pagComMin : null;
+const mpBase = mpJanela ?? (ritmoReg > 0 ? ritmoReg : null);
+const mpTexto = mpBase != null ? (mpJanela == null ? "~" : "") + n1(mpBase) : "—";
+const mpEquivalente = mpJanela != null ? Math.round((60 / mpJanela) * 10) / 10 : null;
   const diasJan = S.janAnalise > 0 ? S.janAnalise : Math.max(1, dias(sessJan.reduce((m, s) => (String(s.data).slice(0, 10) < m ? String(s.data).slice(0, 10) : m), hoje), hoje) + 1);
   const diasAtivos = new Set(sessJan.map((s) => String(s.data).slice(0, 10))).size;
   const pd = paginasPorDia();
@@ -59,15 +64,16 @@ export function telaAnalises() {
     h("h2", { class: "u-mt0" }, "Ritmo, tempo e constância"),
     h("div", { class: "l-grade" },
       h("div", { class: "l-st" }, h("b", {}, String(totPagJan)), h("span", {}, "Páginas lidas")),
-      h("div", { class: "l-st" }, h("b", {}, (minInformados === 0 && minEstimados > 0 ? "~" : "") + hm(minTotais)), h("span", {}, "Tempo total")),
-      h("div", { class: "l-st" }, h("b", {}, velPagHora > 0 ? (velHistorico > 0 ? "~" : "") + n1(velPagHora) + " p/h" : "—"), h("span", {}, "Velocidade média")),
+      h("div", { class: "l-st" }, h("b", {}, (minInformados === 0 && minEstimados > 0 ? "~" : "") + hm(minTotais)), h("span", {}, "Tempo total" + (minInformados === 0 && minEstimados > 0 ? " (estimado)" : ""))),
+      h("div", { class: "l-st" }, h("b", {}, mpTexto + (mpBase != null ? " min/pág" : "")), h("span", {}, "Ritmo médio (min/pág)")),
       h("div", { class: "l-st" }, h("b", {}, `${diasAtivos}/${diasJan}`), h("span", {}, "Dias ativos")),
       h("div", { class: "l-st" }, h("b", {}, n1(totPagJan / diasJan)), h("span", {}, "Págs./dia (jan.)")),
       h("div", { class: "l-st" }, h("b", {}, medPagArr.length ? n1(mediana(medPagArr)) : "—"), h("span", {}, "Mediana/dia")),
       h("div", { class: "l-st" }, h("b", {}, String(seqAtual)), h("span", {}, "Sequência atual")),
       h("div", { class: "l-st" }, h("b", {}, String(sessJan.length)), h("span", {}, "Sessões registradas")),
       h("div", { class: "l-st" }, h("b", {}, sessJan.length ? n1(totPagJan / sessJan.length) : "—"), h("span", {}, "Média por sessão"))),
-    h("div", { class: "l-sub" }, `Tempo informado: ${hm(minInformados)} · Tempo estimado: ${hm(minEstimados)} · Ritmo base: ${n1(ritmoPad)} min/pág.` + (medPagArr.length ? " A mediana/dia considera apenas os dias com registro." : "") + (minInformados > 0 && infSess < 5 ? " Velocidade estimada a partir de poucas sessões — sujeita a variação." : "") + (minInformados === 0 && sessJan.length ? (velHistorico > 0 ? " Sem minutos registrados nesta janela — velocidade (~) estimada pela média de todas as sessões com minutos registrados." : " Sem minutos registrados — velocidade indisponível (minutos estimados não entram no cálculo).") : "")),
+    h("div", { class: "l-sub" }, `Tempo informado: ${hm(minInformados)} · Tempo estimado: ${hm(minEstimados)} · Ritmo base: ${n1(ritmoPad)} min/pág.${mpEquivalente != null ? ` Equivale a ≈ ${n1(mpEquivalente)} págs./hora.` : ""}` + (medPagArr.length ? " A mediana/dia considera apenas os dias com registro." : "") + (minInformados > 0 && infSess < 5 ? " Ritmo estimado a partir de poucas sessões com minutos — sujeito a variação." : "") + (minInformados === 0 && sessJan.length ? (velHistorico > 0 ? " Sem minutos registrados nesta janela — ritmo (~) estimado pela média histórica das sessões com minutos." : " Sem minutos registrados — ritmo indisponível (valores estimados não entram no cálculo).") : "")),
+    ...(minEstimados > 0 ? [h("div", { class: "l-sub est-nota" }, "~ Os valores marcados com ~ são estimativas pelo ritmo médio da página (sessões sem minutos informados).")] : []),
     ...(compFrase ? [h("div", { class: "l-sub" }, compFrase)] : []));
 
   // Evolução semanal (últimas semanas do recorte, proporcional à melhor semana)
@@ -131,7 +137,7 @@ export function telaAnalises() {
       const detalhesLiv = [
         `${x.lidas}/${x.l.paginas} págs.`,
         `${x.pagsJan} págs. na janela`,
-        `~${hm(x.minLiv)}`,
+        `~${hm(x.minLiv)} (estimado)`,
         x.ultData ? `última: ${fmt(x.ultData)}` : "sem sessão",
       ];
       if (x.metaLiv) detalhesLiv.push(`prazo: ${fmt(x.metaLiv.inicio)}–${fmt(x.metaLiv.fim)}`);
@@ -184,5 +190,9 @@ export function telaAnalises() {
   const melhorDia = medSem.indexOf(Math.max(...medSem));
   if (diasAtivos >= 3 && medSem[melhorDia] > 0) frases.push(`Você costuma ler mais ${NO_DIA[melhorDia]}.`);
   if (diasJan >= 7 && diasAtivos > 0) frases.push(`Presença: leu em ${Math.round((diasAtivos / diasJan) * 100)}% dos dias do recorte (${diasAtivos} de ${diasJan}).`);
-  return [...seletor, caixaResumo(frases), cardRitmo, cardSemanas, cardSem, cardLivros, cardTempoLivros, cardPrevisao].filter(Boolean);
+  const grupo = (titulo) => h("p", { class: "l-grupo-tit" }, titulo);
+  return [...seletor, caixaResumo(frases),
+    grupo("Ritmo"), cardRitmo, cardTempoLivros,
+    grupo("Constância"), cardSemanas, cardSem,
+    grupo("Previsões"), cardLivros, cardPrevisao].filter(Boolean);
 }

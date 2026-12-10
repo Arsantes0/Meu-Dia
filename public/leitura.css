@@ -106,3 +106,7 @@ form.metas input{width:100%;padding:var(--e2) 10px}
 .l-prev-tit{font-weight:600;overflow-wrap:anywhere}
 .l-prev-info{font-size:.8125rem;color:var(--mute);margin-top:2px;font-variant-numeric:tabular-nums}
 .l-prev-dat{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e2);margin-top:3px;font-size:.85rem;font-variant-numeric:tabular-nums}
+
+/* grupos das análises e marcação de estimativa (Rodada C) */
+.l-grupo-tit{margin:var(--e5) 0 var(--e2);font-size:.95rem;font-weight:700;color:var(--mute);letter-spacing:.01em}
+.est-nota{color:var(--warn-ink);font-weight:600}

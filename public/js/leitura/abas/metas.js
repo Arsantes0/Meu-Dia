@@ -123,8 +123,10 @@ export function telaMetas() {
     painelHoje(pd),
     h("h2", {}, "Meta do mês"),
     painelPeriodo(MESES[mes - 1][0].toUpperCase() + MESES[mes - 1].slice(1), `dia ${Number(hoje.slice(8))} de ${Number(fimMes.slice(8))}`, iniMes, fimMes, D.metas.mes, pd),
-    h("h2", {}, "Meta do ano"),
-    painelPeriodo(String(ano), `dia ${dias(`${ano}-01-01`, hoje) + 1} de ${dias(`${ano}-01-01`, `${ano}-12-31`) + 1}`, `${ano}-01-01`, `${ano}-12-31`, D.metas.ano, pd),
+    ...(D.metas.ano ? [
+      h("h2", {}, "Meta do ano"),
+      painelPeriodo(String(ano), `dia ${dias(`${ano}-01-01`, hoje) + 1} de ${dias(`${ano}-01-01`, `${ano}-12-31`) + 1}`, `${ano}-01-01`, `${ano}-12-31`, D.metas.ano, pd),
+    ] : []),
     ...graficoDias(pd),
     ...resumoEstante(),
     detalhes("hist", "Páginas por mês neste ano", historicoMensal(pd)),

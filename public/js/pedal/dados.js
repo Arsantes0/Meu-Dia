@@ -50,6 +50,20 @@ export function semanasLista(saidas, hoje, nSem = 12) {
 // Velocidade média (km/h) a partir dos totais
 export function velMediaKmH(tot) { return tot.min > 0 ? tot.km / (tot.min / 60) : null; }
 
+// Esforço percebido médio no intervalo (ponderado pela duração; nulo quando não há percepção registrada)
+export function esforcoMedio(saidas, ini, fim) {
+  let soma = 0, peso = 0, n = 0;
+  for (const s of saidas) {
+    const d = diaDe(s);
+    if (!d || d < ini || d > fim) continue;
+    const p = Number(s.percepcao);
+    if (!Number.isFinite(p) || p < 1 || p > 10) continue;
+    const w = minDo(s) || 1;
+    soma += p * w; peso += w; n++;
+  }
+  return { avg: peso > 0 ? soma / peso : null, n };
+}
+
 // FC média ponderada pela duração
 export function fcMedio(saidas, ini, fim) {
   let soma = 0, peso = 0;

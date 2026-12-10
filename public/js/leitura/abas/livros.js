@@ -14,6 +14,21 @@ import { plural } from "../../lib/formato.js";
 
 export const fecharEdicao = () => { S.editLivro = null; S.formAtual = null; };
 
+// Abre o formulário "+ Registrar leitura" já apontando para este livro ("retomar": registrar a página atual em um toque).
+function retomarLeitura(id) {
+  S.aba = "metas";
+  S.registroAberto = true;
+  renderizar();
+  const novo = $("novo");
+  if (!novo) return;
+  const sel = novo.elements.livro;
+  if (sel) sel.value = id;
+  const dt = novo.elements.data;
+  if (dt) dt.value = D.hoje;
+  document.getElementById("reg-abrir")?.setAttribute("aria-expanded", "true");
+  requestAnimationFrame(() => { try { novo.elements.valor?.focus(); } catch {} });
+}
+
 function formMeta(l) {
   if (S.formAtual?.dataset.id === l.id) return S.formAtual;
   const m = D.metas.livros[l.id];
@@ -116,6 +131,7 @@ function itemLivro(l, ctx) {
     h("div", { class: "prog-linha" }, h("span", { class: "meta" }, `${lidas} de ${l.paginas} páginas`), h("b", { class: "pct-chip" + (pct >= 100 ? " ok" : "") }, pct + "%")),
     extra.length ? h("div", { class: "meta-livro" }, extra) : null,
     h("div", { class: "acoes-livro" },
+      l.status !== "Lido" ? h("button", { class: "btn sec peq", "aria-label": "Retomar o registro de " + l.titulo, onclick: () => retomarLeitura(l.id) }, "Retomar") : null,
       h("a", { class: "btn sec peq", href: "/tempo?cat=Leitura&livro=" + encodeURIComponent(l.titulo) + "#hoje", "aria-label": "Registrar tempo de leitura de " + l.titulo }, "Registrar tempo"),
       l.status !== "Lido" ? h("button", { class: "btn sec peq", "aria-label": (meta ? "Editar meta de " : "Definir meta de ") + l.titulo, onclick: () => { fecharEdicao(); S.editLivro = l.id; renderizar(); } }, meta ? "Editar meta" : "Definir meta") : null,
       l.capa ? h("button", { class: "btn sec peq", "aria-label": "Remover capa de " + l.titulo, onclick: (e) => confirmar(e.currentTarget, () => gravaCapa(l, null)) }, "Remover capa") : null));

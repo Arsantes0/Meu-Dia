@@ -12,6 +12,7 @@ export const S = {
   aba: "hoje",
   logado: true, temDados: false, pendentes: 0, versao: 0, recarregar: false, seqTmp: 0, msgCarga: "",
   editId: null,                              // saída em edição
+  metaPending: false,                        // opção "meta exclusiva em km" marcada e ainda não salva
   janAn: 30,                                 // janela de análise
 };
 
