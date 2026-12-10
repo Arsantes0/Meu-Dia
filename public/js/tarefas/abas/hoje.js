@@ -78,7 +78,10 @@ export function telaHoje() {
   const pontuais = atrasadas.filter((t) => !t.ciclo), rotina = atrasadas.filter(ehRotina), manut = atrasadas.filter(ehManut);
   const hoje = abertas.filter((t) => t.venc === D.hoje).sort(cmp);
   const feitas = baseTarefas().filter(feitaHoje);
-  const proximas = abertas.filter((t) => t.venc && t.venc > D.hoje).sort(cmp);
+  // Tarefas futuras divididas por horizonte: amanhã · 2 a 7 dias · mais de 7 dias à frente
+  const amanha = abertas.filter((t) => t.venc && dias(D.hoje, t.venc) === 1).sort(cmp);
+  const naSemana = abertas.filter((t) => { const n = t.venc ? dias(D.hoje, t.venc) : 0; return n >= 2 && n <= 7; }).sort(cmp);
+  const proximas = abertas.filter((t) => { const n = t.venc ? dias(D.hoje, t.venc) : 0; return n >= 8; }).sort(cmp);
   const semData = abertas.filter((t) => !t.venc).sort(cmp);
   const feitasAntes = baseTarefas().filter((t) => t.status === "Feito" && !feitaHoje(t));
 
@@ -96,5 +99,5 @@ export function telaHoje() {
   const bloco = (titulo, lista) => (lista.length ? [h("h2", {}, titulo, h("small", {}, lista.length)), ...lista.map(itemHoje)] : []);
   const recolhido = (titulo, lista) => grupoRecolhido(titulo, lista.map(itemHoje), lista.some((t) => t.id === S.editId));
 
-  return [...(ordensChips ? [ordensChips] : []), tiraEmDiaPendentes(), legendaTaxonomia(), ...bloco("Uma vez só · pendentes", pontuais), ...bloco("Rotina (repete em 1 a 6 dias) · pendente", rotina), ...bloco("Manutenção (repete em 7 dias ou mais) · pendente", manut), ...bloco("Vence hoje", hoje), ...recolhido("Concluídas hoje", feitas), ...recolhido("Sem data", semData), ...recolhido("Próximas", proximas), ...recolhido("Concluídas antes", feitasAntes)];
+  return [...(ordensChips ? [ordensChips] : []), tiraEmDiaPendentes(), legendaTaxonomia(), ...bloco("Uma vez só · pendentes", pontuais), ...bloco("Rotina (repete em 1 a 6 dias) · pendente", rotina), ...bloco("Manutenção (repete em 7 dias ou mais) · pendente", manut), ...bloco("Vence hoje", hoje), ...recolhido("Concluídas hoje", feitas), ...recolhido("Sem data", semData), ...recolhido("Amanhã", amanha), ...recolhido("Próximos 7 dias", naSemana), ...recolhido("Próximas (> 7 dias)", proximas), ...recolhido("Concluídas antes", feitasAntes)];
 }

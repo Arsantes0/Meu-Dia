@@ -25,7 +25,7 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
       return `<div class="hist-lin"><div class="hist-topo"><span class="hist-sem">${n}</span><span class="hist-tot"><b>${t ? fmt(t) : "0"}</b>${nd > 1 && t ? ` <span class="mut">${fmt(t / Math.max(1, diasComRegistro(a, b)))}/dia${diasComRegistro(a, b) < nd ? ` (${diasComRegistro(a, b)} dias)` : ""}</span>` : ""}</span></div>
         <div class="hbar" aria-hidden="true"><div class="hstack"${t ? ' data-w="100"' : ""}>${seg}</div></div>
         <div class="hist-meta mut">${t ? PROD.map((c, j) => (v[j] ? `${curto(c)} ${fmt(v[j])}` : "")).filter(Boolean).join(" · ") : "Sem registros"}</div></div>`;
-    }).join("") + `<div class="u-mt6 mut">Cada janela é independente; a barra mostra como o total se divide entre as 3 categorias (sem Tela). Média por dia conta apenas os dias com registro.</div>`;
+    }).join("") + `<div class="u-mt6">${calc("Como ler estas janelas", "Cada janela é independente; a barra mostra como o total se divide entre as 3 categorias (sem Tela). Média por dia conta apenas os dias com registro.")}</div>`;
 
   // Gráfico 14 dias: pilha por categoria, meta do dia e estado de cada dia (✓ Em dia · ▼ Atrasada · – Folga · … Em andamento)
   const dias = Array.from({ length: 14 }, (_, i) => addDias(hoje, i - 13));
@@ -140,21 +140,27 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
     if (n) cons = `<div class="bar" aria-hidden="true"><i data-w="${Math.round((ok / n) * 100)}" data-bg="var(--primary)"></i></div><div class="rec-leg"><span class="mut">Dias com a meta de ${S.metaPag} páginas</span> <b>${Math.round((ok / n) * 100)}%</b> <span class="mut">${ok}/${n}</span></div>`;
     recP += cons; cons = ""; recP += `</div>`;
   }
-  $("rec").innerHTML = `${lin2}${recP}${cons}<div class="u-mt6 mut" >Calculado sobre o histórico carregado (até 400 dias). Semana indicada pela segunda-feira inicial. Consistência = % dos dias com meta batida${PROD.some(ehSem) ? " (nas metas semanais, % das vezes cumpridas)" : ""}, pelas metas atuais.</div>`;
+  $("rec").innerHTML = `${lin2}${recP}${cons}<div class="u-mt6">${calc("Como é calculado", `Calculado sobre o histórico carregado (até 400 dias). Semana indicada pela segunda-feira inicial. Consistência = % dos dias com meta batida${PROD.some(ehSem) ? " (nas metas semanais, % das vezes cumpridas)" : ""}, pelas metas atuais.<br><b>Páginas:</b> soma das páginas lidas registradas nas sessões de leitura do dia; o recorde é o melhor dia da série e a consistência compara cada dia com a meta diária de páginas (${S.metaPag}).`)}</div>`;
   renderConsistencia(mp, hoje, d0, iniAtual);
   restauraDetalhes();
 }
 
-// Consistência de uma categoria com meta semanal: últimas semanas completas (até 8)
+// Consistência de uma categoria com meta semanal: últimas semanas completas (até 8) + semana corrente
 function dispSem(c, mp, hoje, d0, iniAtual, nome) {
   const n = S.freq[c], sem = [];
   for (let k = 1; k <= 8; k++) { const s = addDias(iniAtual, -7 * k); if (s >= d0) sem.push({ v: vezesSem(mp, c, s, hoje), min: soma(mp, s, addDias(s, 6), c) }); }
   const ok = sem.filter((x) => x.v >= n).length;
   const st = (r, v) => `<div class="rec-st"><div class="mut rec-r">${r}</div><div class="rec-v">${v}</div><div class="mut rec-s">&nbsp;</div></div>`;
+  // Semana corrente (em andamento): sempre aparece, mesmo com pouco histórico
+  const curVezes = vezesSem(mp, c, iniAtual, hoje), curMin = soma(mp, iniAtual, hoje, c);
+  const cor = `<div class="rec-leg mut">Esta semana (em andamento): <b>${curVezes} de ${n}</b> vez(es) · ${fmt(curMin)} min registrados</div>`;
+  const rodape = sem.length
+    ? `<div class="rec-leg mut">Semanas cumpridas: <b>${ok}/${sem.length}</b> · mín. ${fmt(S.metas[c])} por vez</div>
+      <div class="rec-grade g2">${st("Méd. vezes/sem", sem.length ? f1(media(sem.map((x) => x.v))) : "—")}${st("Méd. minutos/sem", sem.length ? fmt(media(sem.map((x) => x.min))) : "—")}</div></div>`
+    : `<div class="rec-leg mut">Histórico curto: as primeiras semanas completas entram nesta conta daqui a pouco.</div></div>`;
   return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">${nome}</span><span class="dchip neu">${n}× por semana</span></div>
     <div class="bar" aria-hidden="true"><i data-w="${sem.length ? Math.round((ok / sem.length) * 100) : 0}" data-bg="${COR[c]}"></i></div>
-    <div class="rec-leg mut">Semanas cumpridas: <b>${ok}/${sem.length}</b> · mín. ${fmt(S.metas[c])} por vez</div>
-    <div class="rec-grade g2">${st("Méd. vezes/sem", sem.length ? f1(media(sem.map((x) => x.v))) : "—")}${st("Méd. minutos/sem", sem.length ? fmt(media(sem.map((x) => x.min))) : "—")}</div></div>`;
+    ${cor}${rodape}`;
 }
 
 // Lacunas de uma categoria com meta semanal: uma tira por semana

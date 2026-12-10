@@ -15,6 +15,7 @@ import { ls } from "./ls.js";
 import { irAba } from "./navegacao.js";
 import { unificar } from "./registros.js";
 import { iniciar, mostrarLogin, sair, salvarSenha } from "./sessao.js";
+import { renderPainelMetas } from "./periodo.js"; // painel da aba Metas (mês e ano)
 import { $, confirmar } from "../lib/dom.js";
 import { cor, exportarGraficosZip, compartilharGraficos } from "../lib/exportar.js";
 import { inicioSemana as inicioSemanaDoResumo, lerPref, montarTexto, publicarResumo, gravarSnapshot } from "../lib/resumo-semanal.js";
@@ -29,6 +30,7 @@ function render() {
   if (S.aba === "hoje") renderHoje(mp, hoje, d0, iniAtual);
   else if (S.aba === "historico") renderHistorico(mp, hoje, d0, iniAtual);
   else if (S.aba === "analises") renderAnalises(mp, hoje, d0, iniAtual, datas);
+  else if (S.aba === "metas") renderPainelMetas(mp, hoje);
 }
 
 hooks.render = render;

@@ -3,7 +3,6 @@
 // Só lê (GETs); nada é enviado ou alterado daqui.
 
 import { analisar } from "./analise.js";
-import { aconselhar } from "./conselho.js";
 import { $, h, detalhes } from "../lib/dom.js";
 import { hojeBR } from "../lib/datas.js";
 import { hm, km1 } from "../lib/formato.js";
@@ -130,22 +129,6 @@ function streaksCard(s) {
   );
 }
 
-function conselhoCard(lista) {
-  if (!lista || !lista.length) {
-    return h("div", { class: "card" },
-      h("h2", { class: "u-mt0" }, "O Conselho"),
-      h("p", { class: "mut" }, "Ainda faltam dados para o Conselho opinar — siga registrando.")
-    );
-  }
-  return h("div", { class: "card" },
-    h("h2", { class: "u-mt0" }, "O Conselho"),
-    h("p", { class: "mut" }, "Cada conselheiro responde por uma página do app e só opina sobre ela."),
-    h("ul", { class: "fl fl-conselho" }, ...lista.map((c) => h("li", {},
-      h("span", { class: "cons-avatar " + (AREA_CLASSE[c.area] || "area-geral") }, c.nome.charAt(0)),
-      h("b", {}, c.nome), " ", h("span", { class: "mut" }, "(" + c.area + ")"), ": ", c.texto)))
-  );
-}
-
 function metricaItem(classeArea, rotulo, valor, unidade, sub, pct, trend) {
   return kpiLinha({ classeArea, rotulo, valor, unidade, sub, pct, trend });
 }
@@ -222,10 +205,9 @@ function renderPainel(r) {
   cards.push(h("div", { class: "grade-dupla" },
     listaItens("Pontos fortes", r.forcas, "fl fl-forcas"),
     listaItens("Pontos de atenção", r.atencao, "fl fl-atencoes")));
-  cards.push(detalhes("foco-mais", "Números, sequências e o Conselho", [
+  cards.push(detalhes("foco-mais", "Números e sequências", [
     numerosCard(numerosPorArea(r.metricas)),
     streaksCard(r.sequencias),
-    conselhoCard(aconselhar(r)),
   ], false, "mais-foco"));
   return cards;
 }

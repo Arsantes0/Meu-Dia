@@ -6,6 +6,7 @@ import { addDias, addMes, nDias } from "./datas.js";
 import { S } from "./estado.js";
 import { ehSem, metaDia } from "./metas.js";
 import { fmt } from "./formato.js";
+import { $ } from "../lib/dom.js";
 
 // Plano de um período: mesma regra do plano de leitura (meta distribuída igualmente pelos dias do período).
 export function planoPeriodo(ini, fim, meta, feito, hoje, feitoHoje) {
@@ -74,4 +75,10 @@ export function htmlMetasPeriodo(mp, hoje) {
     return painel(c, "Meta do mês" + (m.mes ? "" : " (da meta semanal)"), rotMes, iniMes, fimMes, mes, mp, hoje)
       + painel(c, "Meta do ano" + (m.ano ? "" : " (da meta semanal)"), rotAno, iniAno, fimAno, ano, mp, hoje);
   }).join("");
+}
+
+// Painel da aba "Metas" (fora do Histórico): metas do mês e do ano por categoria
+export function renderPainelMetas(mp, hoje) {
+  const el = $("metas-periodo"); if (!el) return;
+  el.innerHTML = htmlMetasPeriodo(mp, hoje);
 }

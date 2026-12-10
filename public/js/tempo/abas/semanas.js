@@ -23,15 +23,18 @@ export function renderSemanas(mp, hoje, d0, iniAtual) {
 }
 
 function renderHistorico(mp, hoje, iniAtual) {
-  // Histórico: últimas 12 semanas
+  // Histórico: últimas 12 semanas — semanas sem nenhum registro ficam de fora da lista
   const NSEM = 12, tw = [];
   for (let k = 0; k <= NSEM; k++) {
     const i0 = addDias(iniAtual, -7 * k), f1 = minD(addDias(i0, 6), hoje), v = PROD.map((c) => soma(mp, i0, f1, c));
     tw.push({ k, i0, f1, v, t: v.reduce((s, x) => s + x, 0) });
   }
-  const mxH = Math.max(1, ...tw.slice(0, NSEM).map((w) => w.t));
+  const idx = [];
+  for (let i = 0; i < NSEM; i++) if (tw[i].t > 0) idx.push(i);
+  const mxH = Math.max(1, ...idx.map((i) => tw[i].t));
   $("hist").innerHTML = `<div class="leg hist-leg">${PROD.map((c) => `<span><i class="dot" data-bg="${COR[c]}"></i>${curto(c)}</span>`).join("")}</div>` +
-    tw.slice(0, NSEM).map((w, i) => {
+    (idx.length ? idx.map((i) => {
+      const w = tw[i];
       const d = w.t - tw[i + 1].t, md = Math.round(w.t / nDias(w.i0, w.f1));
       const chip = !w.t && !tw[i + 1].t ? "" : `<span class="dchip ${d === 0 ? "neu" : d > 0 ? "up" : "down"}">${d === 0 ? "＝" : d > 0 ? "▲" : "▼"} ${d === 0 ? "igual" : fmt(Math.abs(d))}</span>`;
       const seg = w.v.map((x, j) => (x ? `<i data-flex="${x}" data-bg="${COR[PROD[j]]}" title="${PROD[j]}: ${fmt(x)}"></i>` : "")).join("");
@@ -40,7 +43,7 @@ function renderHistorico(mp, hoje, iniAtual) {
         <div class="hist-topo"><span class="hist-sem">${rotulo(w.i0)}–${rotulo(w.f1)}${w.k === 0 ? ` <span class="mut">(atual)</span>` : ""}</span><span class="hist-tot"><b>${w.t ? fmt(w.t) : "0"}</b> ${chip}</span></div>
         <div class="hbar" aria-hidden="true"><div class="hstack" data-w="${larg}">${seg}</div></div>
         <div class="hist-meta mut">${w.t ? PROD.map((c, j) => (w.v[j] ? `${curto(c)} ${fmt(w.v[j])}` : "")).filter(Boolean).join(" · ") + ` · média ${fmt(md)}/dia` : "Sem registros"}</div></div>`;
-    }).join("") +
+    }).join("") : `<div class="mut">Nenhuma semana com registro ainda.</div>`) +
     `<div class="u-mt6 mut">Toque numa semana para abrir. A seta compara o total com a semana anterior da lista.</div>`;
 }
 

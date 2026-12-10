@@ -1,11 +1,11 @@
 // Comparação de dois períodos (semana × semana, mês × mês): barras pareadas, metas batidas, composição e saldos.
 import { COR, PROD } from "./config.js";
 import { soma } from "./dados.js";
-import { nDias, rotulo } from "./datas.js";
+import { addDias, maxD, nDias, rotulo } from "./datas.js";
 import { S } from "./estado.js";
 import { fmt } from "./formato.js";
 import { ehSem, saldoCat, saldoTela, taxa } from "./metas.js";
-import { curto } from "./ui.js";
+import { calc, curto } from "./ui.js";
 
 function composicao(mp, a, b) {
   const v = PROD.map((c) => soma(mp, a, b, c)), t = v.reduce((s, x) => s + x, 0);
@@ -57,10 +57,18 @@ export function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
   const tA = soma(mp, a0, a1, "Tela"), tB = soma(mp, b0, b1, "Tela");
   const rA = `${rotulo(a0)}–${rotulo(a1)}`, rB = `${rotulo(b0)}–${rotulo(b1)}`;
   const tile = (nome, x, y, chip) => `<div class="tile"><div class="mut">${nome}</div><div class="tile-v">${fmt(x)}</div><div class="tile-d">${chip}</div><div class="mut tile-ant">antes: ${fmt(y)}</div></div>`;
+  // Categoria semanal com o período em andamento (inclui hoje): mostra as vezes já cumpridas até agora
+  const parcialMeta = (c) => {
+    if (!ehSem(c) || !hoje || hoje < a0 || hoje > a1) return "";
+    let t = 0;
+    for (let d = a0; d <= hoje; d = addDias(d, 1)) if ((mp[d]?.[c] || 0) >= S.metas[c]) t++;
+    const previsto = Math.max(1, Math.round(S.freq[c] * nDias(a0, hoje) / 7));
+    return `<div class="mut">Em andamento neste período: <b>${t}</b> vez(es) cumprida(s) (~${previsto} previstas até agora · meta de ${S.freq[c]}× por semana).</div>`;
+  };
   const taxas = PROD.map((c) => {
     const a = taxa(mp, c, a0, a1, d0, hoje), b = taxa(mp, c, b0, b1, d0, hoje);
     const chip = a.n && b.n ? (a.pct === b.pct ? `<span class="dchip neu">＝ igual</span>` : `<span class="dchip ${a.pct > b.pct ? "up" : "down"}">${a.pct > b.pct ? "▲ +" : "▼ "}${a.pct - b.pct} p.p.</span>`) : `<span class="dchip neu">—</span>`;
-    return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</span><span class="dtopo">${chip}</span></div>${linhaPips(a, c, false)}${linhaPips(b, c, true)}</div>`;
+    return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</span><span class="dtopo">${chip}</span></div>${linhaPips(a, c, false)}${linhaPips(b, c, true)}${parcialMeta(c)}</div>`;
   }).join("");
   const sA = saldoTela(mp, a0, a1, d0), sB = saldoTela(mp, b0, b1, d0);
   const cab = `<th>${rA}</th><th>${rB}</th>`;
@@ -79,5 +87,5 @@ export function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
       return L.map((l) => `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[l.c]}"></i>${l.nome}</span>${l.x.dias ? (l.x.sem ? `<span class="dabs">meta semanal: ${S.freq[l.c]}× de ${fmt(S.metas[l.c])}</span>` : `<span class="dabs">${l.x[l.falta === "abaixo" ? "abaixo" : "acima"]} dia(s) ${l.falta} ${l.falta === "abaixo" ? "da meta" : "do limite"}</span>`) : ""}</div>
         ${linhaSaldo(l.x, mx, false)}${linhaSaldo(l.y, mx, true)}</div>`).join("");
     })()}
-    <div class="u-mt6 mut" >Estudo, Leitura e Atividade: feito − meta dos dias do período (+ = acima da meta, − = falta). Tela: limite − uso (+ = abaixo do limite). "Dias abaixo" conta os dias abaixo da meta; em Tela, os dias acima do limite. Folgas ficam de fora; dia sem registro conta como zero.${(nA < 7 || nB < 7) ? " Atenção: períodos com menos de 7 dias tornam as variações percentuais instáveis — considere também os valores absolutos." : ""}${PROD.some(ehSem) ? " Em metas semanais (N vezes por semana), a meta do período é N × o mínimo por vez, proporcional aos dias do período; as vezes cumpridas aparecem em Metas batidas." : ""}</div>`;
+    <div class="u-mt6">${calc("Como é calculado", `Estudo, Leitura e Atividade: feito − meta dos dias do período (+ = acima da meta, − = falta). Tela: limite − uso (+ = abaixo do limite). "Dias abaixo" conta os dias abaixo da meta; em Tela, os dias acima do limite. Folgas ficam de fora; dia sem registro conta como zero.${(nA < 7 || nB < 7) ? " Atenção: períodos com menos de 7 dias tornam as variações percentuais instáveis — considere também os valores absolutos." : ""}${PROD.some(ehSem) ? " Em metas semanais (N vezes por semana), a meta do período é N × o mínimo por vez, proporcional aos dias do período; as vezes cumpridas aparecem em Metas batidas." : ""}`)}</div>`;
 }

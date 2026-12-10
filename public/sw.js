@@ -51,7 +51,6 @@ const ASSETS = [
   "/js/estudo/sync.js",
   "/js/estudo/ui.js",
   "/js/foco/analise.js",
-  "/js/foco/conselho.js",
   "/js/foco/main.js",
   "/js/guia/conteudo.js",
   "/js/guia/main.js",
