@@ -34,14 +34,17 @@ function cartaoAssunto(a) {
   const btnRev = a.status === "Dominado" ? null
     : !a.prox ? h("button", { class: "btn sec peq", onclick: () => mudarAssunto(a.id, { acao: "agendar" }) }, "Agendar revisão")
     : h("button", { class: "btn peq" + (a.prox <= D.hoje ? "" : " sec"), "aria-expanded": String(S.avalId === a.id), onclick: () => alternaAval(a.id) }, "Revisei");
+  const extras = [a.revs ? tag("neu", `🔁 ${plural(a.revs, "revisão", "revisões")}`) : null, rev ? tag(rev[0], rev[1]) : null, pz ? tag(pz[0], pz[1]) : null,
+    a.status !== "Dominado" && a.prox && a.intervalo ? tag("neu", `⏳ intervalo ${fmtIv(a.intervalo)}`, "Intervalo atual entre revisões") : null,
+    a.facil && a.facil < 1.8 ? tag("warn", "⚠️ difícil", "Você tem errado ou achado difícil; as revisões ficam mais frequentes") : null].filter(Boolean);
+  const alertaLinhas = [rev && rev[0] === "pend" ? tag("pend", "⏰ Revisão atrasada") : null, pz && pz[0] === "pend" ? tag("pend", "🎯 Prazo vencido") : null].filter(Boolean);
   return h("div", { class: "item col" + (rev && rev[0] === "pend" ? " atraso" : "") },
     h("div", { class: "topo" }, h("div", { class: "nome" }, a.titulo),
       h("select", { "aria-label": "Status de " + a.titulo, onchange: (e) => mudarAssunto(a.id, { status: e.target.value }) }, STATUS.map((s) => h("option", { value: s, selected: s === a.status ? "" : false }, s)))),
     a.meta ? h("div", { class: "prog" }, regua((min / a.meta) * 100, "var(--primary)"), h("span", { class: "meta" }, `${hm(min)} de ${hm(a.meta)}`)) : h("div", { class: "meta" }, min ? `${hm(min)} estudados` : "Ainda sem sessões"),
     a.metaItens ? h("div", { class: "prog" }, regua(((a.feitos || 0) / a.metaItens) * 100, "var(--ok)"), h("span", { class: "meta" }, `${a.feitos || 0} de ${a.metaItens} ${a.unidade || "itens"}`)) : null,
-    h("div", { class: "tags" }, a.revs ? tag("neu", `🔁 ${plural(a.revs, "revisão", "revisões")}`) : null, rev ? tag(rev[0], rev[1]) : null, pz ? tag(pz[0], pz[1]) : null,
-      a.status !== "Dominado" && a.prox && a.intervalo ? tag("neu", `⏳ intervalo ${fmtIv(a.intervalo)}`, "Intervalo atual entre revisões") : null,
-      a.facil && a.facil < 1.8 ? tag("warn", "⚠️ difícil", "Você tem errado ou achado difícil; as revisões ficam mais frequentes") : null),
+    alertaLinhas.length ? h("div", { class: "tags" }, alertaLinhas) : null,
+    extras.length ? h("details", { class: "assunto-extra" }, h("summary", {}, "Revisões e prazos"), h("div", { class: "tags" }, extras)) : null,
     h("div", { class: "acoes-linha" },
       a.metaItens ? [h("button", { class: "btn sec peq", "aria-label": "Menos um " + (a.unidade || "item"), disabled: (a.feitos || 0) <= 0 ? "" : false, onclick: () => contarItem(a, -1) }, "−1"),
         h("button", { class: "btn peq", "aria-label": "Mais um " + (a.unidade || "item"), onclick: () => contarItem(a, 1) }, "+1")] : null, btnRev,

@@ -28,10 +28,20 @@ export function telaPlano() {
     if (a.prazo && a.prazo >= D.hoje) (ev[a.prazo] ||= []).push({ t: "prazo", a });
   }
   const dd = Array.from({ length: 14 }, (_, i) => somaDias(D.hoje, i));
-  const cal = h("div", { class: "cal", role: "img", "aria-label": "Calendário dos próximos 14 dias" }, dd.map((d) => { const n = (ev[d] || []).length || (d === D.hoje ? pend.length : 0);
-    return h("div", { class: "cal-d" + (d === D.hoje ? " hoje" : "") + (n ? " tem" : "") }, h("span", {}, DSEM[new Date(d + "T12:00:00").getDay()]), h("b", {}, d.slice(8)), h("i", {}, n ? String(n) : "")); }));
+  const cal = h("div", { class: "cal", role: "img", "aria-label": "Calendário dos próximos 14 dias" }, dd.map((d) => {
+    const evs = ev[d] || [];
+    const nRev = evs.filter((e) => e.t === "rev").length + (d === D.hoje ? pend.length : 0);
+    const nPz = evs.filter((e) => e.t === "prazo").length;
+    const n = nRev + nPz;
+    const rot = `${nomeDia(d)}: ${plural(nRev, "revisão", "revisões")}${nPz ? ` e ${plural(nPz, "prazo", "prazos")}` : ""}`;
+    return h("div", { class: "cal-d" + (d === D.hoje ? " hoje" : "") + (n ? " tem" : ""), title: rot, "aria-label": rot },
+      h("span", {}, DSEM[new Date(d + "T12:00:00").getDay()]), h("b", {}, d.slice(8)),
+      nRev ? h("i", {}, String(nRev)) : null,
+      nPz ? h("i", { class: "cal-pz" }, String(nPz)) : null);
+  }));
   const diasComEv = dd.filter((d) => ev[d]);
   const agenda = h("div", { class: "painel" }, h("div", { class: "topo" }, h("span", { class: "tit" }, "Próximos 14 dias")), cal,
+    h("p", { class: "mut" }, "Cada dia mostra quantas revisões estão agendadas; os prazos aparecem separados, em azul."),
     diasComEv.length ? diasComEv.map((d) => h("div", { class: "ag-dia" }, h("div", { class: "ag-d" }, nomeDia(d)),
       ev[d].map((e) => h("div", { class: "ag-it" }, h("span", { class: "ag-ic" }, e.t === "rev" ? "🔁" : "🎯"), h("span", { class: "ag-t" }, e.a.titulo, h("small", {}, ` · ${e.t === "rev" ? "revisão" : "prazo"}${e.a.materia ? " · " + e.a.materia : ""}`))))))
       : h("p", { class: "vazio" }, "Nada agendado. Registre sessões de estudo para as revisões entrarem aqui."));

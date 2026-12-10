@@ -43,6 +43,7 @@ function baixar(blob, nome) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 const aviso = (t) => { const el = $("dados-msg"); if (el) el.textContent = t; };
+const avisoPrep = (t) => { const el = $("prep-msg"); if (!el) return; el.textContent = t; el.hidden = !t; };
 const nomeBase = () => "meus-dados-" + S.pronto.hoje;
 
 function baixarMd() {
@@ -75,20 +76,34 @@ async function preparar() {
   if (!Object.values(S.areas).some(Boolean)) return mostrarErro("Marque pelo menos uma área.");
   mostrarErro(null);
   S.ocupado = true; S.pronto = null; desenhaResultado();
-  const btn = $("preparar"); btn.disabled = true; btn.textContent = "Carregando…";
+  const btn = $("preparar"); btn.disabled = true; btn.textContent = "Preparando…";
+  avisoPrep("Buscando seus dados no aparelho e montando os arquivos — isso costuma levar poucos segundos.");
   try {
     const areas = { ...S.areas }, hoje = hojeBR();
     const { dados, avisos } = await coletar(chamar, areas);
     let metaEstudoLocal = null;
     try { metaEstudoLocal = Number(localStorage.getItem("estudo_meta")) || null; } catch {}
     const r = montar(dados, { hoje, desde: S.periodo ? somaDias(hoje, -S.periodo) : null, areas, geradoEm: new Date().toISOString(), avisos, metaEstudoLocal });
-    if (!r.tabelas.length) mostrarErro(r.avisos.join(" ") || "Não encontrei dados para exportar.");
-    else S.pronto = { ...r, hoje };
-  } catch (e) { if (!e.login) mostrarErro(e); }
+    if (!r.tabelas.length) {
+      const msg = (r.avisos.length ? r.avisos.join(" ") + " " : "") + "Nenhum registro encontrado neste recorte — tente um período maior ou marque outras áreas.";
+      avisoPrep(msg);
+      mostrarErro(msg);
+    }
+    else { S.pronto = { ...r, hoje }; avisoPrep(""); }
+  } catch (e) {
+    if (!e.login) {
+      const bruto = String((e && e.message) || e || "");
+      const msg = /aborted|timeout|network|fetch|load failed|ERR_/i.test(bruto)
+        ? "A conexão falhou antes de concluir. Confira sua internet e toque em Preparar dados de novo."
+        : "Não foi possível preparar seus dados desta vez: " + bruto.slice(0, 160);
+      mostrarErro(msg);
+      avisoPrep("Algo impediu o preparo. Tente novamente; se o problema persistir, recarregue esta página.");
+    }
+  }
   finally { S.ocupado = false; btn.disabled = false; btn.textContent = "Preparar dados"; desenhaResultado(); }
 }
 
-function limpar() { S.pronto = null; desenhaResultado(); }
+function limpar() { S.pronto = null; desenhaResultado(); avisoPrep(""); }
 
 // ----- importação / restauração -----
 const AREA_NOMES = { tarefas: "Tarefas e Casa", tempo: "Tempo", leitura: "Leitura", estudo: "Estudo" };
@@ -183,6 +198,7 @@ function render() {
         h("select", { onchange: (e) => { S.periodo = Number(e.target.value); limpar(); } },
           ...PERIODOS.map(([n, nome]) => h("option", { value: n, selected: n === S.periodo ? "" : false }, nome)))),
       h("p", { class: "mut" }, "Tarefas, Casa, livros e assuntos saem sempre completos, porque mostram o estado de hoje."),
+      h("p", { class: "mut", id: "prep-msg", role: "status", "aria-live": "polite", hidden: "" }),
       h("button", { class: "btn", type: "button", id: "preparar", onclick: preparar }, "Preparar dados")),
     h("div", { id: "resultado" }),
     cardImportacao(),

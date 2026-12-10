@@ -109,3 +109,12 @@
 .intervalos{display:flex;flex-direction:column;gap:var(--e1);margin:var(--e2) 0}
 @media (max-width:380px){.notas{grid-template-columns:repeat(2,1fr)}}
 
+
+
+/* Rodada D: cartão enxuto (tags/datas recolhidas) e contagem no calendário */
+.assunto-extra{margin-top:2px}
+.assunto-extra summary{cursor:pointer;font-size:.78rem;color:var(--mute);list-style:none;display:inline-flex;align-items:center;gap:5px;padding:2px 0}
+.assunto-extra summary::-webkit-details-marker{display:none}
+.assunto-extra summary::before{content:"▸";font-size:.65rem;transition:transform .15s ease}
+.assunto-extra[open] summary::before{transform:rotate(90deg)}
+.cal-d i.cal-pz{color:var(--c-estudo);background:color-mix(in srgb,var(--c-estudo) 14%,transparent);border-radius:999px;padding:0 5px;font-size:.66rem}
