@@ -30,6 +30,8 @@
 .area-tarefas{--area-cor:var(--c-tarefas)}
 .area-pedal{--area-cor:var(--c-pedal)}
 .area-geral{--area-cor:var(--primary)}
+.area-casa{--area-cor:var(--c-casa)}
+.area-dados{--area-cor:var(--c-dados)}
 .mini-lista{display:grid;gap:var(--e1);margin-top:var(--e2)}
 .mini-lin{display:flex;align-items:center;gap:var(--e2);padding:var(--e1) 0}
 .mini-lin .d{width:34px;font-size:.78rem;font-weight:700;color:var(--mute);text-transform:uppercase;flex:none}

@@ -100,7 +100,7 @@ export function cardAss(ctx) {
   const esquecidos = D.assuntos.filter((a) => a.status !== "Dominado").map((a) => ({ a, dd: ultima[a.id] ? dias(ultima[a.id], fim) : null })).filter((x) => x.dd === null || x.dd >= 7)
     .sort((x, y) => (y.dd ?? 1e6) - (x.dd ?? 1e6)).slice(0, 6);
   return h("div", { class: "painel" }, h("h2", { class: "e-h2" }, "Assuntos"),
-    nA ? [h("div", { class: "empilhada", role: "img", "aria-label": STATUS.map((st) => `${st}: ${nSt[st]}`).join(", ") }, STATUS.map((st) => (nSt[st] ? h("i", { style: `flex:${nSt[st]};background:${COR_STATUS[st]}`, title: `${st}: ${nSt[st]}` }) : null))),
+    nA ? [h("div", { class: "barra-estados", role: "img", "aria-label": STATUS.map((st) => `${st}: ${nSt[st]}`).join(", ") }, STATUS.map((st) => (nSt[st] ? h("i", { style: `flex:${nSt[st]};background:${COR_STATUS[st]}`, title: `${st}: ${nSt[st]}` }) : null))),
       h("div", { class: "tags" }, STATUS.map((st) => tag(st === "Dominado" ? "ok" : st === "Revisando" ? "warn" : "neu", `${st} · ${nSt[st]}`))),
       sub(`${Math.round((nSt.Dominado / nA) * 100)}% dos ${nA} assuntos dominados.`),
       h("div", { class: "e-grade" }, stat(String(atrasadas), "Revisões pendentes"), stat(String(venc), "Prazos passados"), stat(comMeta.length ? `${cumpridas}/${comMeta.length}` : "—", "Metas de tempo")),

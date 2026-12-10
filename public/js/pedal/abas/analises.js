@@ -6,6 +6,7 @@ import { esc, int, km1, km2, rot } from "../formato.js";
 import { $, h } from "../../lib/dom.js";
 import { cardProgressoSemana } from "../semana-progresso.js";
 import { hm } from "../../lib/formato.js";
+import { graficoBarras } from "../../lib/graficos-mini.js";
 import { somaDias } from "../../lib/datas.js";
 import {
   diasComSaida, esforcoMedio, iniJanela, maiorSaida, segundaDe, semanaCorrente, semanasBatidas,
@@ -19,29 +20,15 @@ function elFromHtml(html) {
   return d.firstElementChild || d;
 }
 
-// ------- gráfico de barras semanal (barras = km por semana seg–dom) -------
+// ------- gráfico de barras semanal (componente compartilhado da base) -------
 function graficoSemanas() {
   const ult = semanasLista(D.saidas, D.hoje, 13);
-  const W = 46, H = 150, PAD_TOP = 18, BASE = H + 20;
-  const max = Math.max(...ult.map((w) => w.km), 1);
-  const meta = Number(D.meta?.semanaKm) || 0;
   if (!ult.some((w) => w.km > 0)) return '<p class="mut">Sem saídas registradas neste recorte — registre um pedal para ver o gráfico.</p>';
-  let svg = `<svg class="graf" viewBox="0 0 ${W * ult.length} ${BASE + 18}" role="group" aria-label="Quilômetros por semana nas últimas semanas">`;
-  if (meta > 0 && meta <= max * 1.4) {
-    const yM = PAD_TOP + H - (meta / max) * H;
-    svg += `<line x1="0" x2="${W * ult.length}" y1="${yM}" y2="${yM}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 4" opacity=".7"/>`;
-    svg += `<text x="2" y="${yM - 3}" font-size="9" fill="var(--mute)">meta ${km1(meta)}</text>`;
-  }
-  ult.forEach((w, i) => {
-    const x = i * W;
-    const hh = (w.km / max) * H;
-    const y = PAD_TOP + H - hh;
-    svg += `<rect x="${x + 6}" y="${y}" width="${W - 12}" height="${hh}" fill="var(--c-pedal)" rx="3"></rect>`;
-    if (w.km > 0) svg += `<text x="${x + W / 2}" y="${y - 4}" font-size="9" text-anchor="middle" fill="var(--ink)">${km1(w.km)}</text>`;
-    svg += `<text x="${x + W / 2}" y="${BASE + 12}" font-size="8" text-anchor="middle" fill="var(--mute)">${rot(w.ini).slice(0, 5)}</text>`;
-  });
-  svg += "</svg>";
-  return `<div class="u-overflow-x">${svg}</div>`;
+  const meta = Number(D.meta?.semanaKm) || 0;
+  return `<div class="u-overflow-x">${graficoBarras(
+    ult.map((w) => ({ rotulo: rot(w.ini).slice(0, 5), valor: w.km })),
+    { cor: "var(--c-pedal)", meta, rotuloMeta: `meta ${km1(meta)}`, formatar: km1, ariaLabel: "Quilômetros por semana nas últimas semanas" }
+  )}</div>`;
 }
 
 // ------- resumo em palavras (regras sobre os dados reais) -------

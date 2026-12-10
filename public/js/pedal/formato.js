@@ -1,8 +1,9 @@
 // Formato e pequenas regras de apresentação do Pedal.
 import { fmt } from "../lib/datas.js";
+import { km1 as kmBase } from "../lib/formato.js";
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-export const km1 = (x) => (Number(x) || 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+export const km1 = kmBase; // formato canônico de km (base compartilhada)
 export const km2 = (x) => (Number(x) || 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 export const int = (x) => (Number(x) || 0).toLocaleString("pt-BR");
 export const rot = (d) => fmt(d); // dd/mm

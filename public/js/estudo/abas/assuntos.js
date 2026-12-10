@@ -21,7 +21,7 @@ export function telaAssuntos() {
     return h("section", { class: "materia" },
       h("div", { class: "mat-cab" }, h("span", { class: "mat-n" }, h("i", { class: "pt", style: `background:${corMateria(m)}` }), m || "Sem matéria"),
         h("span", { class: "mut" }, `${plural(todos.length, "assunto", "assuntos")} · ${hm(min)}`), h("span", { class: "pill " + (dom === todos.length ? "ok" : "none") }, `${Math.round((dom / todos.length) * 100)}% dominado`)),
-      h("div", { class: "empilhada", role: "img", "aria-label": STATUS.map((s) => `${s}: ${todos.filter((a) => a.status === s).length}`).join(", ") },
+      h("div", { class: "barra-estados", role: "img", "aria-label": STATUS.map((s) => `${s}: ${todos.filter((a) => a.status === s).length}`).join(", ") },
         STATUS.map((s) => { const n = todos.filter((a) => a.status === s).length; return n ? h("i", { style: `flex:${n};background:${COR_STATUS[s]}`, title: `${s}: ${n}` }) : null; })),
       vis.sort((a, b) => a.titulo.localeCompare(b.titulo, "pt-BR")).map(cartaoAssunto));
   }).filter(Boolean);
@@ -44,7 +44,7 @@ function cartaoAssunto(a) {
     a.meta ? h("div", { class: "prog" }, regua((min / a.meta) * 100, "var(--primary)"), h("span", { class: "meta" }, `${hm(min)} de ${hm(a.meta)}`)) : h("div", { class: "meta" }, min ? `${hm(min)} estudados` : "Ainda sem sessões"),
     a.metaItens ? h("div", { class: "prog" }, regua(((a.feitos || 0) / a.metaItens) * 100, "var(--ok)"), h("span", { class: "meta" }, `${a.feitos || 0} de ${a.metaItens} ${a.unidade || "itens"}`)) : null,
     alertaLinhas.length ? h("div", { class: "tags" }, alertaLinhas) : null,
-    extras.length ? h("details", { class: "assunto-extra" }, h("summary", {}, "Revisões e prazos"), h("div", { class: "tags" }, extras)) : null,
+    extras.length ? h("details", { class: "recolhivel" }, h("summary", {}, "Revisões e prazos"), h("div", { class: "tags" }, extras)) : null,
     h("div", { class: "acoes-linha" },
       a.metaItens ? [h("button", { class: "btn sec peq", "aria-label": "Menos um " + (a.unidade || "item"), disabled: (a.feitos || 0) <= 0 ? "" : false, onclick: () => contarItem(a, -1) }, "−1"),
         h("button", { class: "btn peq", "aria-label": "Mais um " + (a.unidade || "item"), onclick: () => contarItem(a, 1) }, "+1")] : null, btnRev,

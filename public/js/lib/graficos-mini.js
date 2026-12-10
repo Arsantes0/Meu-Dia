@@ -81,3 +81,28 @@ export function kpiLinha({ classeArea, rotulo, valor, unidade, sub, pct, trend }
   }
   return box;
 }
+
+/** Gráfico de barras vertical simples (colunas com valor e rótulo curto).
+ *  dados: [{ rotulo, valor }] · opts: { W, H, padTop, cor, meta, rotuloMeta,
+ *  formatar(v), ariaLabel }. Retorna string SVG pronta para inserir na página. */
+export function graficoBarras(dados, opts = {}) {
+  const W = opts.W || 46, H = opts.H || 150, padTop = opts.padTop || 18;
+  const BASE = H + 20, larguraTotal = W * dados.length;
+  const max = Math.max(...dados.map((d) => d.valor || 0), 1);
+  const cor = opts.cor || "var(--accent)";
+  const fmtv = opts.formatar || ((v) => v);
+  const yM = opts.meta > 0 && opts.meta <= max * 1.4 ? padTop + H - (opts.meta / max) * H : null;
+  let svg = `<svg class="grafico-barras" viewBox="0 0 ${larguraTotal} ${BASE + 18}" role="group" aria-label="${opts.ariaLabel || 'Gráfico de barras'}">`;
+  if (yM !== null) {
+    svg += `<line x1="0" x2="${larguraTotal}" y1="${yM}" y2="${yM}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 4" opacity=".7"/>`;
+    svg += `<text x="2" y="${yM - 3}" font-size="9" fill="var(--mute)">${opts.rotuloMeta || ''}</text>`;
+  }
+  dados.forEach((d, i) => {
+    const x = i * W, hh = ((d.valor || 0) / max) * H, y = padTop + H - hh;
+    svg += `<rect x="${x + 6}" y="${y}" width="${W - 12}" height="${hh}" fill="${cor}" rx="3"></rect>`;
+    if ((d.valor || 0) > 0) svg += `<text x="${x + W / 2}" y="${y - 4}" font-size="9" text-anchor="middle" fill="var(--ink)">${fmtv(d.valor)}</text>`;
+    svg += `<text x="${x + W / 2}" y="${BASE + 12}" font-size="8" text-anchor="middle" fill="var(--mute)">${d.rotulo}</text>`;
+  });
+  svg += '</svg>';
+  return svg;
+}

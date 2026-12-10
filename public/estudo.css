@@ -48,8 +48,7 @@
 /* assuntos por matéria */
 .materia{margin-bottom:var(--e4)}
 .mat-cab{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--e1) var(--e3);margin:var(--e3) 0 var(--e2);font-size:.9rem}
-.empilhada{display:flex;gap:2px;height:8px;border-radius:999px;overflow:hidden;background:var(--track);margin-bottom:var(--e3)}
-.empilhada i{display:block;height:100%}
+/* Barra de estados: classe canônica .barra-estados (base compartilhada) */
 .form-a{align-items:flex-end}
 .form-a>input{flex:1 1 180px}
 .form-a .campo{display:flex;flex-direction:column;gap:2px;font-size:.8rem;color:var(--mute);flex:1 1 140px}
@@ -112,9 +111,5 @@
 
 
 /* Rodada D: cartão enxuto (tags/datas recolhidas) e contagem no calendário */
-.assunto-extra{margin-top:2px}
-.assunto-extra summary{cursor:pointer;font-size:.78rem;color:var(--mute);list-style:none;display:inline-flex;align-items:center;gap:5px;padding:2px 0}
-.assunto-extra summary::-webkit-details-marker{display:none}
-.assunto-extra summary::before{content:"▸";font-size:.65rem;transition:transform .15s ease}
-.assunto-extra[open] summary::before{transform:rotate(90deg)}
+/* Recolhível: classe canônica .recolhivel (base compartilhada) */
 .cal-d i.cal-pz{color:var(--c-estudo);background:color-mix(in srgb,var(--c-estudo) 14%,transparent);border-radius:999px;padding:0 5px;font-size:.66rem}

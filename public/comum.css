@@ -483,3 +483,20 @@ html[data-tema="claro"]{color-scheme:light;--bg:#EEF2F6;--card:#FBFCFE;--subtle:
 
 /* Mini-gráficos compartilhados (lib/graficos-mini.js) */
 .spark{display:block;width:100%;height:auto;margin-top:var(--e2)}
+
+/* ===== Rodada E — componentes compartilhados restantes ===== */
+/* Barra de estados: segmentos proporcionais (cores/larguras via data-bg/data-flex, aplicados pelo comum.js) */
+.barra-estados{display:flex;gap:2px;height:8px;border-radius:999px;overflow:hidden;background:var(--track);margin-bottom:var(--e3)}
+.barra-estados>i{display:block;height:100%}
+/* Linha de chips: uma única linha rolável no toque, sem quebrar em degraus */
+.chips.linha-chips{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
+.chips.linha-chips::-webkit-scrollbar{display:none}
+.chips.linha-chips .chip{flex:none;width:auto}
+/* Bloco recolhível canônico (dentro de cartões) */
+.recolhivel{margin-top:2px}
+.recolhivel summary{cursor:pointer;font-size:.78rem;color:var(--mute);list-style:none;display:inline-flex;align-items:center;gap:5px;padding:2px 0}
+.recolhivel summary::-webkit-details-marker{display:none}
+.recolhivel summary::before{content:"▸";font-size:.65rem;transition:transform .15s ease}
+.recolhivel[open] summary::before{transform:rotate(90deg)}
+/* Gráfico de barras compartilhado: responsivo dentro do cartão */
+.grafico-barras{width:100%;height:auto;display:block;min-width:0}

@@ -6,7 +6,7 @@ import { analisar } from "./analise.js";
 import { aconselhar } from "./conselho.js";
 import { $, h, detalhes } from "../lib/dom.js";
 import { hojeBR } from "../lib/datas.js";
-import { hm } from "../lib/formato.js";
+import { hm, km1 } from "../lib/formato.js";
 import { kpiLinha } from "../lib/graficos-mini.js";
 import { criarSessao } from "../lib/sessaoApp.js";
 
@@ -63,7 +63,6 @@ const AREA_CLASSE = {
   "Tempo": "area-tempo", "Leitura": "area-leitura", "Estudo": "area-estudo",
   "Tarefas e Casa": "area-tarefas", "Pedal": "area-pedal", "Geral": "area-geral",
 };
-const numBR = (n) => Number(n).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
 // ------- composição dos cards (foco primeiro, evidências depois) -------
 function proxPassosCard(r) {
@@ -179,7 +178,7 @@ function heroCard(v) {
     subPedal = `${p.nCal || 0} de ${p.ref.vezes} saída(s) na semana · mín. ${hm(p.ref.minPorVez)} (meta do Tempo)`;
     pctPedal = ((p.nCal || 0) / p.ref.vezes) * 100;
   }
-  cards.push(metricaItem("area-pedal", "Pedal", numBR(Math.round((p.kmSemana || 0) * 10) / 10), "km",
+  cards.push(metricaItem("area-pedal", "Pedal", km1(Math.round((p.kmSemana || 0) * 10) / 10), "km",
     subPedal, pctPedal));
   return h("div", { class: "hero-foco" }, ...cards);
 }
