@@ -6,7 +6,7 @@ import { n1 } from "../lib/formato.js";
 
 // intervalo em dias → "8 d", "2,5 m" (meses) ou "1 ano"
 export const fmtIv = (d) => (d < 30 ? `${d} d` : d < 365 ? `${n1(d / 30)} m` : "1 ano");
-export const anel = (pct, ok) => h("div", { class: "anel" + (ok ? " ok" : ""), style: `--p:${Math.min(100, pct)}`, role: "img", "aria-label": `${pct}% da meta` }, h("span", {}, pct + "%"));
+export { anel } from "../lib/indicadores.js"; // componente movido para a base compartilhada (Rodada F)
 export const regua = (pct, cor) => h("div", { class: "regua", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(0, Math.min(100, pct))}%;background:${cor || "var(--primary)"}` }));
 export const tag = (cls, txt, titulo) => h("span", { class: "pill " + (cls === "neu" ? "none" : cls), title: titulo || null }, txt);
 export const opcoesAssunto = (sel) => {

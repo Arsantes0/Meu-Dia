@@ -53,6 +53,23 @@ export function grupoRecolhido(chave, elementos, comEdicao = false) {
     h("summary", {}, `${chave} (${elementos.length})`), ...elementos)];
 }
 
+// Tira-resumo "Em dia × pendentes" no início da aba Todas (snapshot das tarefas com data).
+function tiraEmDiaPendentes() {
+  const abertas = baseTarefas().filter((t) => t.status !== "Feito" && !feitaHoje(t));
+  const comData = abertas.filter((t) => t.venc);
+  if (!comData.length) return null;
+  const pend = comData.filter((t) => t.venc <= D.hoje).length;
+  const emDia = comData.length - pend;
+  const pctOk = Math.round((emDia / comData.length) * 100);
+  return h("div", { class: "tira-emdia" },
+    h("div", { class: "td-lado" }, h("b", {}, String(emDia)), h("span", {}, "em dia")),
+    h("span", { class: "td-x" }, "×"),
+    h("div", { class: "td-lado td-pend" }, h("b", {}, String(pend)), h("span", {}, plural(pend, "pendente", "pendentes"))),
+    h("div", { class: "td-regua", role: "img", "aria-label": `${emDia} em dia e ${pend} pendentes entre as tarefas com data` },
+      h("i", { class: "td-seg-ok", "data-w": String(pctOk) }),
+      h("i", { class: "td-seg-pend", "data-w": String(100 - pctOk) })));
+}
+
 export function telaHoje() {
   const ordem = { Alta: 0, "Média": 1, Baixa: 2 };
   const cmp = comparador(() => 0, ordem);
@@ -79,5 +96,5 @@ export function telaHoje() {
   const bloco = (titulo, lista) => (lista.length ? [h("h2", {}, titulo, h("small", {}, lista.length)), ...lista.map(itemHoje)] : []);
   const recolhido = (titulo, lista) => grupoRecolhido(titulo, lista.map(itemHoje), lista.some((t) => t.id === S.editId));
 
-  return [...(ordensChips ? [ordensChips] : []), legendaTaxonomia(), ...bloco("Uma vez só · pendentes", pontuais), ...bloco("Rotina (repete em 1 a 6 dias) · pendente", rotina), ...bloco("Manutenção (repete em 7 dias ou mais) · pendente", manut), ...bloco("Vence hoje", hoje), ...recolhido("Concluídas hoje", feitas), ...recolhido("Sem data", semData), ...recolhido("Próximas", proximas), ...recolhido("Concluídas antes", feitasAntes)];
+  return [...(ordensChips ? [ordensChips] : []), tiraEmDiaPendentes(), legendaTaxonomia(), ...bloco("Uma vez só · pendentes", pontuais), ...bloco("Rotina (repete em 1 a 6 dias) · pendente", rotina), ...bloco("Manutenção (repete em 7 dias ou mais) · pendente", manut), ...bloco("Vence hoje", hoje), ...recolhido("Concluídas hoje", feitas), ...recolhido("Sem data", semData), ...recolhido("Próximas", proximas), ...recolhido("Concluídas antes", feitasAntes)];
 }

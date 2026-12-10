@@ -8,3 +8,10 @@
 
 /* Cor própria da área (antes só definida, nunca usada): marca a caixa de nova tarefa doméstica */
 .pg-casa details#nova-caixa{border-left:3px solid var(--c-casa)}
+
+
+/* Rodada F: cabeçalho do comodo */
+.comodo-top{display:flex;align-items:center;gap:12px;padding:0 0 10px;border-bottom:1px dashed var(--line);margin-bottom:10px}
+.comodo-top .anel{--anel-d:56px;--anel-inset:7px}
+.comodo-top .anel span{font-size:.8rem}
+.comodo-top .mut{font-size:.85rem}

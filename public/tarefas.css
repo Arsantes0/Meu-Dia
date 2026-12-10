@@ -77,3 +77,16 @@ input.prazo-data:focus{outline:2px solid var(--primary);outline-offset:1px}
 .sug-area{resize:vertical;min-height:96px;width:100%;box-sizing:border-box}
 details.sug{margin-top:var(--e2)}
 @media (max-width:640px){ .sug .sug-rodape{justify-content:flex-start} }
+
+
+/* Rodada F: tira "Em dia x pendentes" */
+.tira-emdia{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+.tira-emdia .td-lado{display:flex;flex-direction:column;line-height:1.05;min-width:44px}
+.tira-emdia .td-lado>b{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ok-ink)}
+.tira-emdia .td-lado>span{font-size:.72rem;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.tira-emdia .td-lado.td-pend>b{color:var(--warn-ink)}
+.tira-emdia .td-x{color:var(--mute);font-weight:700}
+.tira-emdia .td-regua{flex:1 1 120px;height:10px;border-radius:999px;overflow:hidden;background:var(--track);display:flex;margin-left:auto}
+.tira-emdia .td-regua>i{display:block;height:100%}
+.tira-emdia .td-seg-ok{background:var(--ok)}
+.tira-emdia .td-seg-pend{background:var(--warn)}

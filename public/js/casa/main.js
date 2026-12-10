@@ -3,6 +3,7 @@
 import { criaApi } from "../lib/api.js";
 import { dias, fmt, hojeBR, somaDias } from "../lib/datas.js";
 import { $, campoDataLimpavel, confirmar, detalhes, h } from "../lib/dom.js";
+import { concluida as conclusaoM, situacao as situaM, atrasada as atrasadaM, urgencia as urgenciaM, nomeCiclo as nomeCicloM, rotuloRepete as rotuloRepeteM } from "../lib/tarefa-motor.js";
 import { erroAtual, mostrarErro } from "../lib/erro.js";
 import { plural } from "../lib/formato.js";
 import { pendenteHa } from "../lib/resumo.js";
@@ -11,6 +12,7 @@ import { campoRepete, repeteDoForm, repeteDoRapido, repeteRapido } from "../lib/
 import { encerrarSessao, mostrarFormLogin, tentarEntrar } from "../lib/login.js";
 import { campoBusca, passaBusca } from "../lib/busca-tarefa.js";
 import { legendaTaxonomia } from "../lib/taxonomia.js";
+import { anel } from "../lib/indicadores.js";
 
 // ===== Configuração =====
 const R = "/api/tarefas", CACHE = "casa_cache", ULT = "casa_ult_gravacao";
@@ -110,22 +112,14 @@ async function entrar(ev) {
 }
 async function sair() { await encerrarSessao(); mostrarLogin(""); mostrarErro(null); }
 
-// ===== Regras =====
+// ===== Regras (padrão compartilhado com as Tarefas — ver lib/tarefa-motor.js) =====
 const feitaHoje = (t) => t.ultima === D.hoje;
-const concluida = (t) => feitaHoje(t) || t.status === "Feito";
-function situacao(t) {
-  if (t.status === "Feito") return { cls: "m-ok", texto: "Feita", restantes: null, pct: 100 };
-  if (!t.venc) return { cls: "m-none", texto: "Sem data", restantes: null, pct: 0 };
-  const restantes = dias(D.hoje, t.venc), passados = t.ultima ? dias(t.ultima, D.hoje) : null;
-  const pct = t.ciclo && passados != null ? Math.min(100, Math.max(4, Math.round((passados / t.ciclo) * 100))) : restantes < 0 ? 100 : 4;
-  if (restantes >= 0) return { cls: "m-ok", texto: "Em dia", restantes, pct };
-  const leve = -restantes <= ATRASO_LEVE;
-  return { cls: leve ? "m-warn" : "m-bad", texto: leve ? "Pendente" : "Pendente há mais tempo", restantes, pct: 100 };
-}
-const atrasada = (t) => t.status !== "Feito" && ["m-warn", "m-bad"].includes(situacao(t).cls);
-const nomeCiclo = (c) => NOMES_CICLO[c] || `a cada ${c} dias`;
-const rotuloRepete = (t) => rotuloRepeteBase(t, nomeCiclo);
-const urgencia = (a, b) => (situacao(a).restantes ?? 1e9) - (situacao(b).restantes ?? 1e9) || (ORDEM_PRIO[a.prioridade] ?? 3) - (ORDEM_PRIO[b.prioridade] ?? 3);
+const concluida = (t) => conclusaoM(t, D.hoje);
+const situacao = (t) => situaM(t, D.hoje);
+const atrasada = (t) => atrasadaM(t, D.hoje);
+const nomeCiclo = nomeCicloM;
+const rotuloRepete = rotuloRepeteM;
+const urgencia = (a, b) => urgenciaM(a, b, D.hoje);
 const andamento = (t) => (t.status === "Fazendo" ? 0 : 1);
 const porPrio = (a, b) => andamento(a) - andamento(b) || (ORDEM_PRIO[a.prioridade] ?? 3) - (ORDEM_PRIO[b.prioridade] ?? 3) || pt(a.nome, b.nome);
 function porComodo(lista) {
@@ -321,8 +315,13 @@ function telaComodos() {
   if (!grupos.length) return [h("p", { class: "vazio" }, "Cadastre tarefas com cômodos para ver o painel por cômodo.")];
   return grupos.map(([nome, lista]) => {
     const atr = lista.filter(atrasada).length, comData = lista.filter((t) => t.venc), ok = comData.filter((t) => !atrasada(t)).length;
-    const titulo = `${nome} (${lista.length})` + (atr ? ` · ${plural(atr, "pendente", "pendentes")}` : comData.length ? ` · ${Math.round((ok / comData.length) * 100)}% em dia` : "");
-    return detalhes("c:" + nome, titulo, lista.sort(urgencia).map((t) => item(t, { regua: true, mostraComodos: false })), atr > 0 || lista.some((t) => t.id === S.editId));
+    const pct = comData.length ? Math.round((ok / comData.length) * 100) : null;
+    const titulo = `${nome} (${lista.length})` + (atr ? ` · ${plural(atr, "pendente", "pendentes")}` : "");
+    const topo = pct != null ? h("div", { class: "comodo-top" },
+      anel(pct, atr === 0, `${pct}% das tarefas deste cômodo em dia`),
+      h("div", { class: "mut" }, atr ? plural(atr, "pendente", "pendentes") : "nenhuma pendente")) : null;
+    const itens = lista.sort(urgencia).map((t) => item(t, { regua: true, mostraComodos: false }));
+    return detalhes("c:" + nome, titulo, topo ? [topo, ...itens] : itens, atr > 0 || lista.some((t) => t.id === S.editId));
   });
 }
 
