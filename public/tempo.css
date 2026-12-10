@@ -234,15 +234,21 @@ details.saldo summary{margin:0;font-size:.9rem}
 .guia-q{font-size:.8125rem;font-weight:700;color:var(--ink)}
 .guia-hint{font-size:.78rem;color:var(--mute)}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
-.pill-r{width:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:.875rem;font-weight:600;cursor:pointer}
+.pg-tempo .pill-r{width:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:.875rem;font-weight:600;cursor:pointer}
 .pill-r[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
 .chips-freq{display:flex;flex-wrap:wrap;gap:6px}
-.chip-n{width:auto;min-height:40px;padding:5px 12px;border-radius:999px;border:1px solid var(--field);background:var(--card);color:var(--ink);font-weight:600;font-size:.875rem;cursor:pointer}
+.pg-tempo .chip-n{width:auto;min-height:40px;padding:5px 12px;border-radius:999px;border:1px solid var(--field);background:var(--card);color:var(--ink);font-weight:600;font-size:.875rem;cursor:pointer}
 .chip-n[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
 .guia-prev{font-size:.9375rem;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border:1px dashed color-mix(in srgb,var(--accent) 45%,transparent);border-radius:var(--r-ctl);padding:var(--e2);text-align:center;font-variant-numeric:tabular-nums}
 .hm-leg{display:flex;flex-wrap:wrap;align-items:center;gap:5px 14px;margin-top:var(--e2);padding:var(--e2);background:var(--subtle);border:1px solid var(--line);border-radius:var(--r-ctl);font-size:.8125rem;color:var(--mute)}
 .hm-leg>span{display:inline-flex;align-items:center;gap:6px}
 .hm-leg .sws{display:inline-flex;gap:2px;align-items:center}
+
+/* Ajustes finos dos guias de meta (celular): uma coluna e resumo quebra linha */
+.meta-guia summary{flex-wrap:wrap}
+@media (max-width:640px){
+  #metas.grid{grid-template-columns:1fr}
+}
 @media (max-width:640px){
   .pg-tempo .tab-simples:not(.tab-cal) thead{display:none}
   .pg-tempo .tab-simples:not(.tab-cal) tbody tr{display:block;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--card);margin-bottom:var(--e2);padding:var(--e2)}
