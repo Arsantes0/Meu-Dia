@@ -227,7 +227,7 @@ function renderPainel(r) {
     numerosCard(numerosPorArea(r.metricas)),
     streaksCard(r.sequencias),
     conselhoCard(aconselhar(r)),
-  ]));
+  ], false, "mais-foco"));
   return cards;
 }
 

@@ -5,3 +5,6 @@
 .pg-casa .item .regua{margin-top:6px}
 .pg-casa details>.item{margin-top:var(--e2)}
 .pg-casa .item .corpo{min-width:0;flex:1 1 160px}
+
+/* Cor própria da área (antes só definida, nunca usada): marca a caixa de nova tarefa doméstica */
+.pg-casa details#nova-caixa{border-left:3px solid var(--c-casa)}

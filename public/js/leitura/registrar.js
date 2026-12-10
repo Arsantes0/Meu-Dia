@@ -66,6 +66,11 @@ export async function registrar(ev) {
     window.registrarMarco?.("leitura");
     if (d.statusPendente) guardaPendente(livro, d.statusPendente);
     if (d.statusErro) mostrarErro("Leitura registrada, mas o status do livro não foi atualizado: " + d.statusErro + (d.statusPendente ? ". Vou tentar de novo." : ". Confira em Livros."));
+
+    // Fecha o formulário depois de salvar (ele costumava ficar aberto ocupando espaço)
+    S.registroAberto = false;
+    document.getElementById("reg-abrir")?.setAttribute("aria-expanded", "false");
+    $("novo").hidden = true;
   } catch (e) {
     D.sessoes = D.sessoes.filter((s) => s.id !== tmp.id);
     if (!e.login) {

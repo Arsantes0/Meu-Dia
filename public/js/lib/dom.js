@@ -15,7 +15,7 @@ export function h(tag, attrs, ...filhos) {
 }
 // blocos recolhíveis que o usuário abriu (sobrevivem aos re-desenhos)
 export const abertos = new Set();
-export const detalhes = (chave, titulo, filhos, abrirSempre) => h("details", { open: abertos.has(chave) || abrirSempre ? "" : false, ontoggle: (e) => { if (e.target.isConnected) e.target.open ? abertos.add(chave) : abertos.delete(chave); } }, h("summary", {}, titulo), ...filhos);
+export const detalhes = (chave, titulo, filhos, abrirSempre, classe) => h("details", { ...(classe ? { class: classe } : {}), open: abertos.has(chave) || abrirSempre ? "" : false, ontoggle: (e) => { if (e.target.isConnected) e.target.open ? abertos.add(chave) : abertos.delete(chave); } }, h("summary", {}, titulo), ...filhos);
 // Confirmação no próprio botão: 1º toque pergunta (texto opcional), 2º toque (em até 6 s) executa; tocar fora cancela.
 export function confirmar(btn, fn, texto = "Confirmar?") {
   if (btn.dataset.c === "1") { btn._desarma(); return fn(); }
