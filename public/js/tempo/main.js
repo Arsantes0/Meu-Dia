@@ -217,3 +217,7 @@ async function montarListaGraficos(defs) {
   document.addEventListener("tempo:dados", atualizar);
 })();
 
+
+// Rodapé padronizado: atualizar recarrega esta página; sair volta à tela de entrada.
+$("recarregar")?.addEventListener("click", () => window.location.reload());
+$("sair")?.addEventListener("click", () => sair());

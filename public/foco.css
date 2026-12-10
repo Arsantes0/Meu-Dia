@@ -27,8 +27,8 @@
 .area-tempo{--area-cor:var(--accent)}
 .area-leitura{--area-cor:var(--c-leitura)}
 .area-estudo{--area-cor:var(--c-estudo)}
-.area-tarefas{--area-cor:var(--ok)}
-.area-pedal{--area-cor:var(--c-atividade)}
+.area-tarefas{--area-cor:var(--c-tarefas)}
+.area-pedal{--area-cor:var(--c-pedal)}
 .area-geral{--area-cor:var(--primary)}
 .mini-lista{display:grid;gap:var(--e1);margin-top:var(--e2)}
 .mini-lin{display:flex;align-items:center;gap:var(--e2);padding:var(--e1) 0}
@@ -43,3 +43,19 @@
 .streak>span{font-size:.78rem;color:var(--mute)}
 .cons-avatar{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;font-size:.72rem;font-weight:800;color:var(--area-cor);background:color-mix(in srgb,var(--area-cor) 16%,transparent);margin-right:6px;vertical-align:middle;text-transform:uppercase}
 @media (prefers-reduced-motion:no-preference){.barra-fina>i{transition:width var(--tr-slow)}}
+
+/* ---- v96 · Fase 1: próximos passos unificados, grade dupla e recolhível Ver mais ---- */
+.fl-proxi li{padding-left:0;display:flex;align-items:flex-start;gap:8px}
+.fl-proxi li::before{content:none}
+.selo{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:2px 8px;border-radius:999px;line-height:1.4;white-space:nowrap;flex:none;margin-top:1px}
+.selo--hoje{background:color-mix(in srgb,var(--primary) 16%,transparent);color:var(--ink)}
+.selo--semana{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn-ink)}
+.selo--mes{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.grade-dupla{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:var(--e3);margin-bottom:var(--e4)}
+.card-links{display:flex;flex-wrap:wrap;gap:var(--e1);margin-top:var(--e3)}
+.card-links a{font-size:.8rem;padding:4px 10px;border-radius:999px;background:var(--subtle);border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.card-links a:hover{border-color:var(--ink)}
+details.mais-foco>summary{cursor:pointer;font-weight:var(--fw-semibold);font-size:.94rem;color:var(--accent);list-style:none;display:inline-flex;align-items:center;gap:6px;margin-bottom:var(--e2)}
+details.mais-foco>summary::-webkit-details-marker{display:none}
+details.mais-foco>summary::before{content:"▸";transition:transform var(--tr-fast)}
+details.mais-foco[open]>summary::before{transform:rotate(90deg)}

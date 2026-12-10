@@ -3,10 +3,10 @@
 //   S1:4      toda quinta            S1:1,4    toda segunda e quinta
 //   S2:1      a cada 2 semanas, na segunda     S1:0,1,2,3,4,5,6  todo dia
 // Dias: 0 = domingo … 6 = sábado (semana de domingo a sábado, como no resto do app).
-import { somaDias } from "./datas.js";
+import { somaDias, DIAS_CURTO as CURTO_C, DIAS_LONGO as LONGO_C } from "./datas.js";
 
-export const DIAS_CURTO = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
-export const DIAS_LONGO = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+export const DIAS_CURTO = CURTO_C; // vocabulário canônico em lib/datas.js
+export const DIAS_LONGO = LONGO_C; // vocabulário canônico em lib/datas.js
 export const MAX_SEMANAS = 8;
 
 export const dowDe = (data) => new Date(data + "T00:00:00Z").getUTCDay();

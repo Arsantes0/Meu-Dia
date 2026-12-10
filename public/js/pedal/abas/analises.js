@@ -35,7 +35,7 @@ function graficoSemanas() {
     const x = i * W;
     const hh = (w.km / max) * H;
     const y = PAD_TOP + H - hh;
-    svg += `<rect x="${x + 6}" y="${y}" width="${W - 12}" height="${hh}" fill="var(--c-atividade)" rx="3"></rect>`;
+    svg += `<rect x="${x + 6}" y="${y}" width="${W - 12}" height="${hh}" fill="var(--c-pedal)" rx="3"></rect>`;
     if (w.km > 0) svg += `<text x="${x + W / 2}" y="${y - 4}" font-size="9" text-anchor="middle" fill="var(--ink)">${km1(w.km)}</text>`;
     svg += `<text x="${x + W / 2}" y="${BASE + 12}" font-size="8" text-anchor="middle" fill="var(--mute)">${rot(w.ini).slice(0, 5)}</text>`;
   });
@@ -136,7 +136,7 @@ export async function telaAnalises() {
   }
   const metaCard = h("div", { class: "card" },
     h("h2", { class: "u-mt0" }, "Progresso desta semana"),
-    h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(progW), "data-bg": "var(--c-atividade)" })),
+    h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(progW), "data-bg": "var(--c-pedal)" })),
     h("div", { class: "linha-info mut" }, progTexto),
   );
 

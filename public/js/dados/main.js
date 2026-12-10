@@ -201,6 +201,7 @@ async function iniciar() {
   render();
 }
 
+$("recarregar").onclick = () => window.location.reload();
 $("sair").onclick = sair;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 iniciar();

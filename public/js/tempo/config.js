@@ -1,11 +1,12 @@
 // Constantes da página de Tempo.
+import { MESES_ABREV, DIAS_LONGO } from "../lib/datas.js";
 export const PROD = ["Estudo", "Leitura", "Atividade física"]; // entram nos totais e sequências
 export const CATS = [...PROD, "Tela"]; // Tela: tem limite máximo e fica fora dos totais
 export const COR = { "Estudo": "var(--c-estudo)", "Leitura": "var(--c-leitura)", "Atividade física": "var(--c-atividade)", "Tela": "var(--c-tela)" };
 export const METAS_PADRAO = { "Estudo": 60, "Leitura": 15, "Atividade física": 45, "Tela": 120 };
 export const DIAS_BUSCA = 400; // histórico carregado do Notion
 
-export const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+export const MESES = MESES_ABREV; // vocabulário canônico em lib/datas.js
 
 export const ESTADO = { ok: { t: "Em dia", g: "✓", pill: "ok" }, atrasada: { t: "Abaixo da meta", g: "▼", pill: "warn" }, folga: { t: "Folga", g: "–", pill: "none" }, andamento: { t: "Em andamento", g: "…", pill: "none" } };
 
@@ -13,4 +14,4 @@ export const JAN_DISP = 28, JAN_LAC = 90, JAN_TELA = 90, MIN_CORR = 21, NOMES3 =
 export const NOMES_SEM = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]; // indexado por dsem (0 = segunda)
 
 export const ABAS = [["hoje", "Hoje"], ["semanas", "Semanas"], ["meses", "Meses"], ["analises", "Análises"], ["ajustes", "Ajustes"]];
-export const NOMES_DIA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+export const NOMES_DIA = DIAS_LONGO; // vocabulário canônico em lib/datas.js

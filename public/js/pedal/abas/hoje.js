@@ -8,7 +8,7 @@ import { segundaDe, semanaCorrente, totalPeriodo } from "../dados.js";
 import { somaDias } from "../../lib/datas.js";
 
 function cardSemana() {
-  const cor = "var(--c-atividade)";
+  const cor = "var(--c-pedal)";
   const wk = semanaCorrente(D.saidas, D.hoje);
   const ref = D.metaRef, carregado = D.metaRefCarregado;
   const antIni = somaDias(segundaDe(D.hoje), -7), antFim = somaDias(antIni, 6);

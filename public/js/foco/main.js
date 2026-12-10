@@ -4,9 +4,10 @@
 
 import { analisar } from "./analise.js";
 import { aconselhar } from "./conselho.js";
-import { $, h } from "../lib/dom.js";
+import { $, h, detalhes } from "../lib/dom.js";
 import { hojeBR } from "../lib/datas.js";
 import { hm } from "../lib/formato.js";
+import { kpiLinha } from "../lib/graficos-mini.js";
 import { criarSessao } from "../lib/sessaoApp.js";
 
 const S = { logado: false, temDados: false };
@@ -65,11 +66,26 @@ const AREA_CLASSE = {
 const numBR = (n) => Number(n).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
 // ------- composição dos cards (foco primeiro, evidências depois) -------
-function colunaFoco(titulo, itens) {
-  const lista = itens.length
-    ? h("ul", { class: "foco-ul" }, ...itens.map((t) => h("li", {}, t)))
-    : h("p", { class: "mut" }, "Sem recomendações para este horizonte no momento.");
-  return h("div", { class: "card foco-col" }, h("h2", { class: "u-mt0" }, titulo), lista);
+function proxPassosCard(r) {
+  const grupos = [
+    { chave: "hoje", rotulo: "hoje", itens: r.focoDia },
+    { chave: "semana", rotulo: "semana", itens: r.focoSemana },
+    { chave: "mes", rotulo: "mês", itens: r.focoMes },
+  ];
+  const itens = grupos.flatMap(({ chave, rotulo, itens: lst }) =>
+    lst.map((t) => h("li", {}, h("span", { class: "selo selo--" + chave }, rotulo), h("span", {}, t))));
+  return h("div", { class: "card foco-col" },
+    h("h2", { class: "u-mt0" }, "Próximos passos"),
+    itens.length
+      ? h("ul", { class: "fl fl-proxi" }, ...itens)
+      : h("p", { class: "mut" }, "Nada pendente por aqui — aproveite o dia."),
+    h("div", { class: "card-links" },
+      h("a", { href: "/tarefas" }, "Abrir Tarefas"),
+      h("a", { href: "/tempo" }, "Ver Tempo"),
+      h("a", { href: "/leitura" }, "Continuar Leitura"),
+      h("a", { href: "/estudo" }, "Estudar"),
+      h("a", { href: "/pedal" }, "Pedal hoje"))
+  );
 }
 
 function avisoCard() {
@@ -89,10 +105,13 @@ function listaItens(titulo, itens, classe) {
   );
 }
 
-function resumoCard(titulo, texto) {
+function resumoBloco(r) {
+  const d = (r.resumo && r.resumo.dia) || "";
+  const s = (r.resumo && r.resumo.semana) || "";
   return h("div", { class: "card" },
-    h("h2", { class: "u-mt0" }, titulo),
-    h("p", { class: "mut" }, texto || "Sem dados suficientes ainda.")
+    h("h2", { class: "u-mt0" }, "Resumo do dia e da semana"),
+    h("p", { class: "mut" }, h("b", {}, "Hoje ▸ "), d || "Sem dados suficientes ainda."),
+    h("p", { class: "mut" }, h("b", {}, "Esta semana ▸ "), s || "Sem dados suficientes ainda.")
   );
 }
 
@@ -128,15 +147,8 @@ function conselhoCard(lista) {
   );
 }
 
-function metricaItem(cor, rotulo, valor, unidade, sub, pct) {
-  const temBarra = pct !== null && pct !== undefined;
-  const p = temBarra ? Math.min(100, Math.max(0, Math.round(pct))) : null;
-  return h("div", { class: "metrica " + cor },
-    h("div", { class: "rotulo" }, rotulo),
-    h("div", { class: "valor" }, valor, unidade ? h("span", { class: "unidade" }, " " + unidade) : null),
-    temBarra ? h("div", { class: "barra-fina", "aria-hidden": "true" }, h("i", { "data-w": String(p) })) : null,
-    sub ? h("div", { class: "sub mut" }, sub) : null,
-  );
+function metricaItem(classeArea, rotulo, valor, unidade, sub, pct, trend) {
+  return kpiLinha({ classeArea, rotulo, valor, unidade, sub, pct, trend });
 }
 
 function heroCard(v) {
@@ -144,7 +156,8 @@ function heroCard(v) {
   const t = v.tempo || {}, l = v.leitura || {}, e = v.estudo || {}, ta = v.tarefas || {}, p = v.pedal || {};
   const cards = [];
   cards.push(metricaItem("area-tempo", "Tempo", t.minHoje || 0, "min",
-    `${t.minSemana || 0} min na semana · ${t.ativos7 || 0} dia(s) com registro`));
+    `${t.minSemana || 0} min na semana · ${t.ativos7 || 0} dia(s) com registro`, null,
+    (t.ult7 || []).map((x) => x.min)));
   cards.push(metricaItem("area-leitura", "Leitura", Math.round(l.pagHoje || 0), "pág",
     `${Math.round(l.taxa || 0)} pág/dia ativo${l.metaDia > 0 ? " · meta " + l.metaDia + "/dia" : ""}`,
     l.metaDia > 0 ? ((l.taxa || 0) / l.metaDia) * 100 : null));
@@ -171,18 +184,7 @@ function heroCard(v) {
   return h("div", { class: "hero-foco" }, ...cards);
 }
 
-function graficoCard(ult7) {
-  if (!Array.isArray(ult7) || !ult7.length) return null;
-  const max = Math.max(...ult7.map((x) => x.min), 1);
-  const linhas = ult7.map((x) => h("div", { class: "mini-lin" + (x.data === hojeBR() ? " hoje" : "") },
-    h("span", { class: "d" }, x.dia),
-    h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(Math.round((x.min / max) * 100)) })),
-    h("span", { class: "v" }, x.min > 0 ? x.min + " min" : "—")));
-  return h("div", { class: "card" },
-    h("h2", { class: "u-mt0" }, "Últimos 7 dias · Tempo produtivo"),
-    h("p", { class: "mut" }, "Minutos fora de Tela a cada dia (inclui Leitura e Estudo lançados no Tempo)."),
-    h("div", { class: "mini-lista" }, ...linhas));
-}
+
 
 function numerosPorArea(m) {
   const linhas = [];
@@ -216,18 +218,16 @@ function renderPainel(r) {
   const av = avisoCard();
   if (av) cards.push(av);
   cards.push(heroCard(r.visuais));
-  const gf = graficoCard(r.visuais && r.visuais.tempo && r.visuais.tempo.ult7);
-  if (gf) cards.push(gf);
-  cards.push(resumoCard("Resumo do dia", r.resumo && r.resumo.dia));
-  cards.push(resumoCard("Resumo da semana", r.resumo && r.resumo.semana));
-  cards.push(colunaFoco("Foco de hoje", r.focoDia));
-  cards.push(colunaFoco("Foco da semana", r.focoSemana));
-  cards.push(colunaFoco("Foco do mês", r.focoMes));
-  cards.push(listaItens("Pontos fortes", r.forcas, "fl fl-forcas"));
-  cards.push(listaItens("Pontos de atenção", r.atencao, "fl fl-atencoes"));
-  cards.push(conselhoCard(aconselhar(r)));
-  cards.push(numerosCard(numerosPorArea(r.metricas)));
-  cards.push(streaksCard(r.sequencias));
+  cards.push(resumoBloco(r));
+  cards.push(proxPassosCard(r));
+  cards.push(h("div", { class: "grade-dupla" },
+    listaItens("Pontos fortes", r.forcas, "fl fl-forcas"),
+    listaItens("Pontos de atenção", r.atencao, "fl fl-atencoes")));
+  cards.push(detalhes("foco-mais", "Números, sequências e o Conselho", [
+    numerosCard(numerosPorArea(r.metricas)),
+    streaksCard(r.sequencias),
+    conselhoCard(aconselhar(r)),
+  ]));
   return cards;
 }
 
@@ -238,7 +238,16 @@ function renderizar() {
   if (!app) return;
   app.replaceChildren(...renderPainel(R));
   const focoTotal = R.focoDia.length + R.focoSemana.length + R.focoMes.length;
-  $("resumo").textContent = R.forcas.length + " força(s) · " + R.atencao.length + " ponto(s) de atenção · " + focoTotal + " ações sugeridas";
+  const nf = R.forcas.length, na = R.atencao.length;
+  let frase;
+  if (!focoTotal && !na) frase = nf ? `Tudo em ordem — ${nf} coisa${nf > 1 ? "s" : ""} boa${nf > 1 ? "s" : ""} acontecendo.` : "Tudo em ordem por aqui.";
+  else {
+    const partes = [];
+    if (nf) partes.push(`${nf} coisa${nf > 1 ? "s" : ""} boa${nf > 1 ? "s" : ""} acontecendo`);
+    if (na) partes.push(`${na} ponto${na > 1 ? "s" : ""} pedindo um ajuste leve`);
+    frase = partes.join(" · ") + ` · ${focoTotal} próximo${focoTotal > 1 ? "s" : ""} passo${focoTotal > 1 ? "s" : ""}`;
+  }
+  $("resumo").textContent = frase;
   $("data").textContent = new Date(hojeBR() + "T12:00:00Z").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
 }
 

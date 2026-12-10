@@ -2,7 +2,7 @@
 // Produz: sinais (forças/pontos de atenção) e sugestões de foco para dia, semana e mês.
 // Regras conservadoras: só afirma o que os números suportam e sempre diz a base usada.
 
-import { somaDias } from "../lib/datas.js";
+import { somaDias, DIAS_CURTO } from "../lib/datas.js";
 
 const num = (x) => Number(x) || 0;
 
@@ -262,7 +262,7 @@ export function analisar(dadosRaw, hoje) {
   }
 
   // ----- números para os blocos visuais da página (hero, gráfico, sequências) -----
-  const DOW = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  const DOW = DIAS_CURTO; // vocabulário canônico em lib/datas.js
   const ult7 = [];
   for (let k = 6; k >= 0; k--) {
     const d = somaDias(hoje, -k);
