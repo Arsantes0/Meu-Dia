@@ -1,9 +1,9 @@
 // Tempo: registros de tempo, visão geral (/api/tudo) e configurações.
-import { CATEGORIAS, P, PFX } from "../colunas.js";
+import { CATEGORIAS, P, PL, PFX } from "../colunas.js";
 import { gravaConfig, lerConfig, limpaConfig, limpaEstudo, limpaLeitura, limpaPedal, limpaPeriodo, limpaSugestoes } from "../configuracao.js";
-import { comCache, dsId, notion, paginaDe } from "../notion.js";
-import { HttpErr, corpo, dataOk, hojeBR, json, limpa, num, somaDias, txt } from "../util.js";
-import { dadosLeituraCache, livroDe, minPorPagina, registrosDeLeitura, sessaoDe } from "./leitura.js";
+import { comCache, dsDe, dsId, notion, paginaDe } from "../notion.js";
+import { HttpErr, ID_RE, corpo, dataOk, hojeBR, json, limpa, num, somaDias, txt } from "../util.js";
+import { ajustaStatus, dadosLeituraCache, livroDe, minPorPagina, registrosDeLeitura, sessaoDe } from "./leitura.js";
 
 function validaRegistro(b) {
   const minutos = num(b.minutos);
@@ -14,7 +14,7 @@ function validaRegistro(b) {
   if (paginas !== undefined && (!Number.isFinite(paginas) || paginas < 0 || paginas > 10000)) throw new HttpErr(400, "Páginas deve ser um número entre 0 e 10000");
   return {
     categoria: b.categoria, minutos, data: b.data, nome: limpa(b.nome),
-    livro: limpa(b.livro), paginas: Number.isFinite(paginas) ? Math.round(paginas) : undefined,
+    livro: limpa(b.livro), livroId: limpa(b.livroId), paginas: Number.isFinite(paginas) ? Math.round(paginas) : undefined,
     temLivro: "livro" in b, temPaginas: "paginas" in b,
   };
 }
@@ -95,6 +95,40 @@ const extrasAtualizar = (v, ativos) => { // na edição, também limpa campos va
   return p;
 };
 
+// Vínculo real com a Leitura: quando um registro de "Leitura" traz um livro identificado (id válido),
+// cria a sessão correspondente na base da Leitura e atualiza o status do livro pela mesma lógica da página
+// (evita ficar só no Tempo enquanto a estante fica desatualizada). Só na CRIAÇÃO — editar depois não mexe
+// nas sessões, para não duplicar. Sem id identificável, o registro fica apenas no Tempo.
+async function sincronizarSessaoLeitura(env, v, reg) {
+  if (v.categoria !== "Leitura") return {};
+  if (!env.DB_LEITURA_SESSOES) return {};
+  if (!v.livroId || typeof v.livroId !== "string" || !ID_RE.test(v.livroId)) {
+    // Sem livro escolhido na lista não há nada a vincular; se tinha nome mas sem id válido (app desatualizado), avisa.
+    if (!v.livro) return {};
+    return { avisoLivro: "O tempo foi salvo, mas sem vínculo com a estante (selecione o livro de novo na lista)." };
+  }
+  const paginas = Math.max(0, Math.round(Number(v.paginas) || 0));
+  try {
+    const sessao = await notion(env, "/pages", "POST", {
+      parent: { type: "data_source_id", data_source_id: await dsDe(env, env.DB_LEITURA_SESSOES) },
+      properties: {
+        [PL.sessTitulo]: { title: [{ text: { content: reg.data } }] },
+        [PL.livro]: { relation: [{ id: v.livroId }] },
+        [PL.data]: { date: { start: reg.data } },
+        [PL.paginas]: { number: paginas },
+        [PL.minutos]: { number: reg.minutos },
+      },
+    });
+    const st = await ajustaStatus(env, v.livroId, sessao.id, paginas);
+    if (st && st.statusPendente) {
+      return { avisoLivro: "O tempo e a leitura foram salvos, mas o status do livro ficou pendente (" + (st.statusErro || "tente de novo em instantes") + ")." };
+    }
+    return {};
+  } catch (e) {
+    return { avisoLivro: "O tempo foi salvo, mas o vínculo com a estante falhou: " + (e.message || String(e)) };
+  }
+}
+
 // Rotas do Tempo: /api/tudo, /api/data, /api/registro*, /api/config e /api/schema
 export async function rotasTempo(c) {
   const { req, env, url, rota, fresco } = c;
@@ -154,7 +188,9 @@ export async function rotasTempo(c) {
         ...extrasCriar(v, ativos),
       },
     });
-    const out = { registro: lerPagina(page) };
+    const reg = lerPagina(page);
+    const ext = await sincronizarSessaoLeitura(env, v, reg);
+    const out = Object.assign({ registro: reg }, ext);
     if (v.temLivro && v.livro && !ativos) out.avisoLivro = "O tempo foi salvo, mas o vínculo com o livro não (coluna 'Livro' indisponível na base).";
     return json(out);
   }

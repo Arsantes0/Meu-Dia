@@ -16,18 +16,20 @@ const diasAtivos = (lista, ini, fim) => {
 
 // ---------- métricas por área ----------
 function metricasTempo(dados, hoje) {
+  // Só entram os DIAS FECHADOS (até ontem): de manhã o dia atual ainda está vazio e distorceria a análise.
+  const fimDia = somaDias(hoje, -1);
   const reg = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data && r.categoria !== "Tela");
-  const ini7 = somaDias(hoje, -6);
-  const ini14 = somaDias(hoje, -13);
-  const iniFimAnt = somaDias(hoje, -7);
-  const sum = (ini, fim) => reg.filter((r) => r.data >= ini && r.data <= fim).reduce((t, r) => t + num(r.minutos), 0);
-  const prod7 = sum(ini7, hoje);
-  const prodPrev = sum(ini14, iniFimAnt);
+  const ini7 = somaDias(fimDia, -6);
+  const ini14 = somaDias(fimDia, -13);
+  const iniFimAnt = somaDias(fimDia, -7);
+  const somaEntre = (ini, ate) => reg.filter((r) => r.data >= ini && r.data <= ate).reduce((t, r) => t + num(r.minutos), 0);
+  const prod7 = somaEntre(ini7, fimDia);
+  const prodPrev = somaEntre(ini14, iniFimAnt);
   const delta = prodPrev > 0 ? Math.round(((prod7 - prodPrev) / prodPrev) * 100) : null;
-  const ativos7 = diasAtivos(reg, ini7, hoje);
+  const ativos7 = diasAtivos(reg, ini7, fimDia);
   const porCat = {};
   for (const r of reg) {
-    if (r.data >= ini7 && r.data <= hoje) porCat[r.categoria] = (porCat[r.categoria] || 0) + num(r.minutos);
+    if (r.data >= ini7 && r.data <= fimDia) porCat[r.categoria] = (porCat[r.categoria] || 0) + num(r.minutos);
   }
   const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
   return {
@@ -41,15 +43,17 @@ function metricasTempo(dados, hoje) {
 function metricasLeitura(dados, hoje) {
   const tempo = dados.tempo || {};
   const ses = tempo.sessoes || []; // sessões de leitura vêm dentro do /api/tudo
-  const ult30 = somaDias(hoje, -29);
-  const pag30 = ses.filter((s) => s.data >= ult30).reduce((t, s) => t + num(s.paginas), 0);
-  const ativas = diasAtivos(ses.map((s) => ({ data: s.data })), ult30, hoje);
+  const fimDia = somaDias(hoje, -1); // só dias fechados (ver nota em metricasTempo)
+  const ult30 = somaDias(fimDia, -29);
+  const pag30 = ses.filter((s) => s.data >= ult30 && s.data <= fimDia).reduce((t, s) => t + num(s.paginas), 0);
+  const ativas = diasAtivos(ses.map((s) => ({ data: s.data })), ult30, fimDia);
   const taxa = ativas > 0 ? pag30 / ativas : 0; // páginas por dia ativo
   // sequência de dias seguidos com leitura (contando de trás para frente)
   const datas = new Set(ses.map((s) => s.data));
+  const ancLei = datas.has(hoje) ? hoje : fimDia; // continua até hoje se já houve leitura
   let seq = 0;
   for (let i = 0; i < 60; i++) {
-    const d = new Date(hoje + "T00:00:00Z");
+    const d = new Date(ancLei + "T00:00:00Z");
     d.setUTCDate(d.getUTCDate() - i);
     if (datas.has(d.toISOString().slice(0, 10))) seq++; else break;
   }
@@ -61,13 +65,15 @@ function metricasLeitura(dados, hoje) {
 function metricasEstudo(dados, hoje) {
   const es = dados.estudo || {};
   const sess = es.sessoes || [];
-  const ult7 = somaDias(hoje, -6);
-  const fez7 = sess.filter((s) => s.data >= ult7).length;
-  const pend = (es.assuntos || []).filter((a) => a.prox && a.prox <= hoje).length;
-  const totalMin30 = sess.filter((s) => s.data >= somaDias(hoje, -29)).reduce((t, s) => t + num(s.minutos), 0);
+  const fimDia = somaDias(hoje, -1); // só dias fechados (ver nota em metricasTempo)
+  const ult7 = somaDias(fimDia, -6);
+  const fez7 = sess.filter((s) => s.data >= ult7 && s.data <= fimDia).length;
+  const pend = (es.assuntos || []).filter((a) => a.prox && a.prox <= hoje).length; // prazos seguem comparados ao dia real
+  const ini30 = somaDias(fimDia, -29);
+  const totalMin30 = sess.filter((s) => s.data >= ini30 && s.data <= fimDia).reduce((t, s) => t + num(s.minutos), 0);
   const porMateria = {};
   for (const s of sess) {
-    if (s.data >= somaDias(hoje, -29)) {
+    if (s.data >= ini30 && s.data <= fimDia) {
       const k = s.materia || "Geral";
       porMateria[k] = (porMateria[k] || 0) + num(s.minutos);
     }
@@ -114,13 +120,14 @@ function metricasPedal(dados, hoje) {
   const pd = dados.pedal || {};
   const saidas = pd.saidas || [];
   const meta = Number((pd.meta && pd.meta.semanaKm)) || 0;
+  const fimDia = somaDias(hoje, -1); // só dias fechados (ver nota em metricasTempo)
   const soma = (ini, fim) => saidas.filter((s) => s.data >= ini && s.data <= fim).reduce((t, s) => t + num(s.distancia), 0);
-  const semana = soma(somaDias(hoje, -6), hoje);
-  const prev = soma(somaDias(hoje, -13), somaDias(hoje, -7));
+  const semana = soma(somaDias(fimDia, -6), fimDia);
+  const prev = soma(somaDias(fimDia, -13), somaDias(fimDia, -7));
   // Semana de calendário (seg–dom), como na página Pedal: tempo pedalado e nº de saídas
-  const dow = new Date(hoje + "T00:00:00Z").getUTCDay();
-  const seg = somaDias(hoje, -((dow + 6) % 7));
-  const daSemana = saidas.filter((s) => s.data >= seg && s.data <= hoje);
+  const dow = new Date(fimDia + "T00:00:00Z").getUTCDay();
+  const seg = somaDias(fimDia, -((dow + 6) % 7));
+  const daSemana = saidas.filter((s) => s.data >= seg && s.data <= fimDia);
   const minCal = daSemana.reduce((t, s) => t + num(s.duracao), 0);
   const ref = metaAtividade(dados.tempo && dados.tempo.config);
   return {
@@ -206,10 +213,11 @@ export function analisar(dadosRaw, hoje) {
 
   // ----- resumo rápido (dia/semana) para os cards da página Foco -----
   const regsProd = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data && r.categoria !== "Tela");
+  const fimDia = somaDias(hoje, -1); // janelas de análise: somente dias fechados (até ontem)
   const minHoje = regsProd.filter((r) => r.data === hoje).reduce((t, r) => t + num(r.minutos), 0);
   const sesLei = ((dados.tempo && dados.tempo.sessoes) || []);
   const pagHoje = sesLei.filter((s) => s.data === hoje).reduce((t, s) => t + num(s.paginas), 0);
-  const pag7 = sesLei.filter((s) => s.data >= somaDias(hoje, -6)).reduce((t, s) => t + num(s.paginas), 0);
+  const pag7 = sesLei.filter((s) => s.data >= somaDias(fimDia, -6) && s.data <= fimDia).reduce((t, s) => t + num(s.paginas), 0);
   const esHoje = ((dados.estudo && dados.estudo.sessoes) || []).filter((s) => s.data === hoje).length;
   const pedSaidas = (dados.pedal && dados.pedal.saidas) || [];
   const pedHoje = pedSaidas.filter((s) => s.data === hoje).reduce((t, s) => t + num(s.distancia), 0);
@@ -235,16 +243,18 @@ export function analisar(dadosRaw, hoje) {
 
   // ----- sequências atuais (dias/semanas seguidas com registro) -----
   const datasTempo = new Set(regsProd.map((r) => r.data));
+  const ancTempo = datasTempo.has(hoje) ? hoje : fimDia; // conta até ontem; se hoje já tem registro, segue até hoje
   let seqTempo = 0;
   for (let i = 0; i < 366; i++) {
-    const d = new Date(hoje + "T00:00:00Z");
+    const d = new Date(ancTempo + "T00:00:00Z");
     d.setUTCDate(d.getUTCDate() - i);
     if (datasTempo.has(d.toISOString().slice(0, 10))) seqTempo++; else break;
   }
   const datasEstudo = new Set(((dados.estudo && dados.estudo.sessoes) || []).map((s) => s.data));
+  const ancEstudo = datasEstudo.has(hoje) ? hoje : fimDia; // idem para o estudo
   let seqEstudo = 0;
   for (let i = 0; i < 366; i++) {
-    const d = new Date(hoje + "T00:00:00Z");
+    const d = new Date(ancEstudo + "T00:00:00Z");
     d.setUTCDate(d.getUTCDate() - i);
     if (datasEstudo.has(d.toISOString().slice(0, 10))) seqEstudo++; else break;
   }
@@ -265,7 +275,7 @@ export function analisar(dadosRaw, hoje) {
   const DOW = DIAS_CURTO; // vocabulário canônico em lib/datas.js
   const ult7 = [];
   for (let k = 6; k >= 0; k--) {
-    const d = somaDias(hoje, -k);
+    const d = somaDias(fimDia, -k);
     const mins = regsProd.filter((r) => r.data === d).reduce((t, r) => t + num(r.minutos), 0);
     ult7.push({ data: d, dia: DOW[new Date(d + "T00:00:00Z").getUTCDay()], min: mins });
   }

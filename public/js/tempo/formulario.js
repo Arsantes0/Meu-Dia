@@ -51,6 +51,7 @@ export async function registrar() {
   if (categoria === "Leitura") { // vinculo opcional com a estante
     const ov = $("f-livro") && $("f-livro").selectedOptions[0];
     v.livro = ov && ov.value ? ov.textContent : "";
+    v.livroId = ov && ov.value ? ov.value : "";
     const pg = Number($("f-pags").value);
     v.paginas = Number.isInteger(pg) && pg > 0 && pg <= 10000 ? pg : null;
   }
@@ -116,16 +117,19 @@ export function sincronizaCamposLeitura() {
 }
 
 function atualizaOpcaoLivro() {
-  const sel = $("f-livro");
-  if (!sel) return;
   const livros = (S.leitura && S.leitura.livros) ? S.leitura.livros : [];
   const ordem = ["Lendo", "Quero ler", "Lido"]; // quem esta lendo vem primeiro
   const rank = (l) => { const i = ordem.indexOf(l.status); return i < 0 ? 9 : i; };
   const ordenados = [...livros].sort((a, b) => rank(a) - rank(b) || a.titulo.localeCompare(b.titulo));
-  const atual = sel.value;
-  sel.innerHTML = '<option value="">Sem vincular</option>';
-  for (const l of ordenados) sel.append(new Option(l.titulo, l.id));
-  if (atual && [...sel.options].some((o) => o.value === atual)) sel.value = atual;
+  // Preenche os dois seletores: formulário e cronômetro (que antes ficava sem opções de livro)
+  for (const idSel of ["f-livro", "c-livro"]) {
+    const sel = $(idSel);
+    if (!sel) continue;
+    const atual = sel.value;
+    sel.innerHTML = '<option value="">Sem vincular</option>';
+    for (const l of ordenados) sel.append(new Option(l.titulo, l.id));
+    if (atual && [...sel.options].some((o) => o.value === atual)) sel.value = atual;
+  }
 }
 
 export function selecionaLivroPorTitulo(titulo) {

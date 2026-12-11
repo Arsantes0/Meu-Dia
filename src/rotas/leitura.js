@@ -67,7 +67,7 @@ export const minPorPagina = (env) => (Number(env.MIN_POR_PAGINA) > 0 ? Number(en
 
 // Depois de salvar uma sessão, ajusta o status do livro aqui no servidor (uma só chamada para o site).
 // A sessão já foi gravada: se o ajuste falhar, devolvemos o status pretendido para o site tentar de novo.
-async function ajustaStatus(env, livroId, sessaoId, paginas) {
+export async function ajustaStatus(env, livroId, sessaoId, paginas) {
   let novo = null;
   try {
     const livro = livroDe(await paginaDe(env, livroId, await dsDe(env, env.DB_LEITURA_LIVROS), env.DB_LEITURA_LIVROS));

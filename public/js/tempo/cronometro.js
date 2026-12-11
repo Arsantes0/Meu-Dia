@@ -16,8 +16,9 @@ const decorrido = () => (S.cron.acc || 0) + (S.cron.pausado ? 0 : Date.now() - S
 const guardaCron = () => { ls.set("tempo_cron", S.cron); if (window.cronBarra) window.cronBarra(); };
 function restauraExtrasCron() {
   const sel = $("c-livro");
-  if (sel && S.cron && S.cron.cat === "Leitura" && S.cron.livro) {
-    const opt = [...sel.options].find((o) => o.textContent === S.cron.livro);
+  if (sel && S.cron && S.cron.cat === "Leitura" && (S.cron.livroId || S.cron.livro)) {
+    const porId = S.cron.livroId ? [...sel.options].find((o) => o.value === S.cron.livroId) : null;
+    const opt = porId || [...sel.options].find((o) => o.textContent === S.cron.livro);
     if (opt) sel.value = opt.value;
   }
   const pg = $("c-pags");
@@ -89,7 +90,8 @@ export function cronIniciar() {
   const lv = $("c-livro"), pg = $("c-pags");
   const liv = lv && lv.selectedOptions[0] ? lv.selectedOptions[0].textContent : "";
   const npg = pg && Number.isFinite(Number(pg.value)) && Number(pg.value) > 0 ? Number(pg.value) : 0;
-  S.cron = { id: Date.now(), cat: $("c-cat").value, nome: $("c-nome").value.trim(), t0: Date.now(), acc: 0, pausado: false, data: hojeStr(), alvo: alvoMs($("c-alvo").value), livro: liv, paginas: npg };
+  const livId = lv && lv.selectedOptions[0] ? lv.selectedOptions[0].value : "";
+  S.cron = { id: Date.now(), cat: $("c-cat").value, nome: $("c-nome").value.trim(), t0: Date.now(), acc: 0, pausado: false, data: hojeStr(), alvo: alvoMs($("c-alvo").value), livro: liv, livroId: livId, paginas: npg };
   ls.set("tempo_ultcat", S.cron.cat); guardaCron(); cronUI();
   ligaWakeSePrecisa();
   agendaFimDoCronometro();
@@ -116,7 +118,7 @@ export async function cronParar() {
   if (!estavaPausado) cronPausar(); // congela o tempo enquanto salva
   S.cronSalvando = true; cronUI();
   try {
-    { const reg = { categoria: c.cat, minutos: min, data: c.data, nome: (c.nome || "").trim(), ...(c.cat === "Leitura" && S.cron && S.cron.livro ? { livro: S.cron.livro } : {}), ...(c.cat === "Leitura" && S.cron && Number.isFinite(S.cron.paginas) && S.cron.paginas > 0 ? { paginas: S.cron.paginas } : {}) };
+    { const reg = { categoria: c.cat, minutos: min, data: c.data, nome: (c.nome || "").trim(), ...(c.cat === "Leitura" && S.cron && S.cron.livro ? { livro: S.cron.livro } : {}), ...(c.cat === "Leitura" && S.cron && S.cron.livroId ? { livroId: S.cron.livroId } : {}), ...(c.cat === "Leitura" && S.cron && Number.isFinite(S.cron.paginas) && S.cron.paginas > 0 ? { paginas: S.cron.paginas } : {}) };
   const extrasCron = c.cat === "Leitura" && S.cron && (S.cron.livro || (Number.isFinite(S.cron.paginas) && S.cron.paginas > 0));
   await (reg.nome || extrasCron ? criarRegistro(reg) : somarTempo(reg)); }
     cronZera(); aviso(`${min} min salvos em ${c.cat} ✅`, true);
@@ -129,9 +131,10 @@ export async function cronParar() {
 
 
 // Ajustes manuais dos campos do cronometro (persistem junto da sessao em andamento)
-export function cronSetLivro(titulo) {
+export function cronSetLivro(titulo, id) {
   if (!S.cron) return;
   S.cron.livro = titulo || "";
+  S.cron.livroId = id || "";
   ls.set("tempo_cron", S.cron);
 }
 export function cronSetPaginas(n) {

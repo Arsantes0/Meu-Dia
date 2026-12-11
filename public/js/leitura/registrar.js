@@ -9,12 +9,15 @@ import { mostrarErro } from "../lib/erro.js";
 
 export function atualizaLivrosForm() {
   const sel = $("novo").elements.livro;
-  const naoLidos = D.livros.filter((l) => l.status !== "Lido").sort((a, b) => (a.status === "Lendo" ? 0 : 1) - (b.status === "Lendo" ? 0 : 1) || a.titulo.localeCompare(b.titulo, "pt-BR"));
-  const assinatura = naoLidos.map((l) => l.id + l.titulo).join("|");
+  // TODOS os livros entram na lista suspensa (os já lidos por último, para releitura/ajuste).
+  const ordem = ["Lendo", "Quero ler", "Lido"];
+  const rank = (l) => { const i = ordem.indexOf(l.status); return i < 0 ? 9 : i; };
+  const ordenados = [...D.livros].sort((a, b) => rank(a) - rank(b) || a.titulo.localeCompare(b.titulo, "pt-BR"));
+  const assinatura = ordenados.map((l) => l.id + "|" + l.titulo + "|" + l.status).join("||");
   if (sel.dataset.l === assinatura) return;
   const atual = sel.value;
-  sel.replaceChildren(...naoLidos.map((l) => h("option", { value: l.id }, l.titulo)));
-  if (naoLidos.some((l) => l.id === atual)) sel.value = atual;
+  sel.replaceChildren(...ordenados.map((l) => h("option", { value: l.id }, l.titulo)));
+  if (ordenados.some((l) => l.id === atual)) sel.value = atual;
   sel.dataset.l = assinatura;
 }
 export function defineModo(m) {
@@ -39,7 +42,9 @@ export function estima() {
   if (el.hidden) return;
   const ate = `${pag(c.atual)} de ${c.l.paginas} (${Math.round((c.atual / c.l.paginas) * 100)}%)`;
   if (c.atual > c.l.paginas) el.textContent = `Este livro tem ${pag(c.l.paginas)}.`;
-  else if (c.lidas <= 0) el.textContent = `Você já estava na página ${c.antes}. Informe um ponto depois dela.`;
+  else if (c.lidas <= 0) el.textContent = c.l.status === "Lido"
+    ? `Este livro consta como lido (${pag(c.l.paginas)} páginas). Para voltar a registrar nele, mude o status para “Lendo” na aba Livros.`
+    : `Você já estava na página ${c.antes}. Informe um ponto depois dela.`;
   else {
     el.textContent = `Estava na página ${c.antes} → vai para ${ate}: +${pag(c.lidas)} lidas.` +
       (f.minutos.value === "" ? ` Estimativa: ~${Math.max(1, Math.round(c.lidas * ritmoMinPag()))} min (deixe Minutos em branco para usar).` : "");
@@ -54,7 +59,9 @@ export async function registrar(ev) {
   if (!c) return mostrarErro(S.modo === "pct" ? "Informe a porcentagem do livro em que você parou." : "Informe a página em que você parou.");
   if (S.modo === "pct" && c.v > 100) return mostrarErro("A porcentagem não pode passar de 100%.");
   if (c.atual > c.l.paginas) return mostrarErro(`Este livro tem ${pag(c.l.paginas)}. Informe um ponto até lá.`);
-  if (!(paginas > 0)) return mostrarErro(`Você já estava na página ${c.antes}. Informe um ponto depois dela.`);
+  if (!(paginas > 0)) return mostrarErro(c.l.status === "Lido"
+    ? `Este livro está marcado como “Lido”. Mude o status para “Lendo” na aba Livros para voltar a registrar leitura nele.`
+    : `Você já estava na página ${c.antes}. Informe um ponto depois dela.`);
   if (!data) return mostrarErro("Informe a data da leitura.");
   const tmp = { id: "tmp:" + ++S.seqTmp, livro, data, paginas, minutos };
   const valores = { valor: f.valor.value, minutos: f.minutos.value };

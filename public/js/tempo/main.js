@@ -130,6 +130,8 @@ document.getElementById("senha").addEventListener("keydown", (e) => { if (e.key 
 document.getElementById("c-cat").addEventListener("change", () => cronCat());
 document.getElementById("c-nome").addEventListener("input", () => cronNome());
 document.getElementById("c-alvo").addEventListener("change", () => cronAlvo());
+// Quando os dados chegam/recarregam, os dois seletores de livro (formulário e cronômetro) recebem a estante atual
+document.addEventListener("tempo:dados", () => sincronizaCamposLeitura());
 // Ajustes: atualiza o texto "= 1h30" das metas e marca as folgas (0) em tempo real
 document.addEventListener("input", (e) => {
   const el = e.target;
@@ -175,7 +177,7 @@ document.addEventListener("change", (e) => { const el = e.target; if (el.id && /
   const fc = $("f-cat");
   if (fc) fc.addEventListener("change", () => sincronizaCamposLeitura());
   const cl = $("c-livro");
-  if (cl) cl.addEventListener("change", () => cronSetLivro(cl.selectedOptions[0] ? cl.selectedOptions[0].textContent : ""));
+  if (cl) cl.addEventListener("change", () => cronSetLivro(cl.selectedOptions[0] ? cl.selectedOptions[0].textContent : "", cl.value));
   const cp = $("c-pags");
   if (cp) cp.addEventListener("input", () => cronSetPaginas(Number(cp.value)));
 })();

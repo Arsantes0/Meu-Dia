@@ -265,6 +265,12 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V93 · Sugestões aplicadas (11/12/2026)
+
+- **Foco só com dias fechados**: as métricas da aba Foco (Tempo, Leitura, Estudo e Pedal) passaram a usar janelas que vão até **ontem**. Abrir a página pela manhã — com o dia de hoje ainda vazio — deixava de contar nas sequências, nas médias e nos “dias ativos”; agora o vazio de hoje não distorce nada disso. O que já foi feito hoje continua visível à parte nos resumos do dia/semana.
+- **Livros lidos na lista suspensa** (Leitura → + Registrar leitura): o seletor passa a trazer todos os livros da estante, com os já lidos no fim. Ao tentar registrar em um livro marcado como “Lido”, o app indica como retomá-lo (mudar o status para “Lendo” na aba Livros) em vez de recusar silenciosamente.
+- **Tempo e Leitura sincronizados**: o campo “Livro” do cronômetro nunca recebia opções (ficava sempre “Sem vincular”) — agora ele é preenchido com a mesma lista do formulário e preserva a escolha entre redesenhos. E quando um registro de Leitura sai do Tempo com um livro identificado, cria-se também a **sessão de leitura** na base da Leitura (com o status do livro ajustado automaticamente), mantendo páginas e progresso coerentes entre as duas páginas; qualquer falha no vínculo aparece como aviso claro na tela.
+
 ### V92 · Correção da contagem de tarefas concluídas (Foco)
 
 - O cartão **Tarefas e Casa** continuava subnotificando: completou **13** tarefas mas mostrava **3**.
