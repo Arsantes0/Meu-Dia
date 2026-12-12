@@ -2,7 +2,7 @@
 import { METAK, R } from "./config.js";
 import { D, IDX, S, anunciar, anunciarAcao, renderizar } from "./estado.js";
 import { chamar, op, trocaAssunto } from "./sync.js";
-import { oferecerDesfazer } from "./desfazer.js";
+import { oferecerDesfazer } from "../lib/desfazer.js";
 import { fmt, hojeBR } from "../lib/datas.js";
 import { hm } from "../lib/formato.js";
 import { mostrarErro } from "../lib/erro.js";

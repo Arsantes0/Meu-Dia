@@ -1,9 +1,10 @@
 // Aba Hoje do Pedal: resumo da semana + últimas saídas.
-import { D } from "../estado.js";
+import { D, S, renderizar } from "../estado.js";
 import { esc, int, km1, quando, esforcoTexto } from "../formato.js";
 import { apagarSaida, cancelarEdicaoSaida, editarSaida } from "../formulario.js";
 import { h } from "../../lib/dom.js";
 import { hm } from "../../lib/formato.js";
+import { campoBusca, normaliza } from "../../lib/busca-tarefa.js";
 import { cardProgressoSemana } from "../semana-progresso.js";
 
 function itemSaida(s) {
@@ -25,22 +26,32 @@ function itemSaida(s) {
 }
 
 export function telaHoje() {
-  const recentes = [...D.saidas]
-    .sort((a, b) => String(b.data).localeCompare(String(a.data)))
-    .slice(0, 12);
+  const termo = normaliza(S.buscarSaida);
+  const todas = [...D.saidas].sort((a, b) => String(b.data).localeCompare(String(a.data)));
+  const filtradas = termo
+    ? todas.filter((s) => normaliza([s.titulo, s.bike, s.notas, s.data, esforcoTexto(s.percepcao)].filter(Boolean).join(" ")).includes(termo))
+    : todas;
+  const recentes = filtradas.slice(0, 50);
+  const busca = campoBusca({
+    valor: S.buscarSaida, placeholder: "Buscar por bicicleta, notas ou data…",
+    onInput: (v) => { S.buscarSaida = v; renderizar(); },
+  });
 
   const cab = h("div", { class: "card" },
     h("h2", { class: "u-mt0" }, "Últimas saídas"),
-    h("p", { class: "mut u-fx100p" }, "Toque em editar para corrigir valores; o registro novo aparece no topo."),
+    h("p", { class: "mut u-fx100p" }, termo
+      ? `${filtradas.length} ${filtradas.length === 1 ? "resultado" : "resultados"} para “${termo}”.`
+      : "Toque em editar para corrigir valores; o registro novo aparece no topo."),
+    busca,
   );
 
   const lista = recentes.length
     ? recentes.map(itemSaida)
     : [h("div", { class: "item" }, h("div", { class: "corpo" },
-        h("div", { class: "nome" }, "Nenhuma saída registrada ainda"),
-        h("div", { class: "meta mut" }, "Use o formulário acima para registrar o primeiro pedal.")))];
+        h("div", { class: "nome" }, termo ? "Nenhum pedal corresponde à busca" : "Nenhuma saída registrada ainda"),
+        h("div", { class: "meta mut" }, termo ? "Tente outro termo (bicicleta, notas, data)." : "Use o formulário acima para registrar o primeiro pedal.")))];
 
   return [cardProgressoSemana(), cab, ...lista,
-    recentes.length >= 12 ? h("div", { class: "mut" }, "Mostrando as 12 mais recentes; use as Análises para o panorama completo.") : null,
+    filtradas.length > recentes.length ? h("div", { class: "mut" }, `Mostrando as ${recentes.length} mais recentes de ${filtradas.length}; use as Análises para o panorama completo.`) : null,
   ].filter(Boolean);
 }

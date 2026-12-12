@@ -1,7 +1,7 @@
 // Autoavaliação do anteprojeto pelo barema: nota de 0 a 5 em cada critério, com histórico para ver a evolução entre versões.
 // Para seguir o barema oficial do edital (critérios e pesos), edite CRITERIOS: [chave de 2 a 12 letras minúsculas, nome, o que olhar].
 import { salvarCfg } from "./acoes.js";
-import { oferecerDesfazer } from "./desfazer.js";
+import { oferecerDesfazer } from "../lib/desfazer.js";
 import { D } from "./estado.js";
 import { campo, regua, tag } from "./ui.js";
 import { confirmar, detalhes, h } from "../lib/dom.js";

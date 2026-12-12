@@ -24,3 +24,8 @@
 .pg-pedal form.novo .acoes{display:flex;flex-wrap:wrap;gap:var(--e2);justify-content:flex-end;margin-top:var(--e3)}
 .pg-pedal .item .acoes{flex-direction:row;flex-wrap:wrap;align-items:center}
 .pg-pedal #f-pedal-msg:not([hidden]){display:block;background:var(--warn-bg);color:var(--warn-ink);border-radius:var(--r-ctl);padding:8px 12px;margin-top:var(--e2);font-size:.9rem}
+
+/* mapa de calor de constância (Análises) */
+.calor{display:flex;gap:6px;overflow-x:auto;padding:6px 0}
+.calor-semana{display:grid;grid-template-columns:repeat(7,minmax(10px,1fr));gap:3px;flex:1 1 auto}
+.calor-dia{aspect-ratio:1;border-radius:4px;background:var(--c-pedal,#2b7a63);min-width:10px}

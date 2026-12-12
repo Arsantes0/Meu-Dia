@@ -1,10 +1,13 @@
 // Formulário de registro/edição de saídas de pedal (usado na aba Hoje).
 import { R } from "./config.js";
-import { D, S, renderizar } from "./estado.js";
+import { D, S, anunciar, renderizar } from "./estado.js";
 import { chamar, op } from "./sync.js";
 import { hojeBR } from "../lib/datas.js";
-import { parseDuracao } from "./formato.js";
+import { km1, km2, parseDuracao } from "./formato.js";
+import { oferecerDesfazer } from "../lib/desfazer.js";
 import { $, confirmar } from "../lib/dom.js";
+import { mostrarErro } from "../lib/erro.js";
+import { hm } from "../lib/formato.js";
 
 const val = (id) => $(id)?.value ?? "";
 
@@ -57,6 +60,8 @@ export async function salvarSaida(ev) {
   if (body.cadencia !== null && !(body.cadencia > 0 && body.cadencia <= 300)) return avisoPedal("Cadência entre 1 e 300 rpm.");
   if (body.elevacao !== null && body.elevacao < 0) return avisoPedal("Elevação não pode ser negativa.");
 
+  const criando = !S.editId;
+  const recAntes = melhoresRegistros();
   const ok = await op(async () => {
     if (S.editId) {
       const r = await chamar(R, { id: S.editId, ...body }, "PATCH");
@@ -69,27 +74,65 @@ export async function salvarSaida(ev) {
     }
   });
   if (!ok) return;
+  if (criando) {
+    const km = Number(body.distancia) || 0;
+    const vel = body.duracao > 0 ? km / (body.duracao / 60) : null;
+    const prs = [];
+    if (km > (recAntes.maxKm || 0)) prs.push(`🏆 Novo recorde de distância: ${km1(km)} km!`);
+    else if (vel != null && km >= 10 && vel > (recAntes.maxVel || 0)) prs.push(`🏆 Nova melhor velocidade média: ${km2(vel)} km/h!`);
+    anunciar(prs.length ? `${prs.join(" ")} Saída registrada.` : `Saída registrada: ${km1(km)} km em ${hm(body.duracao)}.`);
+  } else {
+    anunciar(`Alterações salvas na saída de ${body.data}.`);
+  }
   cancelarEdicaoSaida();
   avisoPedal("");
 }
 
-// Apaga uma saída (confirmação antes)
+// Records atuais no histórico (usado para detectar marcas pessoais ao registrar uma nova saída).
+function melhoresRegistros() {
+  let maxKm = 0, maxVel = 0;
+  for (const s of D.saidas) {
+    const d = Number(s.distancia) || 0;
+    if (d > maxKm) maxKm = d;
+    const dur = Number(s.duracao) || 0;
+    if (dur > 0 && d >= 10) { const v = d / (dur / 60); if (v > maxVel) maxVel = v; }
+  }
+  return { maxKm, maxVel };
+}
+
+// Apaga uma saída (confirmação antes; permite desfazer por alguns segundos)
 export async function apagarSaida(id) {
   const t = D.saidas.find((s) => s.id === id); if (!t) return;
   if (!await confirmar(`Apagar a saída de ${t.data} (${Math.round(Number(t.distancia) || 0)} km)?`)) return;
-  await op(async () => {
+  const copia = { ...t };
+  const ok = await op(async () => {
     await chamar(R + "?id=" + encodeURIComponent(id), null, "DELETE");
     D.saidas = D.saidas.filter((s) => s.id !== id);
   });
+  if (!ok) return;
   if (S.editId === id) cancelarEdicaoSaida();
+  anunciar(`Saída de ${copia.data} (${km1(copia.distancia)} km) apagada.`);
+  oferecerDesfazer("Saída apagada.", async () => {
+    try {
+      const r = await chamar(R, {
+        data: copia.data, distancia: copia.distancia, duracao: copia.duracao,
+        fc: copia.fc ?? null, cadencia: copia.cadencia ?? null, elevacao: copia.elevacao ?? null,
+        bike: copia.bike || "", percepcao: copia.percepcao || "", notas: copia.notas || "",
+      }, "POST");
+      D.saidas.push(r.saida || { ...copia, id: "tmp:" + ++S.seqTmp });
+      S.recarregar = true; renderizar();
+      anunciar(`Saída restaurada (${km1(copia.distancia)} km).`);
+    } catch (e) { if (!e.login) mostrarErro(e); }
+  }, 20000);
 }
 
-// Aviso discreto no próprio formulário (usa a faixa #f-pedal-msg, vazia esconde)
+// Aviso discreto no próprio formulário (usa a faixa #f-pedal-msg, vazia esconde); anuncia para leitores de tela
 export function avisoPedal(texto) {
   const m = $("f-pedal-msg");
   if (!m) return;
   m.textContent = texto;
   m.hidden = !texto;
+  if (texto) anunciar(texto);
 }
 
 // Liga os eventos do formulário (chamado uma vez no boot do main.js)

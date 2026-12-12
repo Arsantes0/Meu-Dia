@@ -265,21 +265,22 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
-### V101 · Página Estudo mais útil (12/12/2026)
+### V102 · Página Pedal mais útil (12/12/2026)
 
-Melhorias aplicadas na página Estudo (itens 1 a 14 das sugestões), seguindo os padrões já usados em Casa/Tarefas/Tempo/Leitura:
+Melhorias na página Pedal (**itens 1 a 9 e 12**; o item 10 ficou fora por escolha):
 
-- **Acessibilidade**: área ao vivo (`aria-live`) com anúncios de sessão registrada, próxima revisão agendada, item ±1, assuntos salvos, exclusões desfeitas etc.
-- **Desfazer** nas ações destrutivas: apagar sessão de estudo, descartar cronômetro, apagar assunto e apagar autoavaliação do barema (toast com botão por ~20 s).
-- **Continuidade**: filtros de status (Assuntos), janela das Análises e tipo do cronômetro persistem no aparelho e aparecem na URL compartilhável (`#assuntos?filtro=…`, `#analises?janela=…`).
-- **Teclado**: navegar entre as abas com ← → Home End.
-- **Busca nos Assuntos** por título/matéria.
-- **Análises**: botões “Abrir” (destaca o cartão na aba Assuntos) e exportação CSV do recorte (com linha de totais).
-- **Feedback pós-registro**: pill “próxima revisão em…” e banner comemorativo quando cruza a meta diária (+ vibração única no dia); ajuste rápido da meta ±15 min (config sincronizada).
-- **Plano**: calendário com revisões em vermelho e prazos em azul + aviso de vencidas.
-- **Simulado**: modo tela cheia com contador grande que registra como tipo “Simulado”.
-- **Roteiro do mestrado configurável**: datas das fases editáveis pela interface (salvas na configuração sincronizada).
-- **Duplicar assunto** para manter histórico separado por fase/versão.
+- **Área ao vivo + anúncios**: saídas salvas/editadas/apagadas, recordes, metas e erros de formulário agora são anunciados para leitores de tela (`anunciar`/`anunciarAcao` no `estado.js`).
+- **Desfazer exclusão**: apagar uma saída mostra aviso com “Desfazer” por ~20 s e reconstrói o registro via API.
+- **URL compartilhável + janela persistente**: `#hoje` / `#analises?janela=90`; filtro de janela lembrado neste aparelho (nas outras páginas o mesmo padrão já existe).
+- **Teclado nas abas**: ← → Home End navegam entre Hoje e Análises.
+- **Celebração da semana**: faixa comemorativa quando a meta semanal é batida (uma vez por semana ISO) + vibração única.
+- **CSV do recorte das Análises**: exporta data, km, min, velocidade média, FC, cadência, elevação, bicicleta, esforço e notas, com linha de totais.
+- **Busca/filtro nas últimas saídas** (aba Hoje): filtra bicicleta/notas/data/percepção, com contagem de resultados e lista ampliada para até 50 registros.
+- **Mapa de calor de constância**: últimos 13 semanas × dias da semana, cor por quilômetros (dias futuros marcados como “ainda não chegou”).
+- **Marcos pessoais**: maior saída, melhor velocidade média (mínimo de 10 km), sequência atual de semanas acima da meta e primeira saída registrada. Ao registrar uma nova saída que supera um recorde, o anúncio avisa na hora.
+- **Infra (item 12)**: o componente desfazer/toast virou biblioteca compartilhada em `/js/lib/desfazer.js`, usada também pelo Estudo; Service Worker atualizado para **v117**.
+
+Códigos-fonte: `public/js/pedal/*.js|*abss*.js`, `public/pedal.css`, `public/sw.js`. Sem mudanças de servidor nesta rodada.
 
 ### V101 · Página Estudo mais útil (12/12/2026)
 

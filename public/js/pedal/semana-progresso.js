@@ -1,5 +1,5 @@
 // Componente compartilhado "Progresso desta semana" (usado nas abas Hoje e Análises do Pedal).
-import { D } from "./estado.js";
+import { D, S, renderizar, anunciar } from "./estado.js";
 import { int, km1 } from "./formato.js";
 import { segundaDe, semanaCorrente, totalPeriodo } from "./dados.js";
 import { somaDias } from "../lib/datas.js";
@@ -31,6 +31,14 @@ export function cardProgressoSemana() {
 
   return h("div", { class: "card" },
     h("h2", { class: "u-mt0" }, "Progresso desta semana"),
+    S.celebrarSemana ? h("div", {
+      class: "banner-celebr",
+      style: "display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--warn-bg,#fdf0d5);color:var(--warn-ink,#7a4f01);border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:.95rem",
+    },
+      h("b", {}, S.celebrarSemana.titulo),
+      h("span", { style: "flex:1 1 auto" }, S.celebrarSemana.detalhe),
+      h("button", { type: "button", class: "btn sec peq", onclick: () => { S.celebrarSemana = null; renderizar(); } }, "Fechar"),
+    ) : null,
     pct !== null ? h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(pct), "data-bg": cor })) : null,
     h("div", { class: "linha-info mut" }, linha),
     h("div", { class: "linha-info mut" },
@@ -38,4 +46,43 @@ export function cardProgressoSemana() {
       delta !== null ? (delta >= 0 ? ` · ${Math.round(delta)}% a mais que a semana passada` : ` · ${Math.abs(Math.round(delta))}% abaixo da semana passada`) : null,
     ),
   );
+}
+
+// Semana ISO-8601 (ano + número) para guardar a celebração uma vez por semana.
+function isoSemana(d) {
+  const dt = new Date(d + "T12:00:00Z");
+  const dia = dt.getUTCDay() || 7;
+  dt.setUTCDate(dt.getUTCDate() + 4 - dia);
+  const ano = dt.getUTCFullYear();
+  const inicio = new Date(Date.UTC(ano, 0, 1));
+  const num = Math.ceil(((dt - inicio) / 86400000 + 1) / 7);
+  return `${ano}-W${String(num).padStart(2, "0")}`;
+}
+
+// Detecta (uma vez por semana ISO) quando a meta da semana foi batida e monta a faixa comemorativa.
+export function checarCelebracao() {
+  if (!S.logado || !S.temDados) return;
+  const wk = semanaCorrente(D.saidas, D.hoje);
+  const metaKm = Number(D.meta?.semanaKm) || 0;
+  const ref = D.metaRef;
+  let bateu = false, texto = "";
+  if (metaKm > 0) {
+    bateu = wk.km >= metaKm;
+    texto = `Meta exclusiva da semana batida: ${km1(wk.km)} km de ${km1(metaKm)} km.`;
+  } else if (D.metaRefCarregado && ref) {
+    if (ref.modo === "minutos") {
+      bateu = wk.min >= ref.minSemana;
+      texto = `Meta semanal batida: ${hm(wk.min)} de ${hm(ref.minSemana)} de atividade.`;
+    } else {
+      bateu = wk.n >= ref.vezes;
+      texto = `Meta semanal batida: ${int(wk.n)} saídas de pelo menos ${hm(ref.minPorVez)}.`;
+    }
+  }
+  if (!bateu) return;
+  const chave = "pedal_celeb_" + isoSemana(D.hoje);
+  try { if (localStorage.getItem(chave)) return; localStorage.setItem(chave, D.hoje); } catch {}
+  S.celebrarSemana = { titulo: "🎉 Meta desta semana batida!", detalhe: texto };
+  try { navigator.vibrate?.([35, 25, 45]); } catch {}
+  anunciar("🎉 " + texto);
+  renderizar();
 }

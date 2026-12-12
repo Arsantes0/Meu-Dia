@@ -1,8 +1,8 @@
 // Aba Análises do Pedal: volumes, metas semanais, gráficos e resumo em palavras.
 import { JANELAS, PERCEPCOES } from "../config.js";
-import { D, S, renderizar } from "../estado.js";
+import { D, S, anunciar, renderizar } from "../estado.js";
 import { chamar, op } from "../sync.js";
-import { esc, int, km1, km2, rot } from "../formato.js";
+import { esc, esforcoTexto, int, km1, km2, rot } from "../formato.js";
 import { $, h } from "../../lib/dom.js";
 import { cardProgressoSemana } from "../semana-progresso.js";
 import { hm } from "../../lib/formato.js";
@@ -141,18 +141,24 @@ export async function telaAnalises() {
   const chipsJan = h("div", { class: "chips", role: "group", "aria-label": "Janela de análise" },
     ...JANELAS.map(([d, rot]) => h("button", {
       type: "button", class: "chip", "aria-pressed": String(d === S.janAn),
-      onclick: () => { S.janAn = d; renderizar(); },
+      onclick: () => { S.janAn = d; try { localStorage.setItem("pedal_janela_analises", String(d)); history.replaceState(null, "", "#" + S.aba + "?janela=" + d); } catch {} renderizar(); },
     }, rot)),
   );
 
+  const csvBtn = h("div", { style: "margin-top:6px" },
+    h("button", { type: "button", class: "btn sec peq", onclick: baixarCSV }, "⬇ Exportar dados do período (CSV)"));
+
   const blocos = [
     chipsJan,
+    csvBtn,
     cardsNum,
     h("div", { class: "card" },
       h("h2", { class: "u-mt0" }, "Quilômetros por semana"),
       elFromHtml(graficoSemanas()),
       h("div", { class: "mut linha-info" }, "Cada barra é uma semana seg–dom. Linha tracejada = meta semanal."),
     ),
+    cardMapaCalor(),
+    cardMarcos(),
     cardProgressoSemana(),
     metaExclusivaCard,
     resumo,
@@ -201,3 +207,84 @@ export function mostrarErroMeta(t) {
 
 // Reexports úteis para o main (chips de janela)
 export { frasesAnalise };
+
+// ----- Exportação do recorte atual como CSV (mesma janela escolhida na tela). -----
+async function baixarCSV() {
+  const fim = D.hoje, ini = iniJanela(fim, S.janAn);
+  const linhas = D.saidas.filter((s) => s.data >= ini && s.data <= fim)
+    .sort((a, b) => String(a.data).localeCompare(String(b.data)));
+  const escv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const cabecalho = ["Data", "Km", "Minutos", "Velocidade média (km/h)", "FC média", "Cadência", "Elevação (m)", "Bicicleta", "Esforço", "Notas"].map(escv).join(";");
+  const csv = [cabecalho];
+  let somaKm = 0, somaMin = 0;
+  for (const s of linhas) {
+    const d = Number(s.distancia) || 0, m = Number(s.duracao) || 0;
+    somaKm += d; somaMin += m;
+    const vel = m > 0 ? d / (m / 60) : "";
+    csv.push([s.data, km2(d), m, vel !== "" ? km2(vel) : "", s.fc ?? "", s.cadencia ?? "", s.elevacao ?? "", s.bike || "", esforcoTexto(s.percepcao), s.notas || ""].map(escv).join(";"));
+  }
+  if (linhas.length) csv.push([`TOTAL (${linhas.length} saídas)`, km2(somaKm), somaMin, "", "", "", "", "", "", ""].map(escv).join(";"));
+  const blob = new Blob(["\uFEFF" + csv.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = `pedal-${fim}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  anunciar(`Exportadas ${linhas.length} saídas do período.`);
+}
+
+// ----- Mapa de calor: últimos 13 semanas × dias da semana, por quilômetros. -----
+function cardMapaCalor() {
+  const ult = semanasLista(D.saidas, D.hoje, 13);
+  if (!ult.length || !ult.some((w) => w.km > 0)) return null;
+  const porDia = {};
+  for (const s of D.saidas) {
+    const k = String(s.data || "").slice(0, 10);
+    if (k) porDia[k] = (porDia[k] || 0) + (Number(s.distancia) || 0);
+  }
+  const max = Math.max(...ult.map((w) => w.km));
+  return h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, "Constância nas últimas semanas"),
+    h("p", { class: "mut" }, "Da esquerda para a direita: as últimas 13 semanas (segunda a domingo). Quanto mais intenso o quadradinho, mais quilômetros naquele dia."),
+    h("div", { class: "calor" },
+      ult.map((w) => h("div", { class: "calor-semana" },
+        ...Array.from({ length: 7 }, (_, i) => {
+          const d = somaDias(w.ini, i);
+          const futuro = d > D.hoje;
+          const km = porDia[d] || 0;
+          const op = futuro ? 0.05 : km <= 0 ? 0.1 : Number((0.25 + 0.75 * Math.min(1, km / max)).toFixed(2));
+          return h("i", {
+            class: "calor-dia", style: `opacity:${op}`,
+            title: futuro ? `${rot(d)} · ainda não chegou` : `${rot(d)} · ${km1(km)} km`,
+          });
+        }),
+      )),
+    ),
+  );
+}
+
+// ----- Marcos pessoais: recordes e marcas que valem celebrar. -----
+function cardMarcos() {
+  const mel = maiorSaida(D.saidas, "0000-01-01", D.hoje);
+  let melhorVel = null;
+  for (const s of D.saidas) {
+    const d = Number(s.distancia) || 0, m = Number(s.duracao) || 0;
+    if (d >= 10 && m > 0) { const v = d / (m / 60); if (!melhorVel || v > melhorVel.v) melhorVel = { v, s }; }
+  }
+  const primeira = [...D.saidas].sort((a, b) => String(a.data).localeCompare(String(b.data)))[0];
+  const meta = Number(D.meta?.semanaKm) || 0;
+  const st = meta > 0 ? streakSemanas(D.saidas, meta, D.hoje) : 0;
+  const linhas = [];
+  if (mel) linhas.push(["🏆", "Maior saída", `${km1(mel.distancia)} km`, rot(mel.data)]);
+  if (melhorVel) linhas.push(["⚡", "Melhor velocidade média", `${km2(melhorVel.v)} km/h`, `${melhorVel.s.titulo || km1(melhorVel.s.distancia) + " km"} · ${rot(melhorVel.s.data)}`]);
+  if (st >= 2) linhas.push(["🔥", "Sequência atual", `${st} semanas batendo a meta`, ""]);
+  if (primeira) linhas.push(["🎯", "Primeira saída registrada", rot(primeira.data), `${km1(primeira.distancia)} km`]);
+  if (!linhas.length) return null;
+  return h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, "Marcos pessoais"),
+    ...linhas.map(([ic, tit, val, sub]) => h("div", { class: "marco-linha", style: "display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0" },
+      h("span", { class: "marco-ic" }, ic),
+      h("span", { class: "marco-tit", style: "font-weight:600" }, tit),
+      h("b", {}, val),
+      sub ? h("small", { class: "mut" }, " · " + sub) : null,
+    )),
+  );
+}

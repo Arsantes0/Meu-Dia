@@ -10,7 +10,7 @@ import { fmtT, hm } from "../lib/formato.js";
 import { alvoMs, estadoRegressiva, legendaTempo, mmss, rotuloAlvo, textoTempo } from "../lib/regressiva.js";
 import { agendarFimCronometro, limparProdutor } from "../lib/agenda.js";
 import { ligarWakeLock, soltarWakeLock } from "../lib/wake-lock.js";
-import { oferecerDesfazer } from "./desfazer.js";
+import { oferecerDesfazer } from "../lib/desfazer.js";
 
 export const cronLer = () => { try { const c = JSON.parse(localStorage.getItem(CRON)); return c && c.assunto && c.t0 ? c : null; } catch { return null; } };
 export const cronSalvar = (c) => {
