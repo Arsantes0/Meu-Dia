@@ -60,3 +60,27 @@ details.mais-foco>summary{cursor:pointer;font-weight:var(--fw-semibold);font-siz
 details.mais-foco>summary::-webkit-details-marker{display:none}
 details.mais-foco>summary::before{content:"▸";transition:transform var(--tr-fast)}
 details.mais-foco[open]>summary::before{transform:rotate(90deg)}
+
+
+/* ---- v105 · novos blocos da Foco (pendências, metas, tendência, prioridade, diagnóstico) ---- */
+.prio-card{background:linear-gradient(135deg,var(--card),var(--subtle));border-color:var(--accent)}
+.prio-card .prio-texto{font-size:.96rem}
+.acoes{display:flex;gap:var(--e2);flex-wrap:wrap;margin-top:var(--e2);align-items:center}
+.pend-grupo{margin-top:var(--e3)}
+.pend-titulo{font-size:.86rem;font-weight:800;margin:0 0 var(--e1);text-transform:uppercase;letter-spacing:.04em;color:var(--area-cor)}
+.pend-lista{list-style:none;margin:0;padding:0;display:grid;gap:var(--e1)}
+.pend-lista li{font-size:.92rem;line-height:1.4;padding-left:14px;position:relative}
+.pend-lista li::before{content:"•";position:absolute;left:0;top:0;color:var(--area-cor);font-weight:800}
+.pend-det{font-size:.8rem}
+.meta-linha{padding:var(--e2) 0;border-bottom:1px dashed var(--line)}
+.meta-linha:last-child{border-bottom:0}
+.meta-top{display:flex;justify-content:space-between;gap:var(--e2);font-size:.9rem;align-items:baseline}
+.meta-sub{font-size:.78rem;margin-top:2px}
+.tend-bloco{margin-top:var(--e3)}
+.tend-titulo{font-size:.8rem;font-weight:700;margin:0 0 var(--e1)}
+.streak-extra{display:block;font-size:.72rem;margin-top:2px}
+.carimbo{font-size:.76rem;text-align:center;margin-top:var(--e3)}
+.diag-card .acoes{margin-top:var(--e3)}
+.diag-card p.erro{color:#c62828}
+details.mais-foco summary{cursor:pointer;font-weight:700}
+@media (prefers-reduced-motion:no-preference){.barra-fina>i{transition:width .4s ease}}

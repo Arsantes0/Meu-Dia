@@ -3,15 +3,35 @@
 // Só lê (GETs); nada é enviado ou alterado daqui.
 
 import { analisar } from "./analise.js";
-import { $, h, detalhes } from "../lib/dom.js";
-import { hojeBR } from "../lib/datas.js";
+import { $, h } from "../lib/dom.js";
+import { hojeBR, dias, fmt } from "../lib/datas.js";
 import { hm, km1 } from "../lib/formato.js";
-import { kpiLinha } from "../lib/graficos-mini.js";
+import { kpiLinha, graficoBarras } from "../lib/graficos-mini.js";
 import { criarSessao } from "../lib/sessaoApp.js";
 
 const S = { logado: false, temDados: false };
 const D = {};
 const avisoErro = [];
+let fontesFalhas = []; // áreas que falharam na última carga (permite retentar só elas)
+
+// Área ao vivo discreta: anuncia atualizações e falhas para leitores de tela.
+let _areaViva = null;
+function areaViva() {
+  if (_areaViva && _areaViva.isConnected) return _areaViva;
+  const el = document.createElement("span");
+  el.setAttribute("aria-live", "polite");
+  el.setAttribute("role", "status");
+  Object.assign(el.style, { position: "fixed", left: "-9999px", top: "auto", width: "1px", height: "1px", overflow: "hidden" });
+  document.body.appendChild(el);
+  _areaViva = el;
+  return el;
+}
+const anunciar = (txt, ms = 2600) => {
+  const el = areaViva();
+  el.textContent = "";
+  setTimeout(() => { el.textContent = txt; }, 60);
+  setTimeout(() => { if (el.textContent === txt) el.textContent = ""; }, ms);
+};
 
 let precisaLogin = false;
 let _carregando = false; // evita sobrepor cargas quando o intervalo dispara ou a volta da aba coincide
@@ -31,25 +51,35 @@ async function getJSON(url, ms = 9000) {
   return r.json();
 }
 
-async function carregar() {
+async function carregar(opcoes) {
   if (_carregando) return;
   _carregando = true;
-  try {
-  const fontes = [
+  const todas = [
     ["tempo", () => getJSON("/api/tudo")],
     ["estudo", () => getJSON("/api/estudo")],
     ["tarefas", () => getJSON("/api/tarefas/dados?fresco=1")],
     ["pedal", () => getJSON("/api/pedal")],
   ];
+  const fontes = (opcoes && opcoes.somente)
+    ? todas.filter(([k]) => opcoes.somente.includes(k))
+    : todas;
+  try {
   const resultado = {};
   const btn = $("recarregar");
   const rotulo = btn ? btn.textContent : "";
   if (btn) { btn.disabled = true; btn.textContent = "Atualizando…"; }
   const res = await Promise.allSettled(fontes.map(([k, f]) => f().then((v) => { resultado[k] = v; })));
   if (btn) { btn.disabled = false; btn.textContent = rotulo; }
+  // limpa apenas as entradas das fontes tentadas agora (as demais continuam visíveis)
+  const chavesTentadas = new Set(fontes.map(([k]) => k));
+  for (let i = avisoErro.length - 1; i >= 0; i--) {
+    const achada = fontes.find(([k]) => avisoErro[i].startsWith(k + ": "));
+    if (achada && chavesTentadas.has(achada[0])) avisoErro.splice(i, 1);
+  }
   res.forEach((r, i) => {
     if (r.status === "rejected") avisoErro.push(fontes[i][0] + ": " + r.reason.message);
   });
+  fontesFalhas = res.map((r, i) => (r.status === "rejected" ? fontes[i][0] : null)).filter(Boolean);
   if (!resultado.tempo && !resultado.tarefas && !resultado.estudo && !resultado.pedal) {
     S.temDados = false;
     if (precisaLogin) { mostrarLogin(""); return; }
@@ -58,8 +88,12 @@ async function carregar() {
   }
   S.logado = true;
   S.temDados = true;
-  D.dados = resultado;
+  D.dados = Object.assign({}, D.dados || {}, resultado);
+  carimboAtualizacao();
   renderizar();
+  const nomesFontes = { tempo: "Tempo", estudo: "Estudo", tarefas: "Tarefas e Casa", pedal: "Pedal" };
+  if (fontesFalhas.length) anunciar("Painel atualizado com falhas: " + fontesFalhas.map((k) => nomesFontes[k]).join(", ") + ".");
+  else anunciar("Painel atualizado.");
   } finally { _carregando = false; }
 }
 
@@ -103,10 +137,14 @@ function proxPassosCard(r) {
 function avisoCard() {
   if (!avisoErro.length) return null;
   const itens = avisoErro.map((a) => h("li", { class: "mut" }, a));
+  const podeRetentar = fontesFalhas.length > 0;
   return h("div", { class: "card aviso-card" },
     h("h2", { class: "u-mt0" }, "Dados parcialmente indisponíveis"),
     h("p", { class: "mut" }, "Algumas áreas não responderam desta vez; o restante continua abaixo."),
-    h("ul", {}, ...itens)
+    h("ul", {}, ...itens),
+    podeRetentar
+      ? h("div", { class: "acoes" }, h("button", { class: "btn sec", type: "button", onclick: () => carregar({ somente: fontesFalhas.slice() }) }, "Retentar só o que falhou"))
+      : null
   );
 }
 
@@ -127,19 +165,31 @@ function resumoBloco(r) {
   );
 }
 
-function streaksCard(s) {
-  s = s || {};
+function streaksCard(s, extras) {
+  s = s || {}; extras = extras || {};
+  const fmtAgo = (iso) => {
+    if (!iso) return "sem registro recente";
+    const n = dias(String(iso), hojeBR());
+    return n <= 0 ? "ocorreu hoje" : n === 1 ? "ontem" : "há " + n + " dias";
+  };
   const itens = [
-    { nome: "Leitura", n: s.leitura || 0, un: "dias seguidos", cor: "area-leitura" },
-    { nome: "Estudo", n: s.estudo || 0, un: "dias seguidos", cor: "area-estudo" },
-    { nome: "Tempo", n: s.tempo || 0, un: "dias seguidos", cor: "area-tempo" },
-    { nome: "Pedal", n: s.pedal || 0, un: "semanas com saída", cor: "area-pedal" },
+    { nome: "Leitura", n: s.leitura || 0, un: "dias seguidos", cor: "area-leitura", ex: extras.leitura, unRec: "recorde 90d" },
+    { nome: "Estudo", n: s.estudo || 0, un: "dias seguidos", cor: "area-estudo", ex: extras.estudo, unRec: "recorde 90d" },
+    { nome: "Tempo", n: s.tempo || 0, un: "dias seguidos", cor: "area-tempo", ex: extras.tempo, unRec: "recorde 90d" },
+    { nome: "Pedal", n: s.pedal || 0, un: "semanas com saída", cor: "area-pedal", ex: extras.pedal, unRec: "recorde 26 sem" },
   ];
   return h("div", { class: "card" },
     h("h2", { class: "u-mt0" }, "Sequências atuais"),
-    h("p", { class: "mut" }, "Por quantos dias (ou semanas) cada hábito segue vivo."),
-    h("div", { class: "streak-grid" }, ...itens.map((x) => h("div", { class: "streak " + x.cor },
-      h("b", {}, x.n), h("span", {}, x.un + " · " + x.nome))))
+    h("p", { class: "mut" }, "Por quantos dias (ou semanas) cada hábito segue vivo — e o recorde recente como referência."),
+    h("div", { class: "streak-grid" }, ...itens.map((x) => {
+      const ex = x.ex || {};
+      const rec = typeof ex.melhor === "number" && ex.melhor > 0 ? ex.melhor : null;
+      const ult = ex.ultimo || null;
+      const rodape = (rec !== null ? x.unRec + ": " + rec + " · " : "") + "última vez " + fmtAgo(ult);
+      return h("div", { class: "streak " + x.cor },
+        h("b", {}, x.n), h("span", {}, x.un + " · " + x.nome),
+        h("span", { class: "streak-extra mut" }, rodape));
+    }))
   );
 }
 
@@ -190,10 +240,13 @@ function numerosPorArea(m) {
   linhas.push(["Tempo", txt]);
   txt = Math.round(m.leitura.taxa) + " pág/dia ativo · " + m.leitura.pag30 + " páginas em 30 dias";
   if (m.leitura.seq >= 2) txt += " · sequência atual de " + m.leitura.seq + " dia(s)";
+  if (m.leitura.deltaPag !== null) txt += " · " + m.leitura.deltaPag + "% vs semana anterior";
   linhas.push(["Leitura", txt]);
   txt = m.estudo.fe7 + " sessão(ões) em 7 dias · " + m.estudo.pend + " revisão(ões) pendente(s) · " + m.estudo.dom + " assunto(s) dominado(s)";
+  if (m.estudo.deltaSess !== null) txt += " · " + m.estudo.deltaSess + "% vs semana anterior";
   linhas.push(["Estudo", txt]);
   txt = m.tarefas.feitaSem + " concluída(s) em 7 dias · " + m.tarefas.atrasadas + " vencida(s) · rotina " + m.tarefas.rotinaEmDia + "/" + m.tarefas.rotinaTotal + " em dia";
+  if (m.tarefas.deltaConcl !== null) txt += " · " + m.tarefas.deltaConcl + "% vs semana anterior";
   linhas.push(["Tarefas", txt]);
   txt = Math.round(m.pedal.semana) + " km nesta semana";
   if (m.pedal.meta) txt += " de " + m.pedal.meta + " km de meta";
@@ -209,26 +262,273 @@ function numerosCard(linhas) {
   return h("div", { class: "card" }, h("h2", { class: "u-mt0" }, "Números por área"), h("ul", { class: "numeros-por-area" }, ...itens));
 }
 
+// ------- v105 · novos blocos da página Foco (itens 1–10 das sugestões) -------
+function elFromHtml(html) {
+  const d = document.createElement("div");
+  d.innerHTML = String(html).trim();
+  return d.firstElementChild || d;
+}
+
+function prioridadeCard(pr) {
+  return h("div", { class: "card foco-col prio-card" },
+    h("h2", { class: "u-mt0" }, "Comece por aqui"),
+    h("p", { class: "mut prio-texto" }, pr.texto),
+    h("div", { class: "acoes" }, h("a", { class: "btn", href: pr.href }, pr.cta)));
+}
+
+function pendenciasCard(pd) {
+  pd = pd || {};
+  const grupos = [
+    { nome: "Tarefas e Casa", itens: pd.tarefas || [], cor: "area-tarefas" },
+    { nome: "Revisões de estudo", itens: pd.revisoes || [], cor: "area-estudo" },
+    { nome: "Rotinas fora do prazo", itens: pd.rotinas || [], cor: "area-casa" },
+    { nome: "Livros parados", itens: pd.livros || [], cor: "area-leitura" },
+  ];
+  const blocos = grupos.filter((g) => g.itens.length).map((g) => h("div", { class: "pend-grupo" },
+    h("h3", { class: "pend-titulo " + g.cor }, g.nome + " (" + g.itens.length + ")"),
+    h("ul", { class: "pend-lista" }, ...g.itens.map((it) =>
+      h("li", {}, h("a", { href: it.href }, it.nome), " ", h("span", { class: "mut pend-det" }, "(" + it.det + ")"))))));
+  if (!blocos.length) return null;
+  return h("div", { class: "card foco-col" },
+    h("h2", { class: "u-mt0" }, "Pendências unificadas"),
+    h("p", { class: "mut" }, "Os itens concretos que estão esperando ação agora."),
+    ...blocos);
+}
+
+function barraMeta(pct) {
+  if (pct === null || pct === undefined) return null;
+  const p = Math.min(100, Math.max(0, Math.round(pct)));
+  return h("div", { class: "barra-fina" }, h("i", { "data-w": String(p) }));
+}
+
+function linhaMeta(classe, nome, valorTxt, pct, sub) {
+  return h("div", { class: "meta-linha " + classe },
+    h("div", { class: "meta-top" }, h("b", {}, nome), " ", h("span", { class: "mut" }, valorTxt)),
+    barraMeta(pct),
+    sub ? h("div", { class: "mut meta-sub" }, sub) : null);
+}
+
+function metasCard(v, m, extras) {
+  v = v || {}; m = m || {};
+  const t = v.tempo || {}, l = v.leitura || {}, e = v.estudo || {}, ta = v.tarefas || {}, p = v.pedal || {};
+  const mt = m.tempo || {}, ml = m.leitura || {}, me = m.estudo || {}, mr = m.tarefas || {}, mp = m.pedal || {};
+  const linhas = [];
+  // Tempo: volume da semana × semana anterior (sem meta diária única explícita)
+  const tempoSub = mt.delta !== null ? (mt.delta >= 0 ? "+" : "") + mt.delta + "% vs semana anterior" : "registre um bloco hoje para começar";
+  linhas.push(linhaMeta("area-tempo", "Tempo produtivo", t.minSemana + " min em " + t.ativos7 + " dia(s)", null, tempoSub));
+  // Leitura: ritmo atual ÷ meta diária
+  const leiPct = l.metaDia > 0 && l.taxa > 0 ? (l.taxa / l.metaDia) * 100 : null;
+  const leiValor = l.metaDia > 0 ? Math.round(l.taxa) + " de " + l.metaDia + " pág/dia" : Math.round(l.taxa) + " pág/dia ativo";
+  const leiSub = ml.deltaPag !== null ? (ml.deltaPag >= 0 ? "+" : "") + ml.deltaPag + "% vs semana anterior" : null;
+  linhas.push(linhaMeta("area-leitura", "Leitura", leiValor, leiPct, leiSub));
+  // Estudo: minutos na semana ÷ meta semanal espelhada (meta diária × 7)
+  const estPct = me.metaSemanaMin > 0 && me.min7 > 0 ? (me.min7 / me.metaSemanaMin) * 100 : null;
+  const estValor = me.metaSemanaMin > 0 ? me.min7 + " de " + me.metaSemanaMin + " min" : me.min7 + " min nesta semana";
+  const estSub = me.deltaSess !== null ? (me.deltaSess >= 0 ? "+" : "") + me.deltaSess + "% em sessões vs semana anterior" : null;
+  linhas.push(linhaMeta("area-estudo", "Estudo", estValor, estPct, estSub));
+  // Pedal: meta própria em km ou referência espelhada do Tempo
+  let pedPct = null, pedValor = "", pedSub = null;
+  if (p.metaKm > 0) {
+    pedPct = ((p.kmSemana || 0) / p.metaKm) * 100;
+    pedValor = km1(Math.round((p.kmSemana || 0) * 10) / 10) + " de " + p.metaKm + " km";
+  } else if (p.ref && p.ref.modo === "minutos" && p.ref.minSemana > 0) {
+    pedPct = ((p.minCal || 0) / p.ref.minSemana) * 100;
+    pedValor = hm(p.minCal || 0) + " de " + hm(p.ref.minSemana) + " (ref. do Tempo)";
+  } else if (p.ref && p.ref.modo === "vezes") {
+    pedPct = p.ref.vezes > 0 ? ((p.nCal || 0) / p.ref.vezes) * 100 : null;
+    pedValor = (p.nCal || 0) + " de " + p.ref.vezes + " saída(s) mín. " + hm(p.ref.minPorVez);
+  } else {
+    pedValor = km1(Math.round((p.kmSemana || 0) * 10) / 10) + " km nesta semana";
+  }
+  if (mp.delta !== null) pedSub = (mp.delta >= 0 ? "+" : "") + mp.delta + "% vs semana anterior";
+  linhas.push(linhaMeta("area-pedal", "Pedal", pedValor, pedPct, pedSub));
+  // Rotinas em dia
+  const rotPct = ta.rotinasTot > 0 ? ((ta.rotinasOk || 0) / ta.rotinasTot) * 100 : null;
+  linhas.push(linhaMeta("area-tarefas", "Rotinas em dia", (ta.rotinasOk || 0) + "/" + (ta.rotinasTot || 0), rotPct,
+    ta.rotinasTot > 0 ? "rotinas cumpridas nos últimos 7 dias" : "sem rotinas definidas ainda"));
+  return h("div", { class: "card foco-col" },
+    h("h2", { class: "u-mt0" }, "Metas desta semana"),
+    h("p", { class: "mut" }, "Onde você está em relação ao que se comprometeu — com o alvo explícito quando existe."),
+    ...linhas);
+}
+
+function tendenciaCard(serie) {
+  serie = serie || {};
+  const defs = [
+    { chave: "tempo", nome: "Tempo produtivo (min por semana)", cor: "var(--accent)" },
+    { chave: "leitura", nome: "Leitura (páginas por semana)", cor: "var(--c-leitura)" },
+    { chave: "estudo", nome: "Estudo (min por semana)", cor: "var(--c-estudo)" },
+    { chave: "pedal", nome: "Pedal (km por semana)", cor: "var(--c-pedal)" },
+  ];
+  const blocos = defs.filter((d) => Array.isArray(serie[d.chave]) && serie[d.chave].some((v) => v > 0)).map((d) => {
+    const barras = (serie[d.chave] || []).map((v, i) => ({ rotulo: (serie.rotulos && serie.rotulos[i]) || "", valor: v }));
+    return h("div", { class: "tend-bloco" },
+      h("h3", { class: "mut tend-titulo" }, d.nome),
+      elFromHtml(graficoBarras(barras, { W: 42, H: 88, padTop: 14, cor: d.cor, formatar: (val) => (val >= 1000 ? (Math.round(val / 100) / 10).toFixed(1) + "k" : String(Math.round(val))) })));
+  });
+  if (!blocos.length) return null;
+  return h("div", { class: "card foco-col" },
+    h("h2", { class: "u-mt0" }, "Tendência das últimas semanas"),
+    h("p", { class: "mut" }, "Semanas seg–dom já fechadas (não conta a semana corrente)."),
+    ...blocos);
+}
+
+// ----- Diagnóstico para IA (texto enxuto, cópia/baixa/compartilha) -----
+let ultimoResultado = null;
+function textoDiagnostico(r) {
+  r = r || {};
+  const L = [];
+  L.push("# Diagnóstico — Foco (Meu Dia)", "");
+  L.push("Gerado em " + hojeBR() + ".", "");
+  const res = r.resumo || {};
+  L.push("## Resumo", "- Dia: " + (res.dia || "(sem dados)"), "- Semana: " + (res.semana || "(sem dados)"), "");
+  if (r.prioridade) L.push("## Prioridade nº 1", "- " + r.prioridade.texto, "");
+  const sec = (titulo, itens) => {
+    L.push("## " + titulo, "");
+    if (itens && itens.length) itens.forEach((i) => L.push("- " + i));
+    else L.push("- (nada por aqui)");
+    L.push("");
+  };
+  sec("Pontos fortes", r.forcas);
+  sec("Pontos de atenção", r.atencao);
+  sec("Foco para hoje", r.focoDia);
+  sec("Foco para a semana", r.focoSemana);
+  sec("Foco para o mês", r.focoMes);
+  const pd = r.pendencias || {};
+  L.push("## Pendências aguardando ação (" + (pd.total || 0) + ")");
+  if (pd.total) {
+    (pd.tarefas || []).forEach((x) => L.push("- Tarefa: " + x.nome + " (" + x.det + ")"));
+    (pd.revisoes || []).forEach((x) => L.push("- Revisão: " + x.nome + " (" + x.det + ")"));
+    (pd.rotinas || []).forEach((x) => L.push("- Rotina: " + x.nome + " (" + x.det + ")"));
+    (pd.livros || []).forEach((x) => L.push("- Livro parado: " + x.nome + " (" + x.det + ")"));
+  } else L.push("- Nenhuma pendência crítica.");
+  L.push("");
+  const sp = r.serieSemanal || {};
+  if (Array.isArray(sp.rotulos) && sp.rotulos.length) {
+    L.push("## Série semanal (semanas fechadas)", "| Semana | Tempo(min) | Leitura(pág) | Estudo(min) | Pedal(km) |", "|---|---|---|---|---|");
+    sp.rotulos.forEach((rot, i) => {
+      L.push("| " + rot + " | " + (sp.tempo[i] ?? "-") + " | " + (sp.leitura[i] ?? "-") + " | " + (sp.estudo[i] ?? "-") + " | " + (sp.pedal[i] ?? "-") + " |");
+    });
+    L.push("");
+  }
+  L.push("## Números por área", "");
+  (numerosPorArea(r.metricas || {}) || []).forEach(([nome, txt]) => L.push("- " + nome + ": " + txt));
+  L.push("", "---", "Dados brutos completos disponíveis na página Dados (exportação .zip/.md).");
+  return L.join("\n");
+}
+function diagMsg(txt, erro) {
+  const el = $("diag-msg");
+  if (el) { el.textContent = txt; el.hidden = !txt; el.classList.toggle("erro", !!erro); }
+  if (txt) anunciar(txt);
+}
+async function copiarDiagnostico() {
+  try {
+    await navigator.clipboard.writeText(textoDiagnostico(ultimoResultado || {}));
+    diagMsg("Diagnóstico copiado para a área de transferência.");
+  } catch {
+    diagMsg("Não foi possível copiar neste navegador — baixe o arquivo.", true);
+  }
+}
+function baixarDiagnostico() {
+  const blob = new Blob([textoDiagnostico(ultimoResultado || {})], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = "diagnostico-foco-" + hojeBR() + ".md"; a.rel = "noopener";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  diagMsg("Arquivo baixado. Anexe-o na conversa com a IA.");
+}
+async function compartilharDiagnostico() {
+  const texto = textoDiagnostico(ultimoResultado || {});
+  try {
+    if (typeof navigator.canShare === "function" && navigator.canShare({ text })) {
+      await navigator.share({ text, title: "Diagnóstico — Foco (Meu Dia)" });
+    } else if (typeof navigator.share === "function") {
+      await navigator.share({ text, title: "Diagnóstico — Foco (Meu Dia)" });
+    } else {
+      throw new Error("unsupported");
+    }
+    diagMsg("Compartilhado.");
+  } catch (e) {
+    if (!e || e.name !== "AbortError") diagMsg("Não foi possível compartilhar neste navegador.", true);
+  }
+}
+function diagnosticoCard() {
+  return h("div", { class: "card foco-col diag-card" },
+    h("h2", { class: "u-mt0" }, "Diagnóstico para IA"),
+    h("p", { class: "mut" }, "Versão enxuta do painel (resumo, prioridades, números e série semanal) pronta para anexar numa conversa com a IA."),
+    h("div", { class: "acoes" },
+      h("button", { class: "btn sec", type: "button", onclick: copiarDiagnostico }, "Copiar diagnóstico"),
+      h("button", { class: "btn sec", type: "button", onclick: baixarDiagnostico }, "Baixar (.md)"),
+      (typeof navigator !== "undefined" && navigator.share)
+        ? h("button", { class: "btn sec", type: "button", onclick: compartilharDiagnostico }, "Compartilhar")
+        : null),
+    h("p", { class: "mut", id: "diag-msg", hidden: "true" }));
+}
+
+// Carimbo de atualização ("painel atualizado às HH:MM · dados até DD/MM")
+let carimboEl = null;
+function carimboAtualizacao() {
+  try { localStorage.setItem("foco_ult_atualizacao", new Date().toISOString()); } catch {}
+  carimboRefresh();
+}
+function carimboRefresh() {
+  if (!carimboEl) return;
+  try {
+    const ts = localStorage.getItem("foco_ult_atualizacao");
+    const dt = ts ? new Date(ts) : null;
+    carimboEl.textContent = dt && !Number.isNaN(dt.getTime())
+      ? "Painel atualizado às " + dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + " · dados até " + fmt(hojeBR())
+      : "";
+  } catch { carimboEl.textContent = ""; }
+}
+function carimboCard() {
+  carimboEl = h("p", { class: "mut carimbo" });
+  carimboRefresh();
+  return carimboEl;
+}
+
+// Detalhes colapsável que lembra o estado aberto/fechado entre visitas (localStorage)
+function detalheMemoria(chave, titulo, filhos, abertoInicialmente) {
+  let aberto = !!abertoInicialmente;
+  try {
+    const salvo = localStorage.getItem("foco_det_" + chave);
+    if (salvo !== null) aberto = salvo === "1";
+  } catch {}
+  return h("details", {
+    class: "mais-foco", open: aberto ? "" : false,
+    ontoggle: (e) => { try { localStorage.setItem("foco_det_" + chave, e.currentTarget.open ? "1" : "0"); } catch {} }
+  }, h("summary", {}, titulo), ...filhos);
+}
+
 function renderPainel(r) {
   const cards = [];
   const av = avisoCard();
   if (av) cards.push(av);
   cards.push(heroCard(r.visuais));
+  if (r.prioridade) cards.push(prioridadeCard(r.prioridade));
   cards.push(resumoBloco(r));
+  const pend = pendenciasCard(r.pendencias);
+  if (pend) cards.push(pend);
+  cards.push(metasCard(r.visuais, r.metricas, r.extras));
   cards.push(proxPassosCard(r));
+  const tend = tendenciaCard(r.serieSemanal);
+  if (tend) cards.push(tend);
   cards.push(h("div", { class: "grade-dupla" },
     listaItens("Pontos fortes", r.forcas, "fl fl-forcas"),
     listaItens("Pontos de atenção", r.atencao, "fl fl-atencoes")));
-  cards.push(detalhes("foco-mais", "Números e sequências", [
+  cards.push(detalheMemoria("foco-mais", "Números e sequências", [
     numerosCard(numerosPorArea(r.metricas)),
-    streaksCard(r.sequencias),
-  ], false, "mais-foco"));
+    streaksCard(r.sequencias, r.extras),
+  ], false));
+  cards.push(diagnosticoCard());
+  cards.push(carimboCard());
   return cards;
 }
 
 function renderizar() {
   if (!S.logado || !S.temDados) return;
   const R = analisar(D.dados, hojeBR());
+  ultimoResultado = R;
   const app = $("app");
   if (!app) return;
   app.replaceChildren(...renderPainel(R));

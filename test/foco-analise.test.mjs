@@ -1,0 +1,105 @@
+// Testes do motor de análise da página Foco (public/js/foco/analise.js).
+import assert from "node:assert/strict";
+import test from "node:test";
+import { analisar, seriesSemanais, prioridadeFoco, sequenciasExtras } from "../public/js/foco/analise.js";
+
+const HOJE = "2026-12-12"; // sábado → semana corrente começou em 07/12 (segunda)
+
+const base = {
+  tempo: {
+    registros: [
+      { data: "2026-12-02", categoria: "Estudo", minutos: 60 },
+      { data: "2026-12-09", categoria: "Tela", minutos: 90 }, // não conta
+      { data: "2026-12-08", categoria: "Trabalho", minutos: 30 },
+      { data: "2026-12-09", categoria: "Trabalho", minutos: 30 },
+      { data: "2026-12-10", categoria: "Trabalho", minutos: 30 },
+      { data: "2026-12-11", categoria: "Trabalho", minutos: 30 }
+    ],
+    sessoes: [
+      { id: "s1", livro: "L1", data: "2026-11-30", paginas: 20, minutos: 45 },
+      { id: "s2", livro: "L1", data: "2026-12-08", paginas: 25, minutos: 60 }
+    ],
+    livros: [{ id: "L1", titulo: "Dom Casmurro", status: "Lendo" }],
+    config: { metas: { Estudo: 60 } }
+  },
+  estudo: {
+    assuntos: [
+      { titulo: "Álgebra Linear", prox: "2026-12-12" },
+      { nome: "História", prox: "2026-12-10" }
+    ],
+    sessoes: [
+      { data: "2026-12-03", minutos: 30, materia: "Álgebra" },
+      { data: "2026-12-09", minutos: 45, materia: "História" }
+    ]
+  },
+  tarefas: {
+    tarefas: [
+      { nome: "Enviar relatório", status: "A fazer", venc: "2026-12-10" },
+      { nome: "Revisar contrato", status: "Feito", ultima: "2026-12-11" },
+      { nome: "Regar plantas", status: "A fazer", repete: "semanal", ultima: "2026-11-25" }
+    ]
+  },
+  pedal: { saidas: [{ data: "2026-12-01", distancia: 25, duracao: 70 }] }
+};
+
+test("analisar monta pendências unificadas com nomes reais das fontes", () => {
+  const R = analisar(base, HOJE);
+  assert.equal(R.pendencias.tarefas[0].nome, "Enviar relatório");
+  assert.match(R.pendencias.tarefas[0].det, /vencida desde 10\/12/);
+  const nomes = R.pendencias.revisoes.map((x) => x.nome).sort();
+  assert.deepEqual(nomes, ["História", "Álgebra Linear"]);
+  assert.equal(R.pendencias.rotinas[0].nome, "Regar plantas");
+  assert.match(R.pendencias.rotinas[0].det, /há 17 dias/);
+  assert.equal(R.pendencias.total, 4); // 1 tarefa + 2 revisões + 1 rotina
+});
+
+test("pendências incluem livro parado há 14+ dias sem sessão", () => {
+  const R = analisar({
+    tempo: {
+      registros: [],
+      sessoes: [{ id: "sx", livro: "L1", data: "2026-11-20", paginas: 10 }],
+      livros: [{ id: "L1", titulo: "Grande Sertão", status: "Lendo" }],
+      config: {}
+    },
+    estudo: { assuntos: [], sessoes: [] },
+    tarefas: { tarefas: [] },
+    pedal: { saidas: [] }
+  }, HOJE);
+  assert.equal(R.pendencias.total, 1);
+  assert.equal(R.pendencias.livros[0].nome, "Grande Sertão");
+  assert.match(R.pendencias.livros[0].det, /sem registro há 21 dias/);
+});
+
+test("série semanal usa semanas seg–dom fechadas (exclui a corrente)", () => {
+  const R = analisar(base, HOJE);
+  assert.equal(R.serieSemanal.rotulos.length, 8);
+  assert.equal(R.serieSemanal.rotulos.at(-1), "30/11"); // última semana FECHADA
+  assert.equal(R.serieSemanal.tempo.at(-1), 60);        // só o registro não-Tela
+  assert.equal(R.serieSemanal.leitura.at(-1), 20);      // sessão de 30/11
+  assert.equal(R.serieSemanal.estudo.at(-1), 30);
+  assert.equal(R.serieSemanal.pedal.at(-1), 25);
+  assert.equal(R.serieSemanal.tempo.at(-2), 0);         // semana anterior vazia
+});
+
+test("deltas semana × semana aparecem nas métricas", () => {
+  const R = analisar(base, HOJE);
+  // leitura: 25 pág na janela atual contra 20 na anterior → +25%
+  assert.equal(R.metricas.leitura.deltaPag, 25);
+  // meta semanal espelhada do estudo: 60 min/dia × 7
+  assert.equal(R.metricas.estudo.metaSemanaMin, 420);
+});
+
+test("prioridade nº 1 é a fila de revisões quando existe", () => {
+  const p = prioridadeFoco({
+    estudo: { pend: 2 }, tarefas: { atrasadas: 1, rotinaTotal: 0 }, pedal: {}, leitura: {}, tempo: {}
+  });
+  assert.equal(p.cta, "Ir ao Estudo");
+  assert.match(p.texto, /2 revisão\(ões\)/);
+});
+
+test("sequências extras calculam recorde e última ocorrência", () => {
+  const ex = sequenciasExtras(base, HOJE);
+  assert.equal(ex.tempo.melhor, 4);             // 08..11/12 seguidos
+  assert.equal(ex.tempo.ultimo, "2026-12-11");
+  assert.equal(ex.pedal.ultimo, "2026-12-01");
+});

@@ -2,7 +2,7 @@
 // Produz: sinais (forças/pontos de atenção) e sugestões de foco para dia, semana e mês.
 // Regras conservadoras: só afirma o que os números suportam e sempre diz a base usada.
 
-import { somaDias, DIAS_CURTO } from "../lib/datas.js";
+import { dias, fmt, somaDias, DIAS_CURTO } from "../lib/datas.js";
 
 const num = (x) => Number(x) || 0;
 
@@ -59,7 +59,11 @@ function metricasLeitura(dados, hoje) {
   }
   const lendo = (tempo.livros || []).filter((l) => l.status === "Lendo").length;
   const metaDia = (tempo.config && tempo.config.leitura && tempo.config.leitura.dia) || null;
-  return { pag30, ativas, taxa, seq, lendo, metaDia };
+  // comparação semana × semana anterior (dias fechados)
+  const pag7 = ses.filter((s) => s.data >= somaDias(fimDia, -6) && s.data <= fimDia).reduce((t, s) => t + num(s.paginas), 0);
+  const pagAnt = ses.filter((s) => s.data >= somaDias(fimDia, -13) && s.data <= somaDias(fimDia, -7)).reduce((t, s) => t + num(s.paginas), 0);
+  const deltaPag = pagAnt > 0 ? Math.round(((pag7 - pagAnt) / pagAnt) * 100) : null;
+  return { pag30, ativas, taxa, seq, lendo, metaDia, pag7, pagAnt, deltaPag };
 }
 
 function metricasEstudo(dados, hoje) {
@@ -79,8 +83,14 @@ function metricasEstudo(dados, hoje) {
     }
   }
   const matOrdenada = Object.entries(porMateria).sort((a, b) => b[1] - a[1]);
+  // semana × semana anterior + meta semanal espelhada do Tempo (meta diária × 7)
+  const min7 = sess.filter((s) => s.data >= ult7 && s.data <= fimDia).reduce((t, s) => t + num(s.minutos), 0);
+  const feAnt = sess.filter((s) => s.data >= somaDias(fimDia, -13) && s.data <= somaDias(fimDia, -7)).length;
+  const deltaSess = feAnt > 0 ? Math.round(((fez7 - feAnt) / feAnt) * 100) : null;
+  const baseMetaDia = Number(dados.tempo && dados.tempo.config && dados.tempo.config.metas && dados.tempo.config.metas.Estudo) || 0;
+  const metaSemanaMin = baseMetaDia > 0 ? baseMetaDia * 7 : null;
   return {
-    fe7: fez7, pend, totalMin30,
+    fe7: fez7, pend, totalMin30, min7, deltaSess, metaSemanaMin,
     topMat: matOrdenada.length ? matOrdenada[0][0] : null,
     dom: (es.assuntos || []).filter((a) => a.status === "Dominado").length,
     totalAss: (es.assuntos || []).length,
@@ -100,7 +110,10 @@ function metricasTarefas(dados) {
   const meuDiaPend = ta.filter((t) => t.meuDia && pendente(t)).length;
   const rotina = ta.filter((t) => recorrente(t) && pendente(t));
   const rotinaEmDia = rotina.filter((t) => !t.ultima || t.ultima >= somaDias(dados.hoje, -6)).length;
-  return { feitaSem, atrasadas, meuDiaPend, rotinaTotal: rotina.length, rotinaEmDia };
+  const concluidaJanela = (ini, fim) => ta.filter((t) => concluida(t) && t.ultima && t.ultima >= ini && t.ultima <= fim).length;
+  const feitaAnt = concluidaJanela(somaDias(dados.hoje, -13), somaDias(dados.hoje, -7));
+  const deltaConcl = feitaAnt > 0 ? Math.round(((feitaSem - feitaAnt) / feitaAnt) * 100) : null;
+  return { feitaSem, atrasadas, meuDiaPend, rotinaTotal: rotina.length, rotinaEmDia, deltaConcl };
 }
 
 // Meta semanal de pedal espelhada da categoria "Atividade física" do Tempo (mesma regra da página Pedal).
@@ -135,6 +148,125 @@ function metricasPedal(dados, hoje) {
     bateu: meta > 0 && semana >= meta,
     delta: prev > 0 ? Math.round(((semana - prev) / prev) * 100) : null,
   };
+}
+
+// ------- v105 · pendências unificadas (itens concretos para agir agora) -------
+function pendenciasUnificadas(dados, hoje) {
+  const fimDia = somaDias(hoje, -1);
+  // Tarefas e Casa: vencidas e vencendo hoje, pela ordem do vencimento
+  const ta = (dados.tarefas && dados.tarefas.tarefas) || [];
+  const tarefasOut = [];
+  for (const t of ta) {
+    if (t.status === "Feito" || !t.venc || t.venc > hoje) continue;
+    tarefasOut.push({ nome: t.nome, det: t.venc === hoje ? "vence hoje" : "vencida desde " + fmt(t.venc), href: "/tarefas", ordem: t.venc });
+  }
+  tarefasOut.sort((a, b) => a.ordem.localeCompare(b.ordem));
+  // Estudo: revisões aguardando (prazo vencido ou de hoje)
+  const revisoesOut = ((dados.estudo && dados.estudo.assuntos) || [])
+    .filter((a) => a.prox && a.prox <= hoje)
+    .map((a) => ({ nome: (a.titulo || a.nome || a.nomeTema || "(revisão)"), det: a.prox === hoje ? "revisão vence hoje" : "atrasada desde " + fmt(a.prox), href: "/estudo", ordem: a.prox }))
+    .sort((a, b) => a.ordem.localeCompare(b.ordem));
+  // Rotinas fora do prazo: recorrentes não executadas nos últimos 7 dias
+  const rotinasOut = ta
+    .filter((t) => (t.ciclo > 0 || Boolean(t.repete)) && t.status !== "Feito")
+    .filter((t) => !t.ultima || t.ultima < somaDias(hoje, -6))
+    .map((t) => ({ nome: t.nome, det: t.ultima ? "executada há " + dias(t.ultima, hoje) + " dias" : "sem execução registrada", href: "/casa", ordem: t.ultima || "0000-00-00" }));
+  // Leitura: livros em andamento sem sessão recente (14+ dias)
+  const mapaTitulos = {};
+  (((dados.tempo && dados.tempo.livros) || [])).forEach((l) => { if (l.id) mapaTitulos[l.id] = l.titulo; });
+  const ultPorLivro = {};
+  (((dados.tempo && dados.tempo.sessoes) || [])).forEach((s) => {
+    if (!s.livro || !mapaTitulos[s.livro]) return;
+    if (!ultPorLivro[s.livro] || s.data > ultPorLivro[s.livro]) ultPorLivro[s.livro] = s.data;
+  });
+  const livrosParados = (((dados.tempo && dados.tempo.livros) || []))
+    .filter((l) => l.status === "Lendo")
+    .map((l) => {
+      const ult = ultPorLivro[l.id];
+      if (!ult) return { nome: l.titulo, det: "sem nenhuma sessão registrada", href: "/leitura", ordem: "0000-00-00" };
+      if (dias(ult, fimDia) >= 14) return { nome: l.titulo, det: "sem registro há " + dias(ult, fimDia) + " dias", href: "/leitura", ordem: ult };
+      return null;
+    })
+    .filter(Boolean);
+  const todos = [...tarefasOut, ...revisoesOut, ...rotinasOut, ...livrosParados];
+  return {
+    tarefas: tarefasOut.slice(0, 8), revisoes: revisoesOut.slice(0, 8),
+    rotinas: rotinasOut.slice(0, 8), livros: livrosParados.slice(0, 8),
+    total: todos.length,
+  };
+}
+
+// Série das últimas semanas seg–dom FECHADAS (exclui a semana corrente), até N semanas.
+export function seriesSemanais(dados, hoje, n = 8) {
+  const dowHoje = (new Date(hoje + "T00:00:00Z").getUTCDay() + 6) % 7; // segunda = 0
+  const iniAtual = somaDias(hoje, -dowHoje); // segunda da semana corrente
+  const regs = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data && r.categoria !== "Tela");
+  const sesLei = (dados.tempo && dados.tempo.sessoes) || [];
+  const sess = (dados.estudo && dados.estudo.sessoes) || [];
+  const saidas = (dados.pedal && dados.pedal.saidas) || [];
+  const somaCampo = (list, campo, ini, fim) => list.filter((x) => x.data >= ini && x.data <= fim).reduce((t, x) => t + num(x[campo]), 0);
+  const semanas = [];
+  for (let k = 1; k <= n; k++) semanas.push(somaDias(iniAtual, -7 * k));
+  semanas.reverse(); // da mais antiga para a mais recente
+  return {
+    rotulos: semanas.map((ini) => ini.slice(8, 10) + "/" + ini.slice(5, 7)),
+    tempo: semanas.map((ini) => Math.round(somaCampo(regs, "minutos", ini, somaDias(ini, 6)))),
+    leitura: semanas.map((ini) => Math.round(somaCampo(sesLei, "paginas", ini, somaDias(ini, 6)))),
+    estudo: semanas.map((ini) => Math.round(somaCampo(sess, "minutos", ini, somaDias(ini, 6)))),
+    pedal: semanas.map((ini) => Math.round(somaCampo(saidas, "distancia", ini, somaDias(ini, 6)) * 10) / 10),
+  };
+}
+
+// Recomendação nº 1 do dia: o item mais grave ganha foco único (pesos na fila de prioridades).
+export function prioridadeFoco(m) {
+  m = m || {};
+  const e = m.estudo || {}, r = m.tarefas || {}, p = m.pedal || {}, l = m.leitura || {}, t = m.tempo || {};
+  const cands = [];
+  if (e.pend > 0) cands.push({ peso: 100 + e.pend * 4, texto: "Liquide as " + e.pend + " revisão(ões) de estudo em espera — é a fila que cresce parada.", href: "/estudo", cta: "Ir ao Estudo" });
+  if (r.atrasadas > 0) cands.push({ peso: 90 + r.atrasadas * 5, texto: "Resolva " + r.atrasadas + " tarefa(s) vencida(s) — comece pela mais curta.", href: "/tarefas", cta: "Ver Tarefas" });
+  if (r.rotinaTotal > 0 && r.rotinaEmDia < r.rotinaTotal) cands.push({ peso: 80, texto: (r.rotinaTotal - r.rotinaEmDia) + " rotina(s) fora do prazo — reincorpore antes de assumir compromissos novos.", href: "/casa", cta: "Ver Casa" });
+  if (p.meta > 0 && !p.bateu && p.semana < p.meta * 0.5) cands.push({ peso: 70, texto: "Faltam " + Math.max(0, Math.round(p.meta - p.semana)) + " km para sua meta semanal de pedal.", href: "/pedal", cta: "Ver Pedal" });
+  if (l.metaDia > 0 && l.taxa > 0 && l.taxa < l.metaDia * 0.5) cands.push({ peso: 60, texto: "Leitura está em " + Math.round((l.taxa / l.metaDia) * 100) + "% da meta diária — um capítulo curto recoloca nos trilhos.", href: "/leitura", cta: "Continuar Leitura" });
+  if (t.prod7 < 60) cands.push({ peso: 50, texto: "Pouco tempo produtivo nesta semana — proteja um bloco único de 25–45 min.", href: "/tempo", cta: "Ver Tempo" });
+  if (!cands.length) return null;
+  cands.sort((a, b) => b.peso - a.peso);
+  return cands[0];
+}
+
+// Recorde (≈90 dias / 26 semanas) e última ocorrência por área.
+export function sequenciasExtras(dados, hoje) {
+  const fimDia = somaDias(hoje, -1);
+  const runDays = (datasArr, ancoragem, limite = 90) => {
+    const set = new Set(datasArr);
+    let best = 0, cur = 0;
+    for (let i = 0; i <= limite; i++) {
+      const d = new Date(ancoragem + "T00:00:00Z");
+      d.setUTCDate(d.getUTCDate() - i);
+      if (set.has(d.toISOString().slice(0, 10))) { cur++; if (cur > best) best = cur; } else cur = 0;
+    }
+    const ultimo = datasArr.length ? datasArr.reduce((mx, d) => (d > mx ? d : mx), "") : null;
+    return { melhor: best, ultimo };
+  };
+  const tempos = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data && r.categoria !== "Tela").map((r) => r.data);
+  const est = ((dados.estudo && dados.estudo.sessoes) || []).map((s) => s.data);
+  const lei = ((dados.tempo && dados.tempo.sessoes) || []).map((s) => s.data);
+  const out = {
+    tempo: runDays(tempos, tempos.includes(hoje) ? hoje : fimDia),
+    leitura: runDays(lei, lei.includes(hoje) ? hoje : fimDia),
+    estudo: runDays(est, est.includes(hoje) ? hoje : fimDia),
+  };
+  const saidas = (dados.pedal && dados.pedal.saidas) || [];
+  const dowHoje = (new Date(hoje + "T00:00:00Z").getUTCDay() + 6) % 7;
+  const iniSeg = somaDias(hoje, -dowHoje);
+  const temSem = (ini) => saidas.some((x) => x.data >= ini && x.data <= somaDias(ini, 6));
+  let bestPed = 0, runPed = 0;
+  for (let k = 26; k >= 0; k--) {
+    const ini = somaDias(iniSeg, -7 * k);
+    if (temSem(ini)) { runPed++; if (runPed > bestPed) bestPed = runPed; } else runPed = 0;
+  }
+  const ultimaSaida = saidas.reduce((mx, s) => (s.data && (!mx || s.data > mx) ? s.data : mx), null);
+  out.pedal = { melhor: bestPed, ultimo: ultimaSaida };
+  return out;
 }
 
 // ---------- montagem dos sinais e focos ----------
@@ -294,5 +426,9 @@ export function analisar(dadosRaw, hoje) {
       tarefas: { feitasHoje: tarFeitasHoje, vencidas: R.atrasadas, rotinasOk: R.rotinaEmDia, rotinasTot: R.rotinaTotal },
       pedal: { kmHoje: pedHoje, kmSemana: P.semana, metaKm: Number(P.meta) || 0, ref: P.ref, minCal: P.minCal, nCal: P.nCal },
     },
+    pendencias: pendenciasUnificadas(dados, hoje),
+    serieSemanal: seriesSemanais(dados, hoje, 8),
+    prioridade: prioridadeFoco({ tempo: T, leitura: L, estudo: E, tarefas: R, pedal: P }),
+    extras: sequenciasExtras(dados, hoje),
   };
 }

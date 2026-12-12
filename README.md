@@ -265,6 +265,23 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V105 · Página Foco mais útil (12/12/2026)
+
+Melhorias na página principal de análise (**itens 1 a 12**), cliente apenas — sem rotas novas no Worker:
+
+- **Central de pendências unificada**: lista os itens reais que esperam ação (tarefas vencidas/vencendo hoje, revisões atrasadas, rotinas fora do prazo e livros parados há 14+ dias), cada um com link direto para a página certa.
+- **Comparação semana × semana anterior em todas as áreas**: deltas (+X%) também para Leitura, Estudo e Tarefas, antes exclusivos de Tempo e Pedal.
+- **Card “Metas desta semana”**: uma linha por meta vigente (Leitura em pág/dia, Estudo em min/semana espelhado do Tempo, Pedal em km ou referência, Rotinas em dia), com alvo explícito e barra de progresso.
+- **“Comece por aqui”**: recomendação nº 1 do dia escolhida por peso (revisões > tarefas vencidas > rotinas > pedal abaixo de meia meta > leitura < 50% da meta > tempo baixo).
+- **Tendência das últimas 8 semanas fechadas**: mini gráficos semanais de Tempo, Leitura, Estudo e Pedal (não conta a semana corrente).
+- **Sequências enriquecidas**: recorde recente (~90 dias / 26 semanas) e quando foi a última ocorrência de cada hábito.
+- **Diagnóstico para IA**: “Copiar”, “Baixar (.md)” e “Compartilhar” geram um texto enxuto com resumo, prioridades, números, pendências e série semanal.
+- **Retentativa seletiva**: botão “Retentar só o que falhou” refaz apenas as fontes que falharam; carga parcial não apaga o que já veio; sessão expirada interrompe educadamente.
+- **Feedback vivo**: região `aria-live` anuncia atualizações/falhas e o rodapé mostra o carimbo “atualizado às HH:MM · dados até DD/MM”.
+- **Memória do painel**: a seção “Números e sequências” lembra aberta/fechada entre visitas.
+- **Item 12 — remoção definitiva** do módulo órfão `public/js/foco/conselho.js` (o Conselho havia saído da interface na rodada V100; o arquivo ainda ficava no repositório).
+- Service Worker atualizado para **v120** (pré-cache da nova versão).
+
 ### V104 · Página Dados mais útil (12/12/2026)
 
 Melhorias na exportação/restauração de dados (**itens 1 a 11**; tudo cliente, sem rotas novas no Worker):
