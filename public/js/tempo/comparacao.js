@@ -17,7 +17,7 @@ function composicao(mp, a, b) {
 }
 
 // ---- comparação visual: barras pareadas (atual cheia × anterior clara), chips de variação e "pips" de dias com meta ----
-function chipVar(a, na, b, nb, inv, unidade) {
+export function chipVar(a, na, b, nb, inv, unidade) {
   const d = a - b;
   if (!a && !b) return `<span class="dchip neu">—</span>`;
   const p = b ? Math.round(((a / na) / (b / nb) - 1) * 100) : null;

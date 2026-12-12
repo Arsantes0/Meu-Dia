@@ -265,7 +265,8 @@ function renderConsistencia(mp, hoje, d0, iniAtual) {
       return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">${rot}</span><b class="cmp-v">r = ${f2(r)}</b></div><div class="cmp-lin"><div class="div" aria-hidden="true"><span class="neg">${neg ? bar : ""}</span><span class="pos">${neg ? "" : bar}</span></div></div><div class="rec-leg mut">${forcaR(r)} · ${n} dias${n <= MIN_CORR ? " (no limite mínimo — leia com cautela)" : ""}</div></div>`;
     };
     const mxP = Math.max(1, acima.length ? media(acima) : 0, dentro.length ? media(dentro) : 0);
-    const barP = (rot, arr, cor) => `<div class="cmp-lin"><span class="tela-d wide">${rot}</span><div class="bar cmp-b" aria-hidden="true"><i data-w="${arr.length ? Math.max(2, Math.round((media(arr) / mxP) * 100)) : 0}" data-bg="${cor}"></i></div><span class="cmp-v">${arr.length ? fmt(media(arr)) : "—"} <span class="mut">${arr.length} d</span></span></div>`;
+    // Linhas no mesmo padrão das médias por dia da semana (não quebram no celular)
+    const barP = (rot, arr, cor) => `<div class="tela-lin"><span class="tela-d wide">${rot}</span><div class="bar tela-b" aria-hidden="true"><i data-w="${arr.length ? Math.max(2, Math.round((media(arr) / mxP) * 100)) : 0}" data-bg="${cor}"></i></div><span class="cmp-v">${arr.length ? fmt(media(arr)) : "—"} <span class="mut">${arr.length} d</span></span></div>`;
     $("telaAn").innerHTML = `<div class="u-mb6 mut" >${rotulo(iniT)}–${rotulo(fim)} · limite de ${fmt(lim)} por dia</div>
       <div class="tela-leg mut">Média por dia da semana</div>${tab}
       <div class="u-mt6 mut" >${totAc ? `${totAc} de ${totD} dias acima do limite (${Math.round((totAc / totD) * 100)}%). Dia mais crítico: <b>${NOMES_SEM[pior]}</b>.` : "Nenhum dia acima do limite no período."}</div>

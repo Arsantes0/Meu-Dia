@@ -221,6 +221,8 @@ details.saldo summary{margin:0;font-size:.9rem}
 @media (max-width:640px){
   .cmp-lin,.cmp-cat .cmp-lin{flex-wrap:wrap}
   .cmp-lin .cmp-v{order:-1;min-width:auto;text-align:left;width:100%}
+  /* rótulos largos (médias) encolhem em vez de estourar a largura */
+  .tela-lin .tela-d.wide,.cmp-lin .tela-d.wide{width:auto;flex:1 1 auto;min-width:0}
   table{font-size:.8rem}
 }
 

@@ -20,8 +20,14 @@ export async function criarRegistro(v) {
   } finally { fimGravacao(); renderizar(); }
 }
 const pendSoma = new Map(); // "data|categoria" -> minutos ainda não confirmados pelo servidor
+// Cada toque em +tempo é uma ação independente. Sem um identificador próprio, dois toques
+// iguais (+60/+60) gerariam a mesma chave de idempotência e o segundo seria descartado como
+// repetição — era por isso que o total parava de subir. Retries da MESMA operação continuam
+// usando a chave original (guardada na fila) e seguem protegidos contra duplicação.
+let seqTentativa = 0;
 export function somarTempo(v) {
   const k = v.data + "|" + v.categoria;
+  v = { ...v, tentativaId: `${Date.now()}-${++seqTentativa}` };
   let loc = achaDoDia(v);
   if ((loc ? loc.minutos : 0) + v.minutos > 1440) return Promise.reject(new Error(`o total de ${v.categoria} em ${rotulo(v.data)} passaria de 1440 min`));
   inicioGravacao();
@@ -38,7 +44,7 @@ async function executaSoma(v, k) {
   try {
     const alvo = achaDoDia(v);
     const d = alvo && !ehTmp(alvo)
-      ? await chamar("/api/registro/somar", { id: alvo.id, minutos: v.minutos }, "POST")
+      ? await chamar("/api/registro/somar", { id: alvo.id, minutos: v.minutos, tentativaId: v.tentativaId }, "POST")
       : await chamar("/api/registro", { ...v, somar: true }, "POST");
     const resta = baixa(), l = achaDoDia(v);
     const novo = { ...d.registro, minutos: d.registro.minutos + resta, ...(resta ? { salvando: true } : {}) };
@@ -61,8 +67,11 @@ export async function unificar() {
   inicioGravacao();
   let total = 0, ignorados = 0;
   try {
+    // Cada rodada da unificação é uma operação nova; sem esse identificador todas as chamadas
+    // teriam corpo {} e a mesma chave de idempotência — só a primeira unificaria de fato.
+    const rodada = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     for (let i = 0; i < 20; i++) {
-      const d = await chamar("/api/registro/mesclar", {}, "POST");
+      const d = await chamar("/api/registro/mesclar", { rodada, passo: i }, "POST");
       total += d.arquivados; ignorados = d.ignorados;
       if (!d.restantes || !d.arquivados) break;
     }

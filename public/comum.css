@@ -329,8 +329,12 @@ html.essencial .l-grade,html.essencial .e-grade,html.essencial .an-grade,html.es
 html.essencial .exporta-card,html.essencial .rodape a[href="/dados"],
 html.essencial #t-manut,html.essencial #t-analises,html.essencial #t-comodos,html.essencial #t-todas,
 html.essencial #tabs button[data-a=semanas],html.essencial #tabs button[data-a=meses],html.essencial #tabs button[data-a=analises]{display:none!important}
-/* "Ocultar contagens": pendências em número, sequências de dias e o resumo do topo */
+/* "Ocultar contagens": pendências em número, sequências de dias e o resumo do topo.
+   Também esconde blocos que ficariam com título órfão ("Maior sequência", no Tempo)
+   e as sequências atuais do Foco. */
 html.sem-contagens p.resumo,html.sem-contagens .cnt,html.sem-contagens .seq{display:none!important}
+html.sem-contagens .saldo-bloco:has(.seq),
+html.sem-contagens details.mais-foco > .card:has(.streak-grid){display:none!important}
 
 /* ==========================================================================
    FASE 2: contagem regressiva, avisos e lembretes

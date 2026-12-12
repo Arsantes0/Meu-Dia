@@ -1,5 +1,5 @@
 // Aba Semanas: semana × semana anterior e histórico das últimas 12 semanas.
-import { tabelaComp } from "../comparacao.js";
+import { chipVar, tabelaComp } from "../comparacao.js";
 import { COR, PROD } from "../config.js";
 import { soma } from "../dados.js";
 import { addDias, minD, nDias, rotulo } from "../datas.js";
@@ -33,9 +33,10 @@ function renderHistorico(mp, hoje, iniAtual) {
   const mxH = Math.max(1, ...idx.map((i) => tw[i].t));
   $("hist").innerHTML = `<div class="leg hist-leg">${PROD.map((c) => `<span><i class="dot" data-bg="${COR[c]}"></i>${curto(c)}</span>`).join("")}</div>` +
     (idx.length ? idx.map((i) => {
-      const w = tw[i];
-      const d = w.t - tw[i + 1].t, md = Math.round(w.t / nDias(w.i0, w.f1));
-      const chip = !w.t && !tw[i + 1].t ? "" : `<span class="dchip ${d === 0 ? "neu" : d > 0 ? "up" : "down"}">${d === 0 ? "＝" : d > 0 ? "▲" : "▼"} ${d === 0 ? "igual" : fmt(Math.abs(d))}</span>`;
+      const w = tw[i], ant = tw[i + 1];
+      const md = Math.round(w.t / nDias(w.i0, w.f1));
+      // Variação pela média por dia (como nos cartões do topo): uma semana atual parcial não sai penalizada
+      const chip = !w.t && !ant.t ? "" : chipVar(w.t, nDias(w.i0, w.f1), ant.t, nDias(ant.i0, ant.f1));
       const seg = w.v.map((x, j) => (x ? `<i data-flex="${x}" data-bg="${COR[PROD[j]]}" title="${PROD[j]}: ${fmt(x)}"></i>` : "")).join("");
       const larg = w.t ? Math.max(2, Math.round((w.t / mxH) * 100)) : 0;
       return `<div class="hist-lin clk ${w.k === -S.semOff ? "sel" : ""}" role="button" tabindex="0" data-ac="irSemana" data-a="${-w.k}">
@@ -43,7 +44,7 @@ function renderHistorico(mp, hoje, iniAtual) {
         <div class="hbar" aria-hidden="true"><div class="hstack" data-w="${larg}">${seg}</div></div>
         <div class="hist-meta mut">${w.t ? PROD.map((c, j) => (w.v[j] ? `${curto(c)} ${fmt(w.v[j])}` : "")).filter(Boolean).join(" · ") + ` · média ${fmt(md)}/dia` : "Sem registros"}</div></div>`;
     }).join("") : `<div class="mut">Nenhuma semana com registro ainda.</div>`) +
-    `<div class="u-mt6">${calc("Como ler o histórico", "Toque numa semana para abrir. A seta compara o total com a semana imediatamente anterior. Semanas sem nenhum registro ficam fora da lista.")}</div>`;
+    `<div class="u-mt6">${calc("Como ler o histórico", "Toque numa semana para abrir. A seta compara a média por dia com a semana imediatamente anterior (assim uma semana atual parcial não sai penalizada). Semanas sem nenhum registro ficam fora da lista.")}</div>`;
 }
 
 export function mudarSemana(n) { S.semOff = Math.min(0, S.semOff + n); renderizar(); }

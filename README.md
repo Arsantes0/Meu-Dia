@@ -265,6 +265,13 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V94 · Sugestões aplicadas (12/12/2026)
+
+- **Toques rápidos de +tempo voltam a somar**: cada toque em +15/+30/+60 passou a levar um identificador próprio. Antes, dois toques iguais seguidos recebiam a mesma chave de idempotência e o segundo era descartado como repetição — o total parava de subir mesmo com o aviso de "+60 min" na tela. Reenvios automáticos de uma MESMA operação continuam deduplicados (nada duplica quando a rede falha).
+- **Unificação de repetidos de verdade**: enquanto houvesse mais de um grupo para juntar, a rotina reenviava o mesmo pedido vazio e só a primeira rodada executava de fato; agora cada rodada tem identificação própria e processa seu lote.
+- **"Ocultar contagens" completo**: passa a esconder também o bloco "Maior sequência" do Tempo (que deixava o título sozinho) e as sequências atuais do Foco.
+- **"Produtivo médio por dia" no celular**: as duas barras da seção Tela adotaram o desenho das médias por dia da semana, que se comportam bem em telas pequenas. No Histórico, a variação semanal agora compara médias por dia (uma semana atual parcial não aparece mais como queda).
+
 ### V93 · Sugestões aplicadas (11/12/2026)
 
 - **Foco só com dias fechados**: as métricas da aba Foco (Tempo, Leitura, Estudo e Pedal) passaram a usar janelas que vão até **ontem**. Abrir a página pela manhã — com o dia de hoje ainda vazio — deixava de contar nas sequências, nas médias e nos “dias ativos”; agora o vazio de hoje não distorce nada disso. O que já foi feito hoje continua visível à parte nos resumos do dia/semana.
