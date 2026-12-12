@@ -1,7 +1,7 @@
 // Gravação otimista de registros: criar, somar no registro do dia (em fila) e unificar repetidos.
 import { chamar } from "./api.js";
 import { aviso } from "./aviso.js";
-import { achaDoDia, ehTmp } from "./dados.js";
+import { achaDoDia, ehTmp, semNome } from "./dados.js";
 import { rotulo } from "./datas.js";
 import { S, renderizar } from "./estado.js";
 import { fimGravacao, inicioGravacao, novoTmp, salvaCache } from "./sync.js";
@@ -78,4 +78,15 @@ export async function unificar() {
     aviso(total ? `${total} registro(s) repetido(s) unificado(s) ✅` + (ignorados ? ` (${ignorados} grupo(s) ignorado(s): somariam mais de 1440 min)` : "") : "Nada para unificar: não há registros repetidos no mesmo dia e categoria.", true);
   } catch (e) { if (!e.login) aviso("Não concluiu a unificação: " + e.message, false); }
   finally { S.recarregar = true; fimGravacao(); }
+}
+
+// Quantos grupos de registros repetidos do mesmo dia/categoria existem (para o aviso na lista)
+export function contarRepetidos() {
+  const g = {};
+  for (const r of S.registros) {
+    if (r.externo || !semNome(r)) continue;
+    const k = r.data + "|" + r.categoria;
+    g[k] = (g[k] || 0) + 1;
+  }
+  return Object.values(g).filter((n) => n > 1).length;
 }

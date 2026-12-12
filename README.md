@@ -265,6 +265,18 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V97 · Página Tempo mais útil (12/12/2026)
+
+- **Desfazer exclusão**: apagou um registro por engano? o botão *Desfazer exclusão* aparece logo após o aviso (~25 s, neste aparelho).
+- **Página lembra onde você parou**: filtro de categoria dos últimos registros e seleção do mapa de calor ficam salvos no aparelho.
+- **CSV do período**: botão "Baixar período (CSV)" no Histórico exporta os registros da semana/mês abertos (Excel pt-BR, separador ";").
+- **Previsão de fechamento das metas**: além da projeção, os painéis de mês/ano dizem por volta de que dia a meta fecha no ritmo atual.
+- **Lacunas acionáveis**: cada lacuna agora oferece "Abrir este dia no formulário" (leva para Hoje com a data preenchida).
+- **Nota do dia** em "Hoje": diário rápido salvo apenas neste aparelho (não sobe para o Notion).
+- **Cronômetro**: vibra ao terminar a contagem regressiva e ganhou **Modo Pomodoro** (foco/pausa ajustáveis, alterna sozinho, salva cada bloco concluído e avisa na troca).
+- **Teclado nas abas**: ← → Home End entre Hoje/Histórico/Metas/Análises/Ajustes.
+- **Link compartilhável do dia**: cada quadrado do mapa de calor tem "Copiar link do dia" (`#dia=AAAA-MM-DD`) e abrir esse link prepara o formulário naquele dia.
+
 ### V96 · Página Tarefas mais útil (12/12/2026)
 
 - **Ações anunciadas para leitores de tela**: concluir, desfazer, pular, adicionar ao Meu dia, editar, excluir e criar agora são comunicadas com discrição ("Concluída: Trocar a lâmpada — volta segunda").

@@ -7,13 +7,17 @@ import { fmt } from "../formato.js";
 import { ehSem, estadoDia, metaDia, saldoTela, seqInfo, vezesSem, vz } from "../metas.js";
 import { curto, esc, pilula, pilulaTela } from "../ui.js";
 import { $ } from "../../lib/dom.js";
+import { contarRepetidos } from "../registros.js";
+import { ls } from "../ls.js";
 
 export function alternaLista() { S.listaCompleta = !S.listaCompleta; renderizar(); }
 
-// Filtro por categoria dos "últimos registros" ("" = todos). Estado local ao módulo:
-// sobrevive às re-renderizações da página sem poluir o estado global nem o Notion.
+// Filtro por categoria dos "últimos registros" ("" = todos). Persistido neste aparelho:
+// sobrevive a recarregamentos e fica fora do Notion de propósito.
+const FILTRO_LS = "tempo_filtro_cat";
 let filtroCat = "";
-export function setFiltroCat(c) { filtroCat = c || ""; renderizar(); }
+try { filtroCat = ls.get(FILTRO_LS, "") || ""; } catch {}
+export function setFiltroCat(c) { filtroCat = c || ""; try { ls.set(FILTRO_LS, filtroCat); } catch {} renderizar(); }
 
 
 export function renderHoje(mp, hoje, d0, iniAtual) {
@@ -96,11 +100,13 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
   // (chips no container reservado no HTML), que vale também para a lista estendida.
   const catOK = new Set(S.registros.map((r) => r.categoria));
   const presentes = CATS.filter((c) => catOK.has(c));
-  if (filtroCat && !catOK.has(filtroCat)) filtroCat = ""; // categoria saiu dos dados
+  if (filtroCat && !catOK.has(filtroCat)) { filtroCat = ""; try { ls.set(FILTRO_LS, ""); } catch {} } // categoria saiu dos dados
   const elFiltro = $("lista-filtro");
   if (elFiltro) {
     const chip = (rot, val) => `<button type="button" class="chip" aria-pressed="${val === filtroCat ? "true" : "false"}" data-ac="filtrarReg" data-a="${val}">${rot}</button>`;
-    elFiltro.innerHTML = chip("Todos", "") + presentes.map((c) => chip(c, c)).join("");
+    const dupN = contarRepetidos();
+    const hintDup = dupN ? `<span class="dchip warn" title="${dupN} grupo(s) de registros repetidos no mesmo dia e categoria. Use Unificar registros para juntá-los.">${dupN} repetido(s)</span>` : "";
+    elFiltro.innerHTML = hintDup + chip("Todos", "") + presentes.map((c) => chip(c, c)).join("");
   }
   const filtrados = S.registros.filter((r) => !filtroCat || r.categoria === filtroCat).sort((a, b) => b.data.localeCompare(a.data));
   const todos = filtrados.slice(0, 30), rec = S.listaCompleta ? todos : todos.slice(0, 6);

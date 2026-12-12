@@ -3,14 +3,15 @@ import { renderAnalises } from "./abas/analises.js";
 import { alternaLista, renderHoje, setFiltroCat } from "./abas/hoje.js";
 import { mudarMes } from "./abas/meses.js"; // reutilizado pelo Histórico
 import { irSemana, mudarSemana } from "./abas/semanas.js"; // reutilizados pelo Histórico
-import { renderHistorico } from "./abas/historico.js";
+import { exportarCSV, renderHistorico } from "./abas/historico.js";
 import { escolherRitmo, definirMinutos, salvarMetas, textoMeta } from "./ajustes.js";
 import { ABAS, COR, DIAS_BUSCA, ESTADO, PROD } from "./config.js";
-import { cronAlvo, cronCat, cronDescartar, cronIniciar, cronNome, cronParar, cronPausar, cronSetLivro, cronSetPaginas } from "./cronometro.js";
+import { cronAlvo, cronCat, cronDescartar, cronIniciar, cronNome, cronParar, cronPausar, cronSetLivro, cronSetPaginas, pomoLigar } from "./cronometro.js";
 import { porDia } from "./dados.js";
-import { addDias, hojeStr, inicioSemana, maxD } from "./datas.js";
+import { addDias, hojeStr, inicioSemana, maxD, rotulo } from "./datas.js";
+import { aviso } from "./aviso.js";
 import { S, hooks, renderizar } from "./estado.js";
-import { apagar, atualizaPrev, editar, porData, rapido, registrar, sairEdicao, sincronizaCamposLeitura, usarCat } from "./formulario.js";
+import { apagar, atualizaPrev, checarDesfazerApagado, editar, porData, rapido, registrar, sairEdicao, sincronizaCamposLeitura, usarCat } from "./formulario.js";
 import { ls } from "./ls.js";
 import { irAba } from "./navegacao.js";
 import { unificar } from "./registros.js";
@@ -49,6 +50,38 @@ hooks.login = mostrarLogin;
   iniciar();
 })();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+// Desfaz a última exclusão pendente neste aparelho (se ainda estiver na janela de 25 s)
+setTimeout(() => { try { checarDesfazerApagado(); } catch {} }, 1200);
+// Link compartilhável do dia (#dia=AAAA-MM-DD): prepara o formulário naquele dia
+(function () {
+  const mm = String(location.hash || "").match(/dia=(\d{4}-\d{2}-\d{2})/);
+  if (!mm) return;
+  const d = mm[1];
+  const aplicar = () => { const el = $("f-data"); if (el) { el.value = d; aviso(`Aberto para ${d.split("-").reverse().join("/")}`, true); } };
+  document.addEventListener("tempo:dados", aplicar, { once: true });
+  setTimeout(aplicar, 800);
+})();
+
+pomoLigar(); // controles do modo Pomodoro (foco/pausa)
+// Nota do dia (fica apenas neste aparelho — nada vai para o Notion)
+(function () {
+  const KEY = "tempo_notas", hoje = hojeStr();
+  const notas = (() => { try { return ls.get(KEY, {}); } catch { return {}; } })();
+  const box = document.createElement("details");
+  box.className = "card"; box.id = "nota-dia";
+  box.innerHTML = `<summary>Nota do dia <span class="mut">(só neste aparelho)</span></summary>
+    <textarea id="nota-txt" rows="3" placeholder="Como você usou seu tempo hoje? Anotações rápidas ficam salvas aqui." aria-label="Nota do dia"></textarea>
+    <div class="mut u-mt4" id="nota-ok"></div>`;
+  $("resumo-dia").insertAdjacentElement("afterend", box);
+  const ta = $("nota-txt"), ok = $("nota-ok");
+  ta.value = (notas && notas[hoje]) || "";
+  ta.addEventListener("input", () => {
+    notas[hoje] = ta.value;
+    try { ls.set(KEY, notas); } catch {}
+    ok.textContent = "Salva automaticamente ✔";
+    setTimeout(() => { ok.textContent = ""; }, 2000);
+  });
+})();
 
 /* ----- ações dos botões e eventos dos campos -----
    Substituem os onclick/onchange/oninput/onkeydown que ficavam no HTML: a CSP não permite handler inline.
@@ -100,6 +133,10 @@ window.ACOES = {
       el.disabled = false;
     }
   },
+  csvPeriodo: () => {
+    const r = exportarCSV();
+    aviso(`${r.n} registro(s) de ${rotulo(r.ini)} a ${rotulo(r.fim)} exportado(s) ✅`, true);
+  },
   exportarGraficos: async (el) => {
     const m = $("exp-msg");
     const dica = (t, tipo) => {
@@ -139,7 +176,9 @@ document.addEventListener("input", (e) => {
   else if (el.id && /^m\d+$/.test(el.id)) textoMeta(+el.id.slice(1));
   else if (el.id && /^d\d+_\d+$/.test(el.id)) el.closest(".dia-cel")?.classList.toggle("folga", el.value === "0");
 });
-document.getElementById("heat-cat").addEventListener("change", () => renderizar());
+const selHeat = $("heat-cat");
+try { const sal = ls.get("tempo_heat_cat", ""); if (sal && [...selHeat.options].some((o) => o.value === sal)) selHeat.value = sal; } catch {}
+selHeat.addEventListener("change", () => { try { ls.set("tempo_heat_cat", selHeat.value); } catch {} renderizar(); });
 document.addEventListener("change", (e) => { const el = e.target; if (el.id && /^f\d$/.test(el.id)) textoMeta(+el.id.slice(1)); });
 
 

@@ -10,6 +10,8 @@ import { ehSem, estadoDia, estadoDiaCombinado, metaDia, primeiroIni, quebrasSeq,
 import { alvo, calc, curto, esc, linhaQuebra } from "../ui.js";
 import { resumoHumano } from "../resumo.js";
 import { $ } from "../../lib/dom.js";
+import { aviso } from "../aviso.js";
+import { irAba } from "../navegacao.js";
 import { mediana } from "../../lib/estat.js";
 
 export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
@@ -235,7 +237,7 @@ function renderConsistencia(mp, hoje, d0, iniAtual) {
       <div class="rec-leg mut">${vazios} de ${esperados} dias esperados sem registro</div>
       ${atual ? `<div class="lac-now"><span class="dchip down">Agora: ${plural1(atual.n)} seguido${atual.n === 1 ? "" : "s"} sem registro</span></div>` : ""}
       <div class="lac-sub mut">Maiores lacunas (2+ dias)</div>
-      <div class="gchips">${gaps.length ? gaps.slice(0, 3).map((g) => `<span class="gchip" role="button" tabindex="0" data-gap="${esc(`${rotulo(g.ini)}–${rotulo(g.fim)}: ${g.n} dia(s) consecutivo(s) sem registro na categoria.`)}">${rotulo(g.ini)}–${rotulo(g.fim)} <b>${g.n} d</b></span>`).join("") : `<span class="mut">nenhuma</span>`}<div class="det gap-det" aria-live="polite" hidden></div></div>
+      <div class="gchips">${gaps.length ? gaps.slice(0, 3).map((g) => `<span class="gchip" role="button" tabindex="0" data-gap="${esc(`${rotulo(g.ini)}–${rotulo(g.fim)}: ${g.n} dia(s) consecutivo(s) sem registro na categoria.`)}" data-goto="${g.ini}" title="Detalhes e atalho para abrir este dia">${rotulo(g.ini)}–${rotulo(g.fim)} <b>${g.n} d</b></span>`).join("") : `<span class="mut">nenhuma</span>`}<div class="det gap-det" aria-live="polite" hidden></div></div>
       <div class="lac-sub mut">Pausas na sequência</div>
       ${quebras.length ? quebras.map(linhaQuebra).join("") : `<span class="mut">nenhuma no histórico</span>`}</div>`;
   }).join("") + calc("Ver cálculo", `${S.tol ? `Uma pausa só é contada depois de usar as ${S.tol} falta(s) tolerada(s) da semana.` : "Sem tolerância configurada."}<br><b>Lacuna</b> = dias esperados (meta &gt; 0) consecutivos sem nenhum minuto na categoria; folgas não contam nem interrompem. Só aparecem lacunas de 2 dias ou mais.<br><b>Pausa na sequência</b> = mesma regra da sequência atual: um dia abaixo da meta zera a sequência quando a tolerância semanal (${S.tol} por semana) já foi usada. Hoje nunca quebra, porque ainda dá tempo de bater a meta.<br>Metas semanais (N vezes por semana): a tira tem um quadrado por semana, e a sequência conta semanas seguidas cumpridas; a semana em andamento não quebra a sequência.`);
@@ -290,6 +292,17 @@ function detalheLacuna(e) {
   if (!det) return;
   det.textContent = btn.dataset.gap;
   det.hidden = false;
+  if (btn.dataset.goto) { // leva ao formulário já com a data da lacuna preenchida
+    const ir = document.createElement("button");
+    ir.type = "button"; ir.className = "sec peq"; ir.textContent = "→ Abrir este dia no formulário";
+    ir.addEventListener("click", () => {
+      const inp = $("f-data");
+      if (inp) inp.value = btn.dataset.goto;
+      irAba("hoje");
+      aviso(`Dia ${btn.dataset.goto.split("-").reverse().join("/")} aberto no formulário de registro.`);
+    });
+    det.appendChild(ir);
+  }
 }
 document.addEventListener("click", detalheLacuna);
 document.addEventListener("keydown", detalheLacuna);

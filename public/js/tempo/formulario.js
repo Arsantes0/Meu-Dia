@@ -156,9 +156,40 @@ async function apagarReg(id) {
   renderizar();
   try {
     await chamar("/api/registro?id=" + id, null, "DELETE");
-    salvaCache(); aviso("Registro apagado ✅", true);
+    salvaCache();
+    gravarSnapApagado(removido, pos);
+    aviso("Registro apagado ✅", true);
+    oferecerDesfazerApagado();
   } catch (e) {
     S.registros.splice(pos, 0, removido);
     if (!e.login) { S.recarregar = true; aviso(`Não apagou "${removido.nome || removido.categoria}" (restaurado na tela): ${e.message}`, false); }
   } finally { fimGravacao(); renderizar(); }
+}
+
+
+// ===== Desfazer exclusão de registro (fica só neste aparelho; expira em ~25 s) =====
+const APAGADO_KEY = "tempo_apagado";
+let timerUndo = null;
+const lerSnapApagado = () => { try { return ls.get(APAGADO_KEY, null); } catch { return null; } };
+const gravarSnapApagado = (v) => { try { v ? ls.set(APAGADO_KEY, v) : localStorage.removeItem(APAGADO_KEY); } catch {} };
+export function checarDesfazerApagado() {
+  const s = lerSnapApagado();
+  if (!s || !s.reg || Date.now() - (s.ts || 0) > 25_000) { gravarSnapApagado(null); return; }
+  oferecerDesfazerApagado(s);
+}
+function oferecerDesfazerApagado(snapArg) {
+  const m = $("msg"); if (!m) return;
+  if (timerUndo) clearTimeout(timerUndo);
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "sec peq"; b.textContent = "Desfazer exclusão";
+  b.addEventListener("click", () => {
+    const s = lerSnapApagado() || snapArg;
+    const reg = s && s.reg; if (!reg) return;
+    S.registros.splice(Math.min(S.registros.length, s.pos ?? S.registros.length), 0, reg);
+    gravarSnapApagado(null);
+    try { salvaCache(); } catch {}
+    b.remove(); renderizar(); aviso("Exclusão desfeita ✅", true);
+  });
+  m.appendChild(document.createTextNode(" ")); m.appendChild(b);
+  timerUndo = setTimeout(() => { gravarSnapApagado(null); b.remove(); }, 25_000);
 }

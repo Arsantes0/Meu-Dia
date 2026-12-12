@@ -8,6 +8,18 @@ function mostraDetalhe(el) {
   caixa.querySelectorAll('[data-det][aria-pressed="true"]').forEach((x) => x.setAttribute("aria-pressed", "false"));
   el.setAttribute("aria-pressed", "true");
   detSel[caixa.id] = el.dataset.k; p.textContent = el.dataset.det; p.hidden = false;
+  // Link direto do dia (mapa de calor): copia um endereço #dia=AAAA-MM-DD
+  if (caixa.id === "heat" && el.dataset.k) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "sec peq"; b.textContent = "🔗 Copiar link do dia";
+    b.addEventListener("click", () => {
+      const url = location.origin + location.pathname + "#dia=" + el.dataset.k;
+      const ok = () => { b.textContent = "Link copiado ✔"; setTimeout(() => { b.textContent = "🔗 Copiar link do dia"; }, 2500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok).catch(() => prompt("Copie este link:", url));
+      else prompt("Copie este link:", url);
+    });
+    p.appendChild(document.createTextNode(" ")); p.appendChild(b);
+  }
 }
 export function restauraDetalhes() {
   for (const [id, k] of Object.entries(detSel)) {

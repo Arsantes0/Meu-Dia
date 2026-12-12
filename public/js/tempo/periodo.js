@@ -2,7 +2,7 @@
 // mostra quanto falta, quanto precisa por dia para fechar a meta e quanto está acima do ritmo (ou da própria meta).
 import { COR, PROD } from "./config.js";
 import { soma } from "./dados.js";
-import { addDias, addMes, nDias } from "./datas.js";
+import { addDias, addMes, nDias, rotulo } from "./datas.js";
 import { S } from "./estado.js";
 import { ehSem, metaDia } from "./metas.js";
 import { fmt } from "./formato.js";
@@ -55,6 +55,11 @@ function painel(c, titulo, sub, ini, fim, meta, mp, hoje) {
   if (feito < meta && !p.passou) {
     linhas.push(`Faltam ${fmt(p.falta)} para a meta${p.porDia != null ? ` · precisa de ${fmt(p.porDia)} por dia nos ${p.diasRest} dia(s) restantes (contando hoje)` : ""}`);
     if (p.proj != null) linhas.push(`Projeção no ritmo atual: ${fmt(p.proj)} no período (${p.proj >= meta ? "bate a meta" : `${fmt(meta - p.proj)} a menos que a meta`})`);
+    if (p.d > 0 && p.feito > 0 && p.atrasado > 0) {
+      const ritmo = p.feito / p.d; // média por dia dentro do período
+      const diasPrev = Math.ceil((meta - p.feito) / ritmo);
+      linhas.push(`📅 Previsão pelo ritmo atual (~${fmt(ritmo)}/dia): fecharia por volta de ${rotulo(addDias(hoje, diasPrev))} (${diasPrev} dia(s) daqui)`);
+    }
   }
   return `<div class="cmp-cat">${cabeca}
     <div class="bar" aria-hidden="true"><i data-w="${pct}" data-bg="${feito >= meta ? "var(--ok)" : COR[c]}"></i></div>
