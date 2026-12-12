@@ -265,6 +265,18 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V96 · Página Tarefas mais útil (12/12/2026)
+
+- **Ações anunciadas para leitores de tela**: concluir, desfazer, pular, adicionar ao Meu dia, editar, excluir e criar agora são comunicadas com discrição ("Concluída: Trocar a lâmpada — volta segunda").
+- **Desfazer à prova de recarga**: o desfazer de uma conclusão dura além de atualizar a página (guarda os últimos 20 itens neste aparelho).
+- **"Volta dd/mm" nas recorrentes**: ao concluir uma tarefa que se repete, o próprio cartão mostra quando ela volta a vencer. O botão *Pular* ganhou aviso explicativo no título.
+- **Página lembra onde você parou**: filtros das abas Manutenção e Análises e a busca continuam como deixados neste aparelho; a URL passa a carregar a visão (`#manut?tipo=X&sit=Y`, `#analises?escopo=E`) para compartilhar.
+- **Contadores nas abas**: Todas, Manutenção e Meu dia exibem quantas pendências cada um guarda.
+- **Nova tarefa com prévia**: enquanto monta a regra, aparece abaixo do formulário quando cai o primeiro vencimento ("Começa qui, 18/12 · repete semanalmente").
+- **Análises com planejamento da semana**: novo painel "Próximos 7 dias por dia da semana", contando inclusive as execuções futuras das tarefas repetidas.
+- **Sugestões**: botão "Limpar concluídas" (com confirmação), mantendo as ativas intactas.
+- **Teclado nas abas**: ← → Home End navegam entre elas pelo padrão roving tabindex.
+
 ### V95.1 · Correção urgente — página Casa travando no carregamento (12/12/2026)
 
 - **Boot blindado**: os contadores das abas e a prévia do formulário de nova tarefa agora rodam protegidos — se qualquer peça nova falhar em algum aparelho, a página desenha mesmo assim (sem travar em "carregando").

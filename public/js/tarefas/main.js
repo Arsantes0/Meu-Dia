@@ -5,16 +5,32 @@ import { caixaDia, opcoesDia, tDia, telaDia } from "./abas/dia.js";
 import { telaHoje } from "./abas/hoje.js";
 import { atualizaFormManut, caixaManut, telaManutencao } from "./abas/manutencao.js";
 import { lerCache } from "./cache.js";
-import { REPETE } from "./config.js";
+import { MIN_MANUT, REPETE } from "./config.js";
 import { D, S, fecharEdicao, hooks, renderizar } from "./estado.js";
+import { ehManut } from "./dados.js";
 import { ajustaData, atualizaTipos, criar } from "./novo.js";
 import { mostrarLogin, sair } from "./sessao.js";
 import { carregar } from "./sync.js";
 import { hojeBR } from "../lib/datas.js";
 import { repeteRapido } from "../lib/repeticao-ui.js";
 {
-  const h0 = String(location.hash || "").replace(/^#/, "");
-  if (["hoje", "manut", "analises", "dia", "sugestoes"].includes(h0)) S.aba = h0;
+  // #aba?tipo=X&sit=Y / #analises?escopo=E (link compartilhável) + preferências salvas neste aparelho
+  const bruto = String(location.hash || "").replace(/^#/, "");
+  const [tabRaw, qs] = bruto.split("?");
+  if (["hoje", "manut", "analises", "dia", "sugestoes"].includes(tabRaw)) S.aba = tabRaw;
+  try { const b = sessionStorage.getItem("tarefas_busca"); if (b) S.busca = b; } catch {}
+  try {
+    const st = localStorage.getItem("tarefas_tipo_filtro"), ss = localStorage.getItem("tarefas_sit_filtro"), se = localStorage.getItem("tarefas_escopo_an");
+    if (st) S.tipoFiltro = st;
+    if (ss && ["Todas", "Pendentes", "Nunca feitas"].includes(ss)) S.sitFiltro = ss;
+    if (se && ["todas", "pontuais", "rotina", "manut"].includes(se)) S.anEscopo = se;
+  } catch {}
+  if (qs) {
+    const p = new URLSearchParams(qs);
+    if (p.has("tipo")) S.tipoFiltro = p.get("tipo");
+    if (p.has("sit")) S.sitFiltro = p.get("sit");
+    if (p.has("escopo")) S.anEscopo = p.get("escopo");
+  }
 }
 
 import { $, h } from "../lib/dom.js";
@@ -46,8 +62,37 @@ function renderDia() {
   opcoesDia();
   $("app").replaceChildren(...telaDia());
 }
+// contadores nas abas: o número chama a atenção sem precisar abrir nada
+function atualizaContadoresAbas() {
+  const abertas = D.tarefas.filter((t) => t.status !== "Feito");
+  const label = (base, n) => (n ? `${base} (${n})` : base);
+  $("t-hoje").textContent = label("Todas", abertas.length);
+  $("t-manut").textContent = label("Manutenção", abertas.filter(ehManut).length);
+  tDia.textContent = label("Meu dia", abertas.filter((t) => t.meuDia === D.hoje).length);
+}
+// mantém a URL e este aparelho alinhados com os filtros atuais (link compartilhável)
+let ultimoSyncUrl = "";
+function sincronizarURL() {
+  const partes = [];
+  if (S.aba === "manut") {
+    if (S.tipoFiltro && S.tipoFiltro !== "Todas") partes.push("tipo=" + encodeURIComponent(S.tipoFiltro));
+    if (S.sitFiltro && S.sitFiltro !== "Todas") partes.push("sit=" + encodeURIComponent(S.sitFiltro));
+  }
+  if (S.aba === "analises" && S.anEscopo && S.anEscopo !== "todas") partes.push("escopo=" + encodeURIComponent(S.anEscopo));
+  const alvo = "#" + S.aba + (partes.length ? "?" + partes.join("&") : "");
+  if (alvo === ultimoSyncUrl) return;
+  ultimoSyncUrl = alvo;
+  try { history.replaceState(null, "", alvo); } catch {}
+  try {
+    localStorage.setItem("tarefas_tipo_filtro", S.tipoFiltro || "Todas");
+    localStorage.setItem("tarefas_sit_filtro", S.sitFiltro || "Todas");
+    localStorage.setItem("tarefas_escopo_an", S.anEscopo || "todas");
+  } catch {}
+}
 function render() {
   if (!S.logado || !S.temDados || S.arrastando) return;
+  atualizaContadoresAbas();
+  sincronizarURL();
   const dia = S.aba === "dia";
   tDia.setAttribute("aria-selected", String(dia));
   caixaDia.hidden = !dia;
@@ -61,13 +106,33 @@ $("t-hoje").before(tDia);
 $("app").before(caixaManut);
 $("app").before(caixaDia);
 
-const buscaBox = campoBusca({ onInput: (v) => { S.busca = v; renderizar(); } });
+const buscaBox = campoBusca({
+  valor: S.busca || "",
+  onInput: (v) => { S.busca = v; try { sessionStorage.setItem("tarefas_busca", v); } catch {} renderizar(); },
+});
 document.querySelector(".pg-tarefas nav[role=tablist]").before(buscaBox);
 
-$("t-hoje").onclick = () => { S.aba = "hoje"; try { history.replaceState(null, "", "#hoje"); } catch {} fecharEdicao(); renderizar(); };
-$("t-manut").onclick = () => { S.aba = "manut"; try { history.replaceState(null, "", "#manut"); } catch {} fecharEdicao(); renderizar(); };
-$("t-analises").onclick = () => { S.aba = "analises"; try { history.replaceState(null, "", "#analises"); } catch {} fecharEdicao(); renderizar(); };
-$("t-sug").onclick = () => { S.aba = "sugestoes"; try { history.replaceState(null, "", "#sugestoes"); } catch {} fecharEdicao(); renderizar(); };
+const mudaAba = (a) => { S.aba = a; fecharEdicao(); renderizar(); }; // a URL é atualizada no render (sincronizarURL)
+$("t-hoje").onclick = () => mudaAba("hoje");
+$("t-manut").onclick = () => mudaAba("manut");
+$("t-analises").onclick = () => mudaAba("analises");
+$("t-sug").onclick = () => mudaAba("sugestoes");
+{ // navegação por teclado entre as abas (← → Home End), padrão roving tabindex
+  const nav = document.querySelector(".pg-tarefas nav[role=tablist]");
+  if (nav) nav.addEventListener("keydown", (e) => {
+    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) return;
+    const bs = [...nav.querySelectorAll("button")];
+    if (!bs.length) return;
+    const i0 = bs.indexOf(document.activeElement);
+    let j = i0 < 0 ? 0
+      : e.key === "ArrowRight" ? (i0 + 1) % bs.length
+      : e.key === "ArrowLeft" ? (i0 - 1 + bs.length) % bs.length
+      : e.key === "Home" ? 0 : bs.length - 1;
+    e.preventDefault();
+    bs[j].focus();
+    bs[j].click();
+  });
+}
 $("recarregar").onclick = () => { if (!S.logado) return; mostrarErro(null); carregar(true); };
 $("sair").onclick = sair;
 $("novo").addEventListener("submit", criar);

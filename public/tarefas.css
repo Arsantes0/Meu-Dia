@@ -92,3 +92,7 @@ details.sug{margin-top:var(--e2)}
 .tira-emdia .td-regua>i{display:block;height:100%}
 .tira-emdia .td-seg-ok{background:var(--ok)}
 .tira-emdia .td-seg-pend{background:var(--warn)}
+
+/* Utilitário para anúncios ao vivo (leitor de tela) */
+.u-oculto{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#novo-prev{font-size:.83rem}

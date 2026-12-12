@@ -2,7 +2,7 @@
 import { excluir } from "./acoes.js";
 import { PRIORIDADES, R, STATUS } from "./config.js";
 import { troca, tiposFormulario } from "./dados.js";
-import { D, S, anterior, fecharEdicao, renderizar } from "./estado.js";
+import { D, S, anterior, anunciar, fecharEdicao, renderizar } from "./estado.js";
 import { chamar, fimGravacao, inicioGravacao } from "./sync.js";
 import { campo } from "./ui.js";
 import { botaoLimpar, campoDataLimpavel, confirmar, h } from "../lib/dom.js";
@@ -76,6 +76,7 @@ async function salvarEdicao(ev, id, inicial) {
   try {
     const r = await chamar(R + "/editar", { id, ...mudou });
     troca(id, r.tarefa); anterior.delete(id); if (S.editId === id) fecharEdicao();
+    anunciar(`Salva: ${atual.nome}`);
   } catch (e) { botoes.forEach((b) => (b.disabled = false)); if (!e.login) { S.recarregar = true; mostrarErro(e); } }
   finally { fimGravacao(); }
 }

@@ -9,6 +9,7 @@ export const campo = (rot, el) => h("label", {}, rot, el);
 export function btnPular(t) {
   if (!(t.ciclo > 0) || t.ultima === D.hoje) return null;
   return h("button", { type: "button", class: "btn sec peq", disabled: t.pend ? "" : false, "aria-label": "Pular: " + t.nome,
+    title: "Pula até o próximo vencimento sem registrar como feita",
     onclick: (e) => confirmar(e.currentTarget, () => pular(t.id)) }, "Pular");
 }
 // Botão de colocar/tirar do Meu dia (só aparece se a coluna "Meu dia" existir no Notion)

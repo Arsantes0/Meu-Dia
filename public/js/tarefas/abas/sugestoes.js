@@ -85,6 +85,16 @@ function remover(id) {
   tentarSalvar("Sugestão apagada.");
 }
 
+// Limpa apenas as sugestões já concluídas (mantém o que está ativo)
+function limparConcluidas() {
+  const n = lista.filter((x) => x.estado === "concluida").length;
+  if (!n) { aviso("Não há sugestões concluídas para limpar."); return; }
+  lista = lista.filter((x) => x.estado !== "concluida");
+  editandoId = null;
+  renderizar();
+  tentarSalvar(`Removidas ${n} sugestão(ões) concluída(s).`);
+}
+
 function iniciarEdicao(id) { editandoId = id; renderizar(); }
 function cancelarEdicao() { editandoId = null; renderizar(); }
 function salvarEdicao(id, novoTexto) {
@@ -186,6 +196,7 @@ export function telaSugestoes() {
     h("span", { class: "sug-acoes" },
       h("button", { class: "btn sec peq", type: "button", onclick: copiarAtivas }, "Copiar texto"),
       h("button", { class: "btn sec peq", type: "button", onclick: baixarAtivas }, "⬇ Exportar ativas (.md)"),
+      h("button", { class: "btn sec peq", type: "button", onclick: (e) => confirmar(e.currentTarget, limparConcluidas, "Confirmar limpeza?") }, "Limpar concluídas"),
     ),
   ));
   blocos.push(h("p", { class: "mut", id: "sug-aviso" }, avisoTexto));

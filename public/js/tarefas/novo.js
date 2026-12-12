@@ -1,9 +1,9 @@
 // Formulário de topo "Nova tarefa".
 import { R } from "./config.js";
 import { troca, tiposFormulario } from "./dados.js";
-import { D, S, renderizar } from "./estado.js";
+import { D, S, anunciar, renderizar } from "./estado.js";
 import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "./sync.js";
-import { somaDias } from "../lib/datas.js";
+import { DIAS_CURTO, fmt, somaDias } from "../lib/datas.js";
 import { $, h } from "../lib/dom.js";
 import { mostrarErro } from "../lib/erro.js";
 import { primeiraData } from "../lib/repeticao.js";
@@ -26,6 +26,7 @@ export async function criar(ev) {
   try {
     const r = await chamar(R + "/criar", envio);
     troca(tmp.id, r.tarefa);
+    anunciar(`Criada: ${nome}`);
   } catch (e) {
     D.tarefas = D.tarefas.filter((t) => t.id !== tmp.id);
     if (!e.login && !form.elements.nome.value) for (const [k, val] of Object.entries(v)) form.elements[k].value = val;
@@ -42,3 +43,24 @@ export function atualizaTipos() {
   sel.value = tipos.includes(atual) ? atual : "";
   sel.dataset.l = tipos.join("|");
 }
+// Prévia do primeiro vencimento no formulário "Nova tarefa"
+function atualizaPrevNova() {
+  const out = $("novo-prev"); if (!out) return;
+  const f = $("novo").elements, q = f.quando.value;
+  const rep = repeteDoRapido(Object.fromEntries(new FormData(f)));
+  if (q === "sem") {
+    out.textContent = rep.repete ? "Primeira vez: " + fmt(primeiraData(rep.repete, D.hoje)) + " — vence na primeira data marcada." : "Sem data: fica fora das listas até você definir um vencimento em Editar.";
+    return;
+  }
+  const data = q === "amanha" ? somaDias(D.hoje, 1) : q === "data" ? (f.data.value || "") : D.hoje;
+  if (!data) { out.textContent = "Escolha a data do primeiro vencimento."; return; }
+  const wd = DIAS_CURTO[new Date(data + "T00:00:00Z").getUTCDay()];
+  const extra = rep.repete ? " · repetição conforme os dias marcados." : rep.ciclo ? ` · repete a cada ${rep.ciclo} dia(s).` : "";
+  out.textContent = `Começa ${wd}, ${fmt(data)}${extra}`;
+}
+try { // nunca trava o início da página se algo aqui falhar
+  const f = $("novo");
+  f.addEventListener("change", atualizaPrevNova);
+  f.addEventListener("input", atualizaPrevNova);
+  atualizaPrevNova();
+} catch {}

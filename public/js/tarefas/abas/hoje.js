@@ -27,6 +27,8 @@ export function itemHoje(t) {
     const r = dias(D.hoje, t.venc);
     prazo = r < 0 ? h("span", { class: "prazo atraso cnt" }, `${pendenteHa(-r)} (${fmt(t.venc)})`)
       : r === 0 ? h("span", { class: "prazo hoje" }, "vence hoje") : h("span", {}, "vence " + fmt(t.venc));
+  } else if (feito && (t.ciclo > 0 || Boolean(t.repete)) && t.venc) {
+    prazo = h("span", {}, "volta " + fmt(t.venc));
   }
   const resto = [t.tipo, ...t.comodos].filter(Boolean).join(" · ");
   return h("div", { class: "item" + (feito ? " feito" : "") + (fazendo ? " fazendo" : "") + (t.pend ? " pend" : "") },

@@ -2,7 +2,25 @@
 import { LS_ORD, MODOS_ORDEM } from "./config.js";
 
 export const D = { hoje: "", tarefas: [] };   // dados vindos do servidor
-export const anterior = new Map();            // estado antes de concluir (para desfazer nesta sessão)
+// estado antes de concluir (para desfazer): sobrevive a recargas da página neste aparelho
+const ANTERIOR_KEY = "tarefas_desfazer";
+let _anteriores = new Map();
+try { _anteriores = new Map(JSON.parse(localStorage.getItem(ANTERIOR_KEY) || "[]").map(({ id, v }) => [id, v])); } catch {}
+function persistirAnteriores() {
+  try { localStorage.setItem(ANTERIOR_KEY, JSON.stringify([..._anteriores.entries()].slice(-20).map(([id, v]) => ({ id, v })))); } catch {}
+}
+export const anterior = {
+  get: (id) => _anteriores.get(id),
+  has: (id) => _anteriores.has(id),
+  set: (id, v) => { _anteriores.set(id, v); persistirAnteriores(); },
+  delete: (id) => { _anteriores.delete(id); persistirAnteriores(); },
+  clear: () => { _anteriores.clear(); try { localStorage.removeItem(ANTERIOR_KEY); } catch {} },
+};
+// anúncio para leitores de tela (concluir, desfazer, pular…)
+export const anunciar = (txt) => {
+  const el = document.getElementById("tarefas-live"); if (!el) return;
+  el.textContent = ""; setTimeout(() => { el.textContent = txt; }, 40);
+};
 export const S = {                            // estado da tela e do carregamento
   aba: "dia", tipoFiltro: "Todas", sitFiltro: "Todas", anEscopo: "todas",
   editId: null, formAtual: null,              // o formulário de edição é reaproveitado entre redesenhos

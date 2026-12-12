@@ -3,7 +3,8 @@ import { EM_BREVE, ESCOPOS_AN } from "../config.js";
 import { atrasada, ehManut, ehRotina, feitaHoje, rotuloRepete, situacao } from "../dados.js";
 import { abrirEdicao } from "../edicao.js";
 import { D, S, renderizar } from "../estado.js";
-import { dias, fmt } from "../../lib/datas.js";
+import { dias, fmt, somaDias } from "../../lib/datas.js";
+import { proximaDe } from "../../lib/repeticao.js";
 import { $, h } from "../../lib/dom.js";
 import { plural } from "../../lib/formato.js";
 import { caixaResumo, pendenteHa } from "../../lib/resumo.js";
@@ -109,6 +110,27 @@ export function telaAnalises() {
         h("span", { class: "an-tag" }, `${c.nome}: ${c.total}${c.atrasadas ? ` (${c.atrasadas} pend.)` : ""}`))))
       : h("div", { class: "an-sub" }, "Nenhuma tarefa recorrente neste recorte."));
 
+  // Planejamento da semana: onde caem os próximos vencimentos (7 dias), dia por dia
+  const fim = somaDias(D.hoje, 7);
+  const nomesDia = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  const contagem = new Array(7).fill(0);
+  let totalSemana = 0;
+  for (const t of abertas) {
+    const vistos = [];
+    if (t.repete) {
+      let cur = proximaDe(t, somaDias(D.hoje, -1)); // primeira ocorrência a partir de hoje
+      for (let i = 0; i < 40 && cur && cur <= fim; i++) { vistos.push(cur); cur = proximaDe(t, cur); }
+    } else if (t.venc && t.venc >= D.hoje && t.venc <= fim) vistos.push(t.venc);
+    for (const d of vistos) { contagem[new Date(d + "T00:00:00Z").getUTCDay()]++; totalSemana++; }
+  }
+  const cardSemana = h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, "Próximos 7 dias por dia da semana"),
+    totalSemana
+      ? h("div", { class: "an-grade" }, contagem.map((n, i) => h("div", { class: "an-st" },
+          h("b", {}, String(n)), h("span", {}, nomesDia[i]))))
+      : h("div", { class: "an-sub" }, "Nenhum vencimento previsto para os próximos 7 dias neste recorte."),
+    totalSemana ? h("div", { class: "an-sub mut" }, `${plural(totalSemana, "vencimento", "vencimentos")} previsto(s) entre ${fmt(D.hoje)} e ${fmt(fim)} · tarefas repetidas contam cada nova execução.`) : null);
+
   // Quebra por Prioridade, Tipo e Cômodo
   const agrega = (lista, chaveFn) => {
     const mp = new Map();
@@ -164,6 +186,6 @@ export function telaAnalises() {
     atras.length ? `${plural(atras.length, "tarefa está", "tarefas estão")} com a data já passada. Vale reagendar ou escolher uma para fazer hoje.` : "Nenhuma tarefa está com a data passada. O que está aberto cabe no calendário.",
     feitasHoje.length ? `Hoje você já concluiu ${plural(feitasHoje.length, "tarefa", "tarefas")}.` : hojeVenc.length ? `${plural(hojeVenc.length, "tarefa vence", "tarefas vencem")} hoje.` : "Nada vence hoje.",
   ];
-  return [...seletor, caixaResumo(frases), cardResumo, cardCiclos, ...cardsGrupos, cardGargalos].filter(Boolean);
+  return [...seletor, caixaResumo(frases), cardResumo, cardCiclos, cardSemana, ...cardsGrupos, cardGargalos].filter(Boolean);
 }
 const emDiaOrFeitasCount = (abertas, feitas) => abertas.filter((t) => t.venc && t.venc > D.hoje).length + feitas.length;
