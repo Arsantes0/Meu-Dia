@@ -1,6 +1,7 @@
 // Autoavaliação do anteprojeto pelo barema: nota de 0 a 5 em cada critério, com histórico para ver a evolução entre versões.
 // Para seguir o barema oficial do edital (critérios e pesos), edite CRITERIOS: [chave de 2 a 12 letras minúsculas, nome, o que olhar].
 import { salvarCfg } from "./acoes.js";
+import { oferecerDesfazer } from "./desfazer.js";
 import { D } from "./estado.js";
 import { campo, regua, tag } from "./ui.js";
 import { confirmar, detalhes, h } from "../lib/dom.js";
@@ -32,7 +33,7 @@ export function painelBarema() {
     detalhes("novaAval", "Nova autoavaliação", [formAval(ult)]),
     hist.length ? detalhes("histAval", `Histórico (${hist.length})`, [...hist].reverse().map((e) => h("div", { class: "item" },
       h("div", { class: "corpo" }, h("div", { class: "nome" }, `${dataBR(e.d)} · ${pct(e)}%`), e.o ? h("div", { class: "meta" }, e.o) : null),
-      h("button", { class: "btn sec peq", "aria-label": "Apagar autoavaliação", onclick: (ev) => confirmar(ev.currentTarget, () => salvarCfg({ barema: hist.filter((x) => x !== e) })) }, "Apagar")))) : null);
+      h("button", { class: "btn sec peq", "aria-label": "Apagar autoavaliação", onclick: (ev) => confirmar(ev.currentTarget, async () => { const idx = hist.indexOf(e), antes = e; if (await salvarCfg({ barema: hist.filter((x) => x !== e) })) oferecerDesfazer("Autoavaliação apagada.", async () => { const r = [...hist]; r.splice(idx, 0, antes); await salvarCfg({ barema: r.slice(-30) }); }); }) }, "Apagar")))) : null);
 }
 
 function formAval(ult) {

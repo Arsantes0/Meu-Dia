@@ -129,6 +129,7 @@ export async function rotasEstudo(c) {
     const b = await corpo(req), atual = limpaConfig((await lerConfig(env)) || {}), base = { ...(atual.estudo || {}) };
     if (b.semana !== undefined) base.semana = b.semana;
     if (b.barema !== undefined) base.barema = b.barema;
+    if (b.mestrado !== undefined) base.mestrado = b.mestrado;
     const est = limpaEstudo(base), cfg = { ...atual };
     if (Object.keys(est).length) cfg.estudo = est; else delete cfg.estudo;
     await gravaConfig(env, cfg);

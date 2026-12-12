@@ -1,12 +1,12 @@
 // Aba Estudar: meta do dia, cronômetro, últimos 7 dias e registro manual.
-import { apagarSessao, registrarSessao } from "../acoes.js";
+import { ajustarMetaDia, apagarSessao, registrarSessao } from "../acoes.js";
 import { DSEM, TIPOS } from "../config.js";
 import { cronometro } from "../cronometro.js";
 import { assuntoPor, corMateria, nomeDia, sequencia } from "../dados.js";
-import { D, IDX, S } from "../estado.js";
+import { D, IDX, S, irAba, renderizar } from "../estado.js";
 import { NOTAS, nomeNota } from "../revisao.js";
 import { anel, opcoesAssunto, regua } from "../ui.js";
-import { somaDias } from "../../lib/datas.js";
+import { fmt, somaDias } from "../../lib/datas.js";
 import { $, confirmar, detalhes, h } from "../../lib/dom.js";
 import { mostrarErro } from "../../lib/erro.js";
 import { hm, plural } from "../../lib/formato.js";
@@ -18,9 +18,37 @@ export function telaEstudar() {
       h("div", { class: "hoje-txt" }, h("b", { class: "grande" }, hm(feitos), h("small", {}, ` de ${hm(S.metaDia)} hoje`)),
         h("span", { class: "pill cnt " + (seq ? "ok" : "none") }, seq ? `🔥 ${plural(seq, "dia seguido", "dias seguidos")}` : "Nova sequência começa hoje"))),
     h("div", { class: "linha-info mut" }, ok ? `✅ Meta de hoje batida${feitos > S.metaDia ? ` · +${hm(feitos - S.metaDia)}` : ""}` : `Faltam ${hm(S.metaDia - feitos)} para a meta`));
-  return [painel, cronometro(), ...semana(), ...(porMateria() || []),
+  return [painel, painelMetaRapida(), avisoProx(), cronometro(), ...semana(), ...(porMateria() || []),
     detalhes("manual", "Registrar manualmente", [formManual()]),
     detalhes("recentes", "Sessões recentes", listaSessoes())];
+}
+// Ajuste rápido da meta do dia (mesma configuração sincronizada que a página Tempo lê).
+function painelMetaRapida() {
+  return h("div", { class: "painel", style: "padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap" },
+    h("span", { class: "mut" }, "Meta de hoje:"),
+    h("b", { class: "grande" }, hm(S.metaDia)),
+    h("span", { style: "display:flex;gap:6px" },
+      h("button", { class: "btn sec peq", onclick: () => ajustarMetaDia(-15) }, "−15 min"),
+      h("button", { class: "btn sec peq", onclick: () => ajustarMetaDia(15) }, "+15 min")));
+}
+// Banner comemorativo quando a meta diária foi cruzada hoje.
+function metaBanner() {
+  if (!S.avisoMetaBatida) return null;
+  return h("div", { class: "painel", style: "border-left:4px solid var(--warn,#e6a23c);padding:10px 12px" },
+    h("div", { class: "tit" }, "🎉 Meta batida hoje!"),
+    h("div", { class: "mut" }, "Você cruzou sua meta diária de estudo. Bom trabalho."),
+    h("button", { class: "btn sec peq", onclick: () => { S.avisoMetaBatida = false; renderizar(); } }, "Obrigado 💚"));
+}
+// Banner com a próxima revisão recém-agendada (aparece logo após um registro).
+function avisoProx() {
+  const p = S.proxAviso;
+  if (!p) return null;
+  return h("div", { class: "painel", style: "border-left:4px solid var(--primary);padding:10px 12px" },
+    h("div", { class: "tit" }, `🔁 Próxima revisão de ${p.titulo}`),
+    h("div", { class: "mut" }, `agendada para ${fmt(p.prox)}${p.intervalo ? ` · intervalo atual: ${Math.round(p.intervalo)} dias` : ""}`),
+    h("div", { style: "display:flex;gap:8px;margin-top:8px" },
+      h("button", { class: "btn sec peq", onclick: () => irAba("plano") }, "Ver no Plano"),
+      h("button", { class: "btn sec peq", onclick: () => { S.proxAviso = null; renderizar(); } }, "Fechar")));
 }
 function semana() {
   const dd = Array.from({ length: 7 }, (_, i) => somaDias(D.hoje, i - 6)), max = Math.max(S.metaDia, ...dd.map((d) => IDX.dia[d] || 0), 1);

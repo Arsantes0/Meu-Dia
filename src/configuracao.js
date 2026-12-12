@@ -72,6 +72,20 @@ export function limpaEstudo(e, estrito = true) {
     }
     if (Object.keys(s).length) out.semana = s;
   }
+  if (e.mestrado != null) { // datas das fases do roteiro configuráveis pela interface
+    if (typeof e.mestrado !== "object" || Array.isArray(e.mestrado)) erro("Dados do roteiro inválidos");
+    const ent = e.mestrado.datas && typeof e.mestrado.datas === "object" && !Array.isArray(e.mestrado.datas) ? Object.entries(e.mestrado.datas).slice(0, 40) : [];
+    const dd = {};
+    for (const [nome, v] of ent) {
+      const k = String(nome).trim().slice(0, 60);
+      if (!k || !v || typeof v !== "object") continue;
+      const o = {};
+      if (typeof v.ini === "string" && dataOk(v.ini)) o.ini = v.ini;
+      if (typeof v.fim === "string" && dataOk(v.fim)) o.fim = v.fim;
+      if (Object.keys(o).length) dd[k] = o;
+    }
+    if (Object.keys(dd).length) out.mestrado = { datas: dd };
+  }
   if (e.barema != null) {
     if (!Array.isArray(e.barema) || e.barema.length > 30) erro("Histórico de autoavaliações inválido (máximo 30)");
     const b = [];

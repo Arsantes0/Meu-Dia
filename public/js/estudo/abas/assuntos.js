@@ -1,21 +1,24 @@
 // Aba Assuntos: lista por matéria, edição e cadastro.
-import { apagarAssunto, avaliarRevisao, contarItem, mudarAssunto, novoAssunto } from "../acoes.js";
+import { apagarAssunto, avaliarRevisao, contarItem, duplicarAssunto, mudarAssunto, novoAssunto } from "../acoes.js";
 import { COR_STATUS, STATUS } from "../config.js";
 import { corMateria, estadoPrazo, estadoRev } from "../dados.js";
 import { D, IDX, S, renderizar } from "../estado.js";
 import { alternaAval, campo, fmtIv, painelNota, regua, tag } from "../ui.js";
 import { campoDataLimpavel, confirmar, detalhes, h } from "../../lib/dom.js";
+import { campoBusca, normaliza } from "../../lib/busca-tarefa.js";
 import { mostrarErro } from "../../lib/erro.js";
 import { hm, plural } from "../../lib/formato.js";
 
 export function telaAssuntos() {
   const cont = { Todos: D.assuntos.length }; for (const s of STATUS) cont[s] = D.assuntos.filter((a) => a.status === s).length;
-  const filtros = h("div", {}, h("div", { class: "filtro" }, "Status"), h("div", { class: "chips", role: "group", "aria-label": "Filtrar por status" }, ["Todos", ...STATUS].map((s) => h("button", { type: "button", class: "chip", "aria-pressed": String(S.filtro === s), onclick: () => { S.filtro = s; renderizar(); } }, `${s} · ${cont[s]}`))));
+  const termo = normaliza(S.buscarAssunto);
+  const busca = campoBusca({ valor: S.buscarAssunto, placeholder: "Buscar por título ou matéria…", onInput: (v) => { S.buscarAssunto = v; renderizar(); } });
+  const filtros = h("div", {}, busca, h("div", { class: "filtro" }, "Status"), h("div", { class: "chips", role: "group", "aria-label": "Filtrar por status" }, ["Todos", ...STATUS].map((s) => h("button", { type: "button", class: "chip", "aria-pressed": String(S.filtro === s), onclick: () => { S.filtro = s; try { localStorage.setItem("estudo_filtro_status", s); history.replaceState(null, "", "#" + S.aba + (s !== "Todos" ? "?filtro=" + encodeURIComponent(s) : "")); } catch {} renderizar(); } }, `${s} · ${cont[s]}`))));
   const grupos = {};
   for (const a of D.assuntos) (grupos[a.materia || ""] ||= []).push(a);
   const chaves = Object.keys(grupos).sort((x, y) => (x === "" ? 1 : y === "" ? -1 : x.localeCompare(y, "pt-BR")));
   const blocos = chaves.map((m) => {
-    const todos = grupos[m], vis = todos.filter((a) => S.filtro === "Todos" || a.status === S.filtro);
+    const todos = grupos[m], vis = todos.filter((a) => (S.filtro === "Todos" || a.status === S.filtro) && (!termo || normaliza(a.titulo).includes(termo) || normaliza(a.materia).includes(termo)));
     if (!vis.length) return null;
     const dom = todos.filter((a) => a.status === "Dominado").length, min = todos.reduce((s, a) => s + (IDX.assunto[a.id] || 0), 0);
     return h("section", { class: "materia" },
@@ -38,7 +41,7 @@ function cartaoAssunto(a) {
     a.status !== "Dominado" && a.prox && a.intervalo ? tag("neu", `⏳ intervalo ${fmtIv(a.intervalo)}`, "Intervalo atual entre revisões") : null,
     a.facil && a.facil < 1.8 ? tag("warn", "⚠️ difícil", "Você tem errado ou achado difícil; as revisões ficam mais frequentes") : null].filter(Boolean);
   const alertaLinhas = [rev && rev[0] === "pend" ? tag("pend", "⏰ Revisão atrasada") : null, pz && pz[0] === "pend" ? tag("pend", "🎯 Prazo vencido") : null].filter(Boolean);
-  return h("div", { class: "item col" + (rev && rev[0] === "pend" ? " atraso" : "") },
+  return h("div", { class: "item col" + (rev && rev[0] === "pend" ? " atraso" : ""), "data-asid": a.id },
     h("div", { class: "topo" }, h("div", { class: "nome" }, a.titulo),
       h("select", { "aria-label": "Status de " + a.titulo, onchange: (e) => mudarAssunto(a.id, { status: e.target.value }) }, STATUS.map((s) => h("option", { value: s, selected: s === a.status ? "" : false }, s)))),
     a.meta ? h("div", { class: "prog" }, regua((min / a.meta) * 100, "var(--primary)"), h("span", { class: "meta" }, `${hm(min)} de ${hm(a.meta)}`)) : h("div", { class: "meta" }, min ? `${hm(min)} estudados` : "Ainda sem sessões"),
@@ -49,6 +52,7 @@ function cartaoAssunto(a) {
       a.metaItens ? [h("button", { class: "btn sec peq", "aria-label": "Menos um " + (a.unidade || "item"), disabled: (a.feitos || 0) <= 0 ? "" : false, onclick: () => contarItem(a, -1) }, "−1"),
         h("button", { class: "btn peq", "aria-label": "Mais um " + (a.unidade || "item"), onclick: () => contarItem(a, 1) }, "+1")] : null, btnRev,
       h("button", { class: "btn sec peq", onclick: () => { S.editId = a.id; renderizar(); } }, "Editar"),
+      h("button", { class: "btn sec peq", "aria-label": "Duplicar " + a.titulo, onclick: () => duplicarAssunto(a) }, "Duplicar"),
       h("button", { class: "btn sec peq", onclick: (e) => confirmar(e.currentTarget, () => apagarAssunto(a.id)) }, "Apagar")),
     S.avalId === a.id ? painelNota(a, (n, m) => avaliarRevisao(a, n, m), true) : null);
 }

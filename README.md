@@ -265,6 +265,38 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V101 · Página Estudo mais útil (12/12/2026)
+
+Melhorias aplicadas na página Estudo (itens 1 a 14 das sugestões), seguindo os padrões já usados em Casa/Tarefas/Tempo/Leitura:
+
+- **Acessibilidade**: área ao vivo (`aria-live`) com anúncios de sessão registrada, próxima revisão agendada, item ±1, assuntos salvos, exclusões desfeitas etc.
+- **Desfazer** nas ações destrutivas: apagar sessão de estudo, descartar cronômetro, apagar assunto e apagar autoavaliação do barema (toast com botão por ~20 s).
+- **Continuidade**: filtros de status (Assuntos), janela das Análises e tipo do cronômetro persistem no aparelho e aparecem na URL compartilhável (`#assuntos?filtro=…`, `#analises?janela=…`).
+- **Teclado**: navegar entre as abas com ← → Home End.
+- **Busca nos Assuntos** por título/matéria.
+- **Análises**: botões “Abrir” (destaca o cartão na aba Assuntos) e exportação CSV do recorte (com linha de totais).
+- **Feedback pós-registro**: pill “próxima revisão em…” e banner comemorativo quando cruza a meta diária (+ vibração única no dia); ajuste rápido da meta ±15 min (config sincronizada).
+- **Plano**: calendário com revisões em vermelho e prazos em azul + aviso de vencidas.
+- **Simulado**: modo tela cheia com contador grande que registra como tipo “Simulado”.
+- **Roteiro do mestrado configurável**: datas das fases editáveis pela interface (salvas na configuração sincronizada).
+- **Duplicar assunto** para manter histórico separado por fase/versão.
+
+### V101 · Página Estudo mais útil (12/12/2026)
+
+Melhorias aplicadas na página Estudo (itens 1 a 14 das sugestões), seguindo os padrões já usados em Casa/Tarefas/Tempo/Leitura:
+
+- **Acessibilidade**: área ao vivo (`aria-live`) com anúncios de sessão registrada, próxima revisão agendada, item ±1, assuntos salvos, exclusões desfeitas etc.
+- **Desfazer** nas ações destrutivas: apagar sessão de estudo, descartar cronômetro, apagar assunto e apagar autoavaliação do barema (toast com botão por ~20 s).
+- **Continuidade**: filtros de status (Assuntos), janela das Análises e tipo do cronômetro persistem no aparelho e aparecem na URL compartilhável (`#assuntos?filtro=…`, `#analises?janela=…`).
+- **Teclado**: navegar entre as abas com ← → Home End.
+- **Busca nos Assuntos** por título/matéria.
+- **Análises**: botões “Abrir” (destaca o cartão na aba Assuntos) e exportação CSV do recorte (com linha de totais).
+- **Feedback pós-registro**: pill “próxima revisão em…” e banner comemorativo quando cruza a meta diária (+ vibração única no dia); ajuste rápido da meta ±15 min (config sincronizada).
+- **Plano**: calendário com revisões em vermelho e prazos em azul + aviso de vencidas.
+- **Simulado**: modo tela cheia com contador grande que registra como tipo “Simulado”.
+- **Roteiro do mestrado configurável**: datas das fases editáveis pela interface (salvas na configuração sincronizada).
+- **Duplicar assunto** para manter histórico separado por fase/versão.
+
 ### V100 · Hotfix: páginas mortas e painel vivo (12/12/2026)
 - **Tarefas** corrigida: havia um parêntese a mais no cartão de Gargalos das Análises (`].filter(Boolean))));`) — erro de sintaxe derrubava o módulo inteiro e a página não carregava. Revisão completa com balanceamento automático.
 - **Leitura**: bloco da Retrospectiva do mês reescrito (declarações duplicadas `iniAnt`/`fimAnt` removidas e fechamento normalizado); aba Análises voltou a compilar.

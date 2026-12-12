@@ -113,3 +113,9 @@
 /* Rodada D: cartão enxuto (tags/datas recolhidas) e contagem no calendário */
 /* Recolhível: classe canônica .recolhivel (base compartilhada) */
 .cal-d i.cal-pz{color:var(--c-estudo);background:color-mix(in srgb,var(--c-estudo) 14%,transparent);border-radius:999px;padding:0 5px;font-size:.66rem}
+
+/* item destacado ao vir das Análises ("Abrir") */
+.item.destacado{outline:3px solid var(--warn,#e6a23c);outline-offset:2px;border-radius:12px}
+
+/* calendário: revisões (vermelho) x prazos (azul) */
+.cal-d i.cal-rv{color:#c0392b;background:color-mix(in srgb,#c0392b 14%,transparent);border-radius:999px;padding:0 5px;font-size:.66rem}

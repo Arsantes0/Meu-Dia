@@ -2,7 +2,7 @@
 import { cardDes } from "./desempenho.js";
 import { COR_STATUS, DSEM, JANELAS, STATUS } from "../config.js";
 import { assuntoPor, corMateria, dia10, pendentesRev, sequencia } from "../dados.js";
-import { D, IDX, S, renderizar } from "../estado.js";
+import { D, IDX, S, anunciar, renderizar } from "../estado.js";
 import { regua, stat, sub, tag } from "../ui.js";
 import { mediana } from "../../lib/estat.js";
 import { dias, fmt, somaDias } from "../../lib/datas.js";
@@ -107,9 +107,34 @@ export function cardAss(ctx) {
       atrasadas > 0 ? h("div", { class: "tags" }, tag("warn", `${atrasadas} ${atrasadas === 1 ? "revisão pendente" : "revisões pendentes"} — o Plano mostra por onde começar`)) : null,
       sub("Metas de tempo: assuntos com meta cadastrada que já a cumpriram (todo o histórico). Prazos passados: assuntos não dominados com prazo anterior a hoje.")] : h("p", { class: "vazio" }, "Nenhum assunto cadastrado."),
     topo.length ? h("div", { class: "e-bloco" }, h("div", { class: "tit" }, "Mais estudados na janela"),
-      topo.map(([a, v]) => h("div", { class: "mat-lin" }, h("span", { class: "mat-n" }, h("i", { class: "pt", style: `background:${corMateria(a.materia)}` }), a.titulo), regua((v / topo[0][1]) * 100, corMateria(a.materia)), h("b", { class: "mat-v" }, hm(v))))) : null,
+      topo.map(([a, v]) => h("div", { class: "mat-lin" }, h("span", { class: "mat-n" }, h("i", { class: "pt", style: `background:${corMateria(a.materia)}` }), a.titulo), regua((v / topo[0][1]) * 100, corMateria(a.materia)), h("b", { class: "mat-v" }, hm(v)), h("button", { type: "button", class: "btn sec peq", "aria-label": "Abrir " + a.titulo, onclick: () => { S.aba = "assuntos"; S.destacarAssunto = a.id; renderizar(); } }, "Abrir")))) : null,
     esquecidos.length ? h("div", { class: "e-bloco" }, h("div", { class: "tit" }, "Parados há 7 dias ou mais"),
-      esquecidos.map((x) => h("div", { class: "e-parado" }, h("span", { class: "e-pn" }, x.a.titulo, x.a.materia ? h("small", {}, " · " + x.a.materia) : null), tag(x.dd === null ? "neu" : x.dd >= 21 ? "pend" : "warn", x.dd === null ? "nunca estudado" : `há ${x.dd} dias`)))) : null);
+      esquecidos.map((x) => h("div", { class: "e-parado" }, h("span", { class: "e-pn" }, x.a.titulo, x.a.materia ? h("small", {}, " · " + x.a.materia) : null), h("button", { type: "button", class: "btn sec peq", "aria-label": "Abrir " + x.a.titulo, onclick: () => { S.aba = "assuntos"; S.destacarAssunto = x.a.id; renderizar(); } }, "Abrir"), tag(x.dd === null ? "neu" : x.dd >= 21 ? "pend" : "warn", x.dd === null ? "nunca estudado" : `há ${x.dd} dias`)))) : null);
+}
+
+// Exportação do recorte atual como CSV (mesma janela escolhida na tela).
+function baixarCSV() {
+  const fim = D.hoje;
+  const todas = D.sessoes.filter((s) => dia10(s) <= fim);
+  const primeira = todas.reduce((m, s) => (dia10(s) < m ? dia10(s) : m), fim);
+  const ini = S.janAn > 0 ? somaDias(fim, -(S.janAn - 1)) : primeira;
+  const linhas = todas.filter((s) => dia10(s) >= ini && s.minutos > 0).sort((a, b) => dia10(a).localeCompare(dia10(b)));
+  const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = [
+    ["Data", "Minutos", "Tipo", "Assunto", "Matéria", "Nota"].map(esc).join(";"),
+  ];
+  for (const s of linhas) {
+    const a = assuntoPor(s.assunto);
+    csv.push([s.data, s.minutos, s.tipo || "Estudo", a ? a.titulo : "(removido)", a?.materia || "", s.nota ?? ""].map(esc).join(";"));
+  }
+  if (linhas.length) csv.push([`TOTAL (${linhas.length} sessões)`, linhas.reduce((a, s) => a + s.minutos, 0), "", "", "", ""].map(esc).join(";"));
+  const blob = new Blob(["\uFEFF" + csv.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url; link.download = `estudo_${fim}.csv`; link.style.display = "none";
+  document.body.appendChild(link); link.click();
+  setTimeout(() => { link.remove(); URL.revokeObjectURL(url); }, 500);
+  anunciar(`Exportadas ${linhas.length} sessões do recorte.`);
 }
 
 export function telaAnalises() {
@@ -120,7 +145,8 @@ export function telaAnalises() {
   }
 
   const seletor = [h("div", { class: "filtro" }, "Janela de análise"),
-    h("div", { class: "chips", role: "group", "aria-label": "Janela de análise" }, JANELAS.map(([d, rot]) => h("button", { type: "button", class: "chip", "aria-pressed": String(d === S.janAn), onclick: () => { S.janAn = d; renderizar(); } }, rot)))];
+    h("div", { class: "chips", role: "group", "aria-label": "Janela de análise" }, JANELAS.map(([d, rot]) => h("button", { type: "button", class: "chip", "aria-pressed": String(d === S.janAn), onclick: () => { S.janAn = d; try { localStorage.setItem("estudo_janela_analises", String(d)); history.replaceState(null, "", "#" + S.aba + "?janela=" + d); } catch {} renderizar(); } }, rot))),
+    h("div", { style: "flex:1 1 100%;margin-top:6px" }, h("button", { type: "button", class: "btn sec peq", onclick: baixarCSV }, "⬇ Exportar dados do recorte (CSV)"))];
   if (!todas.length) return [...seletor, h("p", { class: "vazio" }, "Registre sessões de estudo para ver as análises.")];
 
   return [...seletor, caixaResumo(frasesEstudo(ctx)), cardRitmo(ctx), cardDes(ctx), cardSemanas(ctx), cardMat(ctx), cardTipo(ctx), cardDow(ctx), cardAss(ctx)].filter(Boolean);
