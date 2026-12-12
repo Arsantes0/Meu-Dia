@@ -1,7 +1,7 @@
 // Página Casa (/casa): tarefas domésticas. Usa a mesma base e a mesma API das Tarefas (/api/tarefas/*),
 // mostrando só as tarefas do tipo "Doméstica", organizadas por cômodo. Ponto de entrada (módulo).
 import { criaApi } from "../lib/api.js";
-import { dias, fmt, hojeBR, somaDias } from "../lib/datas.js";
+import { DIAS_CURTO, dias, fmt, hojeBR, somaDias } from "../lib/datas.js";
 import { $, campoDataLimpavel, confirmar, detalhes, h } from "../lib/dom.js";
 import { concluida as conclusaoM, situacao as situaM, atrasada as atrasadaM, urgencia as urgenciaM, nomeCiclo as nomeCicloM, rotuloRepete as rotuloRepeteM } from "../lib/tarefa-motor.js";
 import { erroAtual, mostrarErro } from "../lib/erro.js";
@@ -27,10 +27,38 @@ const FILTROS_SIT = [["Todas", () => true], ["Pendentes", (t) => atrasada(t)], [
 
 // ===== Estado =====
 let D = { hoje: hojeBR(), tarefas: [] }; // só tarefas domésticas
-const S = { aba: "hoje", logado: true, temDados: false, pendentes: 0, versao: 0, recarregar: false, msgCarga: "", editId: null, formAtual: null, seq: 0, filtroComodo: "Todos", filtroSit: "Todas" };
+const S = { aba: "hoje", logado: true, temDados: false, pendentes: 0, versao: 0, recarregar: false, msgCarga: "", editId: null, formAtual: null, seq: 0, filtroComodo: "Todos", filtroSit: "Todas", ordemTodas: "urg" };
 S.busca = ""; // busca única da página
+try { // filtros e ordenação continuam como você deixou neste aparelho
+  const fc = localStorage.getItem("casa_filtro_comodo"), fs = localStorage.getItem("casa_filtro_sit"), fo = localStorage.getItem("casa_ordem_todas");
+  if (fc) S.filtroComodo = fc; if (fs) S.filtroSit = fs; if (fo) S.ordemTodas = fo;
+  const b = sessionStorage.getItem("casa_busca"); if (b) S.busca = b;
+} catch {}
 const baseTarefas = () => (S.busca ? D.tarefas.filter((t) => passaBusca(t, S.busca)) : D.tarefas);
-const anterior = new Map(); // estado antes de concluir (para desfazer nesta sessão)
+// estado antes de concluir (para desfazer): agora sobrevive a recargas da página
+const ANTERIOR_KEY = "casa_desfazer";
+let anterior = new Map();
+try { anterior = new Map(JSON.parse(localStorage.getItem(ANTERIOR_KEY) || "[]").map(({ id, v }) => [id, v])); } catch {}
+function persistirAnteriores() {
+  try { localStorage.setItem(ANTERIOR_KEY, JSON.stringify([...anterior.entries()].slice(-20).map(([id, v]) => ({ id, v })))); } catch {}
+}
+function guardarAnterior(id, v) { anterior.set(id, v); persistirAnteriores(); }
+function removerAnterior(id) { anterior.delete(id); persistirAnteriores(); }
+// anúncio para leitores de tela (concluir, desfazer, pular…)
+const anunciar = (txt) => {
+  const el = $("casa-live"); if (!el) return;
+  el.textContent = ""; setTimeout(() => { el.textContent = txt; }, 40);
+};
+function escreveHash() {
+  try {
+    const p = new URLSearchParams();
+    if (S.aba === "todas") { if (S.filtroComodo !== "Todos") p.set("comodo", S.filtroComodo); if (S.filtroSit !== "Todas") p.set("sit", S.filtroSit); }
+    const qs = p.toString();
+    history.replaceState(null, "", "#" + S.aba + (qs ? "?" + qs : ""));
+  } catch {}
+}
+const salvarFiltrosCasa = () => { try { localStorage.setItem("casa_filtro_comodo", S.filtroComodo); localStorage.setItem("casa_filtro_sit", S.filtroSit); } catch {} escreveHash(); };
+const salvarOrdemCasa = () => { try { localStorage.setItem("casa_ordem_todas", S.ordemTodas); } catch {} };
 
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
 const ehCasa = (t) => norm(t.tipo) === norm(TIPO);
@@ -95,6 +123,7 @@ window.addEventListener("beforeunload", (e) => { if (S.pendentes) { e.preventDef
 // ===== Login =====
 function mostrarLogin(msg) {
   S.logado = false; S.temDados = false; S.editId = null; S.formAtual = null; anterior.clear();
+  try { localStorage.removeItem(ANTERIOR_KEY); } catch {}
   D = { hoje: hojeBR(), tarefas: [] };
   limpaCache();
   $("resumo").textContent = "";
@@ -122,6 +151,22 @@ const rotuloRepete = rotuloRepeteM;
 const urgencia = (a, b) => urgenciaM(a, b, D.hoje);
 const andamento = (t) => (t.status === "Fazendo" ? 0 : 1);
 const porPrio = (a, b) => andamento(a) - andamento(b) || (ORDEM_PRIO[a.prioridade] ?? 3) - (ORDEM_PRIO[b.prioridade] ?? 3) || pt(a.nome, b.nome);
+// ordenações disponíveis na aba "Todas" (a padrão é a urgência, igual às outras telas)
+const ORDENS_TODAS = {
+  urg: (a, b) => urgencia(a, b),
+  venc: (a, b) => String(a.venc || "9999-99-99").localeCompare(String(b.venc || "9999-99-99")) || urgencia(a, b),
+  prio: (a, b) => (ORDEM_PRIO[a.prioridade] ?? 3) - (ORDEM_PRIO[b.prioridade] ?? 3) || urgencia(a, b),
+  nome: (a, b) => pt(a.nome, b.nome),
+  ult: (a, b) => String(b.ultima || "").localeCompare(String(a.ultima || "")) || pt(a.nome, b.nome),
+};
+const ORDEM_LABELS = [["urg", "Urgência"], ["venc", "Vence antes"], ["prio", "Prioridade"], ["nome", "Nome"], ["ult", "Última conclusão"]];
+const temFiltroCasa = () => S.filtroComodo !== "Todos" || S.filtroSit !== "Todas" || Boolean(S.busca);
+function limparFiltrosCasa() {
+  S.filtroComodo = "Todos"; S.filtroSit = "Todas"; S.busca = "";
+  try { sessionStorage.setItem("casa_busca", ""); } catch {}
+  const inp = document.querySelector(".pg-casa .busca-tarefa input[type=search]"); if (inp) inp.value = "";
+  salvarFiltrosCasa(); render();
+}
 function porComodo(lista) {
   const m = new Map();
   for (const t of lista) for (const c of t.comodos.length ? t.comodos : [SEM_COMODO]) { if (!m.has(c)) m.set(c, []); m.get(c).push(t); }
@@ -139,24 +184,30 @@ async function concluir(id) {
   troca(id, { ...t, ...previsto, pend: true });
   await gravar(`concluir "${t.nome}"`, () => troca(id, t), async () => {
     const r = await post("/concluir", { id });
-    anterior.set(id, r.anterior); troca(id, r.tarefa);
+    guardarAnterior(id, r.anterior); troca(id, r.tarefa);
+    anunciar(r.tarefa.status === "Feito" ? `Concluída: ${t.nome}` : `Concluída: ${t.nome} — volta ${fmt(r.tarefa.venc)}`);
   });
 }
 async function desfazer(id) {
   const t = porId(id), p = anterior.get(id); if (!t || t.pend) return;
-  if (!p) return mostrarErro("O desfazer só funciona até recarregar a página. Corrija a data em Editar.");
+  if (!p) return mostrarErro("O desfazer deste item não está disponível. Ajuste a data em Editar.");
   troca(id, { ...t, ...p, pend: true });
   await gravar(`desfazer "${t.nome}"`, () => troca(id, t), async () => {
     await post("/restaurar", { id, ...p });
-    troca(id, { ...t, ...p }); anterior.delete(id);
+    troca(id, { ...t, ...p }); removerAnterior(id);
+    anunciar(`Desfeita: ${t.nome}`);
   });
 }
 async function pular(id) {
   const t = porId(id); if (!t || t.pend) return;
   const base = t.venc && t.venc > D.hoje ? t.venc : D.hoje;
-  anterior.delete(id);
-  troca(id, { ...t, venc: proximaDe(t, base), status: "A fazer", pend: true });
-  await gravar(`pular "${t.nome}"`, () => troca(id, t), async () => { troca(id, (await post("/pular", { id })).tarefa); });
+  removerAnterior(id);
+  const novaData = proximaDe(t, base);
+  troca(id, { ...t, venc: novaData, status: "A fazer", pend: true });
+  await gravar(`pular "${t.nome}"`, () => troca(id, t), async () => {
+    troca(id, (await post("/pular", { id })).tarefa);
+    anunciar(`Pulada: ${t.nome} — próxima em ${fmt(novaData)}`);
+  });
 }
 async function criar(ev) {
   ev.preventDefault();
@@ -178,13 +229,14 @@ async function criar(ev) {
   }, async () => {
     const r = await post("/criar", { nome, tipo: TIPO, comodos, prioridade: v.prioridade, ...(rep.repete ? { repete: rep.repete } : { ciclo: ciclo || undefined }), venc: venc || undefined });
     troca(tmp.id, r.tarefa);
+    anunciar(`Criada: ${nome}`);
   });
 }
 async function excluir(id) {
   const t = porId(id); if (!t) return;
   const ant = D.tarefas;
   fecharEdicao(); D.tarefas = D.tarefas.filter((x) => x.id !== id);
-  await gravar(`excluir "${t.nome}"`, () => { D.tarefas = ant; }, async () => { await post("/excluir", { id }); });
+  await gravar(`excluir "${t.nome}"`, () => { D.tarefas = ant; }, async () => { await post("/excluir", { id }); anunciar(`Excluída: ${t.nome}`); });
 }
 
 // ===== Edição =====
@@ -242,7 +294,8 @@ async function salvarEdicao(ev, id, inicial) {
   inicioGravacao();
   try {
     const r = await post("/editar", { id, ...mudou });
-    troca(id, r.tarefa); anterior.delete(id); if (S.editId === id) fecharEdicao();
+    troca(id, r.tarefa); removerAnterior(id); if (S.editId === id) fecharEdicao();
+    anunciar(`Salva: ${atual.nome}`);
   } catch (e) { botoes.forEach((b) => (b.disabled = false)); if (!e.login) { S.recarregar = true; mostrarErro(e); } }
   finally { fimGravacao(); }
 }
@@ -251,6 +304,7 @@ async function salvarEdicao(ev, id, inicial) {
 function btnPular(t) {
   if (!(t.ciclo > 0) || concluida(t)) return null;
   return h("button", { type: "button", class: "btn sec peq", disabled: t.pend ? "" : false, "aria-label": "Pular: " + t.nome,
+    title: "Pula até o próximo vencimento sem registrar como feita",
     onclick: (e) => { e.currentTarget.dataset.txt = "Confirmar?"; confirmar(e.currentTarget, () => pular(t.id)); } }, "Pular");
 }
 function prazoTxt(t) {
@@ -268,6 +322,7 @@ function item(t, { regua = false, mostraComodos = true } = {}) {
   const detalhe = [];
   const prazo = prazoTxt(t);
   if (prazo) detalhe.push(prazo);
+  else if (feito && (t.ciclo > 0 || Boolean(t.repete)) && t.venc) detalhe.push(h("span", {}, "volta " + fmt(t.venc)));
   if (regua && t.ciclo) detalhe.push(t.ultima ? `feita há ${plural(dias(t.ultima, D.hoje), "dia", "dias")}` : "nunca feita");
   if (mostraComodos && t.comodos.length) detalhe.push(t.comodos.join(" · "));
   if (t.pend) detalhe.push("salvando…");
@@ -302,9 +357,23 @@ function telaHoje() {
 
   const bloco = (titulo, lista) => (lista.length ? [h("h2", {}, titulo, h("small", {}, lista.length)), ...lista.map((t) => item(t))] : []);
   const recolhido = (chave, titulo, lista) => (lista.length ? [detalhes(chave, `${titulo} (${lista.length})`, lista.map((t) => item(t)), lista.some((t) => t.id === S.editId))] : []);
+  // Próximos 7 dias agrupados por dia da semana: com os rótulos fica fácil bater o olho na agenda
+  const cabDia = (data) => {
+    const d = new Date(data + "T00:00:00Z");
+    return h("div", { class: "sub-dia mut" }, `${DIAS_CURTO[d.getUTCDay()]}, ${fmt(data)}`);
+  };
+  const gruposSemana = [];
+  const porDataSemana = new Map();
+  for (const t of semana) { if (!porDataSemana.has(t.venc)) porDataSemana.set(t.venc, []); porDataSemana.get(t.venc).push(t); }
+  for (const [data, grupo] of [...porDataSemana].sort(([a], [b]) => a.localeCompare(b))) gruposSemana.push(cabDia(data), ...grupo.map((t) => item(t)));
+  const semanaBloco = semana.length ? [detalhes("h:semana", `Próximos 7 dias (${semana.length})`, gruposSemana, semana.some((t) => t.id === S.editId))] : [];
+  // Concluídas enche rápido num dia cheio: recolhe quando passa de seis
+  const feitasBloco = feitas.length > 6
+    ? [detalhes("h:feitas", `Concluídas hoje (${feitas.length})`, feitas.map((t) => item(t)), feitas.some((t) => t.id === S.editId))]
+    : bloco("Concluídas hoje", feitas);
   const vazio = !D.tarefas.length ? [h("p", { class: "vazio" }, "Nenhuma tarefa doméstica ainda. Use “＋ Nova tarefa doméstica” acima. Tarefas já cadastradas no Notion com Tipo “" + TIPO + "” aparecem aqui sozinhas.")] : [];
-  return [...bloco("Pendentes", atrasadas), ...bloco("Vence hoje", hoje), ...bloco("Concluídas hoje", feitas),
-    ...recolhido("h:semana", "Próximos 7 dias", semana), ...recolhido("h:depois", "Mais adiante", depois), ...recolhido("h:sem", "Sem data", semData), ...vazio];
+  return [...bloco("Pendentes", atrasadas), ...bloco("Vence hoje", hoje), ...feitasBloco,
+    ...semanaBloco, ...recolhido("h:depois", "Mais adiante", depois), ...recolhido("h:sem", "Sem data", semData), ...vazio];
 }
 
 function telaComodos() {
@@ -316,10 +385,12 @@ function telaComodos() {
   return grupos.map(([nome, lista]) => {
     const atr = lista.filter(atrasada).length, comData = lista.filter((t) => t.venc), ok = comData.filter((t) => !atrasada(t)).length;
     const pct = comData.length ? Math.round((ok / comData.length) * 100) : null;
+    const feitasSem = lista.filter((t) => t.ultima && t.ultima >= somaDias(D.hoje, -6)).length;
     const titulo = `${nome} (${lista.length})` + (atr ? ` · ${plural(atr, "pendente", "pendentes")}` : "");
-    const topo = pct != null ? h("div", { class: "comodo-top" },
-      anel(pct, atr === 0, `${pct}% das tarefas deste cômodo em dia`),
-      h("div", { class: "mut" }, atr ? plural(atr, "pendente", "pendentes") : "nenhuma pendente")) : null;
+    const mutTopo = (atr ? plural(atr, "pendente", "pendentes") : "nenhuma pendente") + (feitasSem ? ` · ${plural(feitasSem, "concluída", "concluídas")} na última semana` : "");
+    const topo = pct == null && !feitasSem ? null : h("div", { class: "comodo-top" },
+      pct != null ? anel(pct, atr === 0, `${pct}% das tarefas deste cômodo em dia`) : null,
+      h("div", { class: "mut" }, mutTopo));
     const itens = lista.sort(urgencia).map((t) => item(t, { regua: true, mostraComodos: false }));
     return detalhes("c:" + nome, titulo, topo ? [topo, ...itens] : itens, atr > 0 || lista.some((t) => t.id === S.editId));
   });
@@ -331,16 +402,25 @@ function telaTodas() {
   if (!comodos.includes(S.filtroComodo)) S.filtroComodo = "Todos";
   const doComodo = ativas.filter((t) => S.filtroComodo === "Todos" || (t.comodos.length ? t.comodos : [SEM_COMODO]).includes(S.filtroComodo));
   const filtroSit = FILTROS_SIT.find(([n]) => n === S.filtroSit)[1];
-  const lista = doComodo.filter((t) => filtroSit(t) || t.id === S.editId).sort(urgencia);
+  const lista = doComodo.filter((t) => filtroSit(t) || t.id === S.editId).sort(ORDENS_TODAS[S.ordemTodas] || urgencia);
   const feitas = baseTarefas().filter((t) => t.status === "Feito").sort((a, b) => (b.ultima || "").localeCompare(a.ultima || ""));
   const nAtr = ativas.filter(atrasada).length, nNunca = ativas.filter((t) => t.ciclo && !t.ultima).length;
   $("resumo").textContent = `${plural(ativas.length, "tarefa", "tarefas")} · ${nAtr ? plural(nAtr, "pendente", "pendentes") : "nenhuma pendente"}` + (nNunca ? ` · ${nNunca} nunca feitas` : "");
   const chips = (rotulo, opcoes, atual, escolher) => [h("div", { class: "filtro" }, rotulo),
     h("div", { class: "chips", role: "group", "aria-label": rotulo }, opcoes.map(([valor, texto]) => h("button", { class: "chip", "aria-pressed": String(valor === atual), onclick: () => { escolher(valor); render(); } }, texto)))];
+  const comLimpeza = temFiltroCasa()
+    ? [h("div", { class: "chips" },
+        h("button", { type: "button", class: "chip", onclick: limparFiltrosCasa }, "✕ Limpar filtros"))]
+    : [];
   return [
     legendaTaxonomia(),
-    ...chips("Cômodo", comodos.map((x) => [x, x]), S.filtroComodo, (v) => { S.filtroComodo = v; }),
-    ...chips("Situação", FILTROS_SIT.map(([n, f]) => [n, `${n} (${doComodo.filter(f).length})`]), S.filtroSit, (v) => { S.filtroSit = v; }),
+    ...chips("Cômodo", comodos.map((x) => [x, x]), S.filtroComodo, (v) => { S.filtroComodo = v; salvarFiltrosCasa(); }),
+    ...chips("Situação", FILTROS_SIT.map(([n, f]) => [n, `${n} (${doComodo.filter(f).length})`]), S.filtroSit, (v) => { S.filtroSit = v; salvarFiltrosCasa(); }),
+    h("div", { class: "filtro" }, "Ordenar por"),
+    h("div", { class: "chips" },
+      h("select", { class: "ordem", "aria-label": "Ordenar tarefas", onchange: (e) => { S.ordemTodas = e.target.value; salvarOrdemCasa(); render(); } },
+        ORDEM_LABELS.map(([v, n]) => h("option", { value: v, selected: v === S.ordemTodas ? "" : false }, n)))),
+    ...comLimpeza,
     ...(lista.length ? lista.map((t) => item(t, { regua: true })) : [h("p", { class: "vazio" }, "Nenhuma tarefa com esses filtros.")]),
     ...(feitas.length ? [detalhes("t:feitas", `Concluídas (${feitas.length})`, feitas.map((t) => item(t)), feitas.some((t) => t.id === S.editId))] : []),
   ];
@@ -355,19 +435,46 @@ function atualizaFormNova() {
   const assin = todosComodos().join("|");
   if (assin !== assinaturaChips) { assinaturaChips = assin; chipsComodos(f.comodos, $("nova-chips")); }
 }
+// Prévia do primeiro vencimento no formulário "Nova tarefa doméstica"
+function atualizaPrevNova() {
+  const out = $("nova-prev"); if (!out) return;
+  const f = $("nova").elements, q = f.quando.value;
+  const rep = repeteDoRapido(Object.fromEntries(new FormData(f)));
+  if (q === "sem") {
+    out.textContent = rep.repete ? "Primeira vez: " + fmt(primeiraData(rep.repete, D.hoje)) + " — vence na primeira data marcada." : "Sem data: fica fora das listas até você definir um vencimento em Editar.";
+    return;
+  }
+  const data = q === "amanha" ? somaDias(D.hoje, 1) : q === "data" ? (f.data.value || "") : D.hoje;
+  if (!data) { out.textContent = "Escolha a data do primeiro vencimento."; return; }
+  const wd = DIAS_CURTO[new Date(data + "T00:00:00Z").getUTCDay()];
+  const extra = rep.repete ? " · repetição conforme os dias marcados." : rep.ciclo ? ` · repete a cada ${rep.ciclo} dia(s).` : "";
+  out.textContent = `Começa ${wd}, ${fmt(data)}${extra}`;
+}
 function render() {
   if (!S.logado || !S.temDados) return;
   const foco = document.activeElement;
   $("data").textContent = new Date(D.hoje + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
-  for (const a of Object.keys(TELAS)) $("t-" + a).setAttribute("aria-selected", String(S.aba === a));
+  const abertasN = D.tarefas.filter((t) => !concluida(t));
+  const cnts = {
+    hoje: abertasN.filter((t) => t.venc && t.venc <= D.hoje).length,
+    comodos: new Set(abertasN.flatMap((t) => (t.comodos.length ? t.comodos : [SEM_COMODO]))).size,
+    todas: abertasN.length,
+  };
+  for (const a of Object.keys(TELAS)) {
+    const b = $("t-" + a);
+    b.setAttribute("aria-selected", String(S.aba === a));
+    b.textContent = a === "hoje" ? `Hoje${cnts.hoje ? ` (${cnts.hoje})` : ""}`
+      : a === "comodos" ? `Cômodos${cnts.comodos ? ` (${cnts.comodos})` : ""}`
+      : `Todas${cnts.todas ? ` (${cnts.todas})` : ""}`;
+  }
   $("nova-caixa").hidden = false;
   atualizaFormNova();
   $("app").replaceChildren(...TELAS[S.aba]().flat(Infinity).filter(Boolean));
   if (foco && foco !== document.activeElement && foco.isConnected && $("app").contains(foco)) foco.focus({ preventScroll: true });
 }
-const irAba = (a) => { S.aba = a; try { history.replaceState(null, "", "#" + a); } catch {} fecharEdicao(); render(); };
+const irAba = (a) => { S.aba = a; escreveHash(); fecharEdicao(); render(); };
 
-const buscaBox = campoBusca({ onInput: (v) => { S.busca = v; render(); } });
+const buscaBox = campoBusca({ valor: S.busca, onInput: (v) => { S.busca = v; try { sessionStorage.setItem("casa_busca", v); } catch {} render(); } });
 document.querySelector(".pg-casa header").after(buscaBox);
 
 // ===== Eventos e inicialização =====
@@ -378,11 +485,21 @@ $("nova").addEventListener("submit", criar);
 $("nova").elements.quando.addEventListener("change", () => { $("nova").elements.data.hidden = $("nova").elements.quando.value !== "data"; });
 $("nova").elements.ciclo.replaceChildren(...REPETE.map(([n, v]) => h("option", { value: v }, n)));
 repeteRapido($("nova").elements.ciclo); // acrescenta "Dias da semana…"
+$("nova").addEventListener("change", atualizaPrevNova);
+$("nova").addEventListener("input", atualizaPrevNova);
+atualizaPrevNova();
 document.addEventListener("visibilitychange", () => { if (!document.hidden && S.logado) carregar(); });
 setInterval(() => { if (S.logado && S.temDados && D.hoje !== hojeBR()) carregar(true); }, 60000); // virou o dia com a página aberta
 {
-  const h0 = String(location.hash || "").replace(/^#/, "");
-  if (Object.keys(TELAS).includes(h0)) S.aba = h0;
+  // #aba?comodo=X&sit=Y (link compartilhável) ou apenas #aba
+  const bruto = String(location.hash || "").replace(/^#/, "");
+  const [tab, qs] = bruto.split("?");
+  if (Object.keys(TELAS).includes(tab)) S.aba = tab;
+  if (qs) {
+    const p = new URLSearchParams(qs);
+    if (p.has("comodo")) S.filtroComodo = p.get("comodo");
+    if (p.has("sit")) S.filtroSit = p.get("sit");
+  }
 }
 const guardado = lerCache();
 if (guardado) { D = guardado; S.temDados = true; render(); } // mostra na hora; atualiza em seguida

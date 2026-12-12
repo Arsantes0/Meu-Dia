@@ -37,7 +37,8 @@
     <button role="tab" id="t-comodos" aria-controls="app" aria-selected="false">Cômodos</button>
     <button role="tab" id="t-todas" aria-controls="app" aria-selected="false">Todas</button>
   </nav>
-  <div id="erro"></div>
+  <div id="erro" aria-live="polite"></div>
+  <span id="casa-live" class="u-oculto" aria-live="polite" role="status"></span>
   <details id="nova-caixa" hidden>
     <summary>＋ Nova tarefa doméstica</summary>
     <form class="novo" id="nova">
@@ -48,6 +49,7 @@
       <select name="prioridade" aria-label="Prioridade"><option>Média</option><option>Alta</option><option>Baixa</option></select>
       <select name="quando" aria-label="Vencimento"><option value="hoje">Para hoje</option><option value="amanha">Para amanhã</option><option value="sem">Sem data</option><option value="data">Escolher data…</option></select>
       <input name="data" type="date" aria-label="Data de vencimento" hidden>
+      <p class="meta u-w100" id="nova-prev"></p>
       <button class="btn">Adicionar</button>
     </form>
   </details>

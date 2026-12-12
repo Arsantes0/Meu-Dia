@@ -265,6 +265,16 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V95 · Página Casa mais útil (12/12/2026)
+
+- **Agenda da semana em colunas de dia**: a lista "Próximos 7 dias" agora agrupa as tarefas sob o dia da semana ("ter, 16/12"), que é justamente o que faltava para bater o olho com as novas regras "toda quinta", "segunda e quinta" etc. As "Concluídas hoje" passam a recolher quando passam de seis.
+- **"Volta dd/mm" nas recorrentes**: ao concluir uma tarefa que repete, o próprio cartão mostra quando ela volta — antes ficava mudo até a próxima data chegar. O botão *Pular* também ganhou um aviso de que pula o vencimento sem registrar como feita.
+- **Nova tarefa doméstica com prévia**: enquanto você monta a regra (dias da semana ou ciclo), aparece abaixo do formulário quando a primeira cobrança vai cair ("Começa qui, 18/12 · repetição conforme os dias marcados").
+- **As abas mostram contadores** (pendentes do dia, cômodos ativos, pendências gerais) e a página passa a lembrar onde você parou: filtros, busca e ordenação ficam salvos neste aparelho, e a URL vira um link compartilhável (`#todas?comodo=Cozinha&sit=Pendentes`). Na aba "Todas" há ainda um seletor de ordenação (urgência, vence antes, prioridade, nome, última conclusão) e um botão de limpar filtros.
+- **Desfazer à prova de recarga**: o desfazer de uma conclusão dura além de atualizar a página (guarda os últimos 20 itens neste aparelho).
+- **Acessibilidade**: conclusões, desfazer, pular e edições agora são anunciadas a leitores de tela ("Concluída: Lavar o banheiro — volta segunda"), inclusive os avisos de erro.
+- **Cômodos com retrospecto**: o cabeçalho de cada cômodo soma quantas foram concluídas nos últimos 7 dias, além das pendências atuais.
+
 ### V94 · Sugestões aplicadas (12/12/2026)
 
 - **Toques rápidos de +tempo voltam a somar**: cada toque em +15/+30/+60 passou a levar um identificador próprio. Antes, dois toques iguais seguidos recebiam a mesma chave de idempotência e o segundo era descartado como repetição — o total parava de subir mesmo com o aviso de "+60 min" na tela. Reenvios automáticos de uma MESMA operação continuam deduplicados (nada duplica quando a rede falha).
