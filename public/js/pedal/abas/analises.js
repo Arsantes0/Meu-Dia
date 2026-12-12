@@ -10,7 +10,7 @@ import { graficoBarras } from "../../lib/graficos-mini.js";
 import { somaDias } from "../../lib/datas.js";
 import {
   diasComSaida, esforcoMedio, iniJanela, maiorSaida, segundaDe, semanaCorrente, semanasBatidas,
-  semanasLista, streakSemanas, totalPeriodo, velMediaKmH,
+  semanasFechadas, semanasLista, streakSemanas, totalPeriodo, velMediaKmH,
 } from "../dados.js";
 
 // Converte uma string SVG (gráfico) num elemento real para inserção na árvore.
@@ -108,9 +108,24 @@ export async function telaAnalises() {
   } else {
     refInfo.push(`Referência ativa (Tempo · Atividade física): ${D.metaRef.vezes}× de pelo menos ${hm(D.metaRef.minPorVez)}.`);
   }
+  // Sugestão de alvo exclusivo: média das últimas 4 semanas fechadas (múltiplos de 5 km, mínimo 5).
+  const fechado4 = semanasFechadas(D.saidas, hoje, 8).slice(-4);
+  const media4Km = fechado4.length ? fechado4.reduce((a, w) => a + w.km, 0) / fechado4.length : 0;
+  const sugestaoKm = media4Km > 0 ? Math.max(5, Math.round(media4Km / 5) * 5) : 0;
+  const ajustaMetaKmLocal = (delta) => {
+    const inp = $("f-meta-km"); if (!inp) return;
+    const v = Number(inp.value) || 0;
+    inp.value = String(Math.max(0.1, Math.round((v + delta) * 10) / 10));
+    inp.focus();
+  };
+  const usaSugestaoLocal = () => {
+    const inp = $("f-meta-km"); if (!inp) return;
+    inp.value = String(sugestaoKm);
+    inp.focus();
+  };
   const metaExclusivaCard = h("div", { class: "card" },
     h("h2", { class: "u-mt0" }, "Meta semanal única"),
-    h("p", { class: "mut" }, "Seu alvo de pedal segue a meta de Atividade física do Tempo. Marque a opção abaixo apenas se quiser um número só daqui, em km."),
+    h("p", { class: "mut" }, "Por padrão, o pedal acompanha a meta de Atividade física do Tempo (em minutos ou frequência semanal). Se preferir um número fixo só daqui, em km por semana, marque a opção abaixo — útil para treinar para uma prova ou fase específica."),
     h("label", { class: "chk-linha" },
       h("input", { type: "checkbox", checked: mostrarEditor ? "" : false, onchange: (e) => {
         if (e.target.checked) { S.metaPending = true; renderizar(); }
@@ -120,6 +135,14 @@ export async function telaAnalises() {
     mostrarEditor ? h("div", { class: "flex2 u-mt8" },
       h("label", { for: "f-meta-km" }, "Alvo semanal (km)"),
       h("input", { id: "f-meta-km", type: "number", min: "0.1", step: "0.1", "inputmode": "decimal", value: metaExcl || "", placeholder: "ex.: 150", class: "u-fx110" }),
+      h("span", { style: "display:flex;gap:6px" },
+        h("button", { type: "button", class: "btn sec peq", "aria-label": "Diminuir 5 km", onclick: () => ajustaMetaKmLocal(-5) }, "-5"),
+        h("button", { type: "button", class: "btn sec peq", "aria-label": "Aumentar 5 km", onclick: () => ajustaMetaKmLocal(5) }, "+5"),
+      ),
+    ) : null,
+    mostrarEditor && sugestaoKm > 0 ? h("div", { class: "mut", style: "margin-top:6px;font-size:.9rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap" },
+      h("span", {}, `Sugestão: ${km1(sugestaoKm)} km/semana (média das últimas ${fechado4.length} semanas fechadas)`),
+      h("button", { type: "button", class: "btn sec peq", onclick: usaSugestaoLocal }, "Usar sugestão"),
     ) : null,
     mostrarEditor ? h("div", { class: "acoes" },
       h("button", { class: "btn sec", type: "button", onclick: salvarMeta }, "Salvar meta exclusiva"),

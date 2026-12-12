@@ -265,9 +265,18 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V103 · Pedal: meta exclusiva melhorada (12/12/2026)
+
+Complemento da rodada do Pedal (item 11 das sugestões):
+
+- **Sugestão de alvo exclusivo**: média das últimas 4 semanas fechadas, arredondada para múltiplos de 5 km (mínimo 5), com botão “Usar sugestão”.
+- **Ajuste rápido ±5 km** no campo da meta exclusiva, sem perder o foco nem salvar sozinho.
+- **Explicação mais clara dos dois modos**: seguir a referência do Tempo (minutos ou frequência semanal) x meta fixa em km só para o pedal — texto reescrito no card.
+- Service Worker atualizado para **v118**. Sem mudanças de servidor nesta rodada.
+
 ### V102 · Página Pedal mais útil (12/12/2026)
 
-Melhorias na página Pedal (**itens 1 a 9 e 12**; o item 10 ficou fora por escolha):
+Melhorias na página Pedal (**itens 1 a 9 e 12**; o item 10 ficou fora por escolha — o item 11 virou o **V103**):
 
 - **Área ao vivo + anúncios**: saídas salvas/editadas/apagadas, recordes, metas e erros de formulário agora são anunciados para leitores de tela (`anunciar`/`anunciarAcao` no `estado.js`).
 - **Desfazer exclusão**: apagar uma saída mostra aviso com “Desfazer” por ~20 s e reconstrói o registro via API.
