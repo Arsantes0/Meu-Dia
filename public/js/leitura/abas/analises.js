@@ -9,6 +9,7 @@ import { hm, n1, plural } from "../../lib/formato.js";
 import { mediana } from "../../lib/estat.js";
 import { NO_DIA, caixaResumo } from "../../lib/resumo.js";
 
+import { baixarArquivo, csvEsc } from "../../lib/exportar.js";
 export function telaAnalises() {
   const hoje = D.hoje;
   const iniJan = S.janAnalise > 0 ? somaDias(hoje, -(S.janAnalise - 1)) : "0000-01-01";
@@ -57,16 +58,11 @@ const mpEquivalente = mpJanela != null ? Math.round((60 / mpJanela) * 10) / 10 :
 
   // Exportação do recorte atual (mesma janela das Análises) em CSV simples e legível
   function baixarCSV() {
-    const esc = (v) => { const s2 = v == null ? "" : String(v); return /[;"\n]/.test(s2) ? '"' + s2.replace(/"/g, '""') + '"' : s2; };
+    // escape padronizado (csvEsc)
     const linhas = sessJan.slice().sort((a, b) => String(a.data).localeCompare(String(b.data)) || ((livroPor(a.livro) || {}).titulo || "").localeCompare((livroPor(b.livro) || {}).titulo || "", "pt-BR"));
     const cab = ["Data", "Livro", "Páginas", "Minutos"];
-    const csv = "\uFEFF" + [cab, ...linhas.map((s) => [String(s.data).slice(0, 10), (livroPor(s.livro) || {}).titulo || "", s.paginas ?? "", s.minutos ?? ""].map(esc).join(";"))].join("\r\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = `leitura-dados-${D.hoje}.csv`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 8000);
+    const csv = "\uFEFF" + [cab, ...linhas.map((s) => [String(s.data).slice(0, 10), (livroPor(s.livro) || {}).titulo || "", s.paginas ?? "", s.minutos ?? ""].map(csvEsc).join(";"))].join("\r\n");
+    baixarArquivo(csv, `leitura-dados-${D.hoje}.csv`, "text/csv;charset=utf-8");
     anunciar(`CSV gerado com ${linhas.length} registro(s) do recorte.`);
   }
 

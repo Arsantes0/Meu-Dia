@@ -8,6 +8,7 @@ import { h } from "../lib/dom.js";
 import { notificarTeste, publicarPlano } from "../lib/agenda.js";
 import { lerPref, lerSnapshot, proximoAgendamento, salvarPref, publicarResumo, limparResumo } from "../lib/resumo-semanal.js";
 
+import { baixarArquivo as baixar } from "../lib/exportar.js";
 // ---------- verificação periódica ----------
 function checaLembretes() {
   if (localStorage.getItem("tempo_logado") === "false") return;
@@ -40,12 +41,7 @@ window.addEventListener("storage", (e) => { if (e.key === "lembretes_cfg") repub
 republishPlano();
 
 // ---------- painel ----------
-function baixar(texto, nome, tipo) {
-  const url = URL.createObjectURL(new Blob([texto], { type: tipo })), a = document.createElement("a");
-  a.href = url; a.download = nome; a.rel = "noopener";
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+// baixa-arquivo veio de lib/exportar.js (helper compartilhado)
 const novoId = () => "l" + Math.random().toString(36).slice(2, 8);
 
 function statusNotificacao() {

@@ -8,6 +8,7 @@ import { cardProgressoSemana } from "../semana-progresso.js";
 import { hm } from "../../lib/formato.js";
 import { graficoBarras } from "../../lib/graficos-mini.js";
 import { somaDias } from "../../lib/datas.js";
+import { baixarArquivo } from "../../lib/exportar.js";
 import {
   diasComSaida, esforcoMedio, iniJanela, maiorSaida, segundaDe, semanaCorrente, semanasBatidas,
   semanasFechadas, semanasLista, streakSemanas, totalPeriodo, velMediaKmH,
@@ -247,10 +248,7 @@ async function baixarCSV() {
     csv.push([s.data, km2(d), m, vel !== "" ? km2(vel) : "", s.fc ?? "", s.cadencia ?? "", s.elevacao ?? "", s.bike || "", esforcoTexto(s.percepcao), s.notas || ""].map(escv).join(";"));
   }
   if (linhas.length) csv.push([`TOTAL (${linhas.length} saídas)`, km2(somaKm), somaMin, "", "", "", "", "", "", ""].map(escv).join(";"));
-  const blob = new Blob(["\uFEFF" + csv.join("\r\n")], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a"); a.href = url; a.download = `pedal-${fim}.csv`; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  baixarArquivo("\uFEFF" + csv.join("\r\n"), `pedal-${fim}.csv`, "text/csv;charset=utf-8");
   anunciar(`Exportadas ${linhas.length} saídas do período.`);
 }
 

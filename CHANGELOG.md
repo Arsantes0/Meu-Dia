@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V108 · Simplificação de código (12/12/2026)
+
+Item **8** das sugestões recebidas (Lote D): reduzir duplicações sem perder nenhuma função. Mudanças puramente internas — comportamento de tela idêntico.
+
+- **Download unificado**: os sete blocos duplicados de “gerar CSV/arquivo e baixar” (Estudo, Leitura, Tempo, Pedal, Dados, Lembretes, Tarefas/Sugestões) passaram a usar o helper único `baixarArquivo()` do `lib/exportar.js`, com os mesmos nomes de arquivo, BOM UTF-8 e limpeza de URL. O escape de célula CSV também ganhou uma versão compartilhada (`csvEsc`), substituindo três cópias quase iguais.
+- **Área de anúncios (leitores de tela)**: as quatro versões parecidas de live-region (Dados, Estudo, Foco, Pedal) viraram um módulo único, `lib/aviso.js` (`anunciar`/`anunciarAcao`), eliminando ~60 linhas de boilerplate repetido.
+- Service Worker atualizado para **v123**; suítes de teste intactas (9/10 — segue apenas a limitação conhecida do Node 18 no `ordem-core`).
+
 ### V107 · Semana livre nas metas do Tempo + Modo Calmo (12/12/2026)
 
 Itens **5** e **3** das sugestões recebidas (Lote C). Tudo opt-in — quem não tocar, não sente mudança.

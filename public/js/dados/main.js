@@ -4,12 +4,13 @@ import { criaApi } from "../lib/api.js";
 import { hojeBR, somaDias } from "../lib/datas.js";
 import { $, h } from "../lib/dom.js";
 import { mostrarErro } from "../lib/erro.js";
-import { criarZip } from "../lib/exportar.js";
+import { baixarArquivo as baixar, criarZip } from "../lib/exportar.js";
 import { encerrarSessao, mostrarFormLogin, tentarEntrar } from "../lib/login.js";
 import { coletar } from "./coletar.js";
 import { montar } from "./montar.js";
 import { analisar, executar } from "./importar.js";
 
+import { anunciar } from "../lib/aviso.js";
 const AREAS = [["tempo", "Tempo"], ["leitura", "Leitura"], ["estudo", "Estudo"], ["tarefas", "Tarefas e Casa"], ["pedal", "Pedal"]];
 const PERIODOS = [[0, "Todo o histórico"], [365, "Último ano"], [180, "Últimos 6 meses"], [90, "Últimos 90 dias"], [30, "Últimos 30 dias"], [7, "Última semana"], [1, "Último dia"]];
 const S = { areas: { tempo: true, leitura: true, estudo: true, tarefas: true, pedal: true }, periodo: 0, ocupado: false, pronto: null };
@@ -40,17 +41,7 @@ function restaurarEstado() {
 }
 
 // ----- área ao vivo discreta: só serve para leitores de tela anunciarem eventos -----
-let _av = null;
-function areaViva() {
-  if (_av && _av.isConnected) return _av;
-  _av = document.createElement("div");
-  _av.setAttribute("role", "status");
-  _av.setAttribute("aria-live", "polite");
-  _av.style.cssText = "position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;";
-  document.body.appendChild(_av);
-  return _av;
-}
-const anunciar = (t) => { if (!t) return; const el = areaViva(); el.textContent = ""; setTimeout(() => { el.textContent = t; }, 80); };
+
 
 const { chamar } = criaApi({ chaveUltimaGravacao: "dados_ult_gravacao", aoSessaoExpirada: (msg) => mostrarLogin(msg) });
 
@@ -73,12 +64,7 @@ async function sair() {
 }
 
 // ----- arquivos -----
-function baixar(blob, nome) {
-  const url = URL.createObjectURL(blob), a = document.createElement("a");
-  a.href = url; a.download = nome; a.rel = "noopener";
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+// baixar() agora é o baixarArquivo importado de lib/exportar.js (alias acima)
 const aviso = (t) => { const el = $("dados-msg"); if (el) el.textContent = t; };
 const avisoPrep = (t) => { const el = $("prep-msg"); if (!el) return; el.textContent = t; el.hidden = !t; };
 const nomeBase = () => "meus-dados-" + S.pronto.hoje;

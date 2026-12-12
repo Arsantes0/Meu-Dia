@@ -23,21 +23,5 @@ export const hooks = { render: () => {}, login: () => {} };
 export const renderizar = () => hooks.render();
 
 // ----- Área ao vivo: anúncios acessíveis para leitores de tela (criada uma vez). -----
-let _areaViva = null;
-function areaViva() {
-  if (_areaViva && _areaViva.isConnected) return _areaViva;
-  const el = document.createElement("span");
-  el.setAttribute("aria-live", "polite");
-  el.setAttribute("role", "status");
-  Object.assign(el.style, { position: "fixed", left: "-9999px", top: "auto", width: "1px", height: "1px", overflow: "hidden" });
-  document.body.appendChild(el);
-  _areaViva = el;
-  return el;
-}
-export const anunciar = (txt, ms = 2400) => {
-  const el = areaViva();
-  el.textContent = "";
-  setTimeout(() => { el.textContent = txt; }, 30);
-  setTimeout(() => { el.textContent = ""; }, ms);
-};
-export const anunciarAcao = (txt, detalhe) => anunciar(detalhe ? `${txt} ${detalhe}` : txt);
+import { anunciar, anunciarAcao } from "../lib/aviso.js";
+export { anunciar, anunciarAcao };

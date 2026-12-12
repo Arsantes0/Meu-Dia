@@ -9,29 +9,14 @@ import { hm, km1 } from "../lib/formato.js";
 import { kpiLinha, graficoBarras } from "../lib/graficos-mini.js";
 import { criarSessao } from "../lib/sessaoApp.js";
 
+import { anunciar } from "../lib/aviso.js";
 const S = { logado: false, temDados: false };
 const D = {};
 const avisoErro = [];
 let fontesFalhas = []; // áreas que falharam na última carga (permite retentar só elas)
 
 // Área ao vivo discreta: anuncia atualizações e falhas para leitores de tela.
-let _areaViva = null;
-function areaViva() {
-  if (_areaViva && _areaViva.isConnected) return _areaViva;
-  const el = document.createElement("span");
-  el.setAttribute("aria-live", "polite");
-  el.setAttribute("role", "status");
-  Object.assign(el.style, { position: "fixed", left: "-9999px", top: "auto", width: "1px", height: "1px", overflow: "hidden" });
-  document.body.appendChild(el);
-  _areaViva = el;
-  return el;
-}
-const anunciar = (txt, ms = 2600) => {
-  const el = areaViva();
-  el.textContent = "";
-  setTimeout(() => { el.textContent = txt; }, 60);
-  setTimeout(() => { if (el.textContent === txt) el.textContent = ""; }, ms);
-};
+
 
 let precisaLogin = false;
 let _carregando = false; // evita sobrepor cargas quando o intervalo dispara ou a volta da aba coincide

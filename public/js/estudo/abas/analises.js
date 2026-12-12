@@ -10,6 +10,7 @@ import { $, h } from "../../lib/dom.js";
 import { hm, plural } from "../../lib/formato.js";
 import { NO_DIA, caixaResumo } from "../../lib/resumo.js";
 
+import { baixarArquivo } from "../../lib/exportar.js";
 // Dados da janela escolhida, calculados uma vez e usados por todos os cartões.
 export function contextoAnalise() {
   const fim = D.hoje, todas = D.sessoes.filter((s) => dia10(s) <= fim);
@@ -128,12 +129,7 @@ function baixarCSV() {
     csv.push([s.data, s.minutos, s.tipo || "Estudo", a ? a.titulo : "(removido)", a?.materia || "", s.nota ?? ""].map(esc).join(";"));
   }
   if (linhas.length) csv.push([`TOTAL (${linhas.length} sessões)`, linhas.reduce((a, s) => a + s.minutos, 0), "", "", "", ""].map(esc).join(";"));
-  const blob = new Blob(["\uFEFF" + csv.join("\r\n")], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url; link.download = `estudo_${fim}.csv`; link.style.display = "none";
-  document.body.appendChild(link); link.click();
-  setTimeout(() => { link.remove(); URL.revokeObjectURL(url); }, 500);
+  baixarArquivo("\uFEFF" + csv.join("\r\n"), `estudo_${fim}.csv`, "text/csv;charset=utf-8");
   anunciar(`Exportadas ${linhas.length} sessões do recorte.`);
 }
 

@@ -6,6 +6,7 @@ import { $ } from "../../lib/dom.js";
 import { ls } from "../ls.js";
 import { addDias, addMes, hojeStr, inicioSemana, minD, rotulo } from "../datas.js";
 
+import { baixarArquivo, csvEsc } from "../../lib/exportar.js";
 let ligado = false;
 
 function modoInicial() {
@@ -53,14 +54,9 @@ export function exportarCSV() {
   const linhas = S.registros
     .filter((r) => !r.externo && r.data >= ini && r.data <= fim)
     .sort((a, b) => a.data.localeCompare(b.data) || String(a.categoria).localeCompare(String(b.categoria), "pt-BR"));
-  const esc = (v) => { const s2 = v == null ? "" : String(v); return /[;"\n]/.test(s2) ? '"' + s2.replace(/"/g, '""') + '"' : s2; };
+  // escape padronizado (csvEsc)
   const cab = ["Data", "Categoria", "Nome", "Minutos", "Livro", "Páginas"];
-  const csv = "\uFEFF" + [cab, ...linhas.map((r) => [r.data, r.categoria, r.nome || "", r.minutos ?? "", r.livro || "", r.paginas ?? ""].map(esc).join(";"))].join("\r\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url; a.download = `tempo-dados-${hoje}.csv`;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 8000);
+  const csv = "\uFEFF" + [cab, ...linhas.map((r) => [r.data, r.categoria, r.nome || "", r.minutos ?? "", r.livro || "", r.paginas ?? ""].map(csvEsc).join(";"))].join("\r\n");
+  baixarArquivo(csv, `tempo-dados-${hoje}.csv`, "text/csv;charset=utf-8");
   return { n: linhas.length, ini, fim };
 }

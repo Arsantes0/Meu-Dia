@@ -8,6 +8,7 @@ import { $, h, confirmar } from "../../lib/dom.js";
 import { mostrarErro } from "../../lib/erro.js";
 import { hojeBR } from "../../lib/datas.js";
 
+import { baixarArquivo as baixar } from "../../lib/exportar.js";
 let lista = [];        // espelho local de config.sugestoes
 let carregando = false;
 let carregada = false;
@@ -319,9 +320,4 @@ const dataBR = (iso) => {
   return s.length === 10 ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : s;
 };
 
-function baixar(blob, nome) {
-  const url = URL.createObjectURL(blob), a = document.createElement("a");
-  a.href = url; a.download = nome; a.rel = "noopener";
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+// baixa-arquivo veio de lib/exportar.js (helper compartilhado)

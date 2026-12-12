@@ -153,3 +153,16 @@ export async function compartilharGraficos(graficos, nomeBase) {
   baixarZip(arqs, `${nomeBase || "graficos"}.zip`);
   return { compartilhado: false, fallback: true, arquivos: arqs.length };
 }
+
+
+// Baixador genérico compartilhado: aceita string (cria o Blob) ou Blob pronto. Substitui as cópias locais.
+export function baixarArquivo(conteudo, nome, tipo = "text/plain;charset=utf-8") {
+  const blob = typeof conteudo === "string" ? new Blob([conteudo], { type: tipo }) : conteudo;
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = nome; a.rel = "noopener";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+// Escape de célula CSV (aspas só quando necessário) — usado pelos exportadores de tabelas.
+export const csvEsc = (v) => { const s = v == null ? "" : String(v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
