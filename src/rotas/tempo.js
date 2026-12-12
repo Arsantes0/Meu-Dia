@@ -1,6 +1,6 @@
 // Tempo: registros de tempo, visão geral (/api/tudo) e configurações.
 import { CATEGORIAS, P, PL, PFX } from "../colunas.js";
-import { gravaConfig, lerConfig, limpaConfig, limpaEstudo, limpaLeitura, limpaPedal, limpaPeriodo, limpaSugestoes } from "../configuracao.js";
+import { gravaConfig, lerConfig, limpaConfig, limpaEstudo, limpaLeitura, limpaPedal, limpaPeriodo, limpaSugestoes, limpaSemanas } from "../configuracao.js";
 import { comCache, dsDe, dsId, notion, paginaDe } from "../notion.js";
 import { HttpErr, ID_RE, corpo, dataOk, hojeBR, json, limpa, num, somaDias, txt } from "../util.js";
 import { ajustaStatus, dadosLeituraCache, livroDe, minPorPagina, registrosDeLeitura, sessaoDe } from "./leitura.js";
@@ -277,6 +277,7 @@ export async function rotasTempo(c) {
       if (b.periodo === undefined) { const pe = limpaPeriodo(atual.periodo, false); if (Object.keys(pe).length) novo.periodo = pe; }
       if (b.pedal === undefined) { const pd = limpaPedal(atual.pedal, false); if (Object.keys(pd).length) novo.pedal = pd; }
       if (b.sugestoes === undefined) { const sg = limpaSugestoes(atual.sugestoes, false); if (sg.length) novo.sugestoes = sg; }
+      if (b.semanas === undefined) { const sv = limpaSemanas(atual.semanas, false); if (Object.keys(sv).length) novo.semanas = sv; }
     }
     await gravaConfig(env, novo);
     return json({ ok: true });

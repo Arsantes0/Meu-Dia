@@ -174,6 +174,7 @@ document.addEventListener("input", (e) => {
   const el = e.target;
   if (el.id === "f-min") atualizaPrev();
   else if (el.id && /^m\d+$/.test(el.id)) textoMeta(+el.id.slice(1));
+  else if (el.id && /^sl\d+$/.test(el.id)) textoMeta(+el.id.slice(1));
   else if (el.id && /^d\d+_\d+$/.test(el.id)) el.closest(".dia-cel")?.classList.toggle("folga", el.value === "0");
 });
 const selHeat = $("heat-cat");

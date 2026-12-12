@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V107 · Semana livre nas metas do Tempo + Modo Calmo (12/12/2026)
+
+Itens **5** e **3** das sugestões recebidas (Lote C). Tudo opt-in — quem não tocar, não sente mudança.
+
+- **Semana livre (nova meta semanal flexível)**: no editor de metas do Tempo, cada categoria produtiva ganha um terceiro ritmo — **“Semana livre”** — com um total de minutos na semana distribuído como quiser, sem exigência por dia e sem risco de quebrar sequência diária. Reflete em toda parte: prévia “= X min/semana — distribuição livre”, aba Hoje (linha própria com alvo/faltando), abas Metas e Comparação (selo “semana livre”), taxas/recordes semanais e página Foco (meta de Atividade física espelhada corretamente). Salva e sincroniza via `configuracao.json` (campo `semanas`).
+- **Modo Calmo**: opção única em “Ajuda e aparência” que reduz estímulos — paleta neutralizada, cartões sem sombra chamativa, zero animações/transições e celebração discreta (sem vibração, texto literal) quando a meta de estudo é batida. Combina com os recursos já existentes (modo Essencial e Ocultar contagens seguem independentes).
+- **Testes novos**: suíte `test/tempo-flex.test.mjs` cobre helpers (`ehLivre`, `minLivre`), saldo proporcional da semana, série semanal livre, taxa e o payload enviado ao servidor.
+- Service Worker atualizado para **v122**; validações e salvaguardas dos fluxos anteriores preservadas.
+
 ### V106 · Sugestões recebidas — lote A (correções) + lote B (documentação) (12/12/2026)
 
 Esta entrega cobre os itens **1, 2, 4, 6 e 7** do lote enviado em 12/12/2026 (itens 3 e 5 ficam para a próxima rodada; o item 8 é contínuo).

@@ -6,7 +6,11 @@ import { S } from "./estado.js";
 // freq[c] = N (1 a 6): meta SEMANAL, "N vezes por semana em qualquer dia"; vazio/0 = meta por dia.
 // Nas contas por dia, uma categoria semanal conta como folga (meta 0): não quebra sequência diária nem entra em dias esperados.
 export const ehSem = (c) => (S.freq[c] || 0) > 0;
-export const metaDia = (c, d) => { if (ehSem(c)) return 0; const v = S.diasMeta[c]?.[dow(d)]; return v == null ? (S.metas[c] || 1) : v; }; // 0 = folga
+// Semana livre (flexível): um total de minutos na semana, distribuído como quiser — sem exigência por dia.
+export const ehLivre = (c) => (S.semanas?.[c] || 0) > 0;
+export const ehSemanal = (c) => ehSem(c) || ehLivre(c);
+export const minLivre = (c) => Number(S.semanas?.[c]) || 0;
+export const metaDia = (c, d) => { if (ehSemanal(c)) return 0; const v = S.diasMeta[c]?.[dow(d)]; return v == null ? (S.metas[c] || 1) : v; }; // 0 = folga
 
 // Uma "vez" = um dia com pelo menos metas[c] minutos na categoria. Conta de s (segunda) até o domingo, ou até hoje.
 export const vz = (n) => (n === 1 ? "vez" : "vezes");
@@ -57,7 +61,19 @@ function taxaMeta(mp, c, a, b, d0, hoje) {
   }
   return { ok, n, pct: n ? Math.round((ok / n) * 100) : null };
 }
-export const taxa = (mp, c, a, b, d0, hoje) => (ehSem(c) ? taxaSem(mp, c, a, b, d0, hoje) : taxaMeta(mp, c, a, b, d0, hoje));
+export const taxa = (mp, c, a, b, d0, hoje) => (ehLivre(c) ? taxaLivre(mp, c, a, b, d0, hoje) : ehSem(c) ? taxaSem(mp, c, a, b, d0, hoje) : taxaMeta(mp, c, a, b, d0, hoje));
+
+function taxaLivre(mp, c, a, b, d0, hoje) {
+  const T = minLivre(c); let ok = 0, tot = 0;
+  for (let s = primeiroIni(a); s <= minD(b, hoje); s = addDias(s, 7)) {
+    if (s < d0) continue;
+    const fim = minD(addDias(s, 6), hoje);
+    let feito = 0; for (let d = s; d <= fim; d = addDias(d, 1)) feito += mp[d]?.[c] || 0;
+    if (addDias(s, 6) >= hoje && feito < T) continue; // semana corrente ainda dá tempo
+    tot++; if (feito >= T) ok++;
+  }
+  return { ok, n: tot, pct: tot ? Math.round((ok / tot) * 100) : null, sem: true };
+}
 
 // Saldo de Tela: limite x dias - uso (positivo = sobrou). Dia sem registro conta como zero.
 export function saldoTela(mp, a, b, d0) {
@@ -71,11 +87,12 @@ export function saldoTela(mp, a, b, d0) {
 // Meta semanal (N× por semana, mín. X min): a meta do período é N × X minutos por semana, proporcional aos dias
 // do período (7 dias = 1 semana cheia), para que semana parcial/mês também tenham saldo comparável.
 export function saldoCat(mp, c, a, b, d0) {
-  if (ehSem(c)) {
+  if (ehSem(c) || ehLivre(c)) {
     let feito = 0, dias = 0;
     for (let d = maxD(a, d0); d <= b; d = addDias(d, 1)) { feito += mp[d]?.[c] || 0; dias++; }
-    const meta = Math.round((S.freq[c] * (S.metas[c] || 1) * dias) / 7);
-    return { feito, meta, dias, abaixo: 0, saldo: feito - meta, sem: true };
+    const porSemana = ehLivre(c) ? minLivre(c) : S.freq[c] * (S.metas[c] || 1);
+    const meta = Math.round((porSemana * dias) / 7);
+    return { feito, meta, dias, abaixo: 0, saldo: feito - meta, sem: true, livre: ehLivre(c) };
   }
   let feito = 0, meta = 0, dias = 0, abaixo = 0;
   for (let d = maxD(a, d0); d <= b; d = addDias(d, 1)) {
@@ -85,7 +102,20 @@ export function saldoCat(mp, c, a, b, d0) {
   return { feito, meta, dias, abaixo, saldo: feito - meta };
 }
 
+function seqLivre(mp, c, d0, hoje) {
+  const T = minLivre(c); let run = 0, max = 0;
+  for (let s = primeiroIni(d0); s <= hoje; s = addDias(s, 7)) {
+    const fim = minD(addDias(s, 6), hoje);
+    let feito = 0; for (let d = s; d <= fim; d = addDias(d, 1)) feito += mp[d]?.[c] || 0;
+    if (feito >= T) { run++; if (run > max) max = run; }
+    else if (addDias(s, 6) >= hoje) continue;
+    else run = 0;
+  }
+  return { atual: run, max, un: "sem" };
+}
+
 export function seqInfo(mp, c, d0, hoje) {
+  if (ehLivre(c)) return seqLivre(mp, c, d0, hoje);
   if (ehSem(c)) return seqSem(mp, c, d0, hoje);
   let run = 0, max = 0, faltas = 0;
   // Se a janela começa no meio da semana, a tolerância dessa 1ª semana parcial é proporcional aos dias restantes
@@ -104,6 +134,7 @@ export function seqInfo(mp, c, d0, hoje) {
 
 // Mesma regra de seqInfo, mas devolve cada quebra com a causa
 export function quebrasSeq(mp, c, d0, hoje) {
+  if (ehLivre(c)) return []; // semanas livres não têm contagem diária
   if (ehSem(c)) return quebrasSem(mp, c, d0, hoje);
   let run = 0, faltas = 0; const q = [];
   if (dsem(d0) !== 0) faltas = S.tol - Math.floor((S.tol * (7 - dsem(d0))) / 7);
@@ -157,7 +188,8 @@ export function cfgPayload() {
   const dias = {};
   for (const c of PROD) { const a = S.diasMeta[c]; if (Array.isArray(a) && a.some((v) => v != null)) dias[c] = a; }
   const fr = {}; for (const c of PROD) if ((S.freq[c] || 0) > 0) fr[c] = S.freq[c];
+  const fl = {}; for (const c of PROD) if ((S.semanas?.[c] || 0) > 0) fl[c] = S.semanas[c];
   const periodo = {};
   for (const c of PROD) { const o = S.periodo?.[c] || {}, r = {}; if (o.mes > 0) r.mes = o.mes; if (o.ano > 0) r.ano = o.ano; if (Object.keys(r).length) periodo[c] = r; }
-  return { metas: S.metas, dias, tol: S.tol, freq: fr, periodo };
+  return { metas: S.metas, dias, tol: S.tol, freq: fr, periodo, semanas: fl };
 }

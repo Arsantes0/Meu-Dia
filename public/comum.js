@@ -97,6 +97,7 @@ document.addEventListener("click", (e) => {
   const PREFS = [
     ["essencial", "pref_essencial", "Só o essencial", "Esconde números, gráficos e abas de análise. Ficam a próxima ação e as listas do dia."],
     ["sem-contagens", "pref_sem_contagens", "Ocultar contagens", "Esconde contagens de pendências, sequências de dias e o resumo do topo."],
+    ["modo-calmo", "pref_calmo", "Modo Calmo", "Menos estímulos: cores neutras, sem animações e celebração discreta."],
   ];
   const le = (k) => { try { return localStorage.getItem(k) === "1"; } catch { return false; } };
   const grava = (k, v) => { try { if (v) localStorage.setItem(k, "1"); else localStorage.removeItem(k); } catch {} };
@@ -118,6 +119,7 @@ document.addEventListener("click", (e) => {
     let contraste = "";
     try { contraste = localStorage.getItem("pref_contraste") || ""; } catch {}
     raiz.classList.toggle("contraste-alta", contraste === "1");
+    raiz.classList.toggle("modo-calmo", le("pref_calmo"));
   }
   window.aplicaApresentacao = aplicaApresentacao;
   aplicaApresentacao();

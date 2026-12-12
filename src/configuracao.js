@@ -45,6 +45,8 @@ export function limpaConfig(c) {
     fr[k] = n;
   }
   if (Object.keys(fr).length) out.freq = fr;
+  // Semana livre: minutos totais na semana (modo flexível)
+  if (c.semanas != null) { const s = limpaSemanas(c.semanas, true); if (Object.keys(s).length) out.semanas = s; }
   const tol = num(c.tol ?? 0), pag = num(c.pag ?? 20);
   if (!Number.isInteger(tol) || tol < 0 || tol > 2) throw new HttpErr(400, "Tolerância inválida");
   if (!Number.isFinite(pag) || pag < 1 || pag > 10000) throw new HttpErr(400, "Meta de páginas inválida");
@@ -54,6 +56,21 @@ export function limpaConfig(c) {
   if (c.estudo != null) { const e = limpaEstudo(c.estudo, false); if (Object.keys(e).length) out.estudo = e; }
   if (c.pedal != null) { const ped = limpaPedal(c.pedal); if (Object.keys(ped).length) out.pedal = ped; }
   if (c.sugestoes != null) out.sugestoes = limpaSugestoes(c.sugestoes);
+  return out;
+}
+
+// Semana livre (flexível): minutos totais na semana por categoria produtiva — um "N× por semana" sem exigir dia específico.
+export function limpaSemanas(v, estrito = true) {
+  const out = {}, erro = (m) => { if (estrito) throw new HttpErr(400, m); };
+  if (v == null) return out;
+  if (typeof v !== "object" || Array.isArray(v)) { erro("Semana livre inválida"); return out; }
+  for (const k of PROD) {
+    const x = v[k];
+    if (x == null || x === "" || x === 0) continue;
+    const n = num(x);
+    if (!Number.isFinite(n) || n < 1 || n > 10080) { erro("Minutos de semana livre inválidos em " + k); continue; }
+    out[k] = Math.round(n);
+  }
   return out;
 }
 

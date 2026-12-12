@@ -2,7 +2,7 @@
 import { CATS, PROD } from "./config.js";
 import { addDias } from "./datas.js";
 import { S } from "./estado.js";
-import { ehSem } from "./metas.js";
+import { ehSemanal } from "./metas.js";
 
 export const ehTmp = (r) => String(r.id).startsWith("tmp:");
 
@@ -25,7 +25,7 @@ export const soma = (mp, de, ate, cat) => {
   return t;
 };
 export const totalDia = (mp, d) => PROD.reduce((s, c) => s + (mp[d]?.[c] || 0), 0);
-export const totalDiaD = (mp, d) => PROD.reduce((s, c) => s + (ehSem(c) ? 0 : (mp[d]?.[c] || 0)), 0); // só categorias com meta por dia
+export const totalDiaD = (mp, d) => PROD.reduce((s, c) => s + (ehSemanal(c) ? 0 : (mp[d]?.[c] || 0)), 0); // só categorias com meta por dia
 
 export function paginasPorDia() {
   const mp = {};

@@ -51,6 +51,7 @@ function ajuda() {
     opcoes("pref_tema", "Tema", [["", "Automático (do aparelho)"], ["claro", "Claro"], ["escuro", "Escuro"]]),
     opcoes("pref_contraste", "Contraste", [["", "Padrão"], ["1", "Alto contraste"]]),
     opcoes("pref_animacao", "Animações", [["", "Como o aparelho está configurado"], ["1", "Sempre sem animação"]]),
+    opcoes("pref_calmo", "Modo Calmo", [["", "Padrão"], ["1", "Ativado — menos estímulos"]]),
     h("h3", {}, "O que significam as palavras do app"),
     h("dl", {}, GLOSSARIO.map(([t, x]) => [h("dt", {}, t), h("dd", {}, x)])),
     h("div", { class: "guia-acoes" }, h("button", { type: "button", onclick: () => d.close() }, "Fechar"))));

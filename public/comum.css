@@ -508,3 +508,9 @@ html[data-tema="claro"]{color-scheme:light;--bg:#EEF2F6;--card:#FBFCFE;--subtle:
 /* Dica flutuante ao toque nos gráficos (celular) */
 .hm-tip{position:fixed;z-index:90;max-width:min(70vw,340px);padding:6px 10px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--card);color:var(--ink);font-size:.8rem;line-height:1.35;box-shadow:0 6px 18px rgba(0,0,0,.18);opacity:0;transform:translateY(4px);transition:opacity .12s ease,transform .12s ease;pointer-events:none;text-align:center}
 .hm-tip.vis{opacity:1;transform:translateY(0)}
+
+/* ===== Modo Calmo (opt-in em Ajuda e aparência): menos estímulos visuais ===== */
+html.modo-calmo{--primary:#51606e;--primary-ink:#f2f5f8;--accent:#63728a;--ok:#5e7a63;--warn:#8b7a54;--danger:#96605f}
+html.modo-calmo .card,html.modo-calmo .painel{box-shadow:none}
+html.modo-calmo *,html.modo-calmo *::before,html.modo-calmo *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media (prefers-reduced-motion:reduce){html.modo-calmo *,html.modo-calmo *::before,html.modo-calmo *::after{animation:none!important;transition:none!important}}

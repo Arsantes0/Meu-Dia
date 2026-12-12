@@ -10,33 +10,50 @@ import { $ } from "../lib/dom.js";
 
 export function aplicarConfig(c) {
   if (!c) return;
-  S.metas = { ...METAS_PADRAO, ...c.metas }; S.diasMeta = c.dias || {}; S.tol = c.tol || 0; S.freq = c.freq || {}; S.periodo = c.periodo || {}; const dia = c.leitura?.dia || c.pag; if (dia > 0) { S.metaPag = dia; ls.set("tempo_metapag", S.metaPag); }
-  ls.set("tempo_metas", S.metas); ls.set("tempo_dias", S.diasMeta); ls.set("tempo_tol", S.tol); ls.set("tempo_freq", S.freq); ls.set("tempo_periodo", S.periodo); montarAjustes();
+  S.metas = { ...METAS_PADRAO, ...c.metas }; S.diasMeta = c.dias || {}; S.tol = c.tol || 0; S.freq = c.freq || {}; S.semanas = c.semanas || {}; S.periodo = c.periodo || {}; const dia = c.leitura?.dia || c.pag; if (dia > 0) { S.metaPag = dia; ls.set("tempo_metapag", S.metaPag); }
+  ls.set("tempo_metas", S.metas); ls.set("tempo_dias", S.diasMeta); ls.set("tempo_tol", S.tol); ls.set("tempo_freq", S.freq); ls.set("tempo_semanas", S.semanas); ls.set("tempo_periodo", S.periodo); montarAjustes();
 }
 // Texto de apoio de cada meta e visibilidade das exceções por dia (não se aplicam a metas semanais)
 export function textoMeta(i) {
   const c = CATS[i], m = Number($("m" + i).value) || 0, f = c === "Tela" ? 0 : Number($("f" + i)?.value) || 0;
-  const txt = c === "Tela" ? (m > 0 ? `${fmt(m)} min como limite máx.` : "—") : (m > 0 ? (f ? `mín. ${fmt(m)} por vez · ${f}× por semana` : `${fmt(m)} min por dia`) : "—");
+  const prod = c !== "Tela";
+  const slEl = $("sl" + i);
+  const lv = (prod && slEl && slEl.value) ? (Number(slEl.value) || 0) : 0;
+  const txt = c === "Tela" ? (m > 0 ? `${fmt(m)} min como limite máx.` : "—")
+    : lv > 0 ? `semana livre · alvo de ${fmt(lv)} min na semana`
+    : (m > 0 ? (f ? `mín. ${fmt(m)} por vez · ${f}× por semana` : `${fmt(m)} min por dia`) : "—");
   const mf = $("mf" + i); if (mf) mf.textContent = txt;
   const pv = $("pv" + i);
-  if (pv) pv.textContent = !m ? "Informe os minutos para ver a prévia." : (c === "Tela" ? `= limite de ${fmt(m)} min por dia` : (f > 0 ? `= ${fmt(m * f)} min/semana (${f}× ${fmt(m)} min)` : `= ${fmt(m * 7)} min/semana (${fmt(m)} min por dia)`));
-  const dc = $("dc" + i); if (dc) dc.hidden = f > 0;
+  if (pv) pv.textContent = lv > 0 ? `= ${fmt(lv)} min/semana — distribuição livre, sem exigência por dia`
+    : !m ? "Informe os minutos para ver a prévia."
+    : (c === "Tela" ? `= limite de ${fmt(m)} min por dia` : (f > 0 ? `= ${fmt(m * f)} min/semana (${f}× ${fmt(m)} min)` : `= ${fmt(m * 7)} min/semana (${fmt(m)} min por dia)`));
+  const dc = $("dc" + i); if (dc) dc.hidden = f > 0 || lv > 0;
   const box = document.getElementById("ritmo-" + i);
-  if (box) box.querySelectorAll("[data-ritmo]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ritmo === "0" ? f === 0 : f > 0)));
+  if (box) box.querySelectorAll("[data-ritmo]").forEach((b) => {
+    const r = b.dataset.ritmo;
+    const ativo = r === "f" ? lv > 0 : r === "0" ? (f === 0 && lv === 0) : (f > 0);
+    b.setAttribute("aria-pressed", String(ativo));
+  });
   const fr = document.getElementById("freq-" + i);
-  if (fr) { fr.hidden = f === 0; fr.querySelectorAll(".chip-n").forEach((ch) => ch.setAttribute("aria-pressed", String(Number(ch.dataset.freq) === f))); }
+  if (fr) { fr.hidden = f === 0; fr.querySelectorAll(".chip-n").forEach((ch) => ch.setAttribute("aria-pressed", String(f > 0 && Number(ch.dataset.freq) === f))); }
+  const fb = document.getElementById("livre-" + i);
+  if (fb) fb.hidden = !(lv > 0);
 }
 export function montarAjustes() {
   $("metas").innerHTML = CATS.map((c, i) => {
     const prod = c !== "Tela";
     const f = S.freq[c] || 0;
+    const livre = (S.semanas?.[c] || 0) > 0;
     const ritmos = prod ? `<div class="pills" id="ritmo-${i}" role="group" aria-label="${c}: tipo de meta">
         <button type="button" class="pill-r" data-ac="metaRitmo" data-a="${i},d" data-ritmo="0" aria-pressed="${f === 0}">Todo dia</button>
         <button type="button" class="pill-r" data-ac="metaRitmo" data-a="${i},w" data-ritmo="w" aria-pressed="${f > 0}">Por vezes na semana</button>
+        <button type="button" class="pill-r" data-ac="metaRitmo" data-a="${i},f" data-ritmo="f" aria-pressed="${livre}">Semana livre</button>
       </div>` : `<div class="guia-hint">Limite máximo diário — vale todos os dias da semana.</div>`;
     const frequencia = prod ? `<div class="guia-sub" id="freq-${i}"${f === 0 ? " hidden" : ""}><span class="guia-hint">Quantas vezes por semana?</span>
         <div class="chips-freq">${[1, 2, 3, 4, 5, 6].map((n) => `<button type="button" class="chip-n" data-ac="metaRitmo" data-a="${i},${n}" data-freq="${n}" aria-pressed="${f === n}">${n}×</button>`).join("")}</div></div>` : "";
-    const passoRitmo = prod ? `<div class="guia-passo"><span class="guia-q">1 · Com que ritmo?</span>${ritmos}${frequencia}</div>`
+    const flexao = prod ? `<div class="guia-sub" id="livre-${i}"${livre ? "" : " hidden"}><span class="guia-hint">Minutos no total da semana (distribua como quiser)?</span>
+        <input id="sl${i}" type="number" min="1" max="10080" step="5" value="${S.semanas?.[c] || ""}" placeholder="ex.: 180" inputmode="numeric" aria-label="${c}: minutos na semana (semana livre)"></div>` : "";
+    const passoRitmo = prod ? `<div class="guia-passo"><span class="guia-q">1 · Com que ritmo?</span>${ritmos}${frequencia}${flexao}</div>`
       : `<div class="guia-passo"><span class="guia-q">Qual o limite diário de Tela?</span>${ritmos}</div>`;
     return `<details class="meta-guia"${i === 0 ? " open" : ""}>
       <summary><i class="dot" data-bg="${COR[c]}"></i>${prod ? c : "Tela (limite máx.)"}<span class="meta-f" id="mf${i}"></span></summary>
@@ -69,8 +86,13 @@ export async function salvarMetas() {
     if (Object.keys(o).length) S.periodo[c] = o;
   });
   S.tol = Number($("tol").value) || 0;
-  PROD.forEach((c, i) => { S.freq[c] = Math.min(6, Math.max(0, Math.round(Number($("f" + i).value) || 0))); });
-  ls.set("tempo_metas", S.metas); ls.set("tempo_dias", S.diasMeta); ls.set("tempo_tol", S.tol); ls.set("tempo_freq", S.freq); ls.set("tempo_periodo", S.periodo); renderizar();
+  PROD.forEach((c, i) => {
+    S.freq[c] = Math.min(6, Math.max(0, Math.round(Number($("f" + i).value) || 0)));
+    const slv = Math.max(0, Math.round(Number($("sl" + i)?.value) || 0));
+    if (slv > 0) S.freq[c] = 0; // modos exclusivos: semana livre elimina a frequência
+    S.semanas[c] = slv;
+  });
+  ls.set("tempo_metas", S.metas); ls.set("tempo_dias", S.diasMeta); ls.set("tempo_tol", S.tol); ls.set("tempo_freq", S.freq); ls.set("tempo_semanas", S.semanas); ls.set("tempo_periodo", S.periodo); renderizar();
   try { await chamar("/api/config", cfgPayload(), "PUT"); aviso("Metas salvas e sincronizadas ✅", true); }
   catch (e) { if (!e.login) aviso("Salvas só neste aparelho: " + e.message, false); }
 }
@@ -82,8 +104,14 @@ export function escolherRitmo(i, nRaw) {
   let v;
   if (nRaw === "d") v = 0;
   else if (nRaw === "w") v = atual > 0 ? atual : 3;
+  else if (nRaw === "f") {
+    v = 0;
+    const inp = $("sl" + i);
+    if (inp) inp.value = String((S.semanas?.[c] || 0) > 0 ? S.semanas[c] : 120);
+  }
   else v = Math.min(6, Math.max(1, Number(nRaw) || 3));
   const sel = $("f" + i); if (sel) sel.value = String(v);
+  if (nRaw !== "f") { const inp = $("sl" + i); if (inp) inp.value = ""; }
   textoMeta(i);
 }
 export function definirMinutos(i, v) {

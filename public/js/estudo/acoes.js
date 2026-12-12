@@ -21,8 +21,10 @@ function celebrarSeCruzouMeta(data, antes, minutos) {
     if (ult === data) return;
     try { localStorage.setItem(CELEBROK, data); } catch {}
     S.avisoMetaBatida = true;
-    try { navigator.vibrate?.([35, 25, 45]); } catch {}
-    anunciar(`🎉 Meta de estudo batida! ${hm(depois)} estudados hoje.`);
+    let calmo = false;
+    try { calmo = localStorage.getItem("pref_calmo") === "1"; } catch {}
+    if (!calmo) { try { navigator.vibrate?.([35, 25, 45]); } catch {} }
+    anunciar(calmo ? "Meta diária de estudo atingida: " + hm(depois) + " hoje." : `🎉 Meta de estudo batida! ${hm(depois)} estudados hoje.`);
   } catch {}
 }
 

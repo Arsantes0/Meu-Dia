@@ -4,7 +4,7 @@ import { COR, PROD } from "./config.js";
 import { soma } from "./dados.js";
 import { addDias, addMes, nDias, rotulo } from "./datas.js";
 import { S } from "./estado.js";
-import { ehSem, metaDia } from "./metas.js";
+import { ehLivre, ehSem, minLivre, metaDia } from "./metas.js";
 import { fmt } from "./formato.js";
 import { $ } from "../lib/dom.js";
 
@@ -40,6 +40,7 @@ const CLS_NIVEL = { ok: "up", media: "", ruim: "down" }; // classes de cor já e
 // Meta do período derivada da meta SEMANAL de Ajustes: soma, dia a dia, a meta de cada dia (respeita folgas e
 // exceções por dia da semana); em "N× por semana" é N × o mínimo por vez, proporcional aos dias do período.
 export function metaDerivada(c, ini, fim) {
+  if (ehLivre(c)) return Math.round((minLivre(c) * nDias(ini, fim)) / 7);
   if (ehSem(c)) return Math.round((S.freq[c] * (S.metas[c] || 0) * nDias(ini, fim)) / 7);
   let t = 0;
   for (let d = ini; d <= fim; d = addDias(d, 1)) t += metaDia(c, d);

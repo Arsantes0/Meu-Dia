@@ -121,6 +121,8 @@ function metricasTarefas(dados) {
 function metaAtividade(cfg) {
   const base = Number(cfg && cfg.metas && cfg.metas["Atividade física"]) || 0;
   if (!base) return null;
+  const livre = Number(cfg.semanas && cfg.semanas["Atividade física"]) || 0;
+  if (livre > 0) return { modo: "minutos", minSemana: livre };
   const freq = Number(cfg.freq && cfg.freq["Atividade física"]) || 0;
   if (freq > 0) return { modo: "vezes", vezes: freq, minPorVez: base };
   const dm = Array.isArray(cfg.dias && cfg.dias["Atividade física"]) ? cfg.dias["Atividade física"] : [];

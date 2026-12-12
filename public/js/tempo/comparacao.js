@@ -4,7 +4,7 @@ import { soma } from "./dados.js";
 import { addDias, maxD, nDias, rotulo } from "./datas.js";
 import { S } from "./estado.js";
 import { fmt } from "./formato.js";
-import { ehSem, saldoCat, saldoTela, taxa } from "./metas.js";
+import { ehLivre, ehSem, ehSemanal, minLivre, saldoCat, saldoTela, taxa } from "./metas.js";
 import { calc, curto } from "./ui.js";
 
 function composicao(mp, a, b) {
@@ -83,7 +83,7 @@ export function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
     <div class="tiles">${tile("Total produtivo", totA, totB, chipVar(totA, nA, totB, nB))}${tile("Média/dia", mA, mB, chipVar(totA, nA, totB, nB))}</div>
     ${PROD.map((c, i) => blocoBarra(c, COR[c], vA[i], vB[i], nA, nB, max)).join("")}
     ${blocoBarra("Tela <span class=\"mut\">(fora do total)</span>", COR["Tela"], tA, tB, nA, nB, Math.max(1, tA, tB), true)}
-    <div class="sub">Metas batidas${PROD.some(ehSem) ? " (dias · nas semanais, vezes na semana)" : ""}</div>${taxas}
+    <div class="sub">Metas batidas${PROD.some(ehSemanal) ? " (dias · nas semanais, vezes na semana ou total livre)" : ""}</div>${taxas}
     <div class="sub">Composição do tempo produtivo</div>${composicao(mp, a0, a1)}${composicao(mp, b0, b1)}
     <div class="sub">Saldo por categoria</div>
     <div class="cmp-leg"><span class="down">◀ falta / acima do limite</span><span class="up">sobra / abaixo do limite ▶</span></div>
@@ -91,8 +91,8 @@ export function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
       const L = PROD.map((c) => ({ c, x: saldoCat(mp, c, a0, a1, d0), y: saldoCat(mp, c, b0, b1, d0), nome: c, falta: "abaixo" }))
         .concat([{ c: "Tela", x: sA, y: sB, nome: "Tela", falta: "acima" }]);
       const mx = Math.max(1, ...L.flatMap((l) => [Math.abs(l.x.saldo), Math.abs(l.y.saldo)]));
-      return L.map((l) => `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[l.c]}"></i>${l.nome}</span>${l.x.dias ? (l.x.sem ? `<span class="dabs">meta semanal: ${S.freq[l.c]}× de ${fmt(S.metas[l.c])}</span>` : `<span class="dabs">${l.x[l.falta === "abaixo" ? "abaixo" : "acima"]} dia(s) ${l.falta} ${l.falta === "abaixo" ? "da meta" : "do limite"}</span>`) : ""}</div>
+      return L.map((l) => `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[l.c]}"></i>${l.nome}</span>${l.x.dias ? (l.x.livre ? `<span class="dabs">semana livre: alvo ${fmt(minLivre(l.c))}</span>` : l.x.sem ? `<span class="dabs">meta semanal: ${S.freq[l.c]}× de ${fmt(S.metas[l.c])}</span>` : `<span class="dabs">${l.x[l.falta === "abaixo" ? "abaixo" : "acima"]} dia(s) ${l.falta} ${l.falta === "abaixo" ? "da meta" : "do limite"}</span>`) : ""}</div>
         ${linhaSaldo(l.x, mx, false)}${linhaSaldo(l.y, mx, true)}</div>`).join("");
     })()}
-    <div class="u-mt6">${calc("Como é calculado", `Estudo, Leitura e Atividade: feito − meta dos dias do período (+ = acima da meta, − = falta). Tela: limite − uso (+ = abaixo do limite). "Dias abaixo" conta os dias abaixo da meta; em Tela, os dias acima do limite. Folgas ficam de fora; dia sem registro conta como zero.${(nA < 7 || nB < 7) ? " Atenção: períodos com menos de 7 dias tornam as variações percentuais instáveis — considere também os valores absolutos." : ""}${PROD.some(ehSem) ? " Em metas semanais (N vezes por semana), a meta do período é N × o mínimo por vez, proporcional aos dias do período; as vezes cumpridas aparecem em Metas batidas." : ""}`)}</div>`;
+    <div class="u-mt6">${calc("Como é calculado", `Estudo, Leitura e Atividade: feito − meta dos dias do período (+ = acima da meta, − = falta). Tela: limite − uso (+ = abaixo do limite). "Dias abaixo" conta os dias abaixo da meta; em Tela, os dias acima do limite. Folgas ficam de fora; dia sem registro conta como zero.${(nA < 7 || nB < 7) ? " Atenção: períodos com menos de 7 dias tornam as variações percentuais instáveis — considere também os valores absolutos." : ""}${PROD.some(ehSem) ? " Em metas semanais (N× por semana ou semana livre), a meta do período é o total semanal proporcional aos dias do período; o progresso aparece em Metas batidas." : ""}`)}</div>`;
 }

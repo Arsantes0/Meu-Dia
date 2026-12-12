@@ -8,7 +8,8 @@ export const S = {
   diasMeta: ls.get("tempo_dias", {}),                                // exceções por dia da semana
   periodo: ls.get("tempo_periodo", {}),                              // metas de mês e ano (min) por categoria: { Estudo: { mes, ano } }
   tol: ls.get("tempo_tol", 0),                                       // faltas toleradas por semana
-  freq: ls.get("tempo_freq", {}),                                    // freq[c] = N (1 a 6): meta SEMANAL "N vezes por semana"; vazio/0 = meta por dia
+  freq: ls.get("tempo_freq", {}),
+  semanas: ls.get("tempo_semanas", {}),                               // semanas[c] = N minutos na semana (semana livre, distribuição livre)
   aba: ls.get("tempo_aba", "hoje"), mesOff: 0, semOff: 0,            // aba atual; deslocamento de mês e de semana (0 = atual, -1 = anterior...)
   editId: null,                                                      // registro em edição
   cron: ls.get("tempo_cron", null),                                  // cronômetro = { cat, nome, data, t0, acc, pausado }
