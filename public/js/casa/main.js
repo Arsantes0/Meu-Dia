@@ -101,6 +101,7 @@ async function carregar(forcar) {
     S.msgCarga = S.temDados ? "Mostrando dados salvos neste aparelho. (" + e.message + ")" : e.message;
     mostrarErro(S.msgCarga);
     if (!S.temDados) $("app").replaceChildren();
+    else $("app").replaceChildren(h("p", { class: "vazio" }, "Não consegui montar a lista com os dados guardados aqui. Toque em Atualizar quando estiver conectado para recarregar."));
   }
 }
 function inicioGravacao() { S.pendentes++; S.versao++; mostrarErro(null); }
@@ -454,18 +455,21 @@ function render() {
   if (!S.logado || !S.temDados) return;
   const foco = document.activeElement;
   $("data").textContent = new Date(D.hoje + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
-  const abertasN = D.tarefas.filter((t) => !concluida(t));
-  const cnts = {
-    hoje: abertasN.filter((t) => t.venc && t.venc <= D.hoje).length,
-    comodos: new Set(abertasN.flatMap((t) => (t.comodos.length ? t.comodos : [SEM_COMODO]))).size,
-    todas: abertasN.length,
-  };
+  let cnts = null;
+  try { // contadores das abas não podem travar o desenho da página
+    const abertasN = D.tarefas.filter((t) => !concluida(t));
+    cnts = {
+      hoje: abertasN.filter((t) => t.venc && t.venc <= D.hoje).length,
+      comodos: new Set(abertasN.flatMap((t) => ((Array.isArray(t.comodos) && t.comodos.length) ? t.comodos : [SEM_COMODO]))).size,
+      todas: abertasN.length,
+    };
+  } catch {}
   for (const a of Object.keys(TELAS)) {
     const b = $("t-" + a);
     b.setAttribute("aria-selected", String(S.aba === a));
-    b.textContent = a === "hoje" ? `Hoje${cnts.hoje ? ` (${cnts.hoje})` : ""}`
-      : a === "comodos" ? `Cômodos${cnts.comodos ? ` (${cnts.comodos})` : ""}`
-      : `Todas${cnts.todas ? ` (${cnts.todas})` : ""}`;
+    const rot = a === "hoje" ? "Hoje" : a === "comodos" ? "Cômodos" : "Todas";
+    const n = cnts ? cnts[a] : 0;
+    b.textContent = n ? `${rot} (${n})` : rot;
   }
   $("nova-caixa").hidden = false;
   atualizaFormNova();
@@ -485,9 +489,11 @@ $("nova").addEventListener("submit", criar);
 $("nova").elements.quando.addEventListener("change", () => { $("nova").elements.data.hidden = $("nova").elements.quando.value !== "data"; });
 $("nova").elements.ciclo.replaceChildren(...REPETE.map(([n, v]) => h("option", { value: v }, n)));
 repeteRapido($("nova").elements.ciclo); // acrescenta "Dias da semana…"
-$("nova").addEventListener("change", atualizaPrevNova);
-$("nova").addEventListener("input", atualizaPrevNova);
-atualizaPrevNova();
+try { // prévia do primeiro vencimento — nunca pode travar o início da página
+  $("nova").addEventListener("change", atualizaPrevNova);
+  $("nova").addEventListener("input", atualizaPrevNova);
+  atualizaPrevNova();
+} catch {}
 document.addEventListener("visibilitychange", () => { if (!document.hidden && S.logado) carregar(); });
 setInterval(() => { if (S.logado && S.temDados && D.hoje !== hojeBR()) carregar(true); }, 60000); // virou o dia com a página aberta
 {
@@ -502,6 +508,10 @@ setInterval(() => { if (S.logado && S.temDados && D.hoje !== hojeBR()) carregar(
   }
 }
 const guardado = lerCache();
-if (guardado) { D = guardado; S.temDados = true; render(); } // mostra na hora; atualiza em seguida
+if (guardado) {
+  D = guardado; S.temDados = true;
+  try { render(); } // mesmo que o desenho falhe, a página não fica presa: tenta de novo pelos dados da conta
+  catch { mostrarErro("Não consegui montar a lista salva aqui no aparelho. Vou buscar seus dados novamente."); }
+}
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 carregar();

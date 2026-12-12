@@ -265,6 +265,12 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V95.1 · Correção urgente — página Casa travando no carregamento (12/12/2026)
+
+- **Boot blindado**: os contadores das abas e a prévia do formulário de nova tarefa agora rodam protegidos — se qualquer peça nova falhar em algum aparelho, a página desenha mesmo assim (sem travar em "carregando").
+- Contagem tolerante: tarefas sem cômodo ou com dados fora do formato esperado deixam de derrubar o desenho da tela.
+- `sw.js` para **v110**, que força os aparelhos a baixarem os arquivos atualizados na próxima abertura.
+
 ### V95 · Página Casa mais útil (12/12/2026)
 
 - **Agenda da semana em colunas de dia**: a lista "Próximos 7 dias" agora agrupa as tarefas sob o dia da semana ("ter, 16/12"), que é justamente o que faltava para bater o olho com as novas regras "toda quinta", "segunda e quinta" etc. As "Concluídas hoje" passam a recolher quando passam de seis.
