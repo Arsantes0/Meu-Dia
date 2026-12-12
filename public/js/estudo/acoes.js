@@ -100,20 +100,26 @@ export async function carregaMeta() {
 }
 // Ajuste rápido da meta diária de estudo: lê a configuração atual, muda só o campo Estudo e devolve tudo
 // (a rota /api/config preserva os demais blocos quando vêm no payload). Se a rede falhar, aplica neste aparelho.
+let metaSalvando = false; // evita cliques seguidos disputando a gravação
 export async function ajustarMetaDia(delta) {
+  if (metaSalvando) return;
   const atual = S.metaDia || 60;
   const novo = Math.min(1440, Math.max(1, Math.round(atual + delta)));
+  metaSalvando = true;
+  // aplica na tela imediatamente (não espera a rede) e guarda neste aparelho
+  S.metaDia = novo;
+  try { localStorage.setItem(METAK, String(novo)); } catch {}
+  renderizar();
+  anunciar(`Meta diária ajustada para ${hm(novo)}.`);
   try {
     const r = await chamar("/api/config", null, "GET");
     const cfg = (r && r.config) ? { ...r.config } : {};
     cfg.metas = { ...(cfg.metas || {}), Estudo: novo };
     await chamar("/api/config", cfg, "PUT");
-    S.metaDia = novo;
-    try { localStorage.setItem(METAK, String(novo)); } catch {}
-    anunciar(`Meta diária ajustada para ${hm(novo)}.`);
   } catch (e) {
-    S.metaDia = novo;
-    try { localStorage.setItem(METAK, String(novo)); } catch {}
+    // falha de rede: o valor já ficou aplicado localmente; nada reverte sem avisar
     if (!e.login) mostrarErro(e);
+  } finally {
+    metaSalvando = false;
   }
 }

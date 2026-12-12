@@ -144,9 +144,10 @@ export async function compartilharGraficos(graficos, nomeBase) {
       await navigator.share({ title: "Meu Dia — gráficos", files });
       return { compartilhado: true, arquivos: files.length };
     } catch (e) {
-      // usuário cancelou ou o navegador recusou: tenta a rota garantida
-      if (e && e.name === "AbortError") return { compartilhado: false, fallback: true, arquivos: arqs.length };
-      return { compartilhado: false, erro: String(e && e.message ? e.message : e), arquivos: arqs.length };
+      // Qualquer recusa (cancelou, permissão bloqueada, sem suporte real) cai na rota garantida:
+      // baixa o .zip e avisa — nunca devolve mensagem técnica crua para a tela.
+      baixarZip(arqs, `${nomeBase || "graficos"}.zip`);
+      return { compartilhado: false, fallback: true, arquivos: arqs.length };
     }
   }
   baixarZip(arqs, `${nomeBase || "graficos"}.zip`);

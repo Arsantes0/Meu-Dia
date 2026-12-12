@@ -92,15 +92,27 @@ function baixarZip() {
   baixar(criarZip(S.pronto.arquivos.map((a) => ({ nome: a.nome, dados: enc.encode(a.texto) }))), nomeBase() + ".zip");
   aviso("Pacote baixado: um CSV por tabela, o JSON completo e o LEIAME-para-IA.md.");
 }
+function baixarJson() {
+  baixar(new Blob([JSON.stringify(S.pronto.jsonCompleto, null, 1)], { type: "application/json;charset=utf-8" }), nomeBase() + "-completos.json");
+  aviso("JSON completo baixado — é o mesmo arquivo que vai dentro do pacote (.zip).");
+}
 async function copiar() {
   try { await navigator.clipboard.writeText(S.pronto.tudoEmUm); aviso("Texto copiado. Cole na conversa com a IA."); }
   catch { aviso("Não foi possível copiar neste navegador. Use \"Baixar arquivo único\"."); }
 }
 async function compartilhar() {
   let f = new File([S.pronto.tudoEmUm], nomeBase() + ".md", { type: "text/markdown" });
-  if (!navigator.canShare({ files: [f] })) f = new File([S.pronto.tudoEmUm], nomeBase() + ".txt", { type: "text/plain" });
-  try { await navigator.share({ files: [f], title: "Meus dados — Meu Dia" }); }
-  catch (e) { if (e.name !== "AbortError") aviso("Não foi possível compartilhar: " + e.message); }
+  try {
+    if (typeof navigator.canShare === "function" && !navigator.canShare({ files: [f] }))
+      f = new File([S.pronto.tudoEmUm], nomeBase() + ".txt", { type: "text/plain" });
+    await navigator.share({ files: [f], title: "Meus dados — Meu Dia" });
+  } catch (e) {
+    if (e && e.name === "AbortError") return; // o usuário cancelou no painel do sistema
+    // Navegador recusou (permissão/suporte): cai na rota garantida, sem mensagem técnica crua
+    baixar(new Blob([S.pronto.tudoEmUm], { type: "text/markdown;charset=utf-8" }), nomeBase() + ".md");
+    aviso("O compartilhamento não funcionou aqui — baixei “" + nomeBase() + ".md” para você anexar na conversa.");
+    anunciar("Compartilhamento indisponível neste navegador: o arquivo único foi baixado como alternativa.");
+  }
 }
 const podeCompartilhar = () => {
   try { return typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [new File([""], "a.txt", { type: "text/plain" })] }); }
@@ -152,7 +164,7 @@ const AREA_NOMES = { tarefas: "Tarefas e Casa", tempo: "Tempo", leitura: "Leitur
 function cardImportacao() {
   return h("div", { class: "card" },
     h("h2", {}, "Importar ou restaurar"),
-    h("p", { class: "mut" }, "Restaura dados dos próprios arquivos exportados daqui. Recomendado: o arquivo ", h("b", {}, "dados-completos.json"), " (restaura tudo). Também aceita um CSV de uma tabela só. O que já existe é pulado; nada é alterado nem apagado."),
+    h("p", { class: "mut" }, "Restaura os dados dos próprios arquivos exportados daqui. Caminho completo: baixe o “", h("b", {}, "Planilhas (.zip)"), "” e use dentro dele o ", h("b", {}, "dados-completos.json"), " (restaura tudo). Também aceita um CSV de uma tabela só. O que já existe é pulado; nada é alterado nem apagado."),
     h("div", { class: "zona-solta", ondragover: (ev) => { ev.preventDefault(); ev.currentTarget.classList.add("arrastando"); }, ondragleave: (ev) => { ev.currentTarget.classList.remove("arrastando"); }, ondrop: (ev) => { ev.preventDefault(); ev.currentTarget.classList.remove("arrastando"); const f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]; if (f) processarArquivo(f); } },
       h("span", { class: "mut" }, "Arraste o arquivo para cá ou use o botão abaixo"),
       h("input", { type: "file", id: "imp-arquivo", accept: ".json,.csv,application/json,text/csv", hidden: "", onchange: escolherArquivo }),
@@ -242,9 +254,11 @@ function resultado() {
     h("table", { class: "tabela-dados" }, h("tbody", {}, ...p.resumo.map((x) => h("tr", {}, h("td", {}, x.titulo), h("td", { class: "n" }, x.linhas + (x.linhas === 1 ? " linha" : " linhas")))))),
     p.avisos.length ? h("p", { class: "mut" }, p.avisos.join(" ")) : null,
     h("p", { class: "mut" }, `Texto completo: ${kb} KB, cerca de ${milhares(tokens)} tokens. Dentro dele já vão a explicação de cada coluna, as metas em vigor e sugestões de perguntas.`),
+    h("p", { class: "mut" }, "No pacote “Planilhas (.zip)” vão também o configuracao.json e o dados-completos.json (as mesmas tabelas em JSON)."),
     h("div", { class: "acoes" },
       h("button", { class: "btn", type: "button", onclick: baixarMd }, "⬇ Baixar arquivo único (.md)"),
       h("button", { class: "btn sec", type: "button", onclick: copiar }, "Copiar texto"),
+      h("button", { class: "btn sec", type: "button", onclick: baixarJson }, "⬇ JSON completo"),
       podeCompartilhar() ? h("button", { class: "btn sec", type: "button", onclick: compartilhar }, "Compartilhar…") : null,
       h("button", { class: "btn sec", type: "button", onclick: baixarZip }, "⬇ Planilhas (.zip)")),
     h("p", { class: "mut", id: "dados-msg", role: "status", "aria-live": "polite" }));

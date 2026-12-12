@@ -283,7 +283,7 @@ export function montar(dados, opc) {
     + "\n\n## configuracao.json — metas e configurações\n\n```json\n" + cfgJson + "\n```\n";
 
   return {
-    arquivos, tudoEmUm, avisos, tabelas: tabelasComDados,
+    arquivos, jsonCompleto: dadosJson, tudoEmUm, avisos, tabelas: tabelasComDados,
     resumo: tabelasComDados.map((t) => ({ arquivo: t.arquivo, titulo: t.titulo, linhas: t.linhas.length })),
   };
 }

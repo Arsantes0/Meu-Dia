@@ -429,27 +429,34 @@ async function copiarDiagnostico() {
     diagMsg("Não foi possível copiar neste navegador — baixe o arquivo.", true);
   }
 }
-function baixarDiagnostico() {
+function baixarDiagnostico(semMensagem) {
   const blob = new Blob([textoDiagnostico(ultimoResultado || {})], { type: "text/markdown;charset=utf-8" });
   const url = URL.createObjectURL(blob), a = document.createElement("a");
   a.href = url; a.download = "diagnostico-foco-" + hojeBR() + ".md"; a.rel = "noopener";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  diagMsg("Arquivo baixado. Anexe-o na conversa com a IA.");
+  if (!semMensagem) diagMsg("Arquivo baixado. Anexe-o na conversa com a IA.");
 }
 async function compartilharDiagnostico() {
   const texto = textoDiagnostico(ultimoResultado || {});
+  if (typeof navigator.share !== "function") { await fallbackDiagnostico(texto); return; }
   try {
-    if (typeof navigator.canShare === "function" && navigator.canShare({ text })) {
-      await navigator.share({ text, title: "Diagnóstico — Foco (Meu Dia)" });
-    } else if (typeof navigator.share === "function") {
-      await navigator.share({ text, title: "Diagnóstico — Foco (Meu Dia)" });
-    } else {
-      throw new Error("unsupported");
-    }
+    if (typeof navigator.canShare === "function" && !navigator.canShare({ text })) throw new Error("sem-suporte");
+    await navigator.share({ text, title: "Diagnóstico — Foco (Meu Dia)" });
     diagMsg("Compartilhado.");
   } catch (e) {
-    if (!e || e.name !== "AbortError") diagMsg("Não foi possível compartilhar neste navegador.", true);
+    if (e && e.name === "AbortError") return; // cancelou no painel
+    await fallbackDiagnostico(texto);
+  }
+}
+// Recusa/permissão negada/sem suporte real: entrega o diagnóstico pela área de transferência ou pelo download
+async function fallbackDiagnostico(texto) {
+  try {
+    await navigator.clipboard.writeText(texto);
+    diagMsg("O compartilhamento não rolou aqui — o diagnóstico foi copiado para a área de transferência.");
+  } catch {
+    baixarDiagnostico(true);
+    diagMsg("O compartilhamento não rolou aqui — baixamos o diagnóstico em .md para anexar na conversa.");
   }
 }
 function diagnosticoCard() {

@@ -189,6 +189,8 @@ export function atualizaPomoUI() {
   const info = $("pomo-info");
   if (!info) return;
   const est = S.pomo;
+  const box = $("pomo-box");
+  if (box) box.classList.toggle("pomo-on", !!(est && est.on));
   if (!est || !est.on) { info.textContent = ""; return; }
   const cfg = pomoCfg();
   info.textContent = `${est.fase === "pausa" ? "☕ pausa" : "🍅 foco"} de ${(est.fase === "pausa" ? cfg.pausa : cfg.foco)} min · blocos: ${est.ciclos || 0}`;
