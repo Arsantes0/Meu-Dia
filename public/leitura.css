@@ -110,3 +110,6 @@ form.metas input{width:100%;padding:var(--e2) 10px}
 /* grupos das análises e marcação de estimativa (Rodada C) */
 .l-grupo-tit{margin:var(--e5) 0 var(--e2);font-size:.95rem;font-weight:700;color:var(--mute);letter-spacing:.01em}
 .est-nota{color:var(--warn-ink);font-weight:600}
+
+/* item destacado ao vir das Análises ("Ver na estante") */
+.item.destacado{outline:3px solid var(--warn,#e6a23c);outline-offset:2px;border-radius:12px}

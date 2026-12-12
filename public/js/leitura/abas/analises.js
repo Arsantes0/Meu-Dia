@@ -1,7 +1,8 @@
 // Aba Análises: ritmo, tempo, constância, evolução, dia da semana, tempo por livro e previsões.
 import { JANELAS } from "../config.js";
-import { lidasDoLivro, paginasPorDia, ritmoMinPag, ritmoRegistrado, sequencia } from "../dados.js";
-import { D, S, renderizar } from "../estado.js";
+import { lidasDoLivro, livroPor, paginasPorDia, ritmoMinPag, ritmoRegistrado, sequencia } from "../dados.js";
+import { D, S, anunciar, renderizar } from "../estado.js";
+import { retomarLeitura } from "./livros.js";
 import { dias, fmt, somaDias } from "../../lib/datas.js";
 import { $, h } from "../../lib/dom.js";
 import { hm, n1, plural } from "../../lib/formato.js";
@@ -54,10 +55,26 @@ const mpEquivalente = mpJanela != null ? Math.round((60 / mpJanela) * 10) / 10 :
 
   $("resumo").textContent = `${totPagJan} páginas em ${S.janAnalise > 0 ? `${S.janAnalise} dias` : "todo o histórico"} · ${hm(minTotais)} · ${plural(seqAtual, "dia seguido", "dias seguidos")}`;
 
+  // Exportação do recorte atual (mesma janela das Análises) em CSV simples e legível
+  function baixarCSV() {
+    const esc = (v) => { const s2 = v == null ? "" : String(v); return /[;"\n]/.test(s2) ? '"' + s2.replace(/"/g, '""') + '"' : s2; };
+    const linhas = sessJan.slice().sort((a, b) => String(a.data).localeCompare(String(b.data)) || ((livroPor(a.livro) || {}).titulo || "").localeCompare((livroPor(b.livro) || {}).titulo || "", "pt-BR"));
+    const cab = ["Data", "Livro", "Páginas", "Minutos"];
+    const csv = "\uFEFF" + [cab, ...linhas.map((s) => [String(s.data).slice(0, 10), (livroPor(s.livro) || {}).titulo || "", s.paginas ?? "", s.minutos ?? ""].map(esc).join(";"))].join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `leitura-dados-${D.hoje}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 8000);
+    anunciar(`CSV gerado com ${linhas.length} registro(s) do recorte.`);
+  }
+
   const seletor = [
     h("div", { class: "filtro" }, "Janela de análise"),
     h("div", { class: "chips", role: "group", "aria-label": "Janela de análise" },
-      JANELAS.map(([d, rot]) => h("button", { type: "button", class: "chip", "aria-pressed": String(d === S.janAnalise), onclick: () => { S.janAnalise = d; renderizar(); } }, rot))),
+      JANELAS.map(([d, rot]) => h("button", { type: "button", class: "chip", "aria-pressed": String(d === S.janAnalise), onclick: () => { S.janAnalise = d; try { localStorage.setItem("leitura_janela", String(d)); history.replaceState(null, "", "#" + S.aba + "?janela=" + d); } catch {} renderizar(); } }, rot))),
+    h("div", { class: "u-fx100p u-m0" }, h("button", { type: "button", class: "btn sec peq", onclick: baixarCSV }, "⬇ Exportar dados do recorte (CSV)")),
   ];
 
   const cardRitmo = h("div", { class: "card" },
@@ -119,6 +136,29 @@ const mpEquivalente = mpJanela != null ? Math.round((60 / mpJanela) * 10) / 10 :
       h("span", { class: "mut" }, `${n1(m)} p/d`))),
     h("div", { class: "l-sub" }, `Calculado sobre ${baseDow}; dias sem registro contam como 0.`));
 
+  // Retrospectiva do mês atual, comparada ao mês anterior (páginas, constância e tempo estimado)
+  const dHoje = new Date(hoje + "T12:00:00Z");
+  const iniMes = hoje.slice(0, 8) + "01";
+  const iniAnt = new Date(Date.UTC(dHoje.getUTCFullYear(), dHoje.getUTCMonth() - 1, 1)).toISOString().slice(0, 10);
+  const fimAnt = somaDias(iniMes, -1);
+  let pagMes = 0, ativoMes = 0;
+  for (const [k, v] of Object.entries(pd)) { if (k >= iniMes && k <= hoje) { pagMes += v; if (v > 0) ativoMes++; } }
+  let pagAnt = 0;
+  for (const [k, v] of Object.entries(pd)) if (k >= iniAnt && k <= fimAnt) pagAnt += v;
+  const minMes = sessJan.filter((s) => String(s.data).slice(0, 10) >= iniMes && String(s.data).slice(0, 10) <= hoje)
+    .reduce((a, s) => a + (s.minutos > 0 ? s.minutos : Math.max(1, Math.round(s.paginas * ritmoPad))), 0);
+  const difMes = pagAnt > 0 ? Math.round(((pagMes - pagAnt) / pagAnt) * 100) : null;
+  const cardRetrospec = h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, "Retrospectiva do mês"),
+    h("div", { class: "l-grade" },
+      h("div", { class: "l-st" }, h("b", {}, String(pagMes)), h("span", {}, "Páginas no mês")),
+      h("div", { class: "l-st" }, h("b", {}, ativoMes), h("span", {}, "Dias com leitura")),
+      h("div", { class: "l-st" }, h("b", {}, n1(pagMes / Math.max(1, dias(iniMes, hoje) + 1))), h("span", {}, "Média p/dia")),
+      h("div", { class: "l-st" }, h("b", {}, "~" + hm(minMes)), h("span", {}, "Tempo estimado"))),
+    h("div", { class: "l-sub" }, difMes != null
+      ? `${pagMes >= pagAnt ? "+" : ""}${difMes}% em páginas em relação ao mês anterior (${pagAnt} págs.).`
+      : "Primeiro mês de leitura registrado — sem comparação ainda.")));
+
   // Progresso, tempo e prazos por livro
   const livrosOrd = [...D.livros].map((l) => {
     const lidas = Math.min(l.paginas, lidasDoLivro(l));
@@ -147,7 +187,9 @@ const mpEquivalente = mpJanela != null ? Math.round((60 / mpJanela) * 10) / 10 :
           h("span", { class: "l-livro-tit" }, x.l.titulo, " ", h("span", { class: "pill tipo" }, x.l.status)),
           h("span", { class: "l-livro-pct" + (x.pct >= 100 ? " up" : "") }, x.pct + "%")),
         h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(x.pct), "data-bg": x.pct >= 100 ? "var(--ok)" : "var(--primary)" })),
-        h("div", { class: "l-sub" }, detalhesLiv.join(" · ")));
+        h("div", { class: "l-sub" }, detalhesLiv.join(" · "), " ",
+          x.l.status !== "Lido" ? h("button", { type: "button", class: "btn sec peq", onclick: () => retomarLeitura(x.l.id) }, "Retomar") : null,
+          " ", h("button", { type: "button", class: "btn sec peq", onclick: () => { S.aba = "livros"; S.destacarLivro = x.l.id; renderizar(); } }, "Ver na estante")));
     }) : h("p", { class: "vazio" }, "Nenhum livro cadastrado na estante."));
 
   // Tempo de leitura por livro (top 8 do recorte, pelo tempo total)
@@ -193,6 +235,6 @@ const mpEquivalente = mpJanela != null ? Math.round((60 / mpJanela) * 10) / 10 :
   const grupo = (titulo) => h("p", { class: "l-grupo-tit" }, titulo);
   return [...seletor, caixaResumo(frases),
     grupo("Ritmo"), cardRitmo, cardTempoLivros,
-    grupo("Constância"), cardSemanas, cardSem,
+    grupo("Constância"), cardSemanas, cardSem, cardRetrospec,
     grupo("Previsões"), cardLivros, cardPrevisao].filter(Boolean);
 }

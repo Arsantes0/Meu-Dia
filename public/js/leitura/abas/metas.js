@@ -1,7 +1,7 @@
 // Aba Metas: dia, mês, ano, últimos 14 dias, resumo da estante e definição das metas.
 import { MESES, R } from "../config.js";
 import { lidasDoLivro, lidasEntre, paginasPorDia, sequencia, ultimoDiaDoMes } from "../dados.js";
-import { D, S } from "../estado.js";
+import { D, S, anunciar } from "../estado.js";
 import { estadoPlano, plano } from "../plano.js";
 import { listaSessoes } from "../registros.js";
 import { chamar, fimGravacao, inicioGravacao } from "../sync.js";
@@ -110,6 +110,10 @@ async function salvarMetas(ev) {
   try {
     const r = await chamar(R + "/metas", corpo, "PUT");
     D.metas = r.metas; delete S.formMetas.dataset.sujo; abertos.delete("metas");
+    const partes = [`dia: ${r.metas.dia} págs.`];
+    if (r.metas.mes) partes.push(`mês: ${r.metas.mes}`);
+    if (r.metas.ano) partes.push(`ano: ${r.metas.ano}`);
+    anunciar("Metas salvas (" + partes.join(" · ") + ").");
   } catch (e) { if (!e.login) { S.recarregar = true; mostrarErro(e); } }
   finally { btn.disabled = false; fimGravacao(); }
 }

@@ -265,6 +265,20 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V99 · Página Leitura mais útil (12/12/2026)
+
+- **Desfazer exclusão** de registro de leitura (fica neste aparelho por alguns segundos e sobrevive à recarga).
+- **Ações anunciadas para leitores de tela**: registrar leitura, mudar status, salvar metas e nota avisam o resultado sem depender da visão.
+- **Página lembra onde parou** (filtro de status na aba Livros e janela das Análises ficam salvos) e agora tem **links compartilháveis** (`#livros?status=Lendo`, `#analises?janela=90`).
+- **Teclado nas abas** com ← → Home End.
+- **Prévia do registro** funciona em todas as abas, não só em Metas.
+- **Exportação CSV** do recorte atual nas Análises.
+- **Ações rápidas nos cards**: *Retomar* e *Ver na estante* direto das listas das Análises.
+- **Nota do livro editável** (0–10) na aba Livros.
+- **Lista de registros paginada** ("Mostrar mais").
+- **Retrospectiva do mês** nas Análises (páginas, dias ativos, média, tempo estimado, comparação com o mês anterior).
+- **Celebração leve ao bater a meta diária** (uma vez por dia, com vibração curta quando disponível).
+
 ### V98 · Tarefas — itens restantes + fechamento da Casa (12/12/2026)
 
 **Tarefas:**

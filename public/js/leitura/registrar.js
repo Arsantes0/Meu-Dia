@@ -1,7 +1,7 @@
 // Formulário de topo "Registrar leitura" (página atual ou porcentagem).
 import { guardaPendente } from "./cache.js";
-import { lidasDoLivro, livroPor, ritmoMinPag } from "./dados.js";
-import { D, S, renderizar } from "./estado.js";
+import { lidasDoLivro, livroPor, paginasPorDia, ritmoMinPag } from "./dados.js";
+import { D, S, anunciar, renderizar } from "./estado.js";
 import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "./sync.js";
 import { pag } from "./ui.js";
 import { $, h } from "../lib/dom.js";
@@ -38,7 +38,7 @@ function calcLeitura() {
 }
 export function estima() {
   const f = $("novo").elements, el = $("estima"), c = calcLeitura();
-  el.hidden = S.aba !== "metas" || !c;
+  el.hidden = !c;
   if (el.hidden) return;
   const ate = `${pag(c.atual)} de ${c.l.paginas} (${Math.round((c.atual / c.l.paginas) * 100)}%)`;
   if (c.atual > c.l.paginas) el.textContent = `Este livro tem ${pag(c.l.paginas)}.`;
@@ -63,6 +63,9 @@ export async function registrar(ev) {
     ? `Este livro está marcado como “Lido”. Mude o status para “Lendo” na aba Livros para voltar a registrar leitura nele.`
     : `Você já estava na página ${c.antes}. Informe um ponto depois dela.`);
   if (!data) return mostrarErro("Informe a data da leitura.");
+  // para a celebração da meta diária: quantas páginas já tinham sido lidas hoje ANTES deste registro
+  const antesHoje = (paginasPorDia()[D.hoje] || 0);
+  const metaDia = D.metas.dia || 0;
   const tmp = { id: "tmp:" + ++S.seqTmp, livro, data, paginas, minutos };
   const valores = { valor: f.valor.value, minutos: f.minutos.value };
   inicioGravacao(); D.sessoes = [...D.sessoes, tmp];
@@ -71,6 +74,22 @@ export async function registrar(ev) {
     const d = await chamar("/api/sessao", { livro, paginas, minutos, data }, "POST");
     S.recarregar = true;
     window.registrarMarco?.("leitura");
+    // celebração leve quando o registro cruza a meta diária + anúncio para leitores de tela
+    const depoisHoje = antesHoje + paginas;
+    const cruzouMeta = metaDia > 0 && antesHoje < metaDia && depoisHoje >= metaDia;
+    if (cruzouMeta) {
+      const chave = "leitura_celeb_" + D.hoje;
+      let jaCelebrado = false;
+      try { jaCelebrado = sessionStorage.getItem(chave) === "1"; sessionStorage.setItem(chave, "1"); } catch {}
+      if (!jaCelebrado) {
+        try { navigator.vibrate?.([80, 40, 140]); } catch {}
+        anunciar(`🔥 Meta diária batida! ${antesHoje} → ${depoisHoje} páginas hoje.`, 3600);
+      } else {
+        anunciar(`Leitura registrada: +${paginas} página(s) em ${c.l.titulo}.`, 3000);
+      }
+    } else {
+      anunciar(`Leitura registrada: +${paginas} página(s) em ${c.l.titulo}.`, 3000);
+    }
     if (d.statusPendente) guardaPendente(livro, d.statusPendente);
     if (d.statusErro) mostrarErro("Leitura registrada, mas o status do livro não foi atualizado: " + d.statusErro + (d.statusPendente ? ". Vou tentar de novo." : ". Confira em Livros."));
 

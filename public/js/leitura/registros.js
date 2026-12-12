@@ -1,7 +1,7 @@
 // Registros de leitura: editar e apagar.
-import { guardaPendente } from "./cache.js";
+import { guardaPendente, salvaCache } from "./cache.js";
 import { livroPor } from "./dados.js";
-import { D, S, renderizar } from "./estado.js";
+import { D, S, anunciar, anunciarAcao, renderizar } from "./estado.js";
 import { chamar, fimGravacao, inicioGravacao } from "./sync.js";
 import { campo } from "./ui.js";
 import { fmt } from "../lib/datas.js";
@@ -41,23 +41,66 @@ async function salvarSessao(ev, s) {
   finally { fimGravacao(); }
 }
 async function apagarSessao(id) {
+  const idx = D.sessoes.findIndex((x) => x.id === id);
+  const reg = idx >= 0 ? { ...D.sessoes[idx] } : null;
+  const pos = idx >= 0 ? idx : D.sessoes.length;
   const bt = S.formSess ? S.formSess.querySelectorAll("button") : []; bt.forEach((b) => (b.disabled = true));
   inicioGravacao();
   try {
     await chamar("/api/sessao?id=" + id, null, "DELETE");
-    D.sessoes = D.sessoes.filter((x) => x.id !== id); fechaSess(); S.recarregar = true;
+    D.sessoes = D.sessoes.filter((x) => x.id !== id); fechaSess();
+    S.recarregar = true;
+    oferecerDesfazerApagada(reg, pos);
   } catch (e) { bt.forEach((b) => (b.disabled = false)); if (!e.login) { S.recarregar = true; mostrarErro(e); } }
   finally { fimGravacao(); }
 }
 export function listaSessoes() {
   const tit = (id) => (livroPor(id) || {}).titulo || "Livro";
-  const ss = [...D.sessoes].filter((s) => !String(s.id).startsWith("tmp:")).sort((a, b) => String(b.data).localeCompare(String(a.data))).slice(0, 30);
+  const todos = [...D.sessoes].filter((s) => !String(s.id).startsWith("tmp:")).sort((a, b) => String(b.data).localeCompare(String(a.data)));
+  const limite = 30 + (S.sessPagina || 0) * 15;
+  const ss = todos.slice(0, limite);
   if (!ss.length) return [h("p", { class: "vazio" }, "Nenhum registro ainda.")];
-  return ss.map((s) => (S.editSessao === s.id ? formEditarSessao(s) : h("div", { class: "item sessao" },
+  const linhas = ss.map((s) => (S.editSessao === s.id ? formEditarSessao(s) : h("div", { class: "item sessao" },
     h("div", { class: "corpo" },
       h("div", { class: "nome" }, tit(s.livro)),
       h("div", { class: "meta" }, fmt(String(s.data).slice(0, 10)) + (s.minutos ? " · " + s.minutos + " min" : "")),
       h("div", { class: "regua sess-b", "aria-hidden": "true" }, h("i", { style: `width:${Math.min(100, Math.round((s.paginas / D.metas.dia) * 100))}%;background:${s.paginas >= D.metas.dia ? "var(--ok)" : "var(--primary)"}` }))),
     h("div", { class: "sess-lado" }, h("b", { class: "sess-pg" }, s.paginas), h("span", { class: "meta" }, s.paginas === 1 ? "pág." : "págs."),
       h("button", { class: "btn sec peq", "aria-label": "Editar registro de " + tit(s.livro), onclick: () => { fechaSess(); S.editSessao = s.id; renderizar(); } }, "Editar")))));
+  return linhas.concat(todos.length > limite
+    ? [h("button", { class: "sec mais", type: "button", onclick: () => { S.sessPagina = (S.sessPagina || 0) + 1; renderizar(); } }, `Mostrar mais (${todos.length - limite})`)]
+    : []);
+}
+
+// ===== Desfazer exclusão de sessão (fica só neste aparelho; expira em ~20 s) =====
+const APAG_KEY = "leitura_apagada";
+function gravarSnapApagada(reg, pos) {
+  try {
+    reg ? localStorage.setItem(APAG_KEY, JSON.stringify({ reg, pos, ts: Date.now() })) : localStorage.removeItem(APAG_KEY);
+  } catch {}
+}
+function lerSnapApagada() {
+  try { const raw = localStorage.getItem(APAG_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
+}
+export function checarDesfazerApagado() {
+  const s = lerSnapApagada();
+  if (!s || !s.reg || Date.now() - (s.ts || 0) > 25_000) { gravarSnapApagada(null, 0); return; }
+  oferecerDesfazerApagada(s.reg, s.pos);
+}
+function oferecerDesfazerApagada(reg, pos) {
+  if (!reg) return;
+  gravarSnapApagada(reg, pos);
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.textContent = "Desfazer exclusão";
+  btn.addEventListener("click", () => {
+    const s = lerSnapApagada();
+    if (!s || !s.reg) return;
+    D.sessoes.splice(Math.min(D.sessoes.length, s.pos ?? D.sessoes.length), 0, s.reg);
+    gravarSnapApagada(null, 0);
+    salvaCache();
+    btn.remove();
+    renderizar();
+    anunciar("Exclusão desfeita ✅", 2600);
+  });
+  anunciarAcao("Registro apagado ✅ · dá para desfazer.", btn, 20_000);
 }
