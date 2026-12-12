@@ -96,3 +96,6 @@ details.sug{margin-top:var(--e2)}
 /* Utilitário para anúncios ao vivo (leitor de tela) */
 .u-oculto{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 #novo-prev{font-size:.83rem}
+
+/* ações rápidas na lista de gargalos */
+.an-lista-acoes{display:flex;gap:6px;align-items:center}

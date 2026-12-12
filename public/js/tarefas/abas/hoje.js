@@ -100,6 +100,22 @@ export function telaHoje() {
       ORDENS_HOJE.map(([v, t]) => h("button", { type: "button", class: "chip", "aria-pressed": String(v === S.modoOrdem), onclick: () => { S.modoOrdem = v; try { localStorage.setItem(LS_ORD, v); } catch {} renderizar(); } }, t)))) : null;
   const bloco = (titulo, lista) => (lista.length ? [h("h2", {}, titulo, h("small", {}, lista.length)), ...lista.map(itemHoje)] : []);
   const recolhido = (titulo, lista) => grupoRecolhido(titulo, lista.map(itemHoje), lista.some((t) => t.id === S.editId));
+// Listas que crescem sem limite (conclusões antigas, sem data, muito longe): mostra os primeiros e abre sob demanda
+const LIM_LONGAS = 8;
+const longasAbertas = new Set(); // chave do grupo já expandido (só nesta sessão)
+function recolhidoLongo(titulo, lista) {
+  if (!lista.length) return [];
+  const aberto = longasAbertas.has(titulo);
+  const mostrado = aberto || lista.length <= LIM_LONGAS ? lista : lista.slice(0, LIM_LONGAS);
+  const botoes = [];
+  if (lista.length > LIM_LONGAS) {
+    botoes.push(h("button", {
+      class: "sec mais", type: "button",
+      onclick: () => { aberto ? longasAbertas.delete(titulo) : longasAbertas.add(titulo); renderizar(); },
+    }, aberto ? "Mostrar menos" : `Ver todos (${lista.length})`));
+  }
+  return grupoRecolhido(titulo, [...mostrado.map(itemHoje), ...botoes], lista.some((t) => t.id === S.editId));
+}
 
-  return [...(ordensChips ? [ordensChips] : []), tiraEmDiaPendentes(), legendaTaxonomia(), ...bloco("Uma vez só · pendentes", pontuais), ...bloco("Rotina (repete em 1 a 6 dias) · pendente", rotina), ...bloco("Manutenção (repete em 7 dias ou mais) · pendente", manut), ...bloco("Vence hoje", hoje), ...recolhido("Concluídas hoje", feitas), ...recolhido("Sem data", semData), ...recolhido("Amanhã", amanha), ...recolhido("Próximos 7 dias", naSemana), ...recolhido("Próximas (> 7 dias)", proximas), ...recolhido("Concluídas antes", feitasAntes)];
+  return [...(ordensChips ? [ordensChips] : []), tiraEmDiaPendentes(), legendaTaxonomia(), ...bloco("Uma vez só · pendentes", pontuais), ...bloco("Rotina (repete em 1 a 6 dias) · pendente", rotina), ...bloco("Manutenção (repete em 7 dias ou mais) · pendente", manut), ...bloco("Vence hoje", hoje), ...recolhido("Concluídas hoje", feitas), ...recolhidoLongo("Sem data", semData), ...recolhido("Amanhã", amanha), ...recolhido("Próximos 7 dias", naSemana), ...recolhidoLongo("Próximas (> 7 dias)", proximas), ...recolhidoLongo("Concluídas antes", feitasAntes)];
 }

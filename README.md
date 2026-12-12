@@ -265,6 +265,16 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V98 · Tarefas — itens restantes + fechamento da Casa (12/12/2026)
+
+**Tarefas:**
+- **Listas longas sob controle**: "Sem data", "Próximas (> 7 dias)" e "Concluídas antes" agora mostram os 8 primeiros itens com botão *Ver todos (n)* / *Mostrar menos* — nada de rolagem gigante no celular.
+- **Ações rápidas nos gargalos**: cada item das duas listas de maiores dores nas Análises ganhou o botão *Concluir* direto ali (com anúncio e desfazer disponíveis depois).
+- **Aviso de sugestão parecida**: ao adicionar uma sugestão semelhante a outra ativa, a página avisa ("parece-se com…") sem bloquear o cadastro.
+
+**Casa (refino):**
+- **Ordenação por cômodo** na aba Todas — nova opção no seletor existente ("Cômodo"), junto de urgência/vence/prioridade/nome/última conclusão.
+
 ### V97 · Página Tempo mais útil (12/12/2026)
 
 - **Desfazer exclusão**: apagou um registro por engano? o botão *Desfazer exclusão* aparece logo após o aviso (~25 s, neste aparelho).

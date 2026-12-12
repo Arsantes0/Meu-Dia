@@ -65,6 +65,7 @@ const ehCasa = (t) => norm(t.tipo) === norm(TIPO);
 const pt = (a, b) => a.localeCompare(b, "pt-BR");
 const porId = (id) => D.tarefas.find((t) => t.id === id);
 const troca = (id, nova) => { D.tarefas = D.tarefas.map((t) => (t.id === id ? nova : t)); };
+const primeiroComodo = (t) => (Array.isArray(t.comodos) && t.comodos.length ? t.comodos[0] : "~~~"); // sem cômodo fica ao fim
 const listaComodos = (txt) => String(txt || "").split(",").map((s) => s.trim()).filter(Boolean);
 
 // ===== Cache local (só vale para o mesmo dia) =====
@@ -158,9 +159,10 @@ const ORDENS_TODAS = {
   venc: (a, b) => String(a.venc || "9999-99-99").localeCompare(String(b.venc || "9999-99-99")) || urgencia(a, b),
   prio: (a, b) => (ORDEM_PRIO[a.prioridade] ?? 3) - (ORDEM_PRIO[b.prioridade] ?? 3) || urgencia(a, b),
   nome: (a, b) => pt(a.nome, b.nome),
+  comodo: (a, b) => pt(primeiroComodo(a), primeiroComodo(b)) || urgencia(a, b),
   ult: (a, b) => String(b.ultima || "").localeCompare(String(a.ultima || "")) || pt(a.nome, b.nome),
 };
-const ORDEM_LABELS = [["urg", "Urgência"], ["venc", "Vence antes"], ["prio", "Prioridade"], ["nome", "Nome"], ["ult", "Última conclusão"]];
+const ORDEM_LABELS = [["urg", "Urgência"], ["venc", "Vence antes"], ["prio", "Prioridade"], ["nome", "Nome"], ["comodo", "Cômodo"], ["ult", "Última conclusão"]];
 const temFiltroCasa = () => S.filtroComodo !== "Todos" || S.filtroSit !== "Todas" || Boolean(S.busca);
 function limparFiltrosCasa() {
   S.filtroComodo = "Todos"; S.filtroSit = "Todas"; S.busca = "";

@@ -2,6 +2,7 @@
 import { EM_BREVE, ESCOPOS_AN } from "../config.js";
 import { atrasada, ehManut, ehRotina, feitaHoje, rotuloRepete, situacao } from "../dados.js";
 import { abrirEdicao } from "../edicao.js";
+import { concluir } from "../acoes.js";
 import { D, S, renderizar } from "../estado.js";
 import { dias, fmt, somaDias } from "../../lib/datas.js";
 import { proximaDe } from "../../lib/repeticao.js";
@@ -177,7 +178,10 @@ export function telaAnalises() {
         h("div", { class: "corpo" },
           h("div", { class: "an-lista-nome" }, t.nome),
           h("div", { class: "an-lista-meta" }, partes.join(" · "))),
-        h("button", { type: "button", class: "btn sec peq", onclick: () => { S.aba = "hoje"; abrirEdicao(t.id); } }, "Abrir"));
+        h("span", { class: "an-lista-acoes" }, [
+          t.status !== "Feito" ? h("button", { type: "button", class: "btn peq", disabled: t.pend ? "" : false, onclick: () => concluir(t.id) }, "Concluir") : null,
+          h("button", { type: "button", class: "btn sec peq", onclick: () => { S.aba = "hoje"; abrirEdicao(t.id); } }, "Abrir"),
+        ].filter(Boolean))));
     }) : h("p", { class: "vazio" }, "Nenhuma tarefa pendente ou à espera da primeira conclusão neste recorte."),
     h("div", { class: "an-aviso" }, "Nota metodológica: a base de tarefas guarda a última conclusão e o vencimento atual, sem histórico de conclusões anteriores nem tempo por tarefa."));
 

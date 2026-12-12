@@ -64,8 +64,10 @@ function adicionarDoFormulario() {
   lista.unshift(item);
   rascunho = "";
   if (el) el.value = "";
+  const parecida = achouParecida(texto);
   renderizar();
-  aviso(item.texto.length >= 2000 ? "Sugestão adicionada (texto limitado a 2 mil caracteres)." : "Sugestão adicionada ✔");
+  const baseAviso = item.texto.length >= 2000 ? "Sugestão adicionada (texto limitado a 2 mil caracteres)." : "Sugestão adicionada ✔";
+  aviso(baseAviso + (parecida ? ` Parece-se com "${parecida.texto.length > 48 ? parecida.texto.slice(0, 48) + "…" : parecida.texto}". Vale conferir se não é caso de juntar.` : ""));
   tentarSalvar(null);
 }
 
@@ -110,6 +112,25 @@ function salvarEdicao(id, novoTexto) {
 
 const ach = (id) => lista.find((x) => x.id === id);
 const uid = () => "sg" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+// Detecta texto parecido com alguma sugestão ativa (aviso de possível duplicidade, não bloqueia)
+const normSug = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+function achouParecida(novoTexto) {
+  const alvo = normSug(novoTexto);
+  const palavrasA = alvo.split(/\s+/).filter((w) => w.length >= 4);
+  const conjA = new Set(palavrasA);
+  for (const x of lista) {
+    if (x.estado === "concluida") continue;
+    const palavrasB = normSug(x.texto).split(/\s+/).filter((w) => w.length >= 4);
+    if (!palavrasB.length) continue;
+    const conjB = new Set(palavrasB);
+    let hits = 0;
+    for (const w of conjA) if (conjB.has(w)) hits++;
+    const jac = hits / new Set([...palavrasA, ...palavrasB]).size;
+    if (jac >= 0.5 || alvo.includes(normSug(x.texto)) || normSug(x.texto).includes(alvo)) return x;
+  }
+  return null;
+}
 
 // Prioridades: alta > média > baixa > sem prioridade. Ordenação estável dentro do mesmo nível.
 const ORDEM_PRIO = { alta: 0, media: 1, baixa: 2 };
