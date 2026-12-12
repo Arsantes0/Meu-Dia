@@ -181,7 +181,7 @@ export function telaAnalises() {
         h("span", { class: "an-lista-acoes" }, [
           t.status !== "Feito" ? h("button", { type: "button", class: "btn peq", disabled: t.pend ? "" : false, onclick: () => concluir(t.id) }, "Concluir") : null,
           h("button", { type: "button", class: "btn sec peq", onclick: () => { S.aba = "hoje"; abrirEdicao(t.id); } }, "Abrir"),
-        ].filter(Boolean))));
+        ].filter(Boolean)));
     }) : h("p", { class: "vazio" }, "Nenhuma tarefa pendente ou à espera da primeira conclusão neste recorte."),
     h("div", { class: "an-aviso" }, "Nota metodológica: a base de tarefas guarda a última conclusão e o vencimento atual, sem histórico de conclusões anteriores nem tempo por tarefa."));
 

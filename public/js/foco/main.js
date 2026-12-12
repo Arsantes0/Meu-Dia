@@ -14,9 +14,15 @@ const D = {};
 const avisoErro = [];
 
 let precisaLogin = false;
+let _carregando = false; // evita sobrepor cargas quando o intervalo dispara ou a volta da aba coincide
 
-async function getJSON(url) {
-  const r = await fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" } });
+async function getJSON(url, ms = 9000) {
+  const ct = new AbortController();
+  const timer = setTimeout(() => ct.abort(), ms);
+  let r;
+  try {
+    r = await fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" }, signal: ct.signal });
+  } finally { clearTimeout(timer); }
   if (r.status === 401 || r.status === 403) {
     precisaLogin = true;
     throw new Error("Sessão expirada.");
@@ -26,6 +32,9 @@ async function getJSON(url) {
 }
 
 async function carregar() {
+  if (_carregando) return;
+  _carregando = true;
+  try {
   const fontes = [
     ["tempo", () => getJSON("/api/tudo")],
     ["estudo", () => getJSON("/api/estudo")],
@@ -33,7 +42,11 @@ async function carregar() {
     ["pedal", () => getJSON("/api/pedal")],
   ];
   const resultado = {};
+  const btn = $("recarregar");
+  const rotulo = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "Atualizando…"; }
   const res = await Promise.allSettled(fontes.map(([k, f]) => f().then((v) => { resultado[k] = v; })));
+  if (btn) { btn.disabled = false; btn.textContent = rotulo; }
   res.forEach((r, i) => {
     if (r.status === "rejected") avisoErro.push(fontes[i][0] + ": " + r.reason.message);
   });
@@ -47,6 +60,7 @@ async function carregar() {
   S.temDados = true;
   D.dados = resultado;
   renderizar();
+  } finally { _carregando = false; }
 }
 
 const sessao = criarSessao({
@@ -235,9 +249,16 @@ function renderizar() {
 // ===== Eventos =====
 $("recarregar")?.addEventListener("click", () => { if (S.logado) carregar(); });
 $("sair")?.addEventListener("click", () => sair());
+// Revalida ao voltar para a aba, em navegação de volta (bfcache) e mantém vivo enquanto aberto
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && S.logado && !S.temDados) carregar();
+  if (!document.hidden && S.logado) carregar();
 });
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted && S.logado) carregar();
+});
+setInterval(() => {
+  if (!document.hidden && S.logado) carregar();
+}, 60_000);
 
 // ===== Boot =====
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

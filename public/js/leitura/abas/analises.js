@@ -137,15 +137,15 @@ const mpEquivalente = mpJanela != null ? Math.round((60 / mpJanela) * 10) / 10 :
     h("div", { class: "l-sub" }, `Calculado sobre ${baseDow}; dias sem registro contam como 0.`));
 
   // Retrospectiva do mês atual, comparada ao mês anterior (páginas, constância e tempo estimado)
-  const dHoje = new Date(hoje + "T12:00:00Z");
+  const rHoje = new Date(hoje + "T12:00:00Z");
   const iniMes = hoje.slice(0, 8) + "01";
-  const iniAnt = new Date(Date.UTC(dHoje.getUTCFullYear(), dHoje.getUTCMonth() - 1, 1)).toISOString().slice(0, 10);
-  const fimAnt = somaDias(iniMes, -1);
+  const rIniAnt = new Date(Date.UTC(rHoje.getUTCFullYear(), rHoje.getUTCMonth() - 1, 1)).toISOString().slice(0, 10);
+  const rFimAnt = somaDias(iniMes, -1);
   let pagMes = 0, ativoMes = 0;
   for (const [k, v] of Object.entries(pd)) { if (k >= iniMes && k <= hoje) { pagMes += v; if (v > 0) ativoMes++; } }
   let pagAnt = 0;
-  for (const [k, v] of Object.entries(pd)) if (k >= iniAnt && k <= fimAnt) pagAnt += v;
-  const minMes = sessJan.filter((s) => String(s.data).slice(0, 10) >= iniMes && String(s.data).slice(0, 10) <= hoje)
+  for (const [k, v] of Object.entries(pd)) if (k >= rIniAnt && k <= rFimAnt) pagAnt += v;
+  const rMinMes = sessJan.filter((s) => String(s.data).slice(0, 10) >= iniMes && String(s.data).slice(0, 10) <= hoje)
     .reduce((a, s) => a + (s.minutos > 0 ? s.minutos : Math.max(1, Math.round(s.paginas * ritmoPad))), 0);
   const difMes = pagAnt > 0 ? Math.round(((pagMes - pagAnt) / pagAnt) * 100) : null;
   const cardRetrospec = h("div", { class: "card" },
@@ -154,11 +154,10 @@ const mpEquivalente = mpJanela != null ? Math.round((60 / mpJanela) * 10) / 10 :
       h("div", { class: "l-st" }, h("b", {}, String(pagMes)), h("span", {}, "Páginas no mês")),
       h("div", { class: "l-st" }, h("b", {}, ativoMes), h("span", {}, "Dias com leitura")),
       h("div", { class: "l-st" }, h("b", {}, n1(pagMes / Math.max(1, dias(iniMes, hoje) + 1))), h("span", {}, "Média p/dia")),
-      h("div", { class: "l-st" }, h("b", {}, "~" + hm(minMes)), h("span", {}, "Tempo estimado"))),
+      h("div", { class: "l-st" }, h("b", {}, "~" + hm(rMinMes)), h("span", {}, "Tempo estimado"))),
     h("div", { class: "l-sub" }, difMes != null
       ? `${pagMes >= pagAnt ? "+" : ""}${difMes}% em páginas em relação ao mês anterior (${pagAnt} págs.).`
-      : "Primeiro mês de leitura registrado — sem comparação ainda.")));
-
+      : "Primeiro mês de leitura registrado — sem comparação ainda."));
   // Progresso, tempo e prazos por livro
   const livrosOrd = [...D.livros].map((l) => {
     const lidas = Math.min(l.paginas, lidasDoLivro(l));

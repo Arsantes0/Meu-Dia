@@ -265,6 +265,11 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V100 · Hotfix: páginas mortas e painel vivo (12/12/2026)
+- **Tarefas** corrigida: havia um parêntese a mais no cartão de Gargalos das Análises (`].filter(Boolean))));`) — erro de sintaxe derrubava o módulo inteiro e a página não carregava. Revisão completa com balanceamento automático.
+- **Leitura**: bloco da Retrospectiva do mês reescrito (declarações duplicadas `iniAnt`/`fimAnt` removidas e fechamento normalizado); aba Análises voltou a compilar.
+- **Foco** ficou resistente: timeout de 9 s por fonte (`AbortController`), botão Atualizar mostrando "Atualizando…" durante a carga, revalidação ao voltar para a aba/a cada 60 s enquanto aberto e proteção contra cargas sobrepostas. O "carregando preso" vinha de requisição lenta sem limite + tela que só atualizava uma vez.
+
 ### V99 · Página Leitura mais útil (12/12/2026)
 
 - **Desfazer exclusão** de registro de leitura (fica neste aparelho por alguns segundos e sobrevive à recarga).
