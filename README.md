@@ -265,6 +265,22 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
   de desempenho (evolução semanal, tipos, percepção, recordes, consistência). Base própria no Notion (`DB_PEDAL`) e metas na configuração geral.
 - **Nova página Foco**: diagnóstico unificado das cinco áreas — forças, atenções e foco para dia/semana/mês, usando apenas os dados sincronizados.
 - Navegação superior atualizada com as duas entradas; Service Worker renovado (**v79**) com as novas páginas pré-cacheadas.
+### V104 · Página Dados mais útil (12/12/2026)
+
+Melhorias na exportação/restauração de dados (**itens 1 a 11**; tudo cliente, sem rotas novas no Worker):
+
+- **Pedal entra na restauração**: saídas de bike voltam pelo `dados-completos.json` ou pelo CSV `pedal_saidas`, com dedupe por data+km+duração. O texto de topo da página passa a citar o Pedal.
+- **BOM UTF-8 nos CSVs** do pacote `.zip`: abrem certinho no Excel/Sheets/LibreOffice (com acentos preservados). O próprio importador tolera o BOM ao ler.
+- **Escopo desta exportação** no LEIAME: contagens e intervalos de datas por área ("Tempo: N lançamentos de … até …"), inclusive recorte pedido.
+- **Progresso por etapa** no Preparar: "Buscando Tempo/Leitura… → Estudo… → Montando…" e conclusão anunciada na área ao vivo.
+- **Áreas e período persistentes** (`localStorage` + hash na URL): recarregar mantém tudo e dá para compartilhar o recorte exato (`#areas=tempo-pedal&periodo=90`).
+- **Parada antecipada em cascata**: sessão expirada ou 5 erros seguidos interrompem a importação educadamente (mantém o que já criou e avisa onde parou).
+- **Relatório copiável** da importação (parte consolidada + detalhes).
+- **Arrastar-e-soltar** o arquivo no card de importação.
+- **Pedal marcado por padrão** nas opções de exportação (antes ficava desmarcado).
+- **Testes ampliados**: +2 casos em `dados-montar` (escopo e BOM) e suíte nova `test/dados-importar.test.mjs` (análise, dedupe interna, BOM, linhas inválidas).
+- Service Worker atualizado para **v119**.
+
 ### V103 · Pedal: meta exclusiva melhorada (12/12/2026)
 
 Complemento da rodada do Pedal (item 11 das sugestões):

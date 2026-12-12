@@ -149,3 +149,22 @@ test("LEIAME: singular e plural de linhas", () => {
   assert.match(txt, /leitura_livros\.csv — Livros \(1 linha\)/);
   assert.match(txt, /tempo_registros\.csv — Registros de tempo \(5 linhas\)/);
 });
+
+
+test("escopo: resumo por área com contagens e intervalos", () => {
+  const r = montar({ tudo: { registros: [{ id: "x1", nome: "", categoria: "Estudo", data: "2026-11-01", minutos: 50 }], livros: [], sessoes: [] }, estudo: null, tarefas: null, pedal: { saidas: [
+    { id: "p1", data: "2026-12-01", distancia: 30, duracao: 90 },
+    { id: "p2", data: "2026-12-03", distancia: 20, duracao: 60 },
+  ] } }, { hoje: HOJE, desde: null, areas: { tempo: true, leitura: false, estudo: false, tarefas: false, pedal: true }, geradoEm: "2026-12-04T15:00:00Z" });
+  const md = r.arquivos[0].texto; // o LEIAME é o primeiro arquivo
+  assert.match(md, /## Escopo desta exportação/);
+  assert.match(md, /\*\*Tempo\*\*: 1 lançamento\(s\), de 2026-11-01 a 2026-11-01/);
+  assert.match(md, /\*\*Pedal\*\*: 2 saída\(s\) de bike, de 2026-12-01 a 2026-12-03/);
+});
+
+test("CSV solto começa com BOM UTF-8; texto único continua limpo", () => {
+  const r = gerar();
+  const csvFile = r.arquivos.find((a) => a.nome.endsWith(".csv"));
+  assert.equal(csvFile.texto.charCodeAt(0), 0xFEFF);
+  assert.ok(r.tudoEmUm.includes(csvFile.texto.slice(1))); // sem BOM dentro do .md
+});

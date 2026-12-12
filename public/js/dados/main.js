@@ -12,8 +12,45 @@ import { analisar, executar } from "./importar.js";
 
 const AREAS = [["tempo", "Tempo"], ["leitura", "Leitura"], ["estudo", "Estudo"], ["tarefas", "Tarefas e Casa"], ["pedal", "Pedal"]];
 const PERIODOS = [[0, "Todo o histórico"], [365, "Último ano"], [180, "Últimos 6 meses"], [90, "Últimos 90 dias"], [30, "Últimos 30 dias"], [7, "Última semana"], [1, "Último dia"]];
-const S = { areas: { tempo: true, leitura: true, estudo: true, tarefas: true }, periodo: 0, ocupado: false, pronto: null };
+const S = { areas: { tempo: true, leitura: true, estudo: true, tarefas: true, pedal: true }, periodo: 0, ocupado: false, pronto: null };
 const IMP = { plano: null, rodando: false };
+let ultimoRelatorio = "";
+
+// ----- persistência: áreas/período sobrevivem à recarga e cabem numa URL compartilhável -----
+const LS_AREAS = "dados_areas", LS_PERIODO = "dados_periodo";
+function salvarEstado() {
+  try {
+    const ativos = AREAS.map(([k]) => k).filter((k) => S.areas[k]);
+    localStorage.setItem(LS_AREAS, ativos.join(","));
+    localStorage.setItem(LS_PERIODO, String(S.periodo));
+    history.replaceState(null, "", "#areas=" + encodeURIComponent(ativos.join("-")) + "&periodo=" + S.periodo);
+  } catch { /* fora do navegador ou restrito */ }
+}
+function restaurarEstado() {
+  let areas = null, periodo = null;
+  try {
+    const h = new URLSearchParams(String(location.hash || "").replace(/^#/, ""));
+    const ha = h.get("areas"); if (ha) areas = decodeURIComponent(ha).split("-").filter(Boolean);
+    const hp = h.get("periodo"); if (hp !== null && hp !== "" && !isNaN(Number(hp))) periodo = Number(hp);
+    if (areas === null) { const la = localStorage.getItem(LS_AREAS); if (la !== null) areas = la.split(",").filter(Boolean); }
+    if (periodo === null) { const lp = localStorage.getItem(LS_PERIODO); if (lp !== null && !isNaN(Number(lp))) periodo = Number(lp); }
+  } catch { /* ignora */ }
+  if (areas) { for (const [k] of AREAS) S.areas[k] = areas.includes(k); }
+  if (periodo !== null) S.periodo = periodo;
+}
+
+// ----- área ao vivo discreta: só serve para leitores de tela anunciarem eventos -----
+let _av = null;
+function areaViva() {
+  if (_av && _av.isConnected) return _av;
+  _av = document.createElement("div");
+  _av.setAttribute("role", "status");
+  _av.setAttribute("aria-live", "polite");
+  _av.style.cssText = "position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;";
+  document.body.appendChild(_av);
+  return _av;
+}
+const anunciar = (t) => { if (!t) return; const el = areaViva(); el.textContent = ""; setTimeout(() => { el.textContent = t; }, 80); };
 
 const { chamar } = criaApi({ chaveUltimaGravacao: "dados_ult_gravacao", aoSessaoExpirada: (msg) => mostrarLogin(msg) });
 
@@ -77,10 +114,10 @@ async function preparar() {
   mostrarErro(null);
   S.ocupado = true; S.pronto = null; desenhaResultado();
   const btn = $("preparar"); btn.disabled = true; btn.textContent = "Preparando…";
-  avisoPrep("Buscando seus dados no aparelho e montando os arquivos — isso costuma levar poucos segundos.");
+  avisoPrep("Preparando seus dados — isso costuma levar poucos segundos.");
   try {
     const areas = { ...S.areas }, hoje = hojeBR();
-    const { dados, avisos } = await coletar(chamar, areas);
+    const { dados, avisos } = await coletar(chamar, areas, (t) => avisoPrep(t));
     let metaEstudoLocal = null;
     try { metaEstudoLocal = Number(localStorage.getItem("estudo_meta")) || null; } catch {}
     const r = montar(dados, { hoje, desde: S.periodo ? somaDias(hoje, -S.periodo) : null, areas, geradoEm: new Date().toISOString(), avisos, metaEstudoLocal });
@@ -89,7 +126,10 @@ async function preparar() {
       avisoPrep(msg);
       mostrarErro(msg);
     }
-    else { S.pronto = { ...r, hoje }; avisoPrep(""); }
+    else {
+      S.pronto = { ...r, hoje }; avisoPrep("");
+      anunciar("Dados prontos: " + r.resumo.length + " tabela(s) montada(s). Você pode baixar ou copiar agora.");
+    }
   } catch (e) {
     if (!e.login) {
       const bruto = String((e && e.message) || e || "");
@@ -98,6 +138,7 @@ async function preparar() {
         : "Não foi possível preparar seus dados desta vez: " + bruto.slice(0, 160);
       mostrarErro(msg);
       avisoPrep("Algo impediu o preparo. Tente novamente; se o problema persistir, recarregue esta página.");
+      anunciar(msg);
     }
   }
   finally { S.ocupado = false; btn.disabled = false; btn.textContent = "Preparar dados"; desenhaResultado(); }
@@ -106,23 +147,29 @@ async function preparar() {
 function limpar() { S.pronto = null; desenhaResultado(); avisoPrep(""); }
 
 // ----- importação / restauração -----
-const AREA_NOMES = { tarefas: "Tarefas e Casa", tempo: "Tempo", leitura: "Leitura", estudo: "Estudo" };
+const AREA_NOMES = { tarefas: "Tarefas e Casa", tempo: "Tempo", leitura: "Leitura", estudo: "Estudo", pedal: "Pedal" };
 
 function cardImportacao() {
   return h("div", { class: "card" },
     h("h2", {}, "Importar ou restaurar"),
     h("p", { class: "mut" }, "Restaura dados dos próprios arquivos exportados daqui. Recomendado: o arquivo ", h("b", {}, "dados-completos.json"), " (restaura tudo). Também aceita um CSV de uma tabela só. O que já existe é pulado; nada é alterado nem apagado."),
-    h("input", { type: "file", id: "imp-arquivo", accept: ".json,.csv,application/json,text/csv", hidden: "", onchange: escolherArquivo }),
+    h("div", { class: "zona-solta", ondragover: (ev) => { ev.preventDefault(); ev.currentTarget.classList.add("arrastando"); }, ondragleave: (ev) => { ev.currentTarget.classList.remove("arrastando"); }, ondrop: (ev) => { ev.preventDefault(); ev.currentTarget.classList.remove("arrastando"); const f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]; if (f) processarArquivo(f); } },
+      h("span", { class: "mut" }, "Arraste o arquivo para cá ou use o botão abaixo"),
+      h("input", { type: "file", id: "imp-arquivo", accept: ".json,.csv,application/json,text/csv", hidden: "", onchange: escolherArquivo }),
+    ),
     h("div", { class: "acoes" },
       h("button", { class: "btn sec", type: "button", onclick: () => { const el = $("imp-arquivo"); if (el) el.click(); } }, "Escolher arquivo…"),
-      h("button", { class: "btn", type: "button", id: "imp-executar", hidden: "", onclick: importarAgora }, "Importar")),
+      h("button", { class: "btn", type: "button", id: "imp-executar", hidden: "", onclick: importarAgora }, "Importar"),
+      h("button", { class: "btn sec", type: "button", id: "imp-copiar", hidden: "", onclick: copiarRelatorio }, "Copiar relatório")),
     h("p", { class: "mut", id: "imp-msg", role: "status", "aria-live": "polite" }),
     h("pre", { class: "log", id: "imp-log", hidden: "" }));
 }
 
 async function escolherArquivo(ev) {
   const f = ev.target.files && ev.target.files[0];
-  if (!f) return;
+  if (f) await processarArquivo(f);
+}
+async function processarArquivo(f) {
   const msg = $("imp-msg"); msg.textContent = "";
   try {
     const texto = await f.text();
@@ -134,8 +181,11 @@ async function escolherArquivo(ev) {
     IMP.plano = p;
     const contagens = Object.entries(p.contagens).map(([a, n]) => n + " × " + AREA_NOMES[a]).join(", ");
     msg.textContent = "Reconhecido: " + contagens + (p.avisos.length ? " — " + p.avisos.join(" ") : "");
+    anunciar("Arquivo lido: " + contagens + ". Toque em Importar para criar o que falta.");
     const execBtn = $("imp-executar"); execBtn.hidden = false; execBtn.disabled = false;
+    const cpBtn = $("imp-copiar"); if (cpBtn) cpBtn.hidden = true;
     const logEl = $("imp-log"); logEl.hidden = true; logEl.textContent = "";
+    ultimoRelatorio = "";
   } catch (e) { mostrarErro("Não foi possível ler este arquivo: " + e.message); }
 }
 function totalDoPlano(p) { return Object.values(p.registramentos).reduce((n, l) => n + l.length, 0); }
@@ -151,15 +201,35 @@ async function importarAgora() {
       logEl.textContent = acc;
     });
     const partes = r.resumo.map((x) => x.nome + ": " + x.criadas + " criadas" + (x.puladas ? ", " + x.puladas + " já existiam" : "") + (x.erros ? ", " + x.erros + " falhas" : "")).join(" · ");
-    logEl.textContent = (partes + "\n\n" + r.detalhes.join("\n")).slice(-6000);
+    const cabecalho = partes + (r.interrompidaPor ? ("\n⚠️ Interrompida (" + (r.interrompidaPor === "sessao" ? "sessão expirada" : "muitos erros seguidos") + "). Rode de novo depois — o que já foi criado será pulado.") : "");
+    logEl.textContent = (cabecalho + "\n\n" + r.detalhes.join("\n")).slice(-6000);
+    ultimoRelatorio = cabecalho + "\n\n" + r.detalhes.join("\n");
     if (r.totalCriadas) mostrarErro(null);
     const msg = $("imp-msg");
-    msg.textContent = r.totalCriadas ? "Importação concluída. Recarregue esta página para ver os dados novos." : "Nada para importar: todos os registros já existem.";
+    if (r.interrompidaPor) {
+      msg.textContent = "Importação interrompida. Confirme seu login, se for o caso, e rode de novo: o que já foi criado será pulado.";
+      anunciar(msg.textContent);
+    } else {
+      msg.textContent = r.totalCriadas ? "Importação concluída. Recarregue esta página para ver os dados novos." : "Nada para importar: todos os registros já existem.";
+      anunciar(msg.textContent);
+    }
   } catch (e) {
-    if (!e.login) { mostrarErro(e); logEl.textContent = (logEl.textContent + "\nErro: " + e.message).slice(-4000); }
+    if (!e.login) { mostrarErro(e); logEl.textContent = (logEl.textContent + "\nErro: " + e.message).slice(-4000); anunciar("A importação parou com um erro: " + e.message); }
   } finally {
     IMP.rodando = false; btn.disabled = false; btn.textContent = "Importar";
+    const cpBtn = $("imp-copiar"); if (cpBtn) cpBtn.hidden = !ultimoRelatorio;
   }
+}
+
+// Copia o último relatório de importação (parte consolidada + detalhes)
+async function copiarRelatorio() {
+  const m = $("imp-msg");
+  try {
+    await navigator.clipboard.writeText(ultimoRelatorio);
+    if (m) m.textContent = "Relatório copiado. Cole na conversa com a IA para conferência.";
+    anunciar("Relatório copiado para a área de transferência.");
+  }
+  catch { if (m) m.textContent = "Não foi possível copiar neste navegador."; }
 }
 
 // ----- tela -----
@@ -193,9 +263,9 @@ function render() {
       h("h2", {}, "O que exportar"),
       h("div", { class: "opcoes", role: "group", "aria-label": "Áreas" },
         ...AREAS.map(([k, nome]) => h("label", { class: "chk" },
-          h("input", { type: "checkbox", checked: S.areas[k] ? "" : false, onchange: (e) => { S.areas[k] = e.target.checked; limpar(); } }), nome))),
+          h("input", { type: "checkbox", checked: S.areas[k] ? "" : false, onchange: (e) => { S.areas[k] = e.target.checked; salvarEstado(); limpar(); } }), nome))),
       h("label", { class: "campo" }, h("span", { class: "mut" }, "Período dos registros de tempo, leitura, estudo e pedal"),
-        h("select", { onchange: (e) => { S.periodo = Number(e.target.value); limpar(); } },
+        h("select", { onchange: (e) => { S.periodo = Number(e.target.value); salvarEstado(); limpar(); } },
           ...PERIODOS.map(([n, nome]) => h("option", { value: n, selected: n === S.periodo ? "" : false }, nome)))),
       h("p", { class: "mut" }, "Tarefas, Casa, livros e assuntos saem sempre completos, porque mostram o estado de hoje."),
       h("p", { class: "mut", id: "prep-msg", role: "status", "aria-live": "polite", hidden: "" }),
@@ -217,6 +287,7 @@ async function iniciar() {
     if (e.login) return mostrarErro(null); // formulário de senha já está na tela
     mostrarErro(e);
   }
+  restaurarEstado();
   render();
 }
 

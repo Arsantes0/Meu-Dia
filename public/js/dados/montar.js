@@ -242,11 +242,39 @@ export function montar(dados, opc) {
     tabelas: Object.fromEntries(tabelasComDados.map((t) => [t.chave, t.linhas.map((l) => Object.fromEntries(t.colunas.map((c, i) => [c, l[i]])))])),
   };
   const cfgJson = JSON.stringify(cfg, null, 2);
-  const leiame = textoLeiame({ tabelas: tabelasComDados, hoje, desde, geradoEm, avisos });
+
+  // Escopo desta exportação: quantidade e intervalo de datas por área (para a IA calibrar conclusões)
+  const escopo = [];
+  {
+    const fmt = (d) => String(d || "").slice(0, 10);
+    const datas = (arr) => (arr || []).map((x) => x.data).filter(Boolean).sort();
+    if (areas.tempo && tudo) {
+      const ds = datas(tudo.registros);
+      escopo.push(`- **Tempo**: ${ds.length} lançamento(s)${ds.length ? `, de ${fmt(ds[0])} a ${fmt(ds[ds.length - 1])}` : ""}.`);
+    }
+    if (areas.leitura && tudo) {
+      const ss = datas(tudo.sessoes);
+      escopo.push(`- **Leitura**: ${(tudo.sessoes || []).length} sessão(ões)${ss.length ? `, de ${fmt(ss[0])} a ${fmt(ss[ss.length - 1])}` : ""}; estante com ${(tudo.livros || []).length} livro(s).`);
+    }
+    if (areas.estudo && estudo) {
+      const ss = datas(estudo.sessoes);
+      escopo.push(`- **Estudo**: ${(estudo.sessoes || []).length} sessão(ões)${ss.length ? `, de ${fmt(ss[0])} a ${fmt(ss[ss.length - 1])}` : ""}; ${(estudo.assuntos || []).length} assunto(s).`);
+    }
+    if (areas.tarefas && tarefas) {
+      escopo.push(`- **Tarefas e Casa**: ${(tarefas.tarefas || []).length} tarefa(s) (estado atual, sem série temporal).`);
+    }
+    if (areas.pedal && pedal) {
+      const ps = datas(pedal.saidas);
+      escopo.push(`- **Pedal**: ${(pedal.saidas || []).length} saída(s) de bike${ps.length ? `, de ${fmt(ps[0])} a ${fmt(ps[ps.length - 1])}` : ""}.`);
+    }
+    if (desde) escopo.push(`- **Recorte pedido**: registros a partir de ${desde}; itens permanentes (livros, assuntos, tarefas) aparecem por inteiro.`);
+  }
+  const leiame = textoLeiame({ tabelas: tabelasComDados, hoje, desde, geradoEm, avisos, escopo });
 
   const arquivos = [
     { nome: "LEIAME-para-IA.md", texto: leiame },
-    ...tabelasComDados.map((t) => ({ nome: t.arquivo, texto: csv(t.colunas, t.linhas) })),
+    // U+FEFF para abrir certo em Excel/Sheets/LibreOffice (a importação tolera o BOM)
+    ...tabelasComDados.map((t) => ({ nome: t.arquivo, texto: "\uFEFF" + csv(t.colunas, t.linhas) })),
     { nome: "configuracao.json", texto: cfgJson },
     { nome: "dados-completos.json", texto: JSON.stringify(dadosJson, null, 1) },
   ];
@@ -260,13 +288,14 @@ export function montar(dados, opc) {
   };
 }
 
-function textoLeiame({ tabelas, hoje, desde, geradoEm, avisos }) {
+function textoLeiame({ tabelas, hoje, desde, geradoEm, avisos, escopo = [] }) {
   const quando = new Date(geradoEm).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
   const periodo = desde ? `de ${desde} até ${hoje}` : `todo o histórico, até ${hoje}`;
   const L = [];
   L.push("# Meus dados — Meu Dia (para análise)", "");
   L.push(`Exportado em ${quando} (horário de Brasília). Período dos registros de tempo, leitura, estudo e pedal: ${periodo}.`);
   L.push("São dados pessoais do meu app de organização (site próprio + Notion). Use estes arquivos como única fonte: faça as contas com os números daqui, mostre os valores que usou e diga claramente quando algo não puder ser respondido com estes dados.", "");
+  if (escopo.length) L.push("## Escopo desta exportação", "", ...escopo, "");
   L.push("## Como ler os dados", "");
   L.push(
     "- **Datas** no formato AAAA-MM-DD, calendário de Brasília. **Tempo sempre em minutos.**",
