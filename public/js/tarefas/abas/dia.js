@@ -8,6 +8,7 @@ import { fmt } from "../../lib/datas.js";
 import { $, h } from "../../lib/dom.js";
 import { plural } from "../../lib/formato.js";
 import { passaBusca } from "../../lib/busca-tarefa.js";
+import { painelImpulso } from "./impulso.js";
 
 /* (o CSS que estava aqui foi para tarefas.css: a CSP não permite injetar <style>) */
 
@@ -81,7 +82,7 @@ export function telaDia() {
   const concluidas = doDia.filter(feita);
   const grupoFeitas = grupoRecolhido("Concluídas do dia", concluidas.map(elDe), concluidas.some((t) => t.id === S.editId));
   const aviso = temColuna() ? null : h("div", { class: "erro" }, 'Para usar o Meu dia, crie na base de tarefas do Notion uma coluna chamada "Meu dia", do tipo Data. Depois toque em Atualizar.');
-  return [aviso, barraOrdem(doDia.length), ...(itens.length ? itens : [h("p", { class: "vazio" }, doDia.length ? "Tudo concluído por hoje. 🎉" : "Toque em ＋ Meu dia nas tarefas para adicioná-las aqui.")]), ...grupoFeitas, grafico()].filter(Boolean);
+  return [aviso, painelImpulso(), barraOrdem(doDia.length), ...(itens.length ? itens : [h("p", { class: "vazio" }, doDia.length ? "Tudo concluído por hoje. 🎉" : "Toque em ＋ Meu dia nas tarefas para adicioná-las aqui.")]), ...grupoFeitas, grafico()].filter(Boolean);
 }
 tDia.onclick = () => { S.aba = "dia"; try { history.replaceState(null, "", "#dia"); } catch {} fecharEdicao(); renderizar(); };
 diaBusca.addEventListener("input", opcoesDia);

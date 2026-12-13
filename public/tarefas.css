@@ -97,3 +97,40 @@ details.sug{margin-top:var(--e2)}
 
 /* ações rápidas na lista de gargalos */
 .an-lista-acoes{display:flex;gap:6px;align-items:center}
+
+/* ---- Impulso: sequência, risco de perdê-la e semana × semana passada (topo de Todas e Meu dia) ---- */
+.imp{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--e4);margin:var(--e3) 0 var(--e4);display:grid;gap:var(--e3)}
+.imp-risco{border-color:color-mix(in srgb,var(--warn) 55%,var(--line))}
+.imp-topo{display:flex;align-items:center;justify-content:space-between;gap:var(--e3);flex-wrap:wrap}
+.imp-seq{display:flex;align-items:baseline;gap:var(--e2);flex-wrap:wrap}
+.imp-seq b{font-size:2.25rem;font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.03em}
+.imp-ok .imp-seq b{color:var(--ok-ink)}
+.imp-seq span{color:var(--mute);font-size:var(--fs-md)}
+.imp-seq small{color:var(--mute);font-size:var(--fs-xs);border:1px solid var(--line);border-radius:var(--r-pill);padding:1px 8px}
+.imp-chip{font-size:var(--fs-sm);font-weight:var(--fw-medium);border-radius:var(--r-pill);padding:4px 12px;border:1px solid var(--line);color:var(--none-ink);background:var(--none-bg)}
+.imp-ok .imp-chip{color:var(--ok-ink);background:var(--ok-bg);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.imp-risco .imp-chip{color:var(--warn-ink);background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 50%,transparent)}
+.imp-msg{margin:0;font-size:var(--fs-md);line-height:var(--lh-normal)}
+.imp-hoje{display:grid;gap:6px}
+.imp-hoje-txt{font-size:var(--fs-sm);color:var(--mute)}
+.imp-hoje-txt b{color:var(--ink);font-variant-numeric:tabular-nums}
+.imp-regua{height:8px;border-radius:var(--r-pill);background:var(--track);overflow:hidden}
+.imp-regua>i{display:block;height:100%;background:var(--ok);border-radius:inherit}
+@media (prefers-reduced-motion:no-preference){.imp-regua>i{transition:width var(--tr-slow)}}
+.imp-sem{display:grid;gap:var(--e2);padding-top:var(--e3);border-top:1px solid var(--line)}
+.imp-sem-topo{display:flex;justify-content:space-between;align-items:baseline;gap:var(--e2);font-size:var(--fs-sm);color:var(--mute)}
+.imp-sem-topo b{color:var(--ink);font-size:var(--fs-lg);font-variant-numeric:tabular-nums}
+.imp-delta{font-weight:var(--fw-semibold);font-size:var(--fs-md);font-variant-numeric:tabular-nums}
+.imp-delta.sobe{color:var(--ok-ink)}
+.imp-delta.desce{color:var(--warn-ink)}
+.imp-barras{display:grid;grid-template-columns:repeat(7,1fr);gap:var(--e2)}
+.imp-col{display:flex;flex-direction:column;align-items:center;gap:4px}
+.imp-col>span{font-size:var(--fs-xs);color:var(--mute)}
+.imp-col.hoje>span{color:var(--ink);font-weight:var(--fw-semibold)}
+.imp-col.futuro{opacity:.45}
+.imp-trilho{position:relative;width:100%;max-width:34px;height:48px;border-radius:6px;background:var(--track);overflow:hidden}
+.imp-col.hoje .imp-trilho{outline:1px solid var(--accent);outline-offset:1px}
+.imp-bar{position:absolute;left:0;right:0;bottom:0;background:var(--ok);border-radius:4px 4px 0 0}
+.imp-ant{position:absolute;left:0;right:0;height:2px;background:var(--mute);z-index:1}
+.imp-comp{margin:0;font-size:var(--fs-sm)}
+.imp-leg{margin:0;font-size:var(--fs-xs);color:var(--mute)}

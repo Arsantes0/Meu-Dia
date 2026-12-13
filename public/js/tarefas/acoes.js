@@ -6,6 +6,8 @@ import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "./sync.js";
 import { fmt, somaDias } from "../lib/datas.js";
 import { proximaDe } from "../lib/repeticao.js";
 import { mostrarErro } from "../lib/erro.js";
+import { celebrar, desfazerRegistro, registrarConclusao } from "./abas/impulso.js";
+import { registrar } from "../lib/impulso.js";
 
 export async function concluir(id) {
   const t = porId(id); if (!t || t.pend) return;
@@ -14,23 +16,24 @@ export async function concluir(id) {
   const baseRep = t.venc && t.venc > D.hoje ? t.venc : D.hoje; // por dia da semana: conta do vencimento se foi feita antes da hora
   const previsto = t.repete ? { ultima: D.hoje, venc: proximaDe(t, baseRep), status: "A fazer" }
     : t.ciclo > 0 ? { ultima: D.hoje, venc: somaDias(D.hoje, t.ciclo), status: "A fazer" } : { ultima: D.hoje, status: "Feito" };
-  inicioGravacao(); troca(id, { ...t, ...previsto, pend: true }); renderizar();
+  inicioGravacao(); troca(id, { ...t, ...previsto, pend: true }); registrarConclusao(); renderizar(); celebrar();
   try {
     const r = await chamar(R + "/concluir", { id });
     anterior.set(id, r.anterior); troca(id, r.tarefa); window.registrarMarco?.("tarefas");
     anunciar(r.tarefa.status === "Feito" ? `Concluída: ${t.nome}` : `Concluída: ${t.nome} — volta ${r.tarefa.venc ? fmt(r.tarefa.venc) : "em breve"}`);
-  } catch (e) { troca(id, t); falhaGravacao(`concluir "${t.nome}"`, e); }
+  } catch (e) { troca(id, t); desfazerRegistro(); falhaGravacao(`concluir "${t.nome}"`, e); }
   finally { fimGravacao(); }
 }
 export async function desfazer(id) {
   const t = porId(id), p = anterior.get(id); if (!t || t.pend) return;
   if (!p) return mostrarErro("O desfazer deste item não está disponível. Ajuste a data em Editar.");
-  inicioGravacao(); troca(id, { ...t, ...p, pend: true }); renderizar();
+  const eraHoje = t.ultima === D.hoje; // desfazer uma conclusão de hoje tira ela da contagem do dia
+  inicioGravacao(); troca(id, { ...t, ...p, pend: true }); if (eraHoje) desfazerRegistro(); renderizar();
   try {
     await chamar(R + "/restaurar", { id, ...p });
     troca(id, { ...t, ...p }); anterior.delete(id);
     anunciar(`Desfeita: ${t.nome}`);
-  } catch (e) { troca(id, t); falhaGravacao(`desfazer "${t.nome}"`, e); }
+  } catch (e) { troca(id, t); if (eraHoje) registrar(D.hoje); falhaGravacao(`desfazer "${t.nome}"`, e); }
   finally { fimGravacao(); }
 }
 export async function pular(id) {

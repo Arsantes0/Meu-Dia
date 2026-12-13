@@ -1,7 +1,7 @@
 // Service Worker do Meu Dia: pré-cache das páginas e arquivos + agenda de avisos.
 // v73: a lista ASSETS passou a ser gerada no build (scripts/gerar-sw-assets.mjs) e
 // entraram os timers persistentes de lembretes/cronômetros vindos do app.
-const V = "v123";
+const V = "v124";
 // >>> [sw-assets] bloco gerado por scripts/gerar-sw-assets.mjs — não editar à mão >>>
 const ASSETS = [
   "/tarefas",
@@ -41,8 +41,8 @@ const ASSETS = [
   "/js/estudo/cache.js",
   "/js/estudo/config.js",
   "/js/estudo/cronometro.js",
-  "/js/lib/desfazer.js",
   "/js/estudo/dados.js",
+  "/js/estudo/desfazer.js",
   "/js/estudo/estado.js",
   "/js/estudo/frentes.js",
   "/js/estudo/main.js",
@@ -77,9 +77,11 @@ const ASSETS = [
   "/js/lembretes/main.js",
   "/js/lib/agenda.js",
   "/js/lib/api.js",
+  "/js/lib/aviso.js",
   "/js/lib/busca-tarefa.js",
   "/js/lib/cache-local.js",
   "/js/lib/datas.js",
+  "/js/lib/desfazer.js",
   "/js/lib/dom.js",
   "/js/lib/erro-humano.js",
   "/js/lib/erro.js",
@@ -88,6 +90,7 @@ const ASSETS = [
   "/js/lib/fila-sync.js",
   "/js/lib/formato.js",
   "/js/lib/graficos-mini.js",
+  "/js/lib/impulso.js",
   "/js/lib/indicadores.js",
   "/js/lib/login.js",
   "/js/lib/ls.js",
@@ -118,6 +121,7 @@ const ASSETS = [
   "/js/tarefas/abas/analises.js",
   "/js/tarefas/abas/dia.js",
   "/js/tarefas/abas/hoje.js",
+  "/js/tarefas/abas/impulso.js",
   "/js/tarefas/abas/manutencao.js",
   "/js/tarefas/abas/sugestoes.js",
   "/js/tarefas/acoes.js",
@@ -151,6 +155,7 @@ const ASSETS = [
   "/js/tempo/estatistica.js",
   "/js/tempo/formato.js",
   "/js/tempo/formulario.js",
+  "/js/tempo/ls.js",
   "/js/tempo/main.js",
   "/js/tempo/metas.js",
   "/js/tempo/navegacao.js",

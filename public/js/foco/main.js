@@ -4,7 +4,7 @@
 
 import { analisar } from "./analise.js";
 import { $, h } from "../lib/dom.js";
-import { hojeBR, dias, fmt } from "../lib/datas.js";
+import { hojeBR, dias, fmt, somaDias } from "../lib/datas.js";
 import { hm, km1 } from "../lib/formato.js";
 import { kpiLinha, graficoBarras } from "../lib/graficos-mini.js";
 import { criarSessao } from "../lib/sessaoApp.js";
@@ -492,11 +492,34 @@ function detalheMemoria(chave, titulo, filhos, abertoInicialmente) {
   }, h("summary", {}, titulo), ...filhos);
 }
 
+// Sequências que ainda dependem de algo hoje (ou nesta semana, no Pedal): aparece no topo, não escondida em "Números e sequências".
+function emRiscoCard(r) {
+  const s = r.sequencias || {}, ex = r.extras || {}, hoje = hojeBR();
+  const itens = [];
+  for (const [chave, nome] of [["leitura", "Leitura"], ["estudo", "Estudo"], ["tempo", "Tempo"]]) {
+    const n = s[chave] || 0, ult = ex[chave] && ex[chave].ultimo;
+    if (n > 0 && ult !== hoje) itens.push({ nome, n, un: n === 1 ? "dia seguido" : "dias seguidos", txt: "falta o registro de hoje" });
+  }
+  const dow = (new Date(hoje + "T00:00:00Z").getUTCDay() + 6) % 7; // 0 = segunda
+  const ultPed = ex.pedal && ex.pedal.ultimo;
+  if ((s.pedal || 0) > 0 && (!ultPed || ultPed < somaDias(hoje, -dow))) {
+    const rest = 7 - dow;
+    itens.push({ nome: "Pedal", n: s.pedal, un: s.pedal === 1 ? "semana seguida" : "semanas seguidas", txt: `sem saída nesta semana · restam ${rest} ${rest === 1 ? "dia (hoje)" : "dias, contando hoje"}` });
+  }
+  if (!itens.length) return null;
+  return h("div", { class: "card cnt em-risco" },
+    h("h2", { class: "u-mt0" }, "Sequências em jogo hoje"),
+    h("p", { class: "mut" }, itens.length === 1 ? "Uma sequência sua precisa de um passo hoje. É rápido." : "Estas sequências precisam de um passo hoje. Escolha a mais fácil e comece por ela."),
+    h("ul", { class: "risco-lista" }, ...itens.map((x) => h("li", {}, h("b", {}, x.nome), " ", h("span", { class: "risco-n" }, `${x.n} ${x.un}`), h("span", { class: "mut" }, " · " + x.txt)))));
+}
+
 function renderPainel(r) {
   const cards = [];
   const av = avisoCard();
   if (av) cards.push(av);
   cards.push(heroCard(r.visuais));
+  const risco = emRiscoCard(r);
+  if (risco) cards.push(risco);
   if (r.prioridade) cards.push(prioridadeCard(r.prioridade));
   cards.push(resumoBloco(r));
   const pend = pendenciasCard(r.pendencias);

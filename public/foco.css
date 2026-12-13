@@ -84,3 +84,9 @@ details.mais-foco[open]>summary::before{transform:rotate(90deg)}
 .diag-card p.erro{color:#c62828}
 details.mais-foco summary{cursor:pointer;font-weight:700}
 @media (prefers-reduced-motion:no-preference){.barra-fina>i{transition:width .4s ease}}
+
+/* ---- Sequências em jogo hoje (topo do Foco) ---- */
+.em-risco{border-color:color-mix(in srgb,var(--warn) 55%,var(--line))}
+.risco-lista{list-style:none;margin:var(--e2) 0 0;padding:0;display:grid;gap:var(--e2)}
+.risco-lista li{font-size:var(--fs-md);line-height:var(--lh-normal)}
+.risco-n{color:var(--warn-ink);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
