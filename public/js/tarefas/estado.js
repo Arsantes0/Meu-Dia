@@ -23,7 +23,8 @@ export const anunciar = (txt) => {
 };
 export const S = {                            // estado da tela e do carregamento
   aba: "dia", tipoFiltro: "Todas", sitFiltro: "Todas", anEscopo: "todas",
-  editId: null, formAtual: null,              // o formulário de edição é reaproveitado entre redesenhos
+  editId: null, formAtual: null, soSemTipo: false, tipoLote: "",
+             // o formulário de edição é reaproveitado entre redesenhos
   logado: true, temDados: false, pendentes: 0, versao: 0, recarregar: false, seqTmp: 0, msgCarga: "",
   assinaturaComodos: null,                    // lista de cômodos que gerou os chips do formulário de manutenção
   listaAberta: false,                         // "Escolher das existentes" aberto no Meu dia

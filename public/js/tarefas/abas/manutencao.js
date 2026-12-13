@@ -13,7 +13,7 @@ import { plural } from "../../lib/formato.js";
 import { passaBusca } from "../../lib/busca-tarefa.js";
 
 const baseTarefas = () => (S.busca ? D.tarefas.filter((t) => passaBusca(t, S.busca)) : D.tarefas);
-const semTipo = (t) => !t.tipo && t.status !== "Feito" && !String(t.id).startsWith("tmp:");
+export const semTipo = (t) => !t.tipo && t.status !== "Feito" && !String(t.id).startsWith("tmp:");
 const FILTROS_SIT = [["Todas", () => true], ["Pendentes", atrasada], ["Nunca feitas", (t) => !t.ultima]];
 
 // Diagnóstico das recorrentes: saúde = parte das que têm vencimento e estão em dia
@@ -34,12 +34,13 @@ function painel(lista) {
 
 // Classificação em lote das tarefas sem tipo (V120/V122): aplica o tipo escolhido de uma vez em todas elas.
 // Exportado para uso também pela aba Hoje ("Todas") — mesma ferramenta, mesmo comportamento.
-export function painelClassificarSemTipo() {
+export function painelClassificarSemTipo(extra = null) {
   const sem = D.tarefas.filter(semTipo);
   if (!sem.length) return null;
   const tiposUnicos = [...new Set([...TIPOS_SUGERIDOS, ...tiposFormulario()])];
   const sel = h("select", { "aria-label": "Tipo para aplicar às tarefas sem tipo" },
-    tiposUnicos.map((x, i) => h("option", { value: x, selected: i === 0 ? "" : false }, x)));
+    tiposUnicos.map((x) => h("option", { value: x, selected: x === (S.tipoLote || tiposUnicos[0]) ? "" : false }, x)));
+  sel.onchange = () => { S.tipoLote = sel.value; }; // o tipo escolhido sobrevive aos redesenhos (ex.: ao filtrar)
   const prog = h("span", { class: "mut" }, "");
   const btn = h("button", { class: "btn peq", type: "button" }, `Classificar ${sem.length} tarefa(s)`);
   btn.onclick = async () => {
@@ -67,7 +68,7 @@ export function painelClassificarSemTipo() {
   };
   return h("div", { class: "painel", style: "padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap" },
     h("span", { class: "mut" }, `🏷️ ${plural(sem.length, "tarefa sem tipo", "tarefas sem tipo")}:`),
-    sel, btn, prog);
+    extra, sel, btn, prog);
 }
 
 export function telaManutencao() {
@@ -109,7 +110,7 @@ export function telaManutencao() {
     ...chips("Tipo", chipsTipo, S.tipoFiltro, (v) => { S.tipoFiltro = v; }),
     ...chips("Situação", FILTROS_SIT.map(([n, f]) => [n, `${n} (${doTipo.filter(f).length})`]), S.sitFiltro, (v) => { S.sitFiltro = v; }),
     painelClassificarSemTipo(),
-    ...(itens.length ? itens : [h("p", { class: "vazio" }, "Nenhuma tarefa com esses filtros.")])];
+    ...(itens.length ? itens : [h("p", { class: "vazio" }, "Nenhuma tarefa com esses filtros.")])].filter(Boolean); // sem tarefa sem tipo, o painel é null
 }
 
 const mTipo = h("select", { name: "tipo" }, h("option", { value: "Doméstica" }, "Doméstica"));

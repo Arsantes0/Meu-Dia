@@ -2,6 +2,12 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V124 · Ver as tarefas sem tipo (13/12/2026)
+
+- **Tarefas › Todas:** o painel de tarefas sem tipo ganhou **“Ver quais são”**, que filtra a aba só para elas (com ou sem data), permitindo editar uma a uma. O tipo escolhido para o lote é mantido ao filtrar.
+- Removido o texto “null” que aparecia em Todas e Manutenção quando um bloco não tinha o que mostrar.
+- Service Worker **v144**.
+
 ### V123 · Correções da revisão da V122 (13/12/2026)
 
 - **Tempo / Ajustes:** “Salvar metas” não zera mais as metas **“N× por semana”** (a opção escolhida não era lida por um erro no HTML; o problema é anterior à V122).

@@ -12,7 +12,7 @@ import { plural } from "../../lib/formato.js";
 import { pendenteHa } from "../../lib/resumo.js";
 import { passaBusca } from "../../lib/busca-tarefa.js";
 import { legendaTaxonomia } from "../../lib/taxonomia.js";
-import { painelClassificarSemTipo } from "./manutencao.js";
+import { painelClassificarSemTipo, semTipo } from "./manutencao.js";
 import { painelImpulso } from "./impulso.js";
 import { faixaDivida } from "../../lib/faixa-divida.js";
 
@@ -120,6 +120,17 @@ function recolhidoLongo(titulo, lista) {
   return grupoRecolhido(titulo, [...mostrado.map(itemHoje), ...botoes], lista.some((t) => t.id === S.editId));
 }
 
-  const clsPanel = painelClassificarSemTipo();
-  return [painelImpulso(), faixaDivida(atrasadas.length, feitas.length, txtAtraso), ...(ordensChips ? [ordensChips] : []), tiraEmDiaPendentes(), ...(clsPanel ? [clsPanel] : []), legendaTaxonomia(), ...bloco("Uma vez só · pendentes", pontuais), ...bloco("Rotina (repete em 1 a 6 dias) · pendente", rotina), ...bloco("Manutenção (repete em 7 dias ou mais) · pendente", manut), ...bloco("Vence hoje", hoje), ...recolhido("Concluídas hoje", feitas), ...recolhidoLongo("Sem data", semData), ...recolhido("Amanhã", amanha), ...recolhido("Próximos 7 dias", naSemana), ...recolhidoLongo("Próximas (> 7 dias)", proximas), ...recolhidoLongo("Concluídas antes", feitasAntes)];
+  // V124: "Ver quais são" filtra a aba para mostrar só as tarefas sem tipo (com ou sem data).
+  const nSemTipo = D.tarefas.filter(semTipo).length;
+  if (!nSemTipo) S.soSemTipo = false;
+  const btnSemTipo = h("button", { type: "button", class: "chip", "aria-pressed": String(Boolean(S.soSemTipo)), onclick: () => { S.soSemTipo = !S.soSemTipo; renderizar(); } }, S.soSemTipo ? "✕ Mostrar todas" : "Ver quais são");
+  const clsPanel = painelClassificarSemTipo(btnSemTipo);
+  if (S.soSemTipo) {
+    const lista = baseTarefas().filter(semTipo).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    return [clsPanel,
+      h("h2", {}, "Sem tipo", h("small", {}, lista.length)),
+      h("p", { class: "mut" }, "Toque em Editar para dar um tipo a uma tarefa só." + (lista.length < nSemTipo ? ` A busca mostra ${lista.length} de ${nSemTipo}; o botão “Classificar” vale para as ${nSemTipo}.` : "")),
+      ...(lista.length ? lista.map(itemHoje) : [h("p", { class: "vazio" }, "Nenhuma tarefa sem tipo com essa busca.")])];
+  }
+  return [painelImpulso(), faixaDivida(atrasadas.length, feitas.length, txtAtraso), ...(ordensChips ? [ordensChips] : []), tiraEmDiaPendentes(), ...(clsPanel ? [clsPanel] : []), legendaTaxonomia(), ...bloco("Uma vez só · pendentes", pontuais), ...bloco("Rotina (repete em 1 a 6 dias) · pendente", rotina), ...bloco("Manutenção (repete em 7 dias ou mais) · pendente", manut), ...bloco("Vence hoje", hoje), ...recolhido("Concluídas hoje", feitas), ...recolhidoLongo("Sem data", semData), ...recolhido("Amanhã", amanha), ...recolhido("Próximos 7 dias", naSemana), ...recolhidoLongo("Próximas (> 7 dias)", proximas), ...recolhidoLongo("Concluídas antes", feitasAntes)].filter(Boolean); // blocos vazios viravam o texto "null"
 }
