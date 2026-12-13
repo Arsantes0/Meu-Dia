@@ -77,6 +77,13 @@ input.prazo-data:focus{outline:2px solid var(--primary);outline-offset:1px}
 .sug-area{resize:vertical;min-height:96px;width:100%;box-sizing:border-box}
 .sug-prio{display:inline-flex;align-items:center;font-size:.8rem;color:var(--mute)}
 .sug-prio select{font-size:.8rem;padding:2px 6px;border-radius:var(--r-ctl);border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.sug-imgs{display:flex;flex-wrap:wrap;gap:var(--e2)}
+.sug-imgs:empty{display:none}
+.sug-img{position:relative;display:inline-block;border-radius:var(--r-ctl);overflow:hidden;border:1px solid var(--line);background:var(--subtle)}
+.sug-img img{display:block;width:96px;height:96px;object-fit:cover}
+.sug-img a{display:block}
+.sug-img-x{position:absolute;top:4px;right:4px;min-height:0;min-width:28px;height:28px;padding:0 6px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:.8rem;line-height:1;cursor:pointer}
+.sug-img-x.armado{background:var(--warn);color:#fff}
 details.sug{margin-top:var(--e2)}
 @media (max-width:640px){ .sug .sug-rodape{justify-content:flex-start} }
 

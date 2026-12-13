@@ -1,5 +1,10 @@
 # Gerente-de-tempo
 
+## Sugestões com imagens (Tarefas › Sugestões)
+Cada sugestão aceita até 4 prints. O app reduz a imagem no aparelho e `PUT /api/sugestao/imagem` a grava como **bloco de imagem na página `__config__`**
+do Notion (a mesma que guarda as metas); `GET /api/sugestao/imagem?id=...` entrega o arquivo (exige login) e `DELETE` remove.
+A sugestão guarda só os ids dos blocos. **Exportar com imagens (.zip)** gera `sugestoes.md` + `imagens/`; o `.md` simples só avisa quantas imagens existem.
+
 ## Capas dos livros (Leitura)
 Toque na capa de um livro (ou use "Capa (opcional)" ao adicionar) para enviar uma imagem. O app reduz a foto no aparelho
 (JPEG, lado maior de 480 px), envia para `PUT /api/livro/capa` e o Worker grava como **capa (cover) da página do livro no Notion**

@@ -1,8 +1,8 @@
 // Tempo: registros de tempo, visão geral (/api/tudo) e configurações.
 import { CATEGORIAS, P, PL, PFX } from "../colunas.js";
-import { gravaConfig, lerConfig, limpaConfig, limpaEstudo, limpaLeitura, limpaPedal, limpaPeriodo, limpaSugestoes, limpaSemanas } from "../configuracao.js";
+import { enviaImagemNotion, gravaConfig, idConfig, lerConfig, limpaConfig, limpaEstudo, limpaLeitura, limpaPedal, limpaPeriodo, limpaSugestoes, limpaSemanas } from "../configuracao.js";
 import { comCache, dsDe, dsId, notion, paginaDe } from "../notion.js";
-import { HttpErr, ID_RE, corpo, dataOk, hojeBR, json, limpa, num, somaDias, txt } from "../util.js";
+import { HttpErr, ID_RE, corpo, dataOk, hojeBR, json, limpa, num, semTracos, somaDias, txt } from "../util.js";
 import { ajustaStatus, dadosLeituraCache, livroDe, minPorPagina, registrosDeLeitura, sessaoDe } from "./leitura.js";
 
 function validaRegistro(b) {
@@ -281,6 +281,38 @@ export async function rotasTempo(c) {
     }
     await gravaConfig(env, novo);
     return json({ ok: true });
+  }
+
+  // Prints das sugestões do site: ficam como blocos de imagem na página de configuração (linha "__config__").
+  // GET ?id=<bloco> devolve a imagem · PUT { imagem: "data:image/jpeg;base64,..." } anexa e devolve { id } · DELETE ?id=<bloco> remove.
+  if (rota === "/api/sugestao/imagem") {
+    const cfg = await idConfig(env);
+    const doBloco = async (id) => {
+      if (!ID_RE.test(id || "")) throw new HttpErr(400, "ID inválido");
+      const b = await notion(env, `/blocks/${id}`);
+      if (b.type !== "image" || b.archived || b.in_trash || semTracos(b.parent?.page_id) !== semTracos(cfg)) throw new HttpErr(404, "Imagem não encontrada");
+      return b;
+    };
+    if (req.method === "GET") {
+      const b = await doBloco(url.searchParams.get("id")), u = b.image?.file?.url || b.image?.external?.url;
+      if (!u) throw new HttpErr(404, "Imagem não encontrada");
+      const r = await fetch(u, { signal: AbortSignal.timeout(15000) }), ct = r.headers.get("Content-Type") || "";
+      if (!r.ok || !/^image\/(jpeg|png|webp|gif)/.test(ct)) throw new HttpErr(502, "Não foi possível obter a imagem");
+      return new Response(r.body, { headers: { "Content-Type": ct, "Cache-Control": "private, max-age=2592000, immutable", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'" } });
+    }
+    if (req.method === "PUT") {
+      const b = await corpo(req), up = await enviaImagemNotion(env, b.imagem, "print");
+      const r = await notion(env, `/blocks/${cfg}/children`, "PATCH", { children: [{ type: "image", image: { type: "file_upload", file_upload: { id: up } } }] });
+      const bloco = (r.results || []).find((x) => x.type === "image") || (r.results || [])[0];
+      if (!bloco) throw new HttpErr(502, "Não foi possível anexar a imagem");
+      return json({ ok: true, id: bloco.id });
+    }
+    if (req.method === "DELETE") {
+      const b = await doBloco(url.searchParams.get("id"));
+      await notion(env, `/blocks/${b.id}`, "DELETE");
+      return json({ ok: true });
+    }
+    throw new HttpErr(405, "Método não permitido");
   }
 
   // Ajuda a descobrir os nomes reais das colunas: GET /api/schema

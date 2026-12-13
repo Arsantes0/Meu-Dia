@@ -21,18 +21,27 @@ let fontesFalhas = []; // áreas que falharam na última carga (permite retentar
 let precisaLogin = false;
 let _carregando = false; // evita sobrepor cargas quando o intervalo dispara ou a volta da aba coincide
 
+// O Foco não usa o criaApi (lib/api.js), então avisa sozinho a faixa "Tudo salvo · Conectando…" (comum.js).
+// Sem isso a faixa ficava em "Conectando…" para sempre, mesmo com os dados na tela.
+const avisaSync = (resultado) => { try { if (typeof window.statusSync === "function") window.statusSync("fim", false, resultado); } catch {} };
+
 async function getJSON(url, ms = 9000) {
   const ct = new AbortController();
   const timer = setTimeout(() => ct.abort(), ms);
   let r;
   try {
     r = await fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" }, signal: ct.signal });
+  } catch (e) {
+    avisaSync(e && e.name === "AbortError" ? "servidor" : "rede");
+    throw e;
   } finally { clearTimeout(timer); }
   if (r.status === 401 || r.status === 403) {
     precisaLogin = true;
+    avisaSync("sessao");
     throw new Error("Sessão expirada.");
   }
-  if (!r.ok) throw new Error("HTTP " + r.status);
+  if (!r.ok) { avisaSync("servidor"); throw new Error("HTTP " + r.status); }
+  avisaSync("ok");
   return r.json();
 }
 

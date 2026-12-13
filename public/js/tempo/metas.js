@@ -169,14 +169,23 @@ const estadoSemanaCat = (mp, c, d, hoje) => {
   return faltam === 0 ? "ok" : faltam > restoDias ? "atrasada" : "andamento";
 };
 
+// Estado de uma categoria em SEMANA LIVRE (total de minutos na semana, em qualquer dia): vale o total da semana até hoje.
+// Bateu o total = em dia; semana encerrada sem bater = atrasada; semana em curso sem bater = em andamento.
+const estadoSemanaLivre = (mp, c, d, hoje) => {
+  const ini = inicioSemana(d), fim = addDias(ini, 6), ate = fim < hoje ? fim : hoje;
+  let tot = 0;
+  for (let x = ini; x <= ate; x = addDias(x, 1)) tot += mp[x]?.[c] || 0;
+  return tot >= minLivre(c) ? "ok" : fim < hoje ? "atrasada" : "andamento";
+};
+
 // Junta o estado da soma das metas por dia (sem mudança para quem usa meta diária) com o
 // estado das categorias semanais (N×/semana): prevalece o mais grave (atrasada > andamento > ok > folga).
 // "Em andamento" de meta semanal só aparece em dia sem meta diária (se há meta por dia, ela é que vale).
 export const estadoDiaCombinado = (base, mp, d, hoje) => {
   const peso = { atrasada: 3, andamento: 2, ok: 1, folga: 0 };
   let k = base;
-  for (const c of PROD) if (ehSem(c)) {
-    const s = estadoSemanaCat(mp, c, d, hoje);
+  for (const c of PROD) if (ehSemanal(c)) {
+    const s = ehLivre(c) ? estadoSemanaLivre(mp, c, d, hoje) : estadoSemanaCat(mp, c, d, hoje);
     if (s === "andamento" && d !== hoje && base !== "folga") continue;
     if (peso[s] > peso[k]) k = s;
   }

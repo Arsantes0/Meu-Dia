@@ -2,6 +2,17 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V118 · Prints nas sugestões, sugestão de meta de leitura e correções (13/12/2026)
+
+- **Sugestões com imagens:** cada sugestão aceita até 4 prints (botão "📷 Anexar imagem" ao criar e "📷 Imagem" em cada sugestão). O app reduz a foto no aparelho (JPEG, lado maior de 1600 px) e o Worker a grava como bloco de imagem na página de configuração do Notion (`/api/sugestao/imagem`: GET, PUT, DELETE). Não precisa de nenhuma variável nova; a integração precisa poder editar a página `__config__` (já pode, pois grava a configuração).
+- **Exportação com imagens:** novo botão "⬇ Exportar com imagens (.zip)": gera `sugestoes.md` + pasta `imagens/`, e o `.md` já aponta para cada print. O `.md` simples e "Copiar texto" continuam só texto e avisam quantas imagens ficaram de fora.
+- **Prioridade das sugestões** agora é guardada no servidor (antes o Worker descartava o campo ao gravar).
+- **Leitura › Metas:** novo bloco "Sugestão de meta" com base nas últimas 4 semanas (média diária +10%, mês e ano pela mesma conta), com botão que só preenche os campos — você confere e salva.
+- **Foco:** a faixa de sincronização ficava em "Conectando…" para sempre porque a página não informava o resultado das cargas; agora informa (Tudo salvo, Sem conexão, etc.).
+- **Tempo › Análises:** o mapa de calor de 20 semanas marcava tudo como "Folga" para categorias em **semana livre**; agora pinta pelos minutos do dia (e o Total faz o mesmo quando todas as categorias são semanais).
+- **Tempo › Análises:** o gráfico de 14 dias também entende a semana livre: o estado do dia vem do total de minutos da semana contra a meta (em dia / em andamento / atrasada), em vez de "Folga".
+- Alterado: `src/configuracao.js`, `src/rotas/tempo.js`, `public/js/tarefas/abas/sugestoes.js`, `public/tarefas.css`, `public/js/leitura/abas/metas.js`, `public/js/foco/main.js`, `public/js/tempo/abas/analises.js`, `public/js/tempo/metas.js`, `test/sugestoes-imagens.test.mjs` (novo); Service Worker **v138**.
+
 ### V117 · Reversão: versão web volta à coluna compacta centralizada (13/12/2026)
 
 O breakpoint `@media (min-width:900px)` aplicava `main{max-width:none}`, liberando a expansão lateral nas telas grandes — comportamento que você pediu para desfazer. O layout agora mantém a coluna compacta centralizada (máx. ~672 px) em QUALQUER tamanho de tela, como antigamente; nas telas grandes sobra apenas um respiro lateral levemente maior.

@@ -1,6 +1,6 @@
 // Configurações (metas etc.) guardadas no Notion, numa linha especial "__config__".
 import { CATEGORIAS, P, PFX, PROD } from "./colunas.js";
-import { dsId, notion } from "./notion.js";
+import { NV, dsId, notion } from "./notion.js";
 import { HttpErr, ID_RE, dataOk, hojeBR, limpa, num, txt } from "./util.js";
 
 let cfgId = null; // id da página de configuração (não muda; evita uma consulta a cada gravação)
@@ -197,10 +197,41 @@ export function limpaSugestoes(lst, estrito = true) {
     while (vistos.has(id)) id += "x";
     vistos.add(id);
     total += texto.length;
-    out.push({ id, texto, estado, criado });
+    const item = { id, texto, estado, criado };
+    // Prints anexados: só os ids dos blocos de imagem (os arquivos ficam no Notion, na página de configuração)
+    const imgs = Array.isArray(x.imgs) ? [...new Set(x.imgs.filter((i) => typeof i === "string" && ID_RE.test(i)))].slice(0, MAX_IMGS_SUG) : [];
+    if (imgs.length) item.imgs = imgs;
+    if (x.prioridade === "alta" || x.prioridade === "media" || x.prioridade === "baixa") item.prioridade = x.prioridade;
+    out.push(item);
   }
   if (total > 15000) erro("Muitas sugestões: exporte e apague as antigas para liberar espaço.");
   return out;
+}
+
+export const MAX_IMGS_SUG = 4;
+
+// Id da página de configuração (cria a linha se ainda não existir)
+export async function idConfig(env) {
+  if (cfgId) return cfgId;
+  let p = await achaConfig(env);
+  if (!p) { await gravaConfig(env, limpaConfig({})); p = await achaConfig(env); }
+  if (!p) throw new HttpErr(500, "Não foi possível localizar a configuração");
+  return p.id;
+}
+
+// Imagem (data URL) -> arquivo no Notion; devolve o id do upload. Usada pelos prints das sugestões.
+export async function enviaImagemNotion(env, imagem, nome) {
+  if (typeof imagem !== "string" || imagem.length > 2_000_000) throw new HttpErr(400, "Imagem inválida ou grande demais");
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(imagem);
+  if (!m) throw new HttpErr(400, "Formato de imagem inválido (use JPEG, PNG ou WebP)");
+  const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)), ext = m[1] === "image/jpeg" ? "jpg" : m[1].slice(6);
+  const up = await notion(env, "/file_uploads", "POST", { filename: `${nome}.${ext}`, content_type: m[1] });
+  const fd = new FormData(); fd.append("file", new Blob([bytes], { type: m[1] }), `${nome}.${ext}`);
+  const r = await fetch(`https://api.notion.com/v1/file_uploads/${up.id}/send`, {
+    method: "POST", headers: { Authorization: "Bearer " + env.NOTION_TOKEN, "Notion-Version": NV }, body: fd, signal: AbortSignal.timeout(20000),
+  });
+  if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.message || "Falha ao enviar a imagem ao Notion (" + r.status + ")"); }
+  return up.id;
 }
 
 // Como as metas vão para o site de leitura (a diária cai na antiga meta de páginas se ainda não foi definida)

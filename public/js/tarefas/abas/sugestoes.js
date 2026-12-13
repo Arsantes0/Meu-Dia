@@ -8,7 +8,7 @@ import { $, h, confirmar } from "../../lib/dom.js";
 import { mostrarErro } from "../../lib/erro.js";
 import { hojeBR } from "../../lib/datas.js";
 
-import { baixarArquivo as baixar } from "../../lib/exportar.js";
+import { baixarArquivo as baixar, criarZip } from "../../lib/exportar.js";
 let lista = [];        // espelho local de config.sugestoes
 let carregando = false;
 let carregada = false;
@@ -17,6 +17,9 @@ let rascunho = "";     // texto já digitado mas ainda não adicionado (sobreviv
 let avisoTexto = "";
 let avisoSeq = 0;
 let editandoId = null;   // sugestão em modo de edição na tela
+let imgsRascunho = [];   // prints escolhidos para a nova sugestão (data URL; só sobem ao Notion ao adicionar)
+let enviando = false;    // enviando imagens agora (trava os botões para não duplicar)
+const MAX_IMGS = 4;
 
 // ===== Carregamento / persistência =====
 export async function carregarSugestoes() {
@@ -57,19 +60,124 @@ function tentarSalvar(msgOk) {
 }
 
 // ===== Ações =====
-function adicionarDoFormulario() {
+async function adicionarDoFormulario() {
+  if (enviando) return;
   const el = $("f-sug-texto");
   const texto = String(el?.value ?? "").trim();
   if (!texto) { aviso("Escreva a sugestão antes de adicionar."); return; }
+  const ids = [];
+  if (imgsRascunho.length) {
+    enviando = true; renderizar();
+    try {
+      for (let i = 0; i < imgsRascunho.length; i++) {
+        aviso(`Enviando imagem ${i + 1} de ${imgsRascunho.length}…`);
+        ids.push(await enviarImagem(imgsRascunho[i]));
+      }
+    } catch (e) {
+      ids.forEach(apagarImagemRemota);   // não deixa imagem órfã no Notion
+      enviando = false; renderizar();
+      mostrarErro(e);
+      return;
+    }
+    enviando = false;
+  }
   const item = { id: uid(), texto: texto.slice(0, 2000), estado: "ativa", criado: hojeBR() };
+  if (ids.length) item.imgs = ids;
   lista.unshift(item);
   rascunho = "";
+  imgsRascunho = [];
   if (el) el.value = "";
   const parecida = achouParecida(texto);
   renderizar();
   const baseAviso = item.texto.length >= 2000 ? "Sugestão adicionada (texto limitado a 2 mil caracteres)." : "Sugestão adicionada ✔";
   aviso(baseAviso + (parecida ? ` Parece-se com "${parecida.texto.length > 48 ? parecida.texto.slice(0, 48) + "…" : parecida.texto}". Vale conferir se não é caso de juntar.` : ""));
   tentarSalvar(null);
+}
+
+// ===== Imagens (prints) =====
+const urlImg = (id) => `/api/sugestao/imagem?id=${encodeURIComponent(id)}`;
+
+// Reduz o print no aparelho (lado maior 1600 px, JPEG) para caber no envio sem perder a leitura do texto na tela
+async function reduzirImagem(file) {
+  if (!file || !/^image\//.test(file.type)) throw new Error("Escolha um arquivo de imagem.");
+  const bmp = typeof createImageBitmap === "function" ? await createImageBitmap(file).catch(() => null) : null;
+  let img = bmp;
+  if (!img) img = await new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = () => { URL.revokeObjectURL(u); no(new Error("Não foi possível ler a imagem.")); }; i.src = u; });
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  if (bmp && bmp.close) bmp.close();
+  let q = 0.85, url = c.toDataURL("image/jpeg", q);
+  while (url.length > 1_400_000 && q > 0.4) { q -= 0.15; url = c.toDataURL("image/jpeg", q); }
+  if (url.length > 1_900_000) throw new Error("Imagem grande demais. Escolha uma menor.");
+  return url;
+}
+
+// Envio direto (sem a fila de reenvio: o corpo é grande demais para ficar guardado no aparelho)
+async function enviarImagem(dataUrl) {
+  let r;
+  try {
+    r = await fetch("/api/sugestao/imagem", {
+      method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ imagem: dataUrl }), signal: AbortSignal.timeout(30000),
+    });
+  } catch { throw new Error("Não consegui enviar a imagem agora (sem conexão ou demora). Tente de novo."); }
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401) throw new Error("Sessão expirada. Entre novamente.");
+  if (!r.ok || !d.id) throw new Error(d.erro || "Não foi possível enviar a imagem.");
+  return d.id;
+}
+
+function apagarImagemRemota(id) { chamar(urlImg(id), null, "DELETE").catch(() => {}); }
+
+function escolherArquivos(aoEscolher) {
+  const inp = h("input", { type: "file", accept: "image/*", multiple: "", style: "display:none" });
+  inp.addEventListener("change", () => { const fs = [...(inp.files || [])]; inp.remove(); if (fs.length) aoEscolher(fs); });
+  document.body.append(inp); inp.click();
+}
+
+async function lerArquivos(files, vagas) {
+  if (files.length > vagas) aviso(`Cada sugestão aceita até ${MAX_IMGS} imagens; usei as ${vagas} primeiras.`);
+  const out = [];
+  for (const f of files.slice(0, vagas)) {
+    try { out.push(await reduzirImagem(f)); } catch (e) { mostrarErro(e); }
+  }
+  return out;
+}
+
+function escolherParaRascunho() {
+  const vagas = MAX_IMGS - imgsRascunho.length;
+  if (vagas <= 0) { aviso(`Máximo de ${MAX_IMGS} imagens por sugestão.`); return; }
+  escolherArquivos(async (fs) => { imgsRascunho.push(...await lerArquivos(fs, vagas)); renderizar(); });
+}
+
+function escolherParaSugestao(id) {
+  const x = ach(id);
+  if (!x || enviando) return;
+  const vagas = MAX_IMGS - (x.imgs?.length || 0);
+  if (vagas <= 0) { aviso(`Máximo de ${MAX_IMGS} imagens por sugestão.`); return; }
+  escolherArquivos(async (fs) => {
+    const novas = await lerArquivos(fs, vagas);
+    if (!novas.length) return;
+    enviando = true; renderizar();
+    const ids = [];
+    try {
+      for (let i = 0; i < novas.length; i++) { aviso(`Enviando imagem ${i + 1} de ${novas.length}…`); ids.push(await enviarImagem(novas[i])); }
+    } catch (e) { mostrarErro(e); }
+    enviando = false;
+    if (ids.length) { x.imgs = [...(x.imgs || []), ...ids]; tentarSalvar(`${ids.length === 1 ? "Imagem anexada" : ids.length + " imagens anexadas"} ✔`); }
+    renderizar();
+  });
+}
+
+function tirarImagem(id, imgId) {
+  const x = ach(id);
+  if (!x) return;
+  x.imgs = (x.imgs || []).filter((i) => i !== imgId);
+  if (!x.imgs.length) delete x.imgs;
+  apagarImagemRemota(imgId);
+  renderizar();
+  tentarSalvar("Imagem removida.");
 }
 
 function alternar(id) {
@@ -83,6 +191,7 @@ function alternar(id) {
 function remover(id) {
   const i = lista.findIndex((x) => x.id === id);
   if (i < 0) return;
+  (lista[i].imgs || []).forEach(apagarImagemRemota);
   lista.splice(i, 1);
   renderizar();
   tentarSalvar("Sugestão apagada.");
@@ -92,6 +201,7 @@ function remover(id) {
 function limparConcluidas() {
   const n = lista.filter((x) => x.estado === "concluida").length;
   if (!n) { aviso("Não há sugestões concluídas para limpar."); return; }
+  lista.filter((x) => x.estado === "concluida").forEach((x) => (x.imgs || []).forEach(apagarImagemRemota));
   lista = lista.filter((x) => x.estado !== "concluida");
   editandoId = null;
   renderizar();
@@ -153,20 +263,29 @@ function setPrio(id, valor) {
 }
 
 // ===== Exportação =====
-function gerarMarkdown(itens, hoje) {
+// caminhos: { idDaImagem: "imagens/sug1-1.jpg" } (só no .zip); sem ele, o texto apenas avisa quantas imagens existem.
+function gerarMarkdown(itens, hoje, caminhos = null) {
   const ativos = itens.filter((x) => x.estado !== "concluida");
   const cabecalho = [
     "# Sugestões para o site “Meu Dia”",
     `Exportadas em ${dataBR(hoje)} · ${ativos.length} sugestão(ões) ativa(s)`,
     "",
     "Por favor, considere as sugestões abaixo na próxima atualização do site.",
-    "",
+    ...(caminhos ? ["Os prints citados estão na pasta `imagens/` deste pacote.", ""] : [""]),
   ];
   if (!ativos.length) return cabecalho.join("\n") + "\nNenhuma sugestão ativa no momento.\n";
   const corpo = ativos.map((x, i) => {
     const partes = String(x.texto).split("\n");
     const linhas = [`${i + 1}. ${partes[0]}`];
     for (const l of partes.slice(1)) linhas.push("   " + l);
+    const imgs = x.imgs || [];
+    if (imgs.length && caminhos) {
+      linhas.push("");
+      imgs.forEach((id, j) => { if (caminhos[id]) linhas.push(`   ![Print ${j + 1} da sugestão ${i + 1}](${caminhos[id]})`); });
+      linhas.push("");
+    } else if (imgs.length) {
+      linhas.push(`   *(${imgs.length} imagem(ns) anexada(s) no app — use “Exportar com imagens (.zip)” para levá-las)*`);
+    }
     const pr = x.prioridade && PRIO_ROTULO[x.prioridade] ? ` · prioridade ${PRIO_ROTULO[x.prioridade]}` : "";
     linhas.push(`   *(criada em ${dataBR(x.criado)}${pr})*`);
     return linhas.join("\n");
@@ -179,7 +298,42 @@ function baixarAtivas() {
   if (!ativos.length) { aviso("Nenhuma sugestão ativa para exportar."); return; }
   const md = gerarMarkdown(lista, hojeBR());
   baixar(new Blob([md], { type: "text/markdown;charset=utf-8" }), `sugestoes-meus-dia-${hojeBR()}.md`);
-  aviso(`Exportadas ${ativos.length} sugestão(ões) ativa(s).`);
+  const comImg = ativos.reduce((n, x) => n + (x.imgs?.length || 0), 0);
+  aviso(`Exportadas ${ativos.length} sugestão(ões) ativa(s).` + (comImg ? ` ${comImg} imagem(ns) ficaram de fora: use o .zip para levá-las.` : ""));
+}
+
+// Pacote .zip: sugestoes.md + pasta imagens/ com os prints (o .md já aponta para eles)
+async function baixarZipAtivas() {
+  if (enviando) return;
+  const ativos = lista.filter((x) => x.estado !== "concluida");
+  if (!ativos.length) { aviso("Nenhuma sugestão ativa para exportar."); return; }
+  enviando = true; renderizar();
+  try {
+    const caminhos = {}, arqs = [], falhas = [];
+    let n = 0;
+    for (const [i, x] of ativos.entries()) {
+      for (const [j, id] of (x.imgs || []).entries()) {
+        n++; aviso(`Reunindo imagens… ${n}`);
+        try {
+          const r = await fetch(urlImg(id), { credentials: "same-origin" });
+          const ct = r.headers.get("Content-Type") || "";
+          if (!r.ok || !/^image\//.test(ct)) throw new Error("falhou");
+          const ext = /png/.test(ct) ? "png" : /webp/.test(ct) ? "webp" : /gif/.test(ct) ? "gif" : "jpg";
+          const nome = `imagens/sugestao-${i + 1}-print-${j + 1}.${ext}`;
+          arqs.push({ nome, dados: new Uint8Array(await r.arrayBuffer()) });
+          caminhos[id] = nome;
+        } catch { falhas.push(`sugestão ${i + 1}, print ${j + 1}`); }
+      }
+    }
+    const md = gerarMarkdown(lista, hojeBR(), caminhos);
+    arqs.unshift({ nome: "sugestoes.md", dados: new TextEncoder().encode(md) });
+    baixar(criarZip(arqs), `sugestoes-meus-dia-${hojeBR()}.zip`);
+    aviso(`Pacote exportado: ${ativos.length} sugestão(ões) e ${arqs.length - 1} imagem(ns).` + (falhas.length ? ` Não consegui baixar: ${falhas.join("; ")}.` : ""));
+  } catch (e) {
+    mostrarErro(e);
+  } finally {
+    enviando = false; renderizar();
+  }
 }
 
 async function copiarAtivas() {
@@ -210,7 +364,15 @@ export function telaSugestoes() {
       oninput: (e) => { rascunho = e.target.value; },
       onkeydown: (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); adicionarDoFormulario(); } },
     }, rascunho),
-    h("div", { class: "acoes" }, h("button", { class: "btn", type: "button", onclick: adicionarDoFormulario }, "Adicionar sugestão")),
+    h("div", { class: "sug-imgs" },
+      imgsRascunho.map((u, i) => h("span", { class: "sug-img" },
+        h("img", { src: u, alt: `Print ${i + 1} (ainda não enviado)`, loading: "lazy" }),
+        h("button", { class: "sug-img-x", type: "button", "aria-label": `Remover print ${i + 1}`, onclick: () => { imgsRascunho.splice(i, 1); renderizar(); } }, "✕"))),
+    ),
+    h("div", { class: "acoes" },
+      h("button", { class: "btn", type: "button", disabled: enviando ? "" : false, onclick: adicionarDoFormulario }, enviando ? "Enviando…" : "Adicionar sugestão"),
+      h("button", { class: "btn sec", type: "button", disabled: enviando ? "" : false, onclick: escolherParaRascunho }, imgsRascunho.length ? `📷 Imagens (${imgsRascunho.length}/${MAX_IMGS})` : "📷 Anexar imagem"),
+    ),
   ));
 
   blocos.push(h("div", { class: "sug-toolbar" },
@@ -218,6 +380,7 @@ export function telaSugestoes() {
     h("span", { class: "sug-acoes" },
       h("button", { class: "btn sec peq", type: "button", onclick: copiarAtivas }, "Copiar texto"),
       h("button", { class: "btn sec peq", type: "button", onclick: baixarAtivas }, "⬇ Exportar ativas (.md)"),
+      h("button", { class: "btn sec peq", type: "button", disabled: enviando ? "" : false, onclick: baixarZipAtivas }, "⬇ Exportar com imagens (.zip)"),
       h("button", { class: "btn sec peq", type: "button", onclick: (e) => confirmar(e.currentTarget, limparConcluidas, "Confirmar limpeza?") }, "Limpar concluídas"),
     ),
   ));
@@ -268,6 +431,10 @@ function itemBloco(x, concluida = false) {
           onkeydown: (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); salvarEdicao(x.id, e.target.value); } },
         }, x.texto, true)
       : h("div", { class: "sug-txt" }, x.texto),
+    (x.imgs || []).length ? h("div", { class: "sug-imgs" }, x.imgs.map((id, j) => h("span", { class: "sug-img" },
+      h("a", { href: urlImg(id), target: "_blank", rel: "noopener", "aria-label": `Abrir print ${j + 1} em tamanho real` },
+        h("img", { src: urlImg(id), alt: `Print ${j + 1} da sugestão`, loading: "lazy" })),
+      h("button", { class: "sug-img-x", type: "button", "aria-label": `Remover print ${j + 1}`, onclick: (e) => confirmar(e.currentTarget, () => tirarImagem(x.id, id), "?") }, "✕")))) : null,
     h("div", { class: "sug-rodape" },
       h("span", {}, `criada em ${dataBR(x.criado)}`),
       campoPrioridade(x),
@@ -276,6 +443,7 @@ function itemBloco(x, concluida = false) {
           ? [h("button", { class: "btn peq", type: "button", onclick: () => salvarEdicao(x.id, $("sug-edit-" + x.id)?.value ?? x.texto) }, "Salvar"),
              h("button", { class: "btn sec peq", type: "button", onclick: cancelarEdicao }, "Cancelar")]
           : [h("button", { class: "btn sec peq", type: "button", onclick: () => iniciarEdicao(x.id) }, "Editar"),
+             concluida ? null : h("button", { class: "btn sec peq", type: "button", disabled: enviando ? "" : false, onclick: () => escolherParaSugestao(x.id) }, "📷 Imagem"),
              h("button", { class: "btn sec peq", type: "button", onclick: () => alternar(x.id) }, concluida ? "Reativar" : "Concluir"),
              h("button", { class: "btn sec peq", type: "button", onclick: (e) => confirmar(e.currentTarget, () => remover(x.id), "Apagar mesmo?") }, "Apagar")]),
       ),

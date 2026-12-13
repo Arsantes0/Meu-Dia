@@ -1,7 +1,7 @@
 // Aba Metas: dia, mês, ano, últimos 14 dias, resumo da estante e definição das metas.
 import { MESES, R } from "../config.js";
 import { lidasDoLivro, lidasEntre, paginasPorDia, sequencia, ultimoDiaDoMes } from "../dados.js";
-import { D, S, anunciar } from "../estado.js";
+import { D, S, anunciar, renderizar } from "../estado.js";
 import { estadoPlano, plano } from "../plano.js";
 import { listaSessoes } from "../registros.js";
 import { chamar, fimGravacao, inicioGravacao } from "../sync.js";
@@ -95,6 +95,51 @@ function formDeMetas() {
   }
   return S.formMetas;
 }
+// ----- Sugestão de meta com base nas últimas 4 semanas -----
+// Usa só dias completos (até ontem). Se o histórico ainda é curto, usa desde a primeira leitura (mínimo de 7 dias).
+// A sugestão é a média diária +10% (um pequeno desafio), arredondada; mês e ano seguem a mesma conta.
+const JAN_SUG = 28, MIN_DIAS_SUG = 7;
+function calcSugestao(pd) {
+  const datas = Object.keys(pd).filter((d) => pd[d] > 0).sort();
+  if (!datas.length) return null;
+  const fim = somaDias(D.hoje, -1), ini28 = somaDias(D.hoje, -(JAN_SUG));
+  const ini = datas[0] > ini28 ? datas[0] : ini28, nd = dias(ini, fim) + 1;
+  if (nd < MIN_DIAS_SUG) return { poucos: true, nd: Math.max(0, nd) };
+  const total = lidasEntre(pd, ini, fim), media = total / nd;
+  if (!(media > 0)) return null;
+  const diasLidos = Object.keys(pd).filter((d) => d >= ini && d <= fim && pd[d] > 0).length;
+  const alvo = media * 1.1, dia = Math.max(1, alvo >= 20 ? Math.ceil(alvo / 5) * 5 : Math.ceil(alvo));
+  const ano = Number(D.hoje.slice(0, 4)), mes = Number(D.hoje.slice(5, 7));
+  const diasMes = Number(ultimoDiaDoMes(ano, mes).slice(8)), diasAno = dias(`${ano}-01-01`, `${ano}-12-31`) + 1;
+  const sems = [];
+  for (let i = Math.floor(nd / 7) - 1; i >= 0; i--) { const f = somaDias(fim, -7 * i), a = somaDias(f, -6); sems.push(lidasEntre(pd, a, f)); }
+  return { nd, total, media, diasLidos, dia, mes: Math.round((dia * diasMes) / 10) * 10 || dia * diasMes, ano: Math.round((dia * diasAno) / 10) * 10, sems, diasMes, ini, fim };
+}
+
+function aplicarSugestao(sg) {
+  const f = formDeMetas().elements;
+  f.dia.value = sg.dia; f.mes.value = sg.mes; f.ano.value = sg.ano;
+  S.formMetas.dataset.sujo = "1";
+  abertos.add("metas");
+  renderizar();
+  anunciar("Valores sugeridos colocados nos campos. Confira e toque em “Salvar metas”.", 5000);
+  setTimeout(() => S.formMetas?.scrollIntoView({ block: "center" }), 60);
+}
+
+function blocoSugestao(pd) {
+  const sg = calcSugestao(pd);
+  if (!sg) return detalhes("sug", "Sugestão de meta (últimas 4 semanas)", [h("div", { class: "painel neutro" }, h("div", { class: "linha-info mut" }, "Ainda não há leituras suficientes para sugerir uma meta. Registre algumas leituras e volte aqui."))]);
+  if (sg.poucos) return detalhes("sug", "Sugestão de meta (últimas 4 semanas)", [h("div", { class: "painel neutro" }, h("div", { class: "linha-info mut" }, `Só ${plural(sg.nd, "dia completo", "dias completos")} de histórico — preciso de pelo menos ${MIN_DIAS_SUG} para sugerir uma meta confiável.`))]);
+  const igual = D.metas.dia === sg.dia && D.metas.mes === sg.mes && D.metas.ano === sg.ano;
+  return detalhes("sug", `Sugestão de meta: ${sg.dia} págs/dia`, [h("div", { class: "painel neutro" },
+    h("div", { class: "numeros" }, numero(n1(sg.media), "média por dia"), numero(sg.diasLidos + "/" + sg.nd, "dias com leitura"), numero(sg.total, "páginas no período"), numero(sg.dia, "sugestão/dia", "bom")),
+    h("div", { class: "linha-info" }, `Meta sugerida: ${sg.dia} páginas por dia · ${sg.mes} no mês · ${sg.ano} no ano.`),
+    sg.sems.length > 1 ? h("div", { class: "linha-info mut" }, `Páginas por semana (da mais antiga à mais recente): ${sg.sems.join(" · ")}.`) : null,
+    h("div", { class: "linha-info mut" }, `Base: ${fmt(sg.ini)} a ${fmt(sg.fim)} (${plural(sg.nd, "dia completo", "dias completos")}, sem contar hoje). Sua média, mais 10% de desafio, arredondada. ${sg.nd < JAN_SUG ? "O histórico ainda é menor que 4 semanas, então a sugestão vale desde a primeira leitura. " : ""}Mês e ano = meta diária × dias do período (hoje: ${sg.diasMes} dias neste mês).`),
+    igual ? h("div", { class: "linha-info estado ok" }, "✅ Suas metas já estão iguais à sugestão.")
+      : h("div", { class: "acoes" }, h("button", { class: "btn sec", type: "button", onclick: () => aplicarSugestao(sg) }, "Usar sugestão nos campos")))]);
+}
+
 async function salvarMetas(ev) {
   ev.preventDefault();
   const f = ev.target.elements, corpo = {};
@@ -134,6 +179,7 @@ export function telaMetas() {
     ...graficoDias(pd),
     ...resumoEstante(),
     detalhes("hist", "Páginas por mês neste ano", historicoMensal(pd)),
+    blocoSugestao(pd),
     detalhes("metas", "Definir metas", [formDeMetas()], !D.metas.mes || !D.metas.ano),
     detalhes("regs", "Registros de leitura (editar ou apagar)", listaSessoes(), !!S.editSessao),
   ];
