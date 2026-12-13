@@ -28,10 +28,17 @@ function celebrarSeCruzouMeta(data, antes, minutos) {
   } catch {}
 }
 
+// Identifica cada lançamento: sem isto, duas sessões iguais no mesmo dia têm a mesma chave anti-duplicação
+// e o servidor descarta a segunda. Os reenvios automáticos repetem o corpo, então continuam sem duplicar.
+let seqTentativa = 0;
+const novaTentativa = () => `${Date.now()}-${++seqTentativa}`;
+
 export const registrarSessao = (assunto, minutos, data, tipo, nota) => op(async () => {
   const antes = IDX.dia[data] || 0; // minutos já registrados naquele dia ANTES deste lançamento
-  const r = await chamar(R + "/sessao", { assunto, minutos, data, tipo, ...(nota ? { nota } : {}) }, "POST");
-  D.sessoes.push({ id: "tmp:" + ++S.seqTmp, assunto, data, minutos: Math.round(minutos), tipo, nota: nota || null });
+  // Integração com o Tempo (V122/V123): o servidor soma os minutos no registro "Estudo" do dia.
+  let espOn = true; try { espOn = localStorage.getItem("estudo_espelho") !== "off"; } catch {}
+  const r = await chamar(R + "/sessao", { assunto, minutos, data, tipo, ...(nota ? { nota } : {}), espelhar: espOn, tentativaId: novaTentativa() }, "POST");
+  D.sessoes.push({ id: "tmp:" + ++S.seqTmp, assunto, data, minutos: Math.round(minutos), tipo, nota: nota || null, espelhada: espOn && minutos > 0 });
   trocaAssunto(r.assunto); S.recarregar = true;
   window.registrarMarco?.("estudo");
   const a = r.assunto || {};
@@ -47,12 +54,12 @@ export const avaliarRevisao = (a, nota, min) => { S.avalId = null; return regist
 export const apagarSessao = (id) => op(async () => {
   const idx = D.sessoes.findIndex((s) => s.id === id);
   const reg = idx >= 0 ? { ...D.sessoes[idx] } : null;
-  await chamar(R + "/sessao?id=" + id, null, "DELETE");
+  avisa(await chamar(R + "/sessao?id=" + id, null, "DELETE"));
   D.sessoes = D.sessoes.filter((s) => s.id !== id); S.recarregar = true;
   if (reg) oferecerDesfazer(`Sessão apagada (${hm(reg.minutos)}).`, async () => {
     try {
-      await chamar(R + "/sessao", { assunto: reg.assunto, minutos: reg.minutos, data: reg.data, tipo: reg.tipo, ...(reg.nota != null ? { nota: reg.nota } : {}) }, "POST");
-      D.sessoes.push({ id: "tmp:" + ++S.seqTmp, assunto: reg.assunto, data: reg.data, minutos: reg.minutos, tipo: reg.tipo, nota: reg.nota ?? null });
+      avisa(await chamar(R + "/sessao", { assunto: reg.assunto, minutos: reg.minutos, data: reg.data, tipo: reg.tipo, ...(reg.nota != null ? { nota: reg.nota } : {}), espelhar: !!reg.espelhada, tentativaId: novaTentativa() }, "POST"));
+      D.sessoes.push({ id: "tmp:" + ++S.seqTmp, assunto: reg.assunto, data: reg.data, minutos: reg.minutos, tipo: reg.tipo, nota: reg.nota ?? null, espelhada: !!reg.espelhada });
       S.recarregar = true;
       anunciar(`Sessão restaurada (${hm(reg.minutos)}).`);
     } catch (e) { if (!e.login) mostrarErro(e); }

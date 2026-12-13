@@ -32,8 +32,9 @@ function painel(lista) {
     h("div", { class: "regua", "aria-hidden": "true" }, h("i", { "data-w": pct || 0 })));
 }
 
-// Classificação em lote das tarefas sem tipo (V120): aplica o tipo escolhido de uma vez em todas elas.
-function painelClassificarSemTipo() {
+// Classificação em lote das tarefas sem tipo (V120/V122): aplica o tipo escolhido de uma vez em todas elas.
+// Exportado para uso também pela aba Hoje ("Todas") — mesma ferramenta, mesmo comportamento.
+export function painelClassificarSemTipo() {
   const sem = D.tarefas.filter(semTipo);
   if (!sem.length) return null;
   const tiposUnicos = [...new Set([...TIPOS_SUGERIDOS, ...tiposFormulario()])];

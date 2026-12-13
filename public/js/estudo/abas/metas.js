@@ -15,8 +15,16 @@ export function telaMetas() {
       h("button", { class: "btn sec peq", onclick: () => ajustarMetaDia(-15) }, "−15 min"),
       h("button", { class: "btn sec peq", onclick: () => ajustarMetaDia(15) }, "+15 min")),
     h("span", { class: "mut" }, "— mesma meta lida pela página Tempo."));
+  // V122: integração Estudo → Tempo (espelhamento das sessões). Preferência guardada localmente.
+  let espOn = true; try { espOn = localStorage.getItem("estudo_espelho") !== "off"; } catch {}
+  const integraPainel = h("div", { class: "painel", style: "padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap" },
+    h("label", { class: "chk-linha" },
+      h("input", { type: "checkbox", checked: espOn ? "" : false, onchange: (e) => { try { localStorage.setItem("estudo_espelho", e.target.checked ? "on" : "off"); } catch {} } }),
+      h("span", {}, "Integração com o Tempo: somar cada sessão no registro “Estudo” do dia")),
+    h("span", { class: "mut" }, "O tempo aparece na página Tempo e no Foco."));
   return [
     cardMetaDia,
+    integraPainel,
     painelFrentes(),
     painelMestrado(),
     h("p", { class: "mut" }, "Estas metas consideram todo o estudo (o filtro de área não se aplica aqui). As metas semanais acima também aparecem no Plano."),

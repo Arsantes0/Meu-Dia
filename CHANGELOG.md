@@ -2,6 +2,25 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V123 · Correções da revisão da V122 (13/12/2026)
+
+- **Tempo / Ajustes:** “Salvar metas” não zera mais as metas **“N× por semana”** (a opção escolhida não era lida por um erro no HTML; o problema é anterior à V122).
+- **Estudo → Tempo:** o checkbox da integração mostra o estado correto; as sessões **somam no registro “Estudo” do dia**; apagar (ou desfazer) a sessão ajusta o Tempo; falhas geram aviso. Sessões gravadas com a V122 não são descontadas automaticamente.
+- **Estudo:** duas sessões iguais no mesmo dia são gravadas as duas (antes a segunda era descartada como reenvio).
+- **Leitura:** a prévia do término considera tudo o que já foi lido, como o cartão do livro.
+- **Pedal / Metas:** o percentual do ritmo é calculado sobre o esperado até hoje, acima ou abaixo.
+- **Tela:** o limite aplicado também fica guardado no aparelho.
+- Service Worker **v143**.
+
+### V122 · As 6 sugestões do usuário (13/12/2026)
+
+- **Tarefas:** a classificação em lote das tarefas sem tipo agora aparece **direto na aba Todas** (mesmo painel da Manutenção — aplica o tipo escolhido em todas de uma vez).
+- **Estudo → Tempo:** integração ativada — cada sessão de estudo gravada passa a criar também um registro **“Estudo”** na página Tempo (aparece no Foco e nos totais). Pode ser desligada em Estudo › Metas › “Integração com o Tempo”.
+- **Tempo / Tela:** o botão **“Usar como limite”** agora **salva o limite sugerido direto na configuração** (não depende mais de clicar em “Salvar metas”) e já reflete no resumo da categoria.
+- **Leitura:** o formulário de meta do livro mostra a **prévia ao vivo do término previsto** conforme você digita as páginas/dia.
+- **Pedal / Metas:** mês e ano ganharam o veredito de ritmo (**% acima ou abaixo do ideal até aqui**); a própria aba Metas agora traz o **resumo da meta semanal exclusiva** (coerência entre as páginas).
+- Service Worker **v142**.
+
 ### V121 · Correções da revisão da V120 (13/12/2026)
 
 - **Tempo:** a aba inicial agora é definida antes de a página ser montada (antes a barra podia marcar uma aba e o conteúdo ser de outra); links `#dia=` abrem em Hoje.

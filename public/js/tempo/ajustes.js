@@ -70,7 +70,7 @@ export function montarAjustes() {
           <div class="quick">${[15, 30, 45, 60, 90].map((v) => `<button type="button" class="sec" data-ac="metaMin" data-a="${i},${v}">${v} min</button>`).join("")}</div>
         </div>
         <div class="guia-prev" id="pv${i}"></div>
-        <select id="f${i}" hidden aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}"${f === n ? " selected" : ""}</option>`)}</select>
+        <select id="f${i}" hidden aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}"${f === n ? " selected" : ""}></option>`)}</select>
       </div></details>`;
   }).join("");
   $("dias").innerHTML = PROD.map((c, i) => `<div class="dias-c" id="dc${i}"${(S.freq[c] || 0) > 0 ? " hidden" : ""}><div class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</div><div class="dias-l">` +
@@ -226,8 +226,8 @@ export function usarSugestaoMeta(i) {
   }
 }
 
-// V120: aplica o limite de Tela sugerido pelas últimas 4 semanas (média -10%, arredondado em degraus de 5).
-export function aplicarLimiteTela(i) {
+// V120/V122: aplica o limite sugerido para a Tela e SALVA direto na configuração (não depende de clicar em “Salvar metas”).
+export async function aplicarLimiteTela(i) {
   const c = CATS[i]; if (!c || c !== "Tela") return;
   const sg = desempenho4Sem(c); if (!sg.ok) return;
   const { media, alvo } = limiteTela(sg);
@@ -235,6 +235,17 @@ export function aplicarLimiteTela(i) {
   el.value = String(alvo);
   el.dispatchEvent(new Event("input", { bubbles: true }));
   el.focus();
-  aviso(`Limite sugerido aplicado: ${alvo} min/dia (média atual ~${media} min por dia registrado, com redução de ~10%). Regule fino se quiser e salve em “Salvar metas”.`, true);
+  try { textoMeta(i); } catch {} // reflete na hora no resumo da categoria
+  S.metas[c] = alvo;
+  ls.set("tempo_metas", S.metas); // cópia do aparelho: reabrir sem conexão mantém o limite novo
+  let salvo = false;
+  try {
+    const r = await chamar("/api/config", null, "GET");
+    const cfg = { ...(r && r.config ? r.config : {}) };
+    cfg.metas = { ...(cfg.metas || {}), [c]: alvo };
+    await chamar("/api/config", cfg, "PUT");
+    salvo = true;
+  } catch { /* offline ou servidor indisponível: segue só neste aparelho */ }
+  aviso(`${salvo ? "Limite sugerido aplicado e salvo ✅: " : "Limite aplicado nesta tela (não consegui salvar agora): "}${alvo} min/dia para a Tela — média atual ~${media} min/dia registrado. Pode regular fino e “Salvar metas” depois.`, true);
 }
 

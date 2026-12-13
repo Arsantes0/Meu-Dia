@@ -35,6 +35,19 @@ function formMeta(l) {
   const ini = h("input", { name: "inicio", type: "date", value: m?.inicio || D.hoje, required: true });
   const fim = h("input", { name: "fim", type: "date", value: m?.fim || "", required: true });
   const ritmo = h("input", { name: "paginasDia", type: "number", min: 1, max: 1000, step: 1, inputmode: "numeric", placeholder: "opcional", value: m?.paginasDia || "" });
+  // V122: prévia ao vivo do término previsto conforme o ritmo digitado no formulário.
+  const previa = h("div", { class: "meta" }, "");
+  const atualizaPrevia = () => {
+    const total = Number(l.paginas) || 0;
+    const pld = Math.max(0, Math.min(1000, Math.round(Number(ritmo.value) || 0)));
+    if (!pld) { previa.textContent = "Sem ritmo definido — é opcional."; return; }
+    const falta = Math.max(0, total - lidasDoLivro(l)); // mesma conta do cartão do livro
+    if (falta <= 0) { previa.textContent = "Este livro já foi lido por inteiro 🎉"; return; }
+    const n = Math.ceil(falta / pld);
+    previa.textContent = `≈ ${pld} pág/dia → término previsto por volta de ${fmt(somaDias(D.hoje, n))} (≈ ${plural(n, "dia", "dias")}).`;
+  };
+  ritmo.addEventListener("input", atualizaPrevia);
+  atualizaPrevia();
   const sugestoes = h("div", { class: "chips mini", role: "group", "aria-label": "Prazos sugeridos" },
     [["1 semana", 7], ["2 semanas", 14], ["1 mês", 30], ["2 meses", 60]].map(([t, n]) => h("button", { type: "button", class: "chip", onclick: () => { fim.value = somaDias(D.hoje, n); } }, t)));
   const f = h("form", { class: "item editar", "data-id": l.id },
@@ -42,6 +55,7 @@ function formMeta(l) {
     h("div", { class: "linha" }, campo("Começa em", ini), campo("Terminar até", fim)),
     sugestoes,
     h("div", { class: "linha" }, campo("Ritmo desejado (páginas/dia)", ritmo)),
+    previa,
     h("div", { class: "meta" }, `O livro tem ${pag(l.paginas)}. As páginas lidas antes da data de início não entram no ritmo.`),
     h("div", { class: "linha" },
       h("button", { class: "btn" }, "Salvar meta"),

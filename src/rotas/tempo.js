@@ -19,6 +19,36 @@ function validaRegistro(b) {
   };
 }
 
+// Registro "sem nome" do dia (título automático "Categoria AAAA-MM-DD"): é nele que os minutos se acumulam.
+async function registroDoDia(env, categoria, data) {
+  const q = await notion(env, `/data_sources/${await dsId(env)}/query`, "POST", { page_size: 1, filter: { and: [
+    { property: P.data, date: { equals: data } }, { property: P.categoria, select: { equals: categoria } },
+    { property: P.titulo, title: { equals: `${categoria} ${data}` } } ] } });
+  return q.results[0] || null;
+}
+
+// Soma (delta > 0) ou desconta (delta < 0) minutos no registro do dia. Cria o registro ao somar num dia vazio
+// e o arquiva quando o desconto zera o total.
+export async function ajustaRegistroDoDia(env, categoria, data, delta) {
+  const atual = await registroDoDia(env, categoria, data);
+  if (!atual) {
+    if (delta <= 0) return;
+    await notion(env, "/pages", "POST", {
+      parent: { type: "data_source_id", data_source_id: await dsId(env) },
+      properties: {
+        [P.titulo]: { title: [{ text: { content: `${categoria} ${data}` } }] },
+        [P.categoria]: { select: { name: categoria } },
+        [P.data]: { date: { start: data } },
+        [P.minutos]: { number: delta },
+      },
+    });
+    return;
+  }
+  const total = lerPagina(atual).minutos + delta;
+  if (total > 1440) throw new HttpErr(400, "O total do dia passaria de 1440 minutos");
+  await notion(env, `/pages/${atual.id}`, "PATCH", total > 0 ? { properties: { [P.minutos]: { number: total } } } : { archived: true });
+}
+
 async function registroDe(env, id) {
   const p = await paginaDe(env, id, await dsId(env), env.DB_TEMPO);
   if (txt(p.properties[P.titulo]?.title).startsWith(PFX)) throw new HttpErr(403, "A linha de configuração não pode ser alterada por aqui");
@@ -167,13 +197,11 @@ export async function rotasTempo(c) {
     const b0 = await corpo(req), v = validaRegistro(b0);
     // somar: sem nome e já existe registro do mesmo dia e categoria => soma os minutos nele
     if (b0.somar === true && !v.nome) {
-      const q = await notion(env, `/data_sources/${await dsId(env)}/query`, "POST", { page_size: 1, filter: { and: [
-        { property: P.data, date: { equals: v.data } }, { property: P.categoria, select: { equals: v.categoria } },
-        { property: P.titulo, title: { equals: `${v.categoria} ${v.data}` } } ] } });
-      if (q.results[0]) {
-        const total = lerPagina(q.results[0]).minutos + v.minutos;
+      const existente = await registroDoDia(env, v.categoria, v.data);
+      if (existente) {
+        const total = lerPagina(existente).minutos + v.minutos;
         if (total > 1440) throw new HttpErr(400, "O total do dia passaria de 1440 minutos");
-        const pg = await notion(env, `/pages/${q.results[0].id}`, "PATCH", { properties: { [P.minutos]: { number: total } } });
+        const pg = await notion(env, `/pages/${existente.id}`, "PATCH", { properties: { [P.minutos]: { number: total } } });
         return json({ registro: lerPagina(pg), somado: true });
       }
     }

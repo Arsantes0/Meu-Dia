@@ -3,7 +3,7 @@
 import { R } from "../config.js";
 import { D, S, anunciar, renderizar } from "../estado.js";
 import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "../sync.js";
-import { semanasFechadas, totalPeriodo } from "../dados.js";
+import { segundaDe, semanasFechadas, totalPeriodo } from "../dados.js";
 import { km1 } from "../formato.js";
 import { dias, fmt, somaDias } from "../../lib/datas.js";
 import { $, h } from "../../lib/dom.js";
@@ -14,7 +14,19 @@ function barra(pct, cor) {
   return h("div", { class: "bar" }, h("i", { style: `width:${Math.min(100, Math.max(0, pct))}%;background:${cor}` }));
 }
 
-function painelPeriodo(titulo, sub, acumulado, meta, proj, textoProj, diasRest, ritmo) {
+// V122: veredito do andamento real x ritmo ideal na época atual (para mês e ano).
+function vereditoRitmo(acum, meta, decorridos, totalDias) {
+  if (!(meta > 0) || !(totalDias > 0)) return null;
+  const esperado = meta * Math.min(1, decorridos / totalDias);
+  const dif = acum - esperado;
+  const difPct = Math.round((dif / esperado) * 100); // sobre o esperado até hoje, não sobre a meta inteira
+  const km = n1(Math.abs(dif));
+  if (difPct >= 5) return `🚀 ${difPct}% acima do ritmo ideal até aqui (${km} km à frente).`;
+  if (difPct <= -5) return `⚠️ ${-difPct}% abaixo do ritmo ideal até aqui (${km} km atrás). Vale pedalar mais nesta semana.`;
+  return `🙂 Em linha com o plano — mantenha o ritmo.`;
+}
+
+function painelPeriodo(titulo, sub, acumulado, meta, proj, textoProj, diasRest, ritmo, avaliacao) {
   const pct = meta > 0 ? Math.round((acumulado / meta) * 100) : 0;
   const bateu = meta > 0 && acumulado >= meta;
   return h("div", { class: "painel" + (bateu ? "" : " neutro") },
@@ -27,6 +39,7 @@ function painelPeriodo(titulo, sub, acumulado, meta, proj, textoProj, diasRest, 
         : meta > 0 ? `Faltam ${km1(Math.max(0, meta - acumulado))} km para a meta.`
           : "Defina um alvo abaixo para acompanhar o progresso."),
     meta > 0 && !bateu ? h("div", { class: "linha-info mut" }, `Ritmo necessário: ${km1((meta - acumulado) / (diasRest + 1))} km/dia · seu ritmo: ${km1(ritmo)} km/dia.`) : null,
+    avaliacao ? h("div", { class: "linha-info mut" }, avaliacao) : null,
     proj != null ? h("div", { class: "linha-info mut" }, textoProj(proj)) : null,
   );
 }
@@ -47,6 +60,29 @@ export function telaMetas() {
 
   const metaMes = Number(D.meta?.mesKm) || 0;
   const metaAno = Number(D.meta?.anoKm) || 0;
+
+  // V122: vereditos de ritmo para mês e ano (comparação com o ideal proporcional da época)
+  const anosF = Number(hoje.slice(0, 4));
+  const ehBissexto = anosF % 4 === 0 && (anosF % 100 !== 0 || anosF % 400 === 0);
+  const diasTotMes = new Date(Date.UTC(anosF, Number(hoje.slice(5, 7)), 0)).getUTCDate();
+  const avM = vereditoRitmo(mAct, metaMes, dnoM.getUTCDate(), diasTotMes);
+  const avA = vereditoRitmo(aAct, metaAno, dias(iniAno, hoje) + 1, ehBissexto ? 366 : 365);
+
+  // Resumo da meta SEMANAL exclusiva também dentro da aba Metas (coerência entre páginas)
+  const segIni = segundaDe(hoje);
+  const semAct = totalPeriodo(D.saidas, segIni, hoje).km;
+  const metaSem = Number(D.meta?.semanaKm) || 0;
+  const pctSem = metaSem > 0 ? Math.round((semAct / metaSem) * 100) : 0;
+  const bateuSem = metaSem > 0 && semAct >= metaSem;
+  const semBloco = h("div", { class: "painel" + (bateuSem || !metaSem ? "" : " neutro") },
+    h("div", { class: "topo" }, h("span", { class: "tit" }, "Meta semanal (alvo exclusivo)", h("small", {}, `${fmt(segIni)} até ${fmt(hoje)} · edição na aba Análises`))),
+    h("div", { class: "linha-info" },
+      h("b", {}, `${km1(semAct)} km`), h("span", { class: "mut" }, metaSem > 0 ? ` de ${km1(metaSem)} km` : " sem alvo exclusivo — segue a meta de Atividade física do Tempo")),
+    barra(pctSem, bateuSem ? "var(--ok)" : "var(--primary)"),
+    h("div", { class: "linha-info mut" },
+      metaSem > 0
+        ? (bateuSem ? `✅ Semana já batida — ${km1(semAct - metaSem)} km além do alvo.` : `Faltam ${km1(metaSem - semAct)} km para bater a semana.`)
+        : "Defina um alvo exclusivo em km na aba Análises para acompanhar por aqui."));
 
   // Sugestão: média das últimas 4 semanas fechadas escalada para o período (mês/ano cheio).
   const fechadas = semanasFechadas(D.saidas, hoje, 5).slice(-4);
@@ -94,10 +130,11 @@ export function telaMetas() {
         h("button", { class: "btn", type: "button", onclick: salvar }, "Salvar metas")),
       h("p", { class: "mut u-mt8" }, `Sugestão agora: ~${n1(sgMes)} km/mês e ~${n1(sgAno)} km/ano — calculada pelas últimas 4 semanas fechadas com folga de 10%.`),
     ),
+    semBloco,
     painelPeriodo("Meta do mês", `${fmt(iniMes)} até ${fmt(hoje)} · dia ${dnoM.getUTCDate()} do mês`, mAct, metaMes, projMes,
-      (p) => `Projeção pelo ritmo dos últimos 30 dias: fecha o mês com ≈ ${km1(p)} km.`, diasRestMes, mediaDia30),
+      (p) => `Projeção pelo ritmo dos últimos 30 dias: fecha o mês com ≈ ${km1(p)} km.`, diasRestMes, mediaDia30, avM),
     painelPeriodo("Meta do ano", `${iniAno} até ${fmt(hoje)}`, aAct, metaAno, projAno,
-      (p) => `Projeção pelo ritmo dos últimos 30 dias: encerra o ano com ≈ ${km1(p)} km.`, diasRestAno, mediaDia30),
+      (p) => `Projeção pelo ritmo dos últimos 30 dias: encerra o ano com ≈ ${km1(p)} km.`, diasRestAno, mediaDia30, avA),
   ];
 }
 

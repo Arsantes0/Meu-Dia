@@ -12,6 +12,7 @@ import { plural } from "../../lib/formato.js";
 import { pendenteHa } from "../../lib/resumo.js";
 import { passaBusca } from "../../lib/busca-tarefa.js";
 import { legendaTaxonomia } from "../../lib/taxonomia.js";
+import { painelClassificarSemTipo } from "./manutencao.js";
 import { painelImpulso } from "./impulso.js";
 import { faixaDivida } from "../../lib/faixa-divida.js";
 
@@ -119,5 +120,6 @@ function recolhidoLongo(titulo, lista) {
   return grupoRecolhido(titulo, [...mostrado.map(itemHoje), ...botoes], lista.some((t) => t.id === S.editId));
 }
 
-  return [painelImpulso(), faixaDivida(atrasadas.length, feitas.length, txtAtraso), ...(ordensChips ? [ordensChips] : []), tiraEmDiaPendentes(), legendaTaxonomia(), ...bloco("Uma vez só · pendentes", pontuais), ...bloco("Rotina (repete em 1 a 6 dias) · pendente", rotina), ...bloco("Manutenção (repete em 7 dias ou mais) · pendente", manut), ...bloco("Vence hoje", hoje), ...recolhido("Concluídas hoje", feitas), ...recolhidoLongo("Sem data", semData), ...recolhido("Amanhã", amanha), ...recolhido("Próximos 7 dias", naSemana), ...recolhidoLongo("Próximas (> 7 dias)", proximas), ...recolhidoLongo("Concluídas antes", feitasAntes)];
+  const clsPanel = painelClassificarSemTipo();
+  return [painelImpulso(), faixaDivida(atrasadas.length, feitas.length, txtAtraso), ...(ordensChips ? [ordensChips] : []), tiraEmDiaPendentes(), ...(clsPanel ? [clsPanel] : []), legendaTaxonomia(), ...bloco("Uma vez só · pendentes", pontuais), ...bloco("Rotina (repete em 1 a 6 dias) · pendente", rotina), ...bloco("Manutenção (repete em 7 dias ou mais) · pendente", manut), ...bloco("Vence hoje", hoje), ...recolhido("Concluídas hoje", feitas), ...recolhidoLongo("Sem data", semData), ...recolhido("Amanhã", amanha), ...recolhido("Próximos 7 dias", naSemana), ...recolhidoLongo("Próximas (> 7 dias)", proximas), ...recolhidoLongo("Concluídas antes", feitasAntes)];
 }

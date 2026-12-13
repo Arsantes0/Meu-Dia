@@ -3,6 +3,7 @@ import { INTERVALOS, NOTAS_VALIDAS, agendaRevisao, proxRevisao } from "../../pub
 import { PE, STATUS_ESTUDO, TIPOS_ESTUDO } from "../colunas.js";
 import { gravaConfig, lerConfig, limpaConfig, limpaEstudo } from "../configuracao.js";
 import { comCache, consultaDb, dsDe, notion, paginaDe } from "../notion.js";
+import { ajustaRegistroDoDia } from "./tempo.js";
 import { HttpErr, corpo, dataOk, diasEntre, hojeBR, json, limpa, num, somaDias, txt } from "../util.js";
 
 const assuntoDe = (p) => ({
@@ -21,6 +22,17 @@ const assuntoDe = (p) => ({
   unidade: txt(p.properties[PE.unidade]?.rich_text),       // nome do item (ex.: fichamentos)
 });
 
+// Sessão cujos minutos foram somados no Tempo leva esta marca no título (o site não exibe o título da sessão).
+const MARCA_TEMPO = " · no Tempo";
+const espelhada = (p) => txt(p.properties[PE.sTitulo]?.title).endsWith(MARCA_TEMPO);
+// Leva ao Tempo a mudança de uma sessão já marcada; devolve um aviso se não der.
+async function ajustaTempo(env, mudancas) {
+  try {
+    for (const [data, delta] of mudancas) if (data && delta) await ajustaRegistroDoDia(env, "Estudo", data, delta);
+    return null;
+  } catch (e) { return "A sessão foi salva, mas o tempo na página Tempo não foi atualizado (" + e.message + "). Confira o registro de Estudo do dia."; }
+}
+
 const sessEstudoDe = (p) => ({
   id: p.id,
   assunto: p.properties[PE.sAssunto]?.relation?.[0]?.id,
@@ -28,6 +40,7 @@ const sessEstudoDe = (p) => ({
   minutos: p.properties[PE.sMin]?.number || 0,
   tipo: p.properties[PE.sTipo]?.select?.name || "Estudo",
   nota: p.properties[PE.sNota]?.number ?? null,            // desempenho na revisão: 1 Errei, 2 Difícil, 3 Bom, 4 Fácil
+  espelhada: espelhada(p),                                 // minutos somados no registro "Estudo" do Tempo
 });
 
 const dadosEstudoCache = (env, fresco) => comCache("estudo", fresco, async () => {
@@ -173,16 +186,30 @@ export async function rotasEstudo(c) {
       }
       if (mudou) { const ga = await gravaOpc(props, OPC_ASSUNTO, (pr) => notion(env, `/pages/${atual.id}`, "PATCH", { properties: pr })); assunto = assuntoDe(ga.r); perdeu = perdeu || ga.perdeu; }
     } catch {}
-    return json({ ok: true, assunto, ...(perdeu ? { aviso: AVISO_PROPS } : {}) });
+    let avisoTempo = null;
+    if (b.espelhar === true && Math.round(minutos) > 0) {
+      try {
+        await ajustaRegistroDoDia(env, "Estudo", b.data, Math.round(minutos));
+        await notion(env, `/pages/${gs.r.id}`, "PATCH", { properties: { [PE.sTitulo]: { title: [{ text: { content: atual.titulo.slice(0, 100 - MARCA_TEMPO.length) + MARCA_TEMPO } }] } } });
+      } catch (e) { avisoTempo = "A sessão foi salva, mas a integração com o Tempo falhou (" + e.message + "). Confira o registro de Estudo do dia."; }
+    }
+    const aviso = [perdeu ? AVISO_PROPS : null, avisoTempo].filter(Boolean).join(" ");
+    return json({ ok: true, assunto, ...(aviso ? { aviso } : {}) });
   }
   if ((req.method === "PATCH" || req.method === "DELETE") && rota === "/api/estudo/sessao") {
     const p = await paginaDe(env, url.searchParams.get("id"), await dsDe(env, env.DB_ESTUDO_SESSOES), env.DB_ESTUDO_SESSOES);
-    if (req.method === "DELETE") { await notion(env, `/pages/${p.id}`, "PATCH", { archived: true }); return json({ ok: true }); }
+    const antes = sessEstudoDe(p);
+    if (req.method === "DELETE") {
+      await notion(env, `/pages/${p.id}`, "PATCH", { archived: true });
+      const aviso = antes.espelhada ? await ajustaTempo(env, [[antes.data, -antes.minutos]]) : null;
+      return json({ ok: true, ...(aviso ? { aviso } : {}) });
+    }
     const b = await corpo(req), minutos = num(b.minutos);
     if (!Number.isFinite(minutos) || minutos <= 0 || minutos > 1440) throw new HttpErr(400, "Minutos deve ser um número entre 1 e 1440");
     if (!dataOk(b.data)) throw new HttpErr(400, "Data inválida (use AAAA-MM-DD)");
     await notion(env, `/pages/${p.id}`, "PATCH", { properties: { [PE.sMin]: { number: Math.round(minutos) }, [PE.sData]: { date: { start: b.data } } } });
-    return json({ ok: true });
+    const aviso = antes.espelhada ? await ajustaTempo(env, [[antes.data, -antes.minutos], [b.data, Math.round(minutos)]]) : null;
+    return json({ ok: true, ...(aviso ? { aviso } : {}) });
   }
   return null;
 }
