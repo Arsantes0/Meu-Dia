@@ -231,6 +231,35 @@ export function seriesSemanais(dados, hoje, n = 8) {
   };
 }
 
+// O maior aperto do dia entre todas as áreas — alimenta a faixa única do topo da página Foco.
+export function piorAtraso(dados, m) {
+  m = m || {};
+  const e = m.estudo || {}, r = m.tarefas || {}, p = m.pedal || {}, l = m.leitura || {}, t = m.tempo || {};
+  const cands = [];
+  if (r.atrasadas > 0) {
+    const fora = (r.rotinaTotal || 0) - (r.rotinaEmDia || 0);
+    cands.push({ peso: 100 + r.atrasadas * 8, area: "Tarefas e Casa",
+      titulo: r.atrasadas + (r.atrasadas === 1 ? " pendência vencida" : " pendências vencidas") + " esperando ação",
+      det: (fora > 0 ? fora + " rotina(s) também fora do prazo; " : "") + "comece pela mais rápida.",
+      href: "/tarefas", cta: "Ver Tarefas" });
+  }
+  if (e.pend > 0) cands.push({ peso: 92 + e.pend * 6, area: "Estudo",
+    titulo: e.pend + (e.pend === 1 ? " revisão" : " revisões") + " esperando você",
+    det: "é a fila que cresce parada — liquidar hoje evita acúmulo.", href: "/estudo", cta: "Ir ao Estudo" });
+  const kmSem = p.kmCal ?? p.semana;
+  if (p.meta > 0 && !p.bateu && kmSem < p.meta * 0.5) cands.push({ peso: 70, area: "Pedal",
+    titulo: "faltam " + Math.max(0, Math.round(p.meta - kmSem)) + " km para a meta da semana",
+    det: "uma saída curta recoloca você na conta.", href: "/pedal", cta: "Ver Pedal" });
+  if (l.metaDia > 0 && l.taxa > 0 && l.taxa < l.metaDia * 0.5) cands.push({ peso: 64, area: "Leitura",
+    titulo: "leitura em " + Math.round((l.taxa / l.metaDia) * 100) + "% da meta diária",
+    det: "um capítulo curto recoloca nos trilhos.", href: "/leitura", cta: "Continuar Leitura" });
+  if ((t.prod7 || 0) < 60) cands.push({ peso: 50, area: "Tempo",
+    titulo: "pouco tempo produtivo nesta semana", det: "proteja um bloco único de 25–45 min.", href: "/tempo", cta: "Ver Tempo" });
+  if (!cands.length) return null;
+  cands.sort((a, b) => b.peso - a.peso);
+  return cands[0];
+}
+
 // Recomendação nº 1 do dia: o item mais grave ganha foco único (pesos na fila de prioridades).
 export function prioridadeFoco(m) {
   m = m || {};
@@ -472,6 +501,7 @@ export function analisar(dadosRaw, hoje) {
     pendencias: PD,
     serieSemanal: seriesSemanais(dados, hoje, 8),
     prioridade: prioridadeFoco({ tempo: T, leitura: L, estudo: E, tarefas: R, pedal: P }),
+    pior: piorAtraso(dados, { tempo: T, leitura: L, estudo: E, tarefas: R, pedal: P }),
     extras: sequenciasExtras(dados, hoje),
   };
 }

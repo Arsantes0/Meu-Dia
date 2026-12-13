@@ -83,7 +83,9 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
   const semana = PROD.map((c) => {
     if (ehLivre(c)) {
       const x = cats.find((y) => y.c === c), l = x.livre;
-      const txt = x.k === "ok" ? `${fmt(l.feitoSem)} de ${fmt(l.alvo)} min (atingido)` : x.k === "atrasada" ? `Faltam ${fmt(l.faltam)} min · não cabe mais` : `Em andamento · ${fmt(l.feitoSem)} de ${fmt(l.alvo)} min`;
+      const restDiasL = Math.max(1, 7 - dsem(hoje)); // dias até domingo, contando hoje
+      const ritmoLivre = !l.bateu && restDiasL > 0 ? Math.ceil(l.faltam / restDiasL) : 0;
+      const txt = x.k === "ok" ? `${fmt(l.feitoSem)} de ${fmt(l.alvo)} min (atingido)` : x.k === "atrasada" ? `Faltam ${fmt(l.faltam)} min · não cabe mais` : ritmoLivre ? `Recupera ≈ ${fmt(ritmoLivre)}/dia até domingo · ${fmt(l.feitoSem)} de ${fmt(l.alvo)} min` : `Em andamento · ${fmt(l.feitoSem)} de ${fmt(l.alvo)} min`;
       return `<div class="row"><span><i class="dot" data-bg="${COR[c]}"></i>${c} <span class="mut">· semana livre: ${fmt(l.alvo)} min no total</span></span>${pilula(x.k, txt)}</div>`;
     }
     if (ehSem(c)) {
@@ -98,7 +100,9 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
     }
     const saldo = soma(mp, ini, hoje, c) - metaSem;
     const k = metaSem === 0 ? "folga" : saldo >= 0 ? "ok" : feitoOntem - metaOntem < 0 ? "atrasada" : "andamento";
-    const txt = k === "ok" ? (saldo === 0 ? "Meta batida" : `${fmt(saldo)} acima da meta`) : k === "folga" ? "Folga" : `${ESTADO[k].t} · faltam ${fmt(-saldo)}`;
+    const restDias = Math.max(1, 7 - dsem(hoje)); // dias até domingo, contando hoje
+    const ritmoDia = saldo < 0 ? Math.ceil(-saldo / restDias) : 0;
+    const txt = k === "ok" ? (saldo === 0 ? "Meta batida" : `${fmt(saldo)} acima da meta`) : k === "folga" ? "Folga" : `${ESTADO[k].t} · faltam ${fmt(-saldo)} · recupera ≈ ${fmt(ritmoDia)}/dia`;
     return `<div class="row"><span><i class="dot" data-bg="${COR[c]}"></i>${c}${abaixo ? ` <span class="mut">· ${abaixo} dia(s) abaixo da meta</span>` : ""}</span>${pilula(k, txt)}</div>`;
   }).join("") + `<div class="row"><span><i class="dot" data-bg="${COR["Tela"]}"></i>Tela</span>${pilulaTela(ss.saldo >= 0, `${fmt(Math.abs(ss.saldo))} ${ss.saldo >= 0 ? "abaixo" : "acima"} do limite`)}</div>
     <div class="u-mt6 mut" >Limite de ${fmt(lim)} por dia · ${ss.acima} dia(s) acima na semana · dia sem registro conta como zero.</div>`;

@@ -53,6 +53,7 @@ export function telaPlano() {
       return h("div", { class: "prazo-lin" }, h("div", { class: "topo" }, h("div", { class: "nome" }, a.titulo), tag(pz[0], pz[1])),
         a.meta ? [regua((min / a.meta) * 100, "var(--primary)"), h("div", { class: "meta" }, falta === 0 ? `✅ Meta de tempo cumprida (${hm(min)})` : d < 0 ? `Faltaram ${hm(falta)} de ${hm(a.meta)}` : `${hm(min)} de ${hm(a.meta)} · precisa de ${hm(Math.ceil(falta / (d + 1)))}/dia`)] : null,
         a.metaItens ? [regua(((a.feitos || 0) / a.metaItens) * 100, "var(--ok)"), h("div", { class: "meta" }, ritmoItens(a, d))] : null,
+        projEl(a, d),
         !a.meta && !a.metaItens ? h("div", { class: "meta" }, "Defina uma meta de tempo ou de itens no assunto para ver o ritmo necessário.") : null); })) : null;
   // Ordem pelo fluxo real de uso (Fase 5): agenda → prazos → revisões → metas → autoavaliação → como funciona
   return [agenda, secPrazos, secPend, painelMestrado(), painelFrentes(), painelBarema(), curva()];
@@ -65,6 +66,31 @@ function ritmoItens(a, d) {
   const ritmo = d >= 14 ? `${Math.ceil(falta / ((d + 1) / 7))} por semana` : `${Math.ceil(falta / (d + 1))} por dia`;
   return `${feitos} de ${a.metaItens} ${un} · precisa de ${ritmo}`;
 }
+// Projeção até o prazo pelo ritmo atual (média de minutos desde a primeira sessão do assunto):
+// mostra "~X% até lá" — o contraponto motivacional ao ritmo necessário.
+function projEl(a, d) {
+  if (!a.meta || d < 0) return null;
+  const sess = (D.sessoes || []).filter((s) => s.assunto === a.id);
+  if (!sess.length) return null;
+  let primeiro = null, total = 0;
+  for (const s of sess) {
+    const dt = String(s.data || "").slice(0, 10);
+    if (!dt) continue;
+    if (!primeiro || dt < primeiro) primeiro = dt;
+    total += Number(s.minutos) || 0;
+  }
+  if (!primeiro || total <= 0) return null;
+  const decorridos = Math.max(1, dias(primeiro, D.hoje) + 1); // dias corridos desde a 1ª sessão (contando hoje)
+  const media = total / decorridos;
+  const restante = Math.max(0, d + 1); // dias disponíveis até o prazo (contando hoje)
+  const proj = Math.min(a.meta, total + media * restante);
+  const pct = Math.round((proj / a.meta) * 100);
+  const frase = pct >= 100
+    ? `✅ No ritmo atual (~${Math.round(media)} min/dia), fecha a meta antes do prazo`
+    : `📈 No ritmo atual (~${Math.round(media)} min/dia): chega a ~${pct}% até o prazo`;
+  return h("div", { class: "meta" }, frase);
+}
+
 // como as revisões são agendadas
 function curva() {
   return detalhes("como", "Como funcionam as revisões", [

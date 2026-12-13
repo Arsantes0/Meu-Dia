@@ -16,6 +16,8 @@ import { ls } from "../lib/ls.js";
 import { campoBusca, passaBusca } from "../lib/busca-tarefa.js";
 import { legendaTaxonomia } from "../lib/taxonomia.js";
 import { anel } from "../lib/indicadores.js";
+import { faixaDivida } from "../lib/faixa-divida.js";
+import { porDia as impulsoPorDia, sequencia as impulsoSequencia, minutosAteFimDoDia, rotuloRestante } from "../lib/impulso.js";
 
 // ===== Configuração =====
 const R = "/api/tarefas", CACHE = "casa_cache", ULT = "casa_ult_gravacao";
@@ -331,6 +333,26 @@ function item(t, { regua = false, mostraComodos = true } = {}) {
     h("div", { class: "acoes" }, btnPular(t), h("button", { type: "button", class: "btn sec peq", disabled: t.pend ? "" : false, "aria-label": "Editar: " + t.nome, onclick: () => abrirEdicao(t.id) }, "Editar")));
 }
 
+// Faixa do topo da aba Hoje: sequência doméstica + dívida de pendências vencidas.
+function faixaCasa(atrasadasN, feitosN) {
+  if (!D.tarefas.length) return [];
+  const partes = [];
+  const m = impulsoPorDia(D.tarefas.filter(ehCasa), {});
+  const s = impulsoSequencia(m, D.hoje);
+  if (s.n > 0) {
+    const cls = s.emRisco ? "warn" : "ok";
+    const chip = s.emRisco ? "em risco hoje" : "mantida";
+    const frase = s.emRisco
+      ? `A sequência doméstica de ${plural(s.n, "dia", "dias")} segue viva até a meia-noite (faltam ${rotuloRestante(minutosAteFimDoDia())}); concluir algo hoje garante mais um dia.`
+      : `${plural(s.n, "dia", "dias")} seguidos com alguma tarefa doméstica concluída. Cada dia conta para não perder o costume.`;
+    partes.push(h("div", { class: "painel fc-cnt" },
+      h("div", { class: "topo" }, h("span", { class: "tit" }, "🧹 Sequência doméstica"), h("span", { class: "pill " + cls }, chip)),
+      h("p", { class: "mut u-lh155" }, frase)));
+  }
+  partes.push(faixaDivida(atrasadasN, feitosN));
+  return partes;
+}
+
 // ===== Telas =====
 function telaHoje() {
   const abertas = baseTarefas().filter((t) => !concluida(t));
@@ -362,7 +384,7 @@ function telaHoje() {
     ? [detalhes("h:feitas", `Concluídas hoje (${feitas.length})`, feitas.map((t) => item(t)), feitas.some((t) => t.id === S.editId))]
     : bloco("Concluídas hoje", feitas);
   const vazio = !D.tarefas.length ? [h("p", { class: "vazio" }, "Nenhuma tarefa doméstica ainda. Use “＋ Nova tarefa doméstica” acima. Tarefas já cadastradas no Notion com Tipo “" + TIPO + "” aparecem aqui sozinhas.")] : [];
-  return [...bloco("Pendentes", atrasadas), ...bloco("Vence hoje", hoje), ...feitasBloco,
+  return [...faixaCasa(atrasadas.length, feitas.length), ...bloco("Pendentes", atrasadas), ...bloco("Vence hoje", hoje), ...feitasBloco,
     ...semanaBloco, ...recolhido("h:depois", "Mais adiante", depois), ...recolhido("h:sem", "Sem data", semData), ...vazio];
 }
 

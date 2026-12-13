@@ -51,7 +51,7 @@ export function telaHoje() {
         h("div", { class: "nome" }, termo ? "Nenhum pedal corresponde à busca" : "Nenhuma saída registrada ainda"),
         h("div", { class: "meta mut" }, termo ? "Tente outro termo (bicicleta, notas, data)." : "Use o formulário acima para registrar o primeiro pedal.")))];
 
-  return [cardProgressoSemana(), cab, ...lista,
+  return [cardProgressoSemana(), cardPeriodos(), cab, ...lista,
     filtradas.length > recentes.length ? h("div", { class: "mut" }, `Mostrando as ${recentes.length} mais recentes de ${filtradas.length}; use as Análises para o panorama completo.`) : null,
   ].filter(Boolean);
 }

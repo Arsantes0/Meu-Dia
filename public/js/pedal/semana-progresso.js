@@ -137,3 +137,56 @@ export function checarCelebracao() {
   anunciar("🎉 " + texto);
   renderizar();
 }
+// "No mês e no ano": totais acumulados de km com projeções pelo ritmo recente
+// (ritmo do próprio mês e média dos últimos 30 dias, respectivamente).
+export function cardPeriodos() {
+  const hoje = D.hoje, sa = D.saidas || [];
+  const anoNum = Number(hoje.slice(0, 4)), mesNum = Number(hoje.slice(5, 7));
+  const mIni = hoje.slice(0, 8) + "01";
+  const mFim = new Date(Date.UTC(anoNum, mesNum, 0)).toISOString().slice(0, 10); // último dia do mês
+  const aIni = `${anoNum}-01-01`, aFim = `${anoNum}-12-31`;
+  const totMes = totalPeriodo(sa, mIni, hoje);
+  const decorridosMes = Math.max(1, dias(mIni, hoje) + 1);
+  const restanteMes = Math.max(0, dias(hoje, mFim));
+  const totAno = totalPeriodo(sa, aIni, hoje);
+  const ult30 = totalPeriodo(sa, somaDias(hoje, -29), hoje);
+  const restanteAno = Math.max(0, dias(hoje, aFim));
+  const metaSemanal = Number(D.meta?.semanaKm) || 0;
+  const diasMes = decorridosMes + restanteMes;
+  const metaMes = metaSemanal > 0 ? Math.round((metaSemanal * diasMes) / 7) : 0;
+  const projMes = totMes.km + (totMes.km / decorridosMes) * restanteMes;
+  const projAno = totAno.km + (ult30.km / 30) * restanteAno;
+  const pctMes = metaMes > 0 ? Math.min(100, Math.round((totMes.km / metaMes) * 100)) : null;
+  const faltaMes = metaMes > 0 ? metaMes - totMes.km : null;
+
+  const linhasMes = totMes.km <= 0
+    ? ["Sem pedaladas neste mês ainda — uma saída curta já muda a conta."]
+    : [
+        `Projeção pelo ritmo atual: fecha o mês com ≈ ${km1(projMes)} km`,
+        faltaMes !== null && faltaMes > 0
+          ? `Faltam ${km1(faltaMes)} km para a meta do mês (${km1(metaMes)} km)`
+          : faltaMes !== null ? "Meta do mês batida 🎉" : null,
+      ];
+  const linhasAno = totAno.km <= 0
+    ? ["Sem pedaladas neste ano ainda."]
+    : [
+        `Projeção pelo ritmo dos últimos 30 dias: encerra o ano com ≈ ${km1(projAno)} km`,
+        `Nos últimos 30 dias: ${km1(ult30.km)} km`,
+      ];
+
+  return h("div", { class: "painel cnt per-blocos" },
+    h("div", { class: "topo" }, h("span", { class: "tit" }, "No mês e no ano")),
+    h("div", { class: "per-dois" },
+      blocoPeriodo("No mês", totMes.km, metaMes, pctMes, linhasMes),
+      blocoPeriodo("No ano", totAno.km, null, null, linhasAno)));
+}
+
+function blocoPeriodo(titulo, valor, meta, pct, linhas) {
+  return h("div", { class: "per-item" },
+    h("div", { class: "per-topo" }, h("b", {}, titulo), meta > 0 ? h("span", { class: "mut" }, `meta ${km1(meta)} km`) : null),
+    h("div", { class: "grande" }, `${km1(valor)} km`),
+    pct !== null
+      ? h("div", { class: "bar" }, h("i", { "data-w": String(pct), "data-bg": pct >= 100 ? "var(--ok)" : "var(--c-pedal)" }))
+      : null,
+    ...linhas.map((t) => (t ? h("p", { class: "mut" }, t) : null)));
+}

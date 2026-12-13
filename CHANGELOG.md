@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V119 · Ritmo, dívidas e projeções: motivação em todas as áreas (13/12/2026)
+
+- **Tempo › Saldo da semana:** cada categoria mostra quanto precisa recuperar por dia para fechar a meta semanal — as diárias ganham "faltam X · recupera ≈ Y/dia" e as semanas livres ("distribuição livre") passam a dizer "recupera ≈ Y/dia até domingo". É o mesmo estilo de conta que a Leitura já usava.
+- **Estudo › Plano:** cada prazo com meta de tempo agora tem a linha "no ritmo atual (~N min/dia): chega a ~X% até o prazo", projetando pela média registrada desde a primeira sessão daquele assunto.
+- **Pedal:** novo bloco "No mês e no ano" (aba Hoje e Análises) — km acumulados do mês com meta mensal proporcional e barra, km do ano, e projeções: fechamento do mês pelo ritmo atual e fechamento do ano pela média dos últimos 30 dias.
+- **Tarefas e Casa › aba Hoje:** nova faixa "💳 Dívida a zerar" — as pendências vencidas viram uma pilha visível, com incentivo a derrubar a primeira mais rápido e versão verde "dívida zerada" quando nada está vencido. A Casa ganhou também a "🧹 Sequência doméstica", com aviso de risco até a meia-noite.
+- **Foco:** faixa única no topo "⚡ Pior do dia" mostrando o maior aperto entre todas as áreas (substitui o antigo "Comece por aqui", que ficava no meio da página).
+- Service Worker atualizado para **v139** (inclui o novo módulo `lib/faixa-divida.js`).
+
 ### V118 · Prints nas sugestões, sugestão de meta de leitura e correções (13/12/2026)
 
 - **Sugestões com imagens:** cada sugestão aceita até 4 prints (botão "📷 Anexar imagem" ao criar e "📷 Imagem" em cada sugestão). O app reduz a foto no aparelho (JPEG, lado maior de 1600 px) e o Worker a grava como bloco de imagem na página de configuração do Notion (`/api/sugestao/imagem`: GET, PUT, DELETE). Não precisa de nenhuma variável nova; a integração precisa poder editar a página `__config__` (já pode, pois grava a configuração).

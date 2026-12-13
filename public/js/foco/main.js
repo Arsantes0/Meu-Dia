@@ -267,11 +267,14 @@ function elFromHtml(html) {
   return d.firstElementChild || d;
 }
 
-function prioridadeCard(pr) {
-  return h("div", { class: "card foco-col prio-card" },
-    h("h2", { class: "u-mt0" }, "Comece por aqui"),
-    h("p", { class: "mut prio-texto" }, pr.texto),
-    h("div", { class: "acoes" }, h("a", { class: "btn", href: pr.href }, pr.cta)));
+// Faixa única do topo: o maior aperto do dia entre todas as áreas (calculado em analise.js).
+function piorAtrasoCard(p) {
+  return h("div", { class: "faixa-pior cnt" },
+    h("span", { class: "fp-tag" }, "⚡ Pior do dia"),
+    h("div", { class: "fp-corpo" },
+      h("b", { class: "fp-tit" }, p.titulo),
+      h("p", { class: "fp-det mut" }, p.det)),
+    h("a", { class: "fp-link", href: p.href }, p.cta + " ›"));
 }
 
 function pendenciasCard(pd) {
@@ -530,10 +533,10 @@ function renderPainel(r) {
   const cards = [];
   const av = avisoCard();
   if (av) cards.push(av);
+  if (r.pior) cards.push(piorAtrasoCard(r.pior));
   cards.push(heroCard(r.visuais));
   const risco = emRiscoCard(r);
   if (risco) cards.push(risco);
-  if (r.prioridade) cards.push(prioridadeCard(r.prioridade));
   cards.push(resumoBloco(r));
   const pend = pendenciasCard(r.pendencias);
   if (pend) cards.push(pend);

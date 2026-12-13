@@ -5,7 +5,7 @@ import { chamar, op } from "../sync.js";
 import { esforcoTexto, int, km1, km2, rot } from "../formato.js";
 import { esc, $, h } from "../../lib/dom.js";
 import { ls } from "../../lib/ls.js";
-import { cardProgressoSemana } from "../semana-progresso.js";
+import { cardProgressoSemana, cardPeriodos } from "../semana-progresso.js";
 import { hm } from "../../lib/formato.js";
 import { graficoBarras } from "../../lib/graficos-mini.js";
 import { somaDias } from "../../lib/datas.js";
@@ -185,6 +185,7 @@ export async function telaAnalises() {
     cardMapaCalor(),
     cardMarcos(),
     cardProgressoSemana(),
+    cardPeriodos(),
     metaExclusivaCard,
     resumo,
   ];
