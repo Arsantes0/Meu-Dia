@@ -2,6 +2,7 @@
 import { ESTADO } from "./config.js";
 import { rotulo } from "./datas.js";
 import { vz } from "./metas.js";
+import { esc } from "../lib/dom.js";
 
 export const curto = (c) => c.replace("Atividade física", "Ativ. fís.");
 export const pilula = (k, texto) => `<span class="pill ${ESTADO[k].pill}"><span aria-hidden="true">${ESTADO[k].g}</span>${texto || ESTADO[k].t}</span>`;
@@ -14,4 +15,3 @@ export const linhaQuebra = (b) => b.sem
 
 // área invisível que cobre a coluna inteira: mostra o <title> no mouse e o painel no toque/teclado
 export const alvo = (x, y, w, h, k, texto) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent" tabindex="0" role="button" aria-pressed="false" aria-label="${texto}" data-k="${k}" data-det="${texto}"><title>${texto}</title></rect>`;
-export const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

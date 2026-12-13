@@ -4,7 +4,7 @@ import { aviso } from "./aviso.js";
 import { CATS, COR, METAS_PADRAO, NOMES_DIA, PROD } from "./config.js";
 import { S, renderizar } from "./estado.js";
 import { fmt } from "./formato.js";
-import { ls } from "./ls.js";
+import { ls } from "../lib/ls.js";
 import { cfgPayload } from "./metas.js";
 import { $ } from "../lib/dom.js";
 

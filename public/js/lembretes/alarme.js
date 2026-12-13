@@ -2,9 +2,10 @@
 // Vale para o cronômetro do Tempo e o do Estudo, em qualquer página. Cada sessão avisa uma vez só.
 import { lerCfg } from "./cfg.js";
 import { notificar, mostraAviso, somSuave, vibra } from "./avisos.js";
+import { ls } from "../lib/ls.js";
 
 const CRONS = [["tempo_cron", "Tempo", "/tempo"], ["estudo_cron", "Estudo", "/estudo"]];
-const lerJson = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const lerJson = (k) => ls.get(k, null);
 
 export function checaAlarmes() {
   for (const [chave, nome, url] of CRONS) {

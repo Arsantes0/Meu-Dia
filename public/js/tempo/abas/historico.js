@@ -3,7 +3,7 @@ import { renderSemanas } from "./semanas.js";
 import { renderMeses } from "./meses.js";
 import { S, renderizar } from "../estado.js";
 import { $ } from "../../lib/dom.js";
-import { ls } from "../ls.js";
+import { ls } from "../../lib/ls.js";
 import { addDias, addMes, hojeStr, inicioSemana, minD, rotulo } from "../datas.js";
 
 import { baixarArquivo, csvEsc } from "../../lib/exportar.js";

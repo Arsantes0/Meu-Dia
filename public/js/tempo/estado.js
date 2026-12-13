@@ -1,6 +1,6 @@
 // Estado da página. Os módulos importam este objeto e o alteram por propriedade (S.x = ...).
 import { METAS_PADRAO } from "./config.js";
-import { ls } from "./ls.js";
+import { ls } from "../lib/ls.js";
 
 export const S = {
   registros: ls.get("tempo_cache", []),                              // registros de tempo (inclui os "tmp:" ainda não confirmados)

@@ -2,7 +2,7 @@
 import { aviso } from "./aviso.js";
 import { hojeStr } from "./datas.js";
 import { S } from "./estado.js";
-import { ls } from "./ls.js";
+import { ls } from "../lib/ls.js";
 import { criarRegistro, somarTempo } from "./registros.js";
 import { $, confirmar } from "../lib/dom.js";
 import { fmtT } from "../lib/formato.js";
@@ -151,7 +151,7 @@ export function cronSetPaginas(n) {
 // ===== Modo Pomodoro: alterna foco/pausa sobre o motor do cronômetro =====
 const POMO_CFG_KEY = "tempo_pomo_cfg";
 export function pomoCfg() {
-  try { return { foco: 25, pausa: 5, ...JSON.parse(localStorage.getItem(POMO_CFG_KEY) || "{}") }; } catch { return { foco: 25, pausa: 5 }; }
+  return { foco: 25, pausa: 5, ...ls.get(POMO_CFG_KEY, {}) };
 }
 function salvarPomoEst() { try { ls.set("tempo_pomo", S.pomo); } catch {} }
 export function avancarFasePomo() {

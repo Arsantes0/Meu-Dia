@@ -6,15 +6,16 @@ import { D, S, anunciar, irAba, renderizar } from "./estado.js";
 import { opcoesAssunto, painelNota } from "./ui.js";
 import { hojeBR } from "../lib/datas.js";
 import { $, confirmar, h } from "../lib/dom.js";
+import { ls } from "../lib/ls.js";
 import { fmtT, hm } from "../lib/formato.js";
 import { alvoMs, estadoRegressiva, legendaTempo, mmss, rotuloAlvo, textoTempo } from "../lib/regressiva.js";
 import { agendarFimCronometro, limparProdutor } from "../lib/agenda.js";
 import { ligarWakeLock, soltarWakeLock } from "../lib/wake-lock.js";
 import { oferecerDesfazer } from "../lib/desfazer.js";
 
-export const cronLer = () => { try { const c = JSON.parse(localStorage.getItem(CRON)); return c && c.assunto && c.t0 ? c : null; } catch { return null; } };
+export const cronLer = () => { const c = ls.get(CRON, null); return c && c.assunto && c.t0 ? c : null; };
 export const cronSalvar = (c) => {
-  try { c ? localStorage.setItem(CRON, JSON.stringify(c)) : localStorage.removeItem(CRON); } catch {}
+  if (c) ls.set(CRON, c); else ls.del(CRON);
   sincronizaAgendaEstudo(); // toda mudança de estado refaz (ou apaga) a programação do aviso
 };
 export const cronMs = (c) => (c.acc || 0) + (c.pausado ? 0 : Date.now() - c.t0);
@@ -111,8 +112,8 @@ const DUR_SIM = [45, 60, 90, 180, 240];
 let simTimer = null;
 let _fimSimGuard = false;
 
-function simLer() { try { const s = JSON.parse(localStorage.getItem(SIMK)); return s && s.ativo && s.t0 ? s : null; } catch { return null; } }
-function simSalvar(s) { try { s ? localStorage.setItem(SIMK, JSON.stringify(s)) : localStorage.removeItem(SIMK); } catch {} }
+function simLer() { const s = ls.get(SIMK, null); return s && s.ativo && s.t0 ? s : null; }
+function simSalvar(s) { if (s) ls.set(SIMK, s); else ls.del(SIMK); }
 
 export function restaurarSimulado() {
   const s = simLer();

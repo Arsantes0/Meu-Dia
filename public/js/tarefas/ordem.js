@@ -6,6 +6,7 @@ import { D, S, renderizar } from "./estado.js";
 import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "./sync.js";
 import { criteriosPara, deltaOps, mesclarOrdem, montarComparador } from "./ordem-core.js";
 import { h } from "../lib/dom.js";
+import { ls } from "../lib/ls.js";
 
 const salvaModo = () => { S.modoEscolhido = true; try { localStorage.setItem(LS_ORD, S.modoOrdem); } catch {} };
 // a ordem manual vale só para o dia em que foi feita (o Meu dia recomeça vazio no dia seguinte).
@@ -14,7 +15,8 @@ const salvaModo = () => { S.modoEscolhido = true; try { localStorage.setItem(LS_
 const ordemNoNotion = () => D.tarefas.some((t) => t.ordem !== undefined);
 export const ordemSalva = () => {
   if (ordemNoNotion()) return D.tarefas.filter((t) => noMeuDia(t) && t.ordem != null).sort((a, b) => a.ordem - b.ordem).map((t) => t.id);
-  try { const o = JSON.parse(localStorage.getItem(LS_MAN)); return o && o.hoje === D.hoje && Array.isArray(o.ids) ? o.ids : []; } catch { return []; }
+  const o = ls.get(LS_MAN, null);
+  return o && o.hoje === D.hoje && Array.isArray(o.ids) ? o.ids : [];
 };
 
 // Trilha/rotina: sequência fixa que vale todos os dias.
@@ -22,7 +24,8 @@ export const ordemSalva = () => {
 // sem a coluna, fica só neste aparelho (localStorage).
 const rotinaNoNotion = () => D.tarefas.some((t) => t.rotina !== undefined);
 const rotinaLocal = () => {
-  try { const o = JSON.parse(localStorage.getItem(LS_ROT)); return Array.isArray(o?.ids) ? o.ids : []; } catch { return []; }
+  const o = ls.get(LS_ROT, null);
+  return Array.isArray(o?.ids) ? o.ids : [];
 };
 export const rotinaSalva = () => rotinaNoNotion()
   ? D.tarefas.filter((t) => t.rotina != null).sort((a, b) => a.rotina - b.rotina).map((t) => t.id)
@@ -41,7 +44,7 @@ async function sincRotina(ops) {                  // envia só a última trilha 
 }
 export function gravaRotina(ids, adiar = false) {
   ids = [...new Set(ids.filter((id) => !String(id).startsWith("tmp:")))];
-  if (!rotinaNoNotion()) { try { localStorage.setItem(LS_ROT, JSON.stringify({ ids })); } catch {} return; }
+  if (!rotinaNoNotion()) { ls.set(LS_ROT, { ids }); return; }
   const ops = deltaOps(D.tarefas, ids, "rotina");            // só o que mudou contra o snapshot local
   ids.forEach((id, i) => { const t = porId(id); if (t) t.rotina = i; }); // posição otimista: já vale para o próximo clique
   salvaCache();
@@ -75,7 +78,7 @@ function gravaOrdem(ids) {
     const ops = deltaOps(D.tarefas, ids, "ordem");
     ids.forEach((id, i) => { const t = porId(id); if (t) t.ordem = i; }); // posição otimista
     salvaCache(); sincOrdem(ops);
-  } else { try { localStorage.setItem(LS_MAN, JSON.stringify({ hoje: D.hoje, ids })); } catch {} }
+  } else { ls.set(LS_MAN, { hoje: D.hoje, ids }); }
 }
 
 // concluídas sempre por último; depois o critério escolhido, com desempates

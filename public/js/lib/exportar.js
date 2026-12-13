@@ -1,6 +1,8 @@
 // Exporta gráficos SVG da página como um .zip (SVG + PNG). Sem bibliotecas: ZIP "store" (sem compressão) escrito à mão.
 // A CSP só permite img-src 'self' data:, então o SVG vira PNG via data: URL (não blob:).
 
+import { esc } from "./dom.js";
+
 const PROPS = ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "opacity", "fill-opacity", "paint-order", "font-family", "font-size", "font-weight", "text-anchor"];
 
 // CRC32
@@ -36,7 +38,6 @@ function cor(v) {
   const cv = document.createElement("canvas").getContext("2d"); cv.fillStyle = "#000"; cv.fillStyle = c;
   return cv.fillStyle;
 }
-const esc = (x) => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 // Clona o SVG copiando os estilos calculados (resolve var(--x) e classes CSS, que não existem fora da página)
 function miolo(svg) {

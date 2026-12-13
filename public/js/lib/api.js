@@ -8,6 +8,7 @@
 // Worker memoriza a primeira resposta daquela chave (src/idempotencia.js).
 import { MSG_DEMORA, MSG_SEM_REDE, humanizaErro } from "./erro-humano.js";
 import { adicionar } from "./fila-sync.js";
+import { ls } from "./ls.js";
 
 const avisa = (...a) => { try { if (typeof window.statusSync === "function") window.statusSync(...a); } catch {} };
 
@@ -27,8 +28,8 @@ async function chaveDoPedido(caminho, corpo) {
 }
 
 export function criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp = () => "Não foi possível concluir agora. Tente de novo em instantes." }) {
-  const marcaGravacao = () => { try { localStorage.setItem(chaveUltimaGravacao, String(Date.now())); } catch {} };
-  const gravouHaPouco = () => { try { return Date.now() - Number(localStorage.getItem(chaveUltimaGravacao) || 0) < 60000; } catch { return true; } };
+  const marcaGravacao = () => ls.set(chaveUltimaGravacao, Date.now());
+  const gravouHaPouco = () => Date.now() - ls.get(chaveUltimaGravacao, 0) < 60000;
   async function chamar(caminho, corpo, metodo) {
     if (!metodo) metodo = corpo ? "POST" : "GET"; // com corpo e sem método informado é POST (GET com corpo o navegador recusa)
     const grava = metodo !== "GET";

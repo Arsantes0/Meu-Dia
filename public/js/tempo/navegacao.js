@@ -1,7 +1,7 @@
 // Abas da página.
 import { ABAS } from "./config.js";
 import { S, renderizar } from "./estado.js";
-import { ls } from "./ls.js";
+import { ls } from "../lib/ls.js";
 import { $ } from "../lib/dom.js";
 
 export function mostrarAba() {

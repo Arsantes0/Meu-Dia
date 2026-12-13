@@ -10,6 +10,8 @@ import { pendenteHa } from "../lib/resumo.js";
 import { primeiraData, proximaDe, rotuloRepete as rotuloRepeteBase } from "../lib/repeticao.js";
 import { campoRepete, repeteDoForm, repeteDoRapido, repeteRapido } from "../lib/repeticao-ui.js";
 import { encerrarSessao, mostrarFormLogin, tentarEntrar } from "../lib/login.js";
+import { criarCacheLocal } from "../lib/cache-local.js";
+import { ls } from "../lib/ls.js";
 import { campoBusca, passaBusca } from "../lib/busca-tarefa.js";
 import { legendaTaxonomia } from "../lib/taxonomia.js";
 import { anel } from "../lib/indicadores.js";
@@ -38,9 +40,9 @@ const baseTarefas = () => (S.busca ? D.tarefas.filter((t) => passaBusca(t, S.bus
 // estado antes de concluir (para desfazer): agora sobrevive a recargas da página
 const ANTERIOR_KEY = "casa_desfazer";
 let anterior = new Map();
-try { anterior = new Map(JSON.parse(localStorage.getItem(ANTERIOR_KEY) || "[]").map(({ id, v }) => [id, v])); } catch {}
+anterior = new Map(ls.get(ANTERIOR_KEY, []).map(({ id, v }) => [id, v]));
 function persistirAnteriores() {
-  try { localStorage.setItem(ANTERIOR_KEY, JSON.stringify([...anterior.entries()].slice(-20).map(([id, v]) => ({ id, v })))); } catch {}
+  ls.set(ANTERIOR_KEY, [...anterior.entries()].slice(-20).map(([id, v]) => ({ id, v })));
 }
 function guardarAnterior(id, v) { anterior.set(id, v); persistirAnteriores(); }
 function removerAnterior(id) { anterior.delete(id); persistirAnteriores(); }
@@ -69,19 +71,18 @@ const primeiroComodo = (t) => (Array.isArray(t.comodos) && t.comodos.length ? t.
 const listaComodos = (txt) => String(txt || "").split(",").map((s) => s.trim()).filter(Boolean);
 
 // ===== Cache local (só vale para o mesmo dia) =====
-function lerCache() {
-  try {
-    if (localStorage.getItem("tempo_logado") === "false") return null;
-    const c = JSON.parse(localStorage.getItem(CACHE));
-    return c && c.hoje === hojeBR() && Array.isArray(c.tarefas) ? c : null;
-  } catch { return null; }
-}
-function salvaCache() {
-  if (!S.logado || !S.temDados) return;
-  const tarefas = D.tarefas.filter((t) => !String(t.id).startsWith("tmp:")).map(({ pend, ...t }) => t); // tarefa sem confirmação do Notion não é guardada
-  try { localStorage.setItem(CACHE, JSON.stringify({ hoje: D.hoje, tarefas })); } catch {}
-}
-const limpaCache = () => { try { localStorage.removeItem(CACHE); } catch {} };
+const cache = criarCacheLocal({
+  chave: CACHE,
+  valido: (c) => !!c && c.hoje === hojeBR() && Array.isArray(c.tarefas),
+  deveSalvar: () => S.logado && S.temDados,
+  construir: () => ({
+    hoje: D.hoje,
+    tarefas: D.tarefas.filter((t) => !String(t.id).startsWith("tmp:")).map(({ pend, ...t }) => t), // tarefa sem confirmação do Notion não é guardada
+  }),
+});
+const lerCache = cache.ler;
+const salvaCache = cache.salvar;
+const limpaCache = cache.limpar;
 
 // ===== API e sincronização =====
 const { chamar, gravouHaPouco } = criaApi({ chaveUltimaGravacao: ULT, aoSessaoExpirada: (m) => mostrarLogin(m) });
@@ -125,7 +126,7 @@ window.addEventListener("beforeunload", (e) => { if (S.pendentes) { e.preventDef
 // ===== Login =====
 function mostrarLogin(msg) {
   S.logado = false; S.temDados = false; S.editId = null; S.formAtual = null; anterior.clear();
-  try { localStorage.removeItem(ANTERIOR_KEY); } catch {}
+  ls.del(ANTERIOR_KEY);
   D = { hoje: hojeBR(), tarefas: [] };
   limpaCache();
   $("resumo").textContent = "";

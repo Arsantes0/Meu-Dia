@@ -1,8 +1,9 @@
 // Estado da página do Pedal. Os módulos importam este objeto e o alteram por propriedade.
+import { ls } from "../lib/ls.js";
 export const D = {
   hoje: "",                                  // data de hoje (do servidor)
   saidas: [],                                // registros de pedal (dos últimos ~400 dias)
-  meta: (() => { try { return JSON.parse(localStorage.getItem("pedal_meta")) || {}; } catch { return {}; } })(), // metas próprias legadas (opcional)
+  meta: ls.get("pedal_meta", {}) ?? {}, // metas próprias legadas (opcional)
   metaRef: null,           // referência semanal espelhada da página Tempo ({modo, minSemana|vezes/minPorVez})
   metaRefCarregado: false, // true depois da primeira tentativa de leitura
 };

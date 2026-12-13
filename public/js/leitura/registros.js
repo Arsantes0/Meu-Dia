@@ -7,6 +7,7 @@ import { campo } from "./ui.js";
 import { fmt } from "../lib/datas.js";
 import { confirmar, h } from "../lib/dom.js";
 import { mostrarErro } from "../lib/erro.js";
+import { ls } from "../lib/ls.js";
 
 const fechaSess = () => { S.editSessao = null; S.formSess = null; };
 function formEditarSessao(s) {
@@ -75,12 +76,10 @@ export function listaSessoes() {
 // ===== Desfazer exclusão de sessão (fica só neste aparelho; expira em ~20 s) =====
 const APAG_KEY = "leitura_apagada";
 function gravarSnapApagada(reg, pos) {
-  try {
-    reg ? localStorage.setItem(APAG_KEY, JSON.stringify({ reg, pos, ts: Date.now() })) : localStorage.removeItem(APAG_KEY);
-  } catch {}
+  if (reg) ls.set(APAG_KEY, { reg, pos, ts: Date.now() }); else ls.del(APAG_KEY);
 }
 function lerSnapApagada() {
-  try { const raw = localStorage.getItem(APAG_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
+  return ls.get(APAG_KEY, null);
 }
 export function checarDesfazerApagado() {
   const s = lerSnapApagada();

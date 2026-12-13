@@ -5,10 +5,10 @@ import { addDias, dsem, maxD, rotulo } from "../datas.js";
 import { S, renderizar } from "../estado.js";
 import { fmt } from "../formato.js";
 import { ehLivre, ehSem, estadoDia, metaDia, minLivre, saldoTela, seqInfo, vezesSem, vz } from "../metas.js";
-import { curto, esc, pilula, pilulaTela } from "../ui.js";
-import { $ } from "../../lib/dom.js";
+import { curto, pilula, pilulaTela } from "../ui.js";
+import { esc, $ } from "../../lib/dom.js";
 import { contarRepetidos } from "../registros.js";
-import { ls } from "../ls.js";
+import { ls } from "../../lib/ls.js";
 
 export function alternaLista() { S.listaCompleta = !S.listaCompleta; renderizar(); }
 

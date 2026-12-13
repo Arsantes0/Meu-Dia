@@ -2,8 +2,9 @@
 import { JANELAS, PERCEPCOES } from "../config.js";
 import { D, S, anunciar, renderizar } from "../estado.js";
 import { chamar, op } from "../sync.js";
-import { esc, esforcoTexto, int, km1, km2, rot } from "../formato.js";
-import { $, h } from "../../lib/dom.js";
+import { esforcoTexto, int, km1, km2, rot } from "../formato.js";
+import { esc, $, h } from "../../lib/dom.js";
+import { ls } from "../../lib/ls.js";
 import { cardProgressoSemana } from "../semana-progresso.js";
 import { hm } from "../../lib/formato.js";
 import { graficoBarras } from "../../lib/graficos-mini.js";
@@ -199,7 +200,7 @@ async function salvarMeta(ev) {
   const ok = await op(async () => {
     const r = await chamar("/api/pedal/meta", { semanaKm: v }, "POST");
     D.meta = r.meta || { semanaKm: v };
-    try { localStorage.setItem("pedal_meta", JSON.stringify(D.meta)); } catch {}
+    ls.set("pedal_meta", D.meta);
   });
   if (ok) {
     S.metaPending = false;
@@ -214,7 +215,7 @@ async function removerMetaExclusiva() {
   const ok = await op(async () => {
     const r = await chamar("/api/pedal/meta", { semanaKm: 0 }, "POST");
     D.meta = r.meta || {};
-    try { localStorage.setItem("pedal_meta", JSON.stringify(D.meta)); } catch {}
+    ls.set("pedal_meta", D.meta);
   });
   S.metaPending = false;
   if (ok) {

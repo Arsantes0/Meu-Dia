@@ -1,20 +1,20 @@
 // Estado da página. Os módulos importam estes objetos e os alteram por propriedade (D.x = ..., S.x = ...).
 import { LS_ORD, MODOS_ORDEM } from "./config.js";
+import { ls } from "../lib/ls.js";
 
 export const D = { hoje: "", tarefas: [] };   // dados vindos do servidor
 // estado antes de concluir (para desfazer): sobrevive a recargas da página neste aparelho
 const ANTERIOR_KEY = "tarefas_desfazer";
-let _anteriores = new Map();
-try { _anteriores = new Map(JSON.parse(localStorage.getItem(ANTERIOR_KEY) || "[]").map(({ id, v }) => [id, v])); } catch {}
+let _anteriores = new Map(ls.get(ANTERIOR_KEY, []).map(({ id, v }) => [id, v]));
 function persistirAnteriores() {
-  try { localStorage.setItem(ANTERIOR_KEY, JSON.stringify([..._anteriores.entries()].slice(-20).map(([id, v]) => ({ id, v })))); } catch {}
+  ls.set(ANTERIOR_KEY, [..._anteriores.entries()].slice(-20).map(([id, v]) => ({ id, v })));
 }
 export const anterior = {
   get: (id) => _anteriores.get(id),
   has: (id) => _anteriores.has(id),
   set: (id, v) => { _anteriores.set(id, v); persistirAnteriores(); },
   delete: (id) => { _anteriores.delete(id); persistirAnteriores(); },
-  clear: () => { _anteriores.clear(); try { localStorage.removeItem(ANTERIOR_KEY); } catch {} },
+  clear: () => { _anteriores.clear(); ls.del(ANTERIOR_KEY); },
 };
 // anúncio para leitores de tela (concluir, desfazer, pular…)
 export const anunciar = (txt) => {

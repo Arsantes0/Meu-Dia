@@ -6,7 +6,7 @@ import { ehTmp, semNome } from "./dados.js";
 import { addDias, hojeStr, rotulo } from "./datas.js";
 import { S, renderizar } from "./estado.js";
 import { fmt } from "./formato.js";
-import { ls } from "./ls.js";
+import { ls } from "../lib/ls.js";
 import { criarRegistro, somarTempo } from "./registros.js";
 import { fimGravacao, inicioGravacao, salvaCache } from "./sync.js";
 import { $, confirmar } from "../lib/dom.js";
@@ -170,8 +170,8 @@ async function apagarReg(id) {
 // ===== Desfazer exclusão de registro (fica só neste aparelho; expira em ~25 s) =====
 const APAGADO_KEY = "tempo_apagado";
 let timerUndo = null;
-const lerSnapApagado = () => { try { return ls.get(APAGADO_KEY, null); } catch { return null; } };
-const gravarSnapApagado = (v) => { try { v ? ls.set(APAGADO_KEY, v) : localStorage.removeItem(APAGADO_KEY); } catch {} };
+const lerSnapApagado = () => ls.get(APAGADO_KEY, null);
+const gravarSnapApagado = (v) => { if (v) ls.set(APAGADO_KEY, v); else ls.del(APAGADO_KEY); };
 export function checarDesfazerApagado() {
   const s = lerSnapApagado();
   if (!s || !s.reg || Date.now() - (s.ts || 0) > 25_000) { gravarSnapApagado(null); return; }

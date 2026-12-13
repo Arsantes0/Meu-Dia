@@ -7,6 +7,7 @@
 // para o painel conseguir reagendar mesmo sem os dados completos à mão.
 import { somaDias } from "./datas.js";
 import { definirItens, limparProdutor } from "./agenda.js";
+import { ls } from "./ls.js";
 
 const PRODUTOR = "resumo-semanal";
 const CHAVE = "resumo:semana";
@@ -44,15 +45,8 @@ export function salvarPref(on) {
 }
 
 /** Snapshot: último texto calculado (para o painel reexibir/reagendar). */
-export function lerSnapshot() {
-  try {
-    const s = localStorage.getItem(K_SNAP);
-    return s ? JSON.parse(s) : null;
-  } catch { return null; }
-}
-export function gravarSnapshot(snap) {
-  try { localStorage.setItem(K_SNAP, JSON.stringify(snap)); } catch {}
-}
+export function lerSnapshot() { return ls.get(K_SNAP, null); }
+export function gravarSnapshot(snap) { ls.set(K_SNAP, snap); }
 
 /**
  * Monta o texto da notificação a partir dos dados da semana.

@@ -37,3 +37,6 @@ export function campoDataLimpavel(attrs) {
   const btn = attrs && attrs.disabled ? null : botaoLimpar(inp, "a data");
   return h("span", { class: "campo-com-limpar" }, inp, btn);
 }
+
+// Escape único de HTML para tudo que é montado por texto (telas e exportação de gráficos)
+export const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

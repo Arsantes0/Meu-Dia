@@ -5,26 +5,25 @@ import { CATS } from "./config.js";
 import { cronUI } from "./cronometro.js";
 import { hojeStr } from "./datas.js";
 import { S, renderizar } from "./estado.js";
-import { ls } from "./ls.js";
+import { ls } from "../lib/ls.js";
 import { mostrarAba } from "./navegacao.js";
 import { carregar } from "./sync.js";
 import { $ } from "../lib/dom.js";
+import { postarSenha, postarSair } from "../lib/login.js";
 
 export function mostrarLogin(m) { msg(m); $("cfg").hidden = false; $("app").hidden = true; }
 export async function salvarSenha() {
   const s = $("senha").value; if (!s) return;
   const btn = $("btn-login"); btn.disabled = true;
-  try {
-    const r = await fetch("/api/auth", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senha: s }) });
-    const d = await r.json().catch(() => ({}));
-    if (r.ok) { $("senha").value = ""; ls.set("tempo_logado", true); $("msg").textContent = ""; iniciar(); }
-    else mostrarLogin(d.erro || "Erro " + r.status);
-  } catch { mostrarLogin("Sem conexão com a internet agora. Tente entrar de novo quando ela voltar."); }
+  const r = await postarSenha(s);
+  if (r.ok) { $("senha").value = ""; ls.set("tempo_logado", true); $("msg").textContent = ""; iniciar(); }
+  else mostrarLogin(r.erro);
   btn.disabled = false;
 }
 export async function sair() {
-  try { await fetch("/api/sair", { method: "POST", credentials: "same-origin" }); } catch {}
-  ls.set("tempo_logado", false); ls.set("tempo_cache", []); ls.set("leitura_cache", { livros: [], sessoes: [] }); ls.set("tempo_status_pend", {}); try { localStorage.removeItem("tarefas_cache"); localStorage.removeItem("leitura_pag_cache"); } catch {}
+  await postarSair();
+  ls.set("tempo_logado", false); ls.set("tempo_cache", []); ls.set("leitura_cache", { livros: [], sessoes: [] }); ls.set("tempo_status_pend", {});
+  ls.del("tarefas_cache"); ls.del("leitura_pag_cache");
   S.registros = []; S.leitura = { livros: [], sessoes: [] };
   mostrarLogin("");
 }

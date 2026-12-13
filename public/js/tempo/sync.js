@@ -6,7 +6,7 @@ import { DIAS_BUSCA } from "./config.js";
 import { ehTmp } from "./dados.js";
 import { addDias, hojeStr } from "./datas.js";
 import { S, renderizar } from "./estado.js";
-import { ls } from "./ls.js";
+import { ls } from "../lib/ls.js";
 
 export const salvaCache = () => ls.set("tempo_cache", S.registros.filter((r) => !ehTmp(r)).map(({ salvando, ...r }) => r)); // não guarda registro novo sem confirmação
 export const inicioGravacao = () => { S.pendentes++; S.versao++; };

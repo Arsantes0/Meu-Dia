@@ -2,6 +2,18 @@ import { $, h } from "./dom.js";
 
 // Login por senha (o Worker troca a senha por um cookie de sessão).
 
+// Chamadas de rede compartilhadas entre todas as telas de entrada e saída do app.
+export async function postarSenha(senha) {
+  try {
+    const r = await fetch("/api/auth", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senha }) });
+    const d = await r.json().catch(() => ({}));
+    return r.ok ? { ok: true } : { ok: false, erro: d.erro || "Erro " + r.status };
+  } catch { return { ok: false, erro: "Sem conexão com a internet agora. Tente entrar de novo quando ela voltar." }; }
+}
+export async function postarSair() {
+  try { await fetch("/api/sair", { method: "POST", credentials: "same-origin" }); } catch {}
+}
+
 // Mostra o formulário de senha no lugar do conteúdo (#app).
 export function mostrarFormLogin(aoEnviar) {
   const inp = h("input", { type: "password", placeholder: "Senha", "aria-label": "Senha", autocomplete: "current-password", required: true, style: "flex:1 1 200px" });
@@ -14,15 +26,12 @@ export async function tentarEntrar(ev) {
   const inp = ev.target.querySelector("input"), btn = ev.target.querySelector("button");
   if (!inp.value) return null;
   btn.disabled = true;
-  try {
-    const r = await fetch("/api/auth", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senha: inp.value }) });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) { btn.disabled = false; return { ok: false, erro: d.erro || "Erro " + r.status }; }
-    try { localStorage.setItem("tempo_logado", "true"); } catch {} // mantém os outros sites cientes da sessão
-    return { ok: true };
-  } catch { btn.disabled = false; return { ok: false, erro: "Sem conexão com a internet agora. Tente entrar de novo quando ela voltar." }; }
+  const r = await postarSenha(inp.value);
+  if (!r.ok) { btn.disabled = false; return r; }
+  try { localStorage.setItem("tempo_logado", "true"); } catch {} // mantém os outros sites cientes da sessão
+  return { ok: true };
 }
 export async function encerrarSessao() {
-  try { await fetch("/api/sair", { method: "POST", credentials: "same-origin" }); } catch {}
+  await postarSair();
   try { localStorage.setItem("tempo_logado", "false"); } catch {}
 }

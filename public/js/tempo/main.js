@@ -12,12 +12,13 @@ import { addDias, hojeStr, inicioSemana, maxD, rotulo } from "./datas.js";
 import { aviso } from "./aviso.js";
 import { S, hooks, renderizar } from "./estado.js";
 import { apagar, atualizaPrev, checarDesfazerApagado, editar, porData, rapido, registrar, sairEdicao, sincronizaCamposLeitura, usarCat } from "./formulario.js";
-import { ls } from "./ls.js";
+import { ls } from "../lib/ls.js";
 import { irAba } from "./navegacao.js";
 import { unificar } from "./registros.js";
 import { iniciar, mostrarLogin, sair, salvarSenha } from "./sessao.js";
 import { renderPainelMetas } from "./periodo.js"; // painel da aba Metas (mês e ano)
 import { $, confirmar } from "../lib/dom.js";
+import { postarSenha } from "../lib/login.js";
 import { cor, exportarGraficosZip, compartilharGraficos } from "../lib/exportar.js";
 import { inicioSemana as inicioSemanaDoResumo, lerPref, montarTexto, publicarResumo, gravarSnapshot } from "../lib/resumo-semanal.js";
 
@@ -41,11 +42,9 @@ hooks.login = mostrarLogin;
 (async () => {
   const velha = ls.get("tempo_senha", "");
   if (velha) {
-    try {
-      const r = await fetch("/api/auth", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senha: velha }) });
-      if (r.ok) ls.set("tempo_logado", true);
-    } catch {}
-    try { localStorage.removeItem("tempo_senha"); } catch {}
+    const r = await postarSenha(velha);
+    if (r.ok) ls.set("tempo_logado", true);
+    ls.del("tempo_senha");
   }
   iniciar();
 })();

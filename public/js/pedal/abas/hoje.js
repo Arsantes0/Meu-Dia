@@ -1,8 +1,8 @@
 // Aba Hoje do Pedal: resumo da semana + últimas saídas.
 import { D, S, renderizar } from "../estado.js";
-import { esc, int, km1, quando, esforcoTexto } from "../formato.js";
+import { int, km1, quando, esforcoTexto } from "../formato.js";
 import { apagarSaida, cancelarEdicaoSaida, editarSaida } from "../formulario.js";
-import { h } from "../../lib/dom.js";
+import { esc, h } from "../../lib/dom.js";
 import { hm } from "../../lib/formato.js";
 import { campoBusca, normaliza } from "../../lib/busca-tarefa.js";
 import { cardProgressoSemana } from "../semana-progresso.js";
