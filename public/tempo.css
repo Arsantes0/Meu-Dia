@@ -248,6 +248,11 @@ details.saldo summary{margin:0;font-size:.9rem}
 
 /* Ajustes finos dos guias de meta (celular): uma coluna e resumo quebra linha */
 .meta-guia summary{flex-wrap:wrap}
+/* Formulários e botões da página Tempo empilham em telas pequenas (como nas demais páginas):
+   evita campos apertados no cronômetro/registrar na aba Hoje em celulares */
+@media (max-width:640px){
+  .grid{grid-template-columns:1fr}
+}
 @media (max-width:640px){
   #metas.grid{grid-template-columns:1fr}
 }

@@ -4,7 +4,7 @@ import { alternaLista, renderHoje, setFiltroCat } from "./abas/hoje.js";
 import { mudarMes } from "./abas/meses.js"; // reutilizado pelo Histórico
 import { irSemana, mudarSemana } from "./abas/semanas.js"; // reutilizados pelo Histórico
 import { exportarCSV, renderHistorico } from "./abas/historico.js";
-import { escolherRitmo, definirMinutos, salvarMetas, textoMeta } from "./ajustes.js";
+import { escolherRitmo, definirMinutos, salvarMetas, textoMeta, usarSugestaoMeta } from "./ajustes.js";
 import { ABAS, COR, DIAS_BUSCA, ESTADO, PROD } from "./config.js";
 import { cronAlvo, cronCat, cronDescartar, cronIniciar, cronNome, cronParar, cronPausar, cronSetLivro, cronSetPaginas, pomoLigar } from "./cronometro.js";
 import { porDia } from "./dados.js";
@@ -93,6 +93,7 @@ window.ACOES = {
   salvarMetas: () => salvarMetas(),
   metaRitmo: (el, i, n) => escolherRitmo(Number(i), n),
   metaMin: (el, i, v) => definirMinutos(Number(i), Number(v)),
+  usarSug: (el, i) => usarSugestaoMeta(Number(i)),
   confirmarUnificar: (el) => confirmar(el, unificar, "confirmar?"),
   sair: () => sair(),
   rapido: (el, i, n) => rapido(Number(i), Number(n)),

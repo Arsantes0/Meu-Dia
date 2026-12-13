@@ -59,6 +59,7 @@ export function montarAjustes() {
       <summary><i class="dot" data-bg="${COR[c]}"></i>${prod ? c : "Tela (limite máx.)"}<span class="meta-f" id="mf${i}"></span></summary>
       <div class="guia-b">
         ${passoRitmo}
+        ${prod ? sugestaoBlocoHtml(i) : ""}
         <div class="guia-passo"><span class="guia-q">${prod ? "2" : "1"} · Quantos minutos por vez?</span>
           <input id="m${i}" type="number" min="1" value="${S.metas[c]}" inputmode="numeric" aria-label="${c}: minutos">
           <div class="quick">${[15, 30, 45, 60, 90].map((v) => `<button type="button" class="sec" data-ac="metaMin" data-a="${i},${v}">${v} min</button>`).join("")}</div>
@@ -120,3 +121,48 @@ export function definirMinutos(i, v) {
   inp.dispatchEvent(new Event("input", { bubbles: true }));
   inp.focus();
 }
+
+// ===== Sugestão de metas baseada nas últimas 4 semanas (aba Ajustes) =====
+const DESEMPENHO_DIAS = 28;
+
+function desempenho4Sem(cat) {
+  const mp = porDia(), hoje = hojeStr(), de = addDias(hoje, -(DESEMPENHO_DIAS - 1));
+  let total = 0, diasCom = 0;
+  for (let d = de; d <= hoje; d = addDias(d, 1)) {
+    const v = mp[d]?.[cat] || 0;
+    if (v > 0) diasCom++;
+    total += v;
+  }
+  return { total, diasCom, mediaDia: total / DESEMPENHO_DIAS, ok: diasCom >= 5 && total > 0 };
+}
+
+function sugestaoBlocoHtml(i) {
+  const c = PROD[i]; if (!c) return "";
+  const sg = desempenho4Sem(c);
+  if (!sg.ok) return `<div class="guia-passo"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">Pouco histórico ainda — registre seus dias e a sugestão aparece aqui.</div></div>`;
+  const sem = Math.round(sg.mediaDia * 7);
+  const txt = `≈ <b>${fmt(sem)}</b> min/semana (~${Math.round(sg.mediaDia)} min/dia) em ${sg.diasCom} de ${DESEMPENHO_DIAS} dias`;
+  return `<div class="guia-passo"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">${txt}</div><div class="quick"><button type="button" class="sec" data-ac="usarSug" data-a="${i}">Usar como meta</button></div></div>`;
+}
+
+export function usarSugestaoMeta(i) {
+  const c = PROD[i]; if (!c) return;
+  const sg = desempenho4Sem(c); if (!sg.ok) return;
+  const freq = S.freq?.[c] || 0;
+  const livre = (S.semanas?.[c] || 0) > 0;
+  const mult5 = (x) => Math.max(5, Math.round(x / 5) * 5);
+  const semanal = sg.mediaDia * 7;
+  if (livre) {
+    const el = $("sl" + i); if (!el) return;
+    el.value = String(mult5(semanal));
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    aviso(`Sugestão aplicada: alvo de ~${fmt(mult5(semanal))} min na semana — ajuste fino se quiser e salve.`, true);
+  } else {
+    const porVez = freq > 0 ? mult5(semanal / freq) : mult5(sg.mediaDia);
+    const el = $("m" + i); if (!el) return;
+    el.value = String(porVez);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    aviso(`Sugestão aplicada: ~${fmt(porVez)} min ${freq > 0 ? `por vez (${freq}× na semana)` : "por dia"} — ajuste fino se quiser e salve.`, true);
+  }
+}
+

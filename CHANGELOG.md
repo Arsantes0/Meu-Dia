@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V109 · Sugestões recebidas (12/12/2026)
+
+Atende às sugestões **#1 e #2** exportadas nesta data, mais o lote interno de simplificação iniciado na rodada anterior. Tudo ainda compatível com Node 18 nos testes.
+
+- **Metas sugeridas pelas últimas 4 semanas (aba Ajustes)**: cada categoria produtiva mostra a média real do período — “≈ X min/semana (~Y min/dia) em N de 28 dias” — com o botão **Usar como meta**, que preenche o valor certo para o ritmo atual (por dia, N× por semana ou semana livre), arredondado a múltiplos de 5 min. Sem histórico suficiente, aparece apenas o aviso para registrar alguns dias. Vale ao tocar em Salvar (e sincroniza na nuvem).
+- **Layout do Tempo no celular**: os formulários da aba Hoje (cronômetro/registrar) abandonam as duas colunas fixas e empilham em telas pequenas — igual ao restante do site. Fim dos campos apertados no cronômetro.
+- **Código morto removido**: saem `public/js/estudo/desfazer.js` (cópia do `lib/desfazer.js`, sem nenhum importador) e `public/js/tempo/ls.js` (substituído pelo `lib/ls.js`); lista de pré-cache regenerada (Service Worker **v129**).
+- **Deduplicação interna**: prévia do primeiro vencimento (`previsaoPrimeiroVenc()`), salvar edição (`salvarEdicaoTarefa()`) e chips de cômodo (`chipsMarca()` + `listaPorVirgula()`) agora moram em um único lugar — Casa e Tarefas usam os mesmos helpers, com comportamento de tela idêntico.
+
 ### V108 · Simplificação de código (12/12/2026)
 
 Item **8** das sugestões recebidas (Lote D): reduzir duplicações sem perder nenhuma função. Mudanças puramente internas — comportamento de tela idêntico.
