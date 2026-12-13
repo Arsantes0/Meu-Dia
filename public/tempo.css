@@ -73,9 +73,6 @@ details.saldo summary{margin:0;font-size:.9rem}
 .det{margin-top:var(--e2);padding:var(--e2) 10px;border:1px solid var(--line);border-radius:var(--r-ctl);font-size:.875rem}
 [data-det]{cursor:pointer}
 [data-det]:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
-/* Dica flutuante ao toque: substitui o tooltip de mouse no celular */
-.hm-tip{position:fixed;z-index:90;max-width:min(70vw,340px);padding:6px 10px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--card);color:var(--ink);font-size:.8rem;line-height:1.35;box-shadow:0 6px 18px rgba(0,0,0,.18);opacity:0;transform:translateY(4px);transition:opacity .12s ease,transform .12s ease;pointer-events:none;text-align:center}
-.hm-tip.vis{opacity:1;transform:translateY(0)}
 /* mapa de calor: 4 degraus discretos + marcas de forma (ponto = Em dia, tracejado = Folga) */
 .hm{stroke:none}
 .hm-0{fill:var(--track)} .hm-n{fill:none}

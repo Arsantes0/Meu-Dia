@@ -19,4 +19,3 @@
 /* Rodada G: melhorias da página Casa */
 .pg-casa .sub-dia{margin:10px 0 4px;font-size:.85rem;font-weight:600;color:var(--mute)}
 .pg-casa select.ordem{font-size:.85rem;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-.u-oculto{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

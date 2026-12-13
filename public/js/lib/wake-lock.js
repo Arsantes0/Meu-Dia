@@ -22,5 +22,3 @@ export async function soltarWakeLock() {
   } catch {}
   lockAtual = null;
 }
-
-export function wakeLockAtivo() { return !!lockAtual; }

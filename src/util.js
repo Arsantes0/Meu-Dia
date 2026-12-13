@@ -1,6 +1,4 @@
 // Ajudantes gerais: resposta JSON, erro HTTP, validação de entrada.
-// Site e API ficam no mesmo endereço, então não há CORS aberto (outros sites não podem chamar a API).
-export const CORS = {};
 
 // Cabeçalhos de segurança aplicados em TODAS as respostas de API (as páginas têm
 // os seus no worker.js; a API passou a receber os equivalentes: nosniff, referrer
@@ -16,7 +14,7 @@ export class HttpErr extends Error { constructor(status, msg) { super(msg); this
 export const json = (obj, status = 200, extra = {}) =>
   new Response(JSON.stringify(obj), {
     status,
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...HEADERS_BASE, ...CORS, ...extra },
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...HEADERS_BASE, ...extra },
   });
 
 export const espera = (ms) => new Promise((r) => setTimeout(r, ms));

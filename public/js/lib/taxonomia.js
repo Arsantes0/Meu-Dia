@@ -14,8 +14,6 @@ export const GRUPOS = [
 
 export const grupoDe = (t) => (!t.ciclo ? UMA_VEZ : t.ciclo <= MAX_ROTINA ? ROTINA : MANUTENCAO);
 
-export const temRepete = (t) => !!t.repete || t.ciclo > 0;
-
 // Resumo por grupo para legendas e painéis (contagens puras, sem efeitos colaterais).
 export const resumoGrupos = (lista) => {
   const r = { [UMA_VEZ]: 0, [ROTINA]: 0, [MANUTENCAO]: 0 };

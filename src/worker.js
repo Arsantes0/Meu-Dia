@@ -33,11 +33,9 @@ import { rotasPedal } from "./rotas/pedal.js";
 import { HEADERS_BASE, HttpErr, corpo, json } from "./util.js";
 import { rotasObservabilidade } from "./rotas/observabilidade.js";
 
-// Cabeçalhos de segurança do site
+// Cabeçalhos de segurança do site (base compartilhada com a API + extras das páginas)
 const SEG = {
-  "X-Content-Type-Options": "nosniff",
-  "Referrer-Policy": "no-referrer",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  ...HEADERS_BASE,
   "X-Frame-Options": "DENY",
   "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
 };

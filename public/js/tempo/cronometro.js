@@ -153,7 +153,6 @@ const POMO_CFG_KEY = "tempo_pomo_cfg";
 export function pomoCfg() {
   try { return { foco: 25, pausa: 5, ...JSON.parse(localStorage.getItem(POMO_CFG_KEY) || "{}") }; } catch { return { foco: 25, pausa: 5 }; }
 }
-export function pomoEstado() { return S.pomo || { on: false, fase: "foco", ciclos: 0 }; }
 function salvarPomoEst() { try { ls.set("tempo_pomo", S.pomo); } catch {} }
 export function avancarFasePomo() {
   const est = S.pomo;

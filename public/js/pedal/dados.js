@@ -64,17 +64,6 @@ export function esforcoMedio(saidas, ini, fim) {
   return { avg: peso > 0 ? soma / peso : null, n };
 }
 
-// FC média ponderada pela duração
-export function fcMedio(saidas, ini, fim) {
-  let soma = 0, peso = 0;
-  for (const s of saidas) {
-    const d = diaDe(s);
-    if (!d || d < ini || d > fim || !s.fc) continue;
-    soma += s.fc * minDo(s); peso += minDo(s);
-  }
-  return peso > 0 ? Math.round(soma / peso) : null;
-}
-
 // Maior saída do período (por distância)
 export function maiorSaida(saidas, ini, fim) {
   let melhor = null;

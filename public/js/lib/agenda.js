@@ -26,11 +26,6 @@ export async function limparProdutor(produtor) {
   return postarComando({ type: "agenda-remove", produtor });
 }
 
-/** Zera o contador exibido no ícone do app (chamado quando o app volta a ficar visível). */
-export async function resetBadge() {
-  return postarComando({ type: "badge-reset" });
-}
-
 /** Empurra um teste imediato de notificação (para o botão "Testar notificação"). */
 export async function notificarTeste(titulo, corpo, url) {
   return definirItens("teste-notificacao", [{

@@ -79,14 +79,13 @@ const validaSaida = (b, parcial = false) => {
   return out;
 };
 
-// Propriedades da página a partir do valor validado (nunca escreve undefined)
+// Propriedades da página a partir do valor validado (inclui só o que existe — vale para criar e editar)
 const propsSaida = (v) => {
-  const props = {
-    [PD.data]: { date: { start: v.data } },
-    [PD.dist]: { number: v.distancia },
-    [PD.dur]: { number: v.duracao },
-  };
+  const props = {};
+  if (v.data) props[PD.data] = { date: { start: v.data } };
   if (v.tipo) props[PD.tipo] = { select: { name: v.tipo } };
+  if (v.distancia != null) props[PD.dist] = { number: v.distancia };
+  if (v.duracao != null) props[PD.dur] = { number: v.duracao };
   if (v.titulo) props[PD.titulo] = { title: [{ text: { content: v.titulo } }] };
   if (v.fc != null) props[PD.fc] = { number: v.fc };
   if (v.cadencia != null) props[PD.cad] = { number: v.cadencia };
@@ -133,18 +132,7 @@ export async function rotasPedal(c) {
     const b0 = await corpo(req);
     const p = await saidaExistente(env, b0.id);
     const v = validaSaida(b0, true);
-    const props = {};
-    if (v.data) props[PD.data] = { date: { start: v.data } };
-    if (v.tipo) props[PD.tipo] = { select: { name: v.tipo } };
-    if (v.distancia) props[PD.dist] = { number: v.distancia };
-    if (v.duracao) props[PD.dur] = { number: v.duracao };
-    if (v.titulo) props[PD.titulo] = { title: [{ text: { content: v.titulo } }] };
-    if (v.fc != null) props[PD.fc] = { number: v.fc };
-    if (v.cadencia != null) props[PD.cad] = { number: v.cadencia };
-    if (v.elevacao != null) props[PD.elev] = { number: v.elevacao };
-    if (v.bike) props[PD.bike] = { rich_text: [{ text: { content: v.bike } }] };
-    if (v.percepcao) props[PD.perc] = { select: { name: v.percepcao } };
-    if (v.notas) props[PD.notas] = { rich_text: [{ text: { content: v.notas } }] };
+    const props = propsSaida(v);
     if (!Object.keys(props).length) throw new HttpErr(400, "Nada para alterar");
     const r = await notion(env, `/pages/${p.id}`, "PATCH", { properties: props });
     return json({ ok: true, saida: saidaDe(r) });
