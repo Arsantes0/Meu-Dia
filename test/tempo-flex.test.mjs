@@ -45,7 +45,7 @@ test("taxa conta semanas fechadas e ignora a corrente inacabada", () => {
   const ok = taxa(feito, "Estudo", "2026-12-07", "2026-12-13", "2026-12-01", "2026-12-20");
   assert.deepEqual([ok.ok, ok.n, ok.pct], [1, 1, 100]);
   const ruim = taxa(pouco, "Estudo", "2026-12-07", "2026-12-13", "2026-12-01", "2026-12-20");
-  assert.deepEqual([ruim.ok, ruim.n, ruim.pct], [0, 1, 0]);
+  assert.deepEqual([ruim.ok, ruim.n, ruim.pct], [0, 1, 28]); // 50 de 180 min = 28% (progresso conta, não vira 0%)
   const corrente = taxa(pouco, "Estudo", "2026-12-07", "2026-12-13", "2026-12-01", "2026-12-13");
   assert.equal(corrente.n, 0); // semana corrente ainda dá tempo: não entra na conta
 });

@@ -83,7 +83,9 @@ export function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
       const prev = nDias(a0, a1) <= 7 ? S.freq[c] : Math.max(1, Math.round(S.freq[c] * nDias(a0, a1) / 7));
       a = { ok: Math.min(v, prev), n: prev, pct: Math.round((Math.min(v, prev) / prev) * 100), sem: true, andamento: true };
     }
-    const chip = a.andamento ? `<span class="dchip neu">em andamento</span>` : a.n && b.n ? (a.pct === b.pct ? `<span class="dchip neu">＝ igual</span>` : `<span class="dchip ${a.pct > b.pct ? "up" : "down"}">${a.pct > b.pct ? "▲ +" : "▼ "}${a.pct - b.pct} p.p.</span>`) : `<span class="dchip neu">—</span>`;
+    // variação em p.p. também com o período em andamento (compara o progresso até agora com o período anterior)
+    const and = a.andamento ? ` <span class="mut">· em andamento</span>` : "";
+    const chip = a.n && b.n ? (a.pct === b.pct ? `<span class="dchip neu">＝ igual</span>${and}` : `<span class="dchip ${a.pct > b.pct ? "up" : "down"}">${a.pct > b.pct ? "▲ +" : "▼ "}${a.pct - b.pct} p.p.</span>${and}`) : a.andamento ? `<span class="dchip neu">em andamento</span>` : `<span class="dchip neu">—</span>`;
     return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</span><span class="dtopo">${chip}</span></div>${linhaPips(a, c, false)}${linhaPips(b, c, true)}${parcialMeta(c)}</div>`;
   }).join("");
   const sA = saldoTela(mp, a0, a1, d0), sB = saldoTela(mp, b0, b1, d0);

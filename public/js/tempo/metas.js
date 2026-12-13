@@ -73,7 +73,8 @@ function taxaLivre(mp, c, a, b, d0, hoje) {
     tot++; min += feito; if (feito >= T) ok++;
   }
   // livre: true e feito/alvo (minutos) deixam a tela mostrar o total da semana, não "vezes"
-  return { ok, n: tot, pct: tot ? Math.round((ok / tot) * 100) : null, sem: true, livre: true, feito: min, alvo: T * tot };
+  // pct = % do alvo em minutos (limitado a 100): semana com progresso não vira 0% só por não ter fechado o alvo
+  return { ok, n: tot, pct: tot ? Math.min(100, Math.round((min / (T * tot)) * 100)) : null, sem: true, livre: true, feito: min, alvo: T * tot };
 }
 // Progresso da semana livre EM ANDAMENTO (a semana que contém hoje, de a até hoje): minutos feitos até agora × alvo.
 export function progressoLivre(mp, c, a, hoje) {
