@@ -64,15 +64,22 @@ function taxaMeta(mp, c, a, b, d0, hoje) {
 export const taxa = (mp, c, a, b, d0, hoje) => (ehLivre(c) ? taxaLivre(mp, c, a, b, d0, hoje) : ehSem(c) ? taxaSem(mp, c, a, b, d0, hoje) : taxaMeta(mp, c, a, b, d0, hoje));
 
 function taxaLivre(mp, c, a, b, d0, hoje) {
-  const T = minLivre(c); let ok = 0, tot = 0;
+  const T = minLivre(c); let ok = 0, tot = 0, min = 0;
   for (let s = primeiroIni(a); s <= minD(b, hoje); s = addDias(s, 7)) {
     if (s < d0) continue;
     const fim = minD(addDias(s, 6), hoje);
     let feito = 0; for (let d = s; d <= fim; d = addDias(d, 1)) feito += mp[d]?.[c] || 0;
     if (addDias(s, 6) >= hoje && feito < T) continue; // semana corrente ainda dá tempo
-    tot++; if (feito >= T) ok++;
+    tot++; min += feito; if (feito >= T) ok++;
   }
-  return { ok, n: tot, pct: tot ? Math.round((ok / tot) * 100) : null, sem: true };
+  // livre: true e feito/alvo (minutos) deixam a tela mostrar o total da semana, não "vezes"
+  return { ok, n: tot, pct: tot ? Math.round((ok / tot) * 100) : null, sem: true, livre: true, feito: min, alvo: T * tot };
+}
+// Progresso da semana livre EM ANDAMENTO (a semana que contém hoje, de a até hoje): minutos feitos até agora × alvo.
+export function progressoLivre(mp, c, a, hoje) {
+  const T = minLivre(c); let feito = 0;
+  for (let d = a; d <= hoje; d = addDias(d, 1)) feito += mp[d]?.[c] || 0;
+  return { ok: feito >= T ? 1 : 0, n: 1, pct: T ? Math.min(100, Math.round((feito / T) * 100)) : 0, sem: true, livre: true, andamento: feito < T, feito, alvo: T };
 }
 
 // Saldo de Tela: limite x dias - uso (positivo = sobrou). Dia sem registro conta como zero.

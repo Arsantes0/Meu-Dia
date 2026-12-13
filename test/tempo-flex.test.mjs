@@ -69,3 +69,15 @@ test("cfgPayload leva o campo semanas", () => {
   S.semanas = {};
   assert.deepEqual(cfgPayload().semanas, {}); // sem semana livre ativa: campo vazio (mas presente)
 });
+
+test("semana livre: taxa devolve minutos e progressoLivre mostra a semana em andamento", async () => {
+  const { progressoLivre } = await import("../public/js/tempo/metas.js");
+  S.freq = {}; S.semanas = { Atividade: 180 };
+  const mp = { "2026-12-07": { Atividade: 100 }, "2026-12-09": { Atividade: 100 } };
+  const fechada = taxa(mp, "Atividade", "2026-12-07", "2026-12-13", "2026-12-01", "2026-12-20");
+  assert.deepEqual([fechada.ok, fechada.n, fechada.feito, fechada.alvo, fechada.livre], [1, 1, 200, 180, true]);
+  // semana corrente sem bater o alvo: antes virava "—"; agora mostra o progresso
+  const parcial = { "2026-12-08": { Atividade: 60 } };
+  const p = progressoLivre(parcial, "Atividade", "2026-12-07", "2026-12-10");
+  assert.deepEqual([p.feito, p.alvo, p.pct, p.andamento], [60, 180, 33, true]);
+});

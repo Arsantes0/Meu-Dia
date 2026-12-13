@@ -6,6 +6,7 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 - **Tempo › Histórico:** na comparação (semana × semana, mês × mês) cada linha agora diz **Atual** ou **Antes**. No celular o valor (ex.: “100% 1/1 vezes”) ficava solto acima da barra e dava para ler o valor de um período como se fosse do outro; agora o rótulo e o valor ficam na mesma linha e a barra logo abaixo. Categoria sem meta no período mostra **“sem meta”** em vez de um traço solto.
 - **Tempo › Ajustes › Metas:** os cartões Estudo, Leitura, Atividade física e Tela passam a ocupar **uma coluna só** (antes ficavam em duas colunas desencontradas, com um cartão aberto ao lado de outros fechados).
+- **Tempo › Histórico › Metas batidas (semana livre):** categoria em **semana livre** aparecia como “—” na semana em andamento e como “0/1 vezes” nas fechadas, sem reconhecer o que foi feito. Agora mostra **minutos feitos/alvo** (ex.: 120/180 min) com barra, o progresso **da semana em andamento** (“em andamento”) e “meta batida” quando o total fecha o alvo. Em períodos longos mostra “N/M semanas”. (`taxaLivre` devolve `feito`/`alvo`; nova `progressoLivre` em `metas.js`.)
 - Service Worker **v145**.
 
 ### V124 · Ver as tarefas sem tipo (13/12/2026)

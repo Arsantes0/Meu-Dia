@@ -1,12 +1,14 @@
 // Comparação de dois períodos (semana × semana, mês × mês): barras pareadas, metas batidas, composição e saldos.
 import { COR, PROD } from "./config.js";
 import { soma } from "./dados.js";
-import { addDias, maxD, nDias, rotulo } from "./datas.js";
+import { addDias, dsem, maxD, nDias, rotulo } from "./datas.js";
 import { S } from "./estado.js";
 import { fmt } from "./formato.js";
-import { ehLivre, ehSem, ehSemanal, minLivre, saldoCat, saldoTela, taxa } from "./metas.js";
+import { ehLivre, ehSem, ehSemanal, minLivre, progressoLivre, saldoCat, saldoTela, taxa } from "./metas.js";
 import { calc, curto } from "./ui.js";
 
+// segunda-feira da semana que contém d (a semana livre em andamento começa nela)
+const primeiroSemana = (d) => addDias(d, -dsem(d));
 function composicao(mp, a, b) {
   const v = PROD.map((c) => soma(mp, a, b, c)), t = v.reduce((s, x) => s + x, 0);
   const cab = `<div class="u-mt6 row" ><span class="mut">${rotulo(a)}–${rotulo(b)}</span></div>`;
@@ -38,6 +40,10 @@ function blocoBarra(nome, cor, a, b, nA, nB, max, inv) {
     ${linhaBarra(a, max, cor, false)}${linhaBarra(b, max, cor, true)}</div>`;
 }
 function linhaPips(t, c, prev) {
+  if (t.livre && t.n) {
+    const w = Math.max(t.feito ? 2 : 0, Math.min(100, Math.round(((t.feito || 0) / (t.alvo || 1)) * 100)));
+    return `<div class="cmp-lin${prev ? " prev" : ""}">${per(prev)}<div class="bar cmp-b" aria-hidden="true"><i data-w="${w}" data-bg="${COR[c]}"></i></div><span class="cmp-v">${fmt(t.feito)}/${fmt(t.alvo)} min <span class="mut">${t.n > 1 ? `· ${t.ok}/${t.n} semanas` : t.ok ? "· meta batida" : `· ${t.pct}%`}${t.andamento ? " · em andamento" : ""}</span></span></div>`;
+  }
   if (!t.n) return `<div class="cmp-lin${prev ? " prev" : ""}">${per(prev)}<div class="pips pips-vazio" aria-hidden="true"></div><span class="cmp-v mut">sem meta</span></div>`;
   const pips = Array.from({ length: t.n }, (_, i) => (i < t.ok ? `<i data-bg="${COR[c]}"></i>` : "<i></i>")).join("");
   return `<div class="cmp-lin${prev ? " prev" : ""}">${per(prev)}<div class="pips" aria-hidden="true">${pips}</div><span class="cmp-v">${t.pct}% <span class="mut">${t.ok}/${t.n}${t.sem ? " vezes" : ""}${t.andamento ? " · em andamento" : ""}</span></span></div>`;
@@ -70,7 +76,8 @@ export function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
     let a = taxa(mp, c, a0, a1, d0, hoje);
     const b = taxa(mp, c, b0, b1, d0, hoje);
     // Período em andamento de categoria semanal: mostra o progresso até agora nos quadradinhos
-    if (!a.n && ehSem(c) && hoje && hoje >= a0 && hoje <= a1) {
+    if (!a.n && ehLivre(c) && hoje && hoje >= a0 && hoje <= a1) a = progressoLivre(mp, c, primeiroSemana(hoje), hoje);
+    else if (!a.n && ehSem(c) && hoje && hoje >= a0 && hoje <= a1) {
       let v = 0;
       for (let d = a0; d <= hoje; d = addDias(d, 1)) if ((mp[d]?.[c] || 0) >= S.metas[c]) v++;
       const prev = nDias(a0, a1) <= 7 ? S.freq[c] : Math.max(1, Math.round(S.freq[c] * nDias(a0, a1) / 7));
