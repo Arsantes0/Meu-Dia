@@ -27,25 +27,27 @@ export function chipVar(a, na, b, nb, inv, unidade) {
   const txt = p !== null ? `${p > 0 ? "+" : ""}${p}%` : "novo";
   return `<span class="dchip ${cls}" title="Variação da média por dia">${seta} ${txt}</span><span class="dabs">${d === 0 ? "igual" : (d > 0 ? "+" : "−") + fmt(Math.abs(d))}</span>`;
 }
+// Rótulo do período em cada linha (Atual × Antes): sem ele, no celular o valor ficava solto acima da barra e não dava para saber a qual semana/mês pertencia.
+const per = (prev) => `<span class="cmp-p">${prev ? "Antes" : "Atual"}</span>`;
 function linhaBarra(v, max, cor, prev) {
   const w = v ? Math.max(2, Math.round((v / max) * 100)) : 0;
-  return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="bar cmp-b" aria-hidden="true"><i data-w="${w}" data-bg="${cor}"></i></div><span class="cmp-v">${v ? fmt(v) : "0"}</span></div>`;
+  return `<div class="cmp-lin${prev ? " prev" : ""}">${per(prev)}<div class="bar cmp-b" aria-hidden="true"><i data-w="${w}" data-bg="${cor}"></i></div><span class="cmp-v">${v ? fmt(v) : "0"}</span></div>`;
 }
 function blocoBarra(nome, cor, a, b, nA, nB, max, inv) {
   return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${cor}"></i>${nome}</span><span class="dtopo">${chipVar(a, nA, b, nB, inv)}</span></div>
     ${linhaBarra(a, max, cor, false)}${linhaBarra(b, max, cor, true)}</div>`;
 }
 function linhaPips(t, c, prev) {
-  if (!t.n) return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="pips"></div><span class="cmp-v mut">—</span></div>`;
+  if (!t.n) return `<div class="cmp-lin${prev ? " prev" : ""}">${per(prev)}<div class="pips pips-vazio" aria-hidden="true"></div><span class="cmp-v mut">sem meta</span></div>`;
   const pips = Array.from({ length: t.n }, (_, i) => (i < t.ok ? `<i data-bg="${COR[c]}"></i>` : "<i></i>")).join("");
-  return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="pips" aria-hidden="true">${pips}</div><span class="cmp-v">${t.pct}% <span class="mut">${t.ok}/${t.n}${t.sem ? " vezes" : ""}${t.andamento ? " · em andamento" : ""}</span></span></div>`;
+  return `<div class="cmp-lin${prev ? " prev" : ""}">${per(prev)}<div class="pips" aria-hidden="true">${pips}</div><span class="cmp-v">${t.pct}% <span class="mut">${t.ok}/${t.n}${t.sem ? " vezes" : ""}${t.andamento ? " · em andamento" : ""}</span></span></div>`;
 }
 
 function linhaSaldo(x, max, prev) {
-  if (!x.dias) return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="div"><span class="mut">—</span></div><span class="cmp-v mut">—</span></div>`;
+  if (!x.dias) return `<div class="cmp-lin${prev ? " prev" : ""}">${per(prev)}<div class="div"><span class="mut">—</span></div><span class="cmp-v mut">—</span></div>`;
   const w = x.saldo ? Math.max(3, Math.round((Math.abs(x.saldo) / max) * 100)) : 0, ok = x.saldo >= 0;
   const barra = `<i data-w="${w}" data-bg="${ok ? "var(--ok)" : "var(--bad)"}"></i>`;
-  return `<div class="cmp-lin${prev ? " prev" : ""}"><div class="div" aria-hidden="true"><span class="neg">${ok ? "" : barra}</span><span class="pos">${ok ? barra : ""}</span></div><span class="cmp-v ${ok ? "up" : "down"}">${ok ? "+" : "−"}${fmt(Math.abs(x.saldo))}</span></div>`;
+  return `<div class="cmp-lin${prev ? " prev" : ""}">${per(prev)}<div class="div" aria-hidden="true"><span class="neg">${ok ? "" : barra}</span><span class="pos">${ok ? barra : ""}</span></div><span class="cmp-v ${ok ? "up" : "down"}">${ok ? "+" : "−"}${fmt(Math.abs(x.saldo))}</span></div>`;
 }
 
 export function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {

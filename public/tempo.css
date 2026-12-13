@@ -119,6 +119,9 @@ details.saldo summary{margin:0;font-size:.9rem}
 .cmp-lin{display:flex;align-items:center;gap:var(--e3);margin-top:6px}
 .cmp-lin .bar,.cmp-lin .pips{flex:1;margin-top:0}
 .cmp-b{height:6px}
+.cmp-p{flex:none;min-width:3em;font-size:.75rem;font-weight:600;color:var(--ink)}
+.cmp-lin.prev .cmp-p{font-weight:500;color:var(--mute)}
+.pips-vazio{opacity:.5}
 .cmp-v{min-width:4.6em;text-align:right;font-size:.875rem;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cmp-lin.prev .cmp-v{font-weight:500;color:var(--mute)}
 .cmp-lin.prev .bar>i{opacity:.4}
@@ -194,7 +197,9 @@ details.saldo summary{margin:0;font-size:.9rem}
 
 
 /* ---- Ajustes ---- */
-#metas.grid{gap:var(--e3)}
+/* Metas: uma categoria por linha (duas colunas deixavam cartões abertos e fechados com alturas desencontradas) */
+#metas.grid{grid-template-columns:1fr;gap:var(--e2);align-items:start}
+#metas .meta-guia{margin-bottom:0}
 .meta-c{border:1px solid var(--line);border-radius:var(--r-ctl);padding:var(--e3);background:var(--track)}
 .meta-c label{display:flex;align-items:center;font-size:.8125rem;margin-bottom:var(--e1)}
 .meta-c input{background:var(--card)}
@@ -216,8 +221,12 @@ details.saldo summary{margin:0;font-size:.9rem}
 .opt-avanc{margin-top:var(--e3)}
 .opt-avanc summary{cursor:pointer;color:var(--mute);font-size:.85rem}
 @media (max-width:640px){
-  .cmp-lin,.cmp-cat .cmp-lin{flex-wrap:wrap}
-  .cmp-lin .cmp-v{order:-1;min-width:auto;text-align:left;width:100%}
+  /* cada linha vira: [Atual/Antes ........ valor] e, logo abaixo, a barra ocupando a largura toda */
+  .cmp-lin,.cmp-cat .cmp-lin{flex-wrap:wrap;row-gap:4px}
+  .cmp-lin .cmp-p{order:-2;flex:1 1 auto}
+  .cmp-lin .cmp-v{order:-1;min-width:auto;text-align:right;width:auto;white-space:normal}
+  .cmp-lin .bar,.cmp-lin .pips,.cmp-lin .div{flex:1 1 100%;order:0}
+  .cmp-lin .pips-vazio{display:none}
   /* rótulos largos (médias) encolhem em vez de estourar a largura */
   .tela-lin .tela-d.wide,.cmp-lin .tela-d.wide{width:auto;flex:1 1 auto;min-width:0}
   table{font-size:.8rem}

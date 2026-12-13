@@ -2,6 +2,12 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V125 · 2 sugestões do usuário (13/12/2026)
+
+- **Tempo › Histórico:** na comparação (semana × semana, mês × mês) cada linha agora diz **Atual** ou **Antes**. No celular o valor (ex.: “100% 1/1 vezes”) ficava solto acima da barra e dava para ler o valor de um período como se fosse do outro; agora o rótulo e o valor ficam na mesma linha e a barra logo abaixo. Categoria sem meta no período mostra **“sem meta”** em vez de um traço solto.
+- **Tempo › Ajustes › Metas:** os cartões Estudo, Leitura, Atividade física e Tela passam a ocupar **uma coluna só** (antes ficavam em duas colunas desencontradas, com um cartão aberto ao lado de outros fechados).
+- Service Worker **v145**.
+
 ### V124 · Ver as tarefas sem tipo (13/12/2026)
 
 - **Tarefas › Todas:** o painel de tarefas sem tipo ganhou **“Ver quais são”**, que filtra a aba só para elas (com ou sem data), permitindo editar uma a uma. O tipo escolhido para o lote é mantido ao filtrar.
