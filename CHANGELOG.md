@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V112 · Pomodoro corrigido + Foco mais acionável (12/12/2026)
+
+Dois pedidos recebidos depois da V111.
+
+- **Interruptor do Pomodoro (Tempo)**: a regra global `.pg-tempo input { width: 100% }` estava vencendo as medidas próprias do switch — por isso ele aparecia "esticado/desconfigurado". Correção específica (`#pomo-box .pomo-sw`, sem `!important`); os campos “Foco/Pausa” também retomam largura compacta.
+- **Foco diz mais o que fazer**: os *Próximos passos* (cartão e diagnóstico baixável) agora trazem ações concretas com rota — citam o livro real em leitura ("Retome …: X páginas hoje já recolocam você na média"), o primeiro item vencido das tarefas, a rotina fora do trilho, os km restantes para a meta de pedal e números próprios de cada área — cada linha com link “Abrir ›” direto à página certa. Formato aceito retrocompatível (strings simples continuam funcionando).
+- **Teste novo** cobre o formato das ações (texto + rota) na suíte da Foco. Suíte geral intacta; sintaxe/imports OK.
+
 ### V111 · Hotfix Tempo: cartão sumido e “Conectando…” infinito (12/12/2026)
 
 Regressão trazida pela entrega das sugestões (V109/V110): faltavam os imports de `porDia`, `soma`, `addDias` e `hojeStr` no `ajustes.js`. Ao montar as metas da aba Ajustes, o cálculo da sugestão das últimas 4 semanas lançava `ReferenceError` e abortava a inicialização da página — o cartão das metas não montava e a tela ficava presa em “Conectando…”.

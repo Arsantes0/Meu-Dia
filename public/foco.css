@@ -90,3 +90,8 @@ details.mais-foco summary{cursor:pointer;font-weight:700}
 .risco-lista{list-style:none;margin:var(--e2) 0 0;padding:0;display:grid;gap:var(--e2)}
 .risco-lista li{font-size:var(--fs-md);line-height:var(--lh-normal)}
 .risco-n{color:var(--warn-ink);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+
+/* Próximos passos (v132): cada item pode trazer a sua ação (link discreto à direita) */
+.fl-proxi li .paso-txt{flex:1 1 auto;min-width:0}
+.fl-proxi li .passo-link{flex:none;margin-left:auto;font-size:.78rem;font-weight:700;color:var(--primary);text-decoration:none;white-space:nowrap}
+.fl-proxi li .passo-link:hover{text-decoration:underline}

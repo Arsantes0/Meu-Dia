@@ -97,6 +97,17 @@ test("prioridade nº 1 é a fila de revisões quando existe", () => {
   assert.match(p.texto, /2 revisão\(ões\)/);
 });
 
+test("próximos passos trazem ações concretas com rota de destino", () => {
+  const R = analisar(base, HOJE);
+  const comRota = [...R.focoDia, ...R.focoSemana, ...R.focoMes].filter((x) => x && typeof x === "object");
+  assert.ok(comRota.length >= 3, "deve haver vários itens com rota");
+  for (const it of comRota) {
+    assert.ok(typeof it.t === "string" && it.t.length > 0);
+    assert.ok(typeof it.href === "string" && it.href.startsWith("/"));
+  }
+  assert.ok(R.focoDia.some((x) => typeof x === "object" && /Dom Casmurro/.test(x.t)), "cita o livro em leitura");
+});
+
 test("sequências extras calculam recorde e última ocorrência", () => {
   const ex = sequenciasExtras(base, HOJE);
   assert.equal(ex.tempo.melhor, 4);             // 08..11/12 seguidos

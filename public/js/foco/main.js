@@ -104,7 +104,11 @@ function proxPassosCard(r) {
     { chave: "mes", rotulo: "mês", itens: r.focoMes },
   ];
   const itens = grupos.flatMap(({ chave, rotulo, itens: lst }) =>
-    lst.map((t) => h("li", {}, h("span", { class: "selo selo--" + chave }, rotulo), h("span", {}, t))));
+    lst.map((it) => {
+      const txt = typeof it === "string" ? it : it.t;
+      const href = typeof it === "string" ? null : it.href;
+      return h("li", {}, h("span", { class: "selo selo--" + chave }, rotulo), h("span", { class: "paso-txt" }, txt), href ? h("a", { href, class: "passo-link" }, "Abrir ›") : null);
+    }));
   return h("div", { class: "card foco-col" },
     h("h2", { class: "u-mt0" }, "Próximos passos"),
     itens.length
@@ -370,7 +374,7 @@ function textoDiagnostico(r) {
   if (r.prioridade) L.push("## Prioridade nº 1", "- " + r.prioridade.texto, "");
   const sec = (titulo, itens) => {
     L.push("## " + titulo, "");
-    if (itens && itens.length) itens.forEach((i) => L.push("- " + i));
+    if (itens && itens.length) itens.forEach((i) => L.push("- " + (typeof i === "string" ? i : i.t)));
     else L.push("- (nada por aqui)");
     L.push("");
   };

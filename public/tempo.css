@@ -276,6 +276,10 @@ details.saldo summary{margin:0;font-size:.9rem}
 .pomo-sw:checked::after{left:23px}
 .pomo-sw:focus-visible{outline:3px solid rgba(120,130,140,.55);outline-offset:2px}
 #pomo-box.pomo-on{box-shadow:inset 0 0 0 1px var(--accent);border-radius:var(--r-item,12px)}
+/* Correção (v132): a regra global ".pg-tempo input { width:100% }" vencia as medidas próprias deste bloco —
+   o interruptor ficava esticado e os números grandes demais. Aqui retomam o desenho próprio (sem !important). */
+#pomo-box .pomo-sw{width:46px}
+#pomo-box .pomo-cfg input[type="number"]{width:4.5em;text-align:center;margin:0 2px}
 @media (prefers-reduced-motion:reduce){.pomo-sw,.pomo-sw::after{transition:none}}
 
 /* ---- Impulso: sequências em jogo hoje e semana × semana passada (aba Hoje) ---- */
