@@ -7,6 +7,8 @@ import { fmt } from "./formato.js";
 import { ls } from "../lib/ls.js";
 import { cfgPayload } from "./metas.js";
 import { $ } from "../lib/dom.js";
+import { porDia, soma } from "./dados.js";
+import { addDias, hojeStr } from "./datas.js";
 
 export function aplicarConfig(c) {
   if (!c) return;

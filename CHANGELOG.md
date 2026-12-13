@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V111 · Hotfix Tempo: cartão sumido e “Conectando…” infinito (12/12/2026)
+
+Regressão trazida pela entrega das sugestões (V109/V110): faltavam os imports de `porDia`, `soma`, `addDias` e `hojeStr` no `ajustes.js`. Ao montar as metas da aba Ajustes, o cálculo da sugestão das últimas 4 semanas lançava `ReferenceError` e abortava a inicialização da página — o cartão das metas não montava e a tela ficava presa em “Conectando…”.
+
+- **Corrigido**: restores os dois imports (`./dados.js` e `./datas.js`).
+- **Prevenção**: novo *smoke test* de execução (roda o `montarAjustes()` real num Node com DOM mínimo) — as checagens anteriores validavam sintaxe e pares import/export, mas não executavam o código de UI. Esse caso escapou exatamente por aí.
+- Service Worker atualizado para **v131**.
+
 ### V110 · Redução contínua (lote E) (12/12/2026)
 
 Sequência pedida após a V109: cortar mais código sem perder nenhuma função. Comportamento de tela idêntico.
