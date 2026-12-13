@@ -97,6 +97,40 @@ async function adicionarDoFormulario() {
 // ===== Imagens (prints) =====
 const urlImg = (id) => `/api/sugestao/imagem?id=${encodeURIComponent(id)}`;
 
+// Visualizador de prints em tela cheia (dialog nativo): abre ao clicar na miniatura de uma sugestão.
+let luzDialog = null;
+function garantirLuz() {
+  if (luzDialog && luzDialog.isConnected) return luzDialog;
+  const d = document.createElement("dialog");
+  d.className = "sug-luz";
+  d.addEventListener("click", (e) => { if (e.target === d) d.close(); });       // clique fora fecha
+  d.addEventListener("keydown", (e) => { if (e.key === "Escape") d.close(); }); // ESC também fecha
+  document.body.appendChild(d);
+  luzDialog = d;
+  return d;
+}
+function abrirLuz(imgs, idx = 0) {
+  if (!imgs || !imgs.length) return;
+  const d = garantirLuz();
+  let i = Math.max(0, Math.min(idx, imgs.length - 1));
+  const mover = (delta) => { i = (i + delta + imgs.length) % imgs.length; desenhar(); };
+  function desenhar() {
+    d.replaceChildren();
+    d.append(
+      h("button", { class: "sug-luz-x", type: "button", "aria-label": "Fechar imagem", onclick: () => d.close() }, "✕"),
+      h("img", { src: urlImg(imgs[i]), alt: `Print ${i + 1} da sugestão` }),
+      imgs.length > 1
+        ? h("div", { class: "sug-luz-nav" },
+            h("button", { class: "btn sec peq", type: "button", "aria-label": "Print anterior", onclick: () => mover(-1) }, "‹"),
+            h("span", { class: "sug-luz-count" }, `${i + 1} de ${imgs.length}`),
+            h("button", { class: "btn sec peq", type: "button", "aria-label": "Próximo print", onclick: () => mover(1) }, "›"))
+        : null,
+    );
+  }
+  desenhar();
+  if (!d.open) d.showModal();
+}
+
 // Reduz o print no aparelho (lado maior 1600 px, JPEG) para caber no envio sem perder a leitura do texto na tela
 async function reduzirImagem(file) {
   if (!file || !/^image\//.test(file.type)) throw new Error("Escolha um arquivo de imagem.");
@@ -186,6 +220,16 @@ function alternar(id) {
   x.estado = x.estado === "ativa" ? "concluida" : "ativa";
   renderizar();
   tentarSalvar(x.estado === "ativa" ? "Sugestão reativada." : "Marcada como concluída.");
+}
+
+// Marca TODAS as sugestões ativas como concluídas de uma vez (V120).
+function concluirAtivas() {
+  const ativos = lista.filter((x) => x.estado !== "concluida");
+  if (!ativos.length) { aviso("Não há sugestões ativas para concluir."); return; }
+  ativos.forEach((x) => { x.estado = "concluida"; });
+  editandoId = null;
+  renderizar();
+  tentarSalvar(`${ativos.length} sugestão(ões) marcada(s) como concluída(s).`);
 }
 
 function remover(id) {
@@ -381,6 +425,7 @@ export function telaSugestoes() {
       h("button", { class: "btn sec peq", type: "button", onclick: copiarAtivas }, "Copiar texto"),
       h("button", { class: "btn sec peq", type: "button", onclick: baixarAtivas }, "⬇ Exportar ativas (.md)"),
       h("button", { class: "btn sec peq", type: "button", disabled: enviando ? "" : false, onclick: baixarZipAtivas }, "⬇ Exportar com imagens (.zip)"),
+      ...(ativos.length ? [h("button", { class: "btn sec peq", type: "button", disabled: enviando ? "" : false, onclick: (e) => confirmar(e.currentTarget, concluirAtivas, `Marcar ${ativos.length} ativa(s) como concluída(s)?`) }, "✔ Concluir todas")] : []),
       h("button", { class: "btn sec peq", type: "button", onclick: (e) => confirmar(e.currentTarget, limparConcluidas, "Confirmar limpeza?") }, "Limpar concluídas"),
     ),
   ));
@@ -432,7 +477,7 @@ function itemBloco(x, concluida = false) {
         }, x.texto, true)
       : h("div", { class: "sug-txt" }, x.texto),
     (x.imgs || []).length ? h("div", { class: "sug-imgs" }, x.imgs.map((id, j) => h("span", { class: "sug-img" },
-      h("a", { href: urlImg(id), target: "_blank", rel: "noopener", "aria-label": `Abrir print ${j + 1} em tamanho real` },
+      h("a", { href: urlImg(id), target: "_blank", rel: "noopener", "aria-label": `Abrir print ${j + 1} em tamanho real`, onclick: (e) => { e.preventDefault(); abrirLuz(x.imgs, j); } },
         h("img", { src: urlImg(id), alt: `Print ${j + 1} da sugestão`, loading: "lazy" })),
       h("button", { class: "sug-img-x", type: "button", "aria-label": `Remover print ${j + 1}`, onclick: (e) => confirmar(e.currentTarget, () => tirarImagem(x.id, id), "?") }, "✕")))) : null,
     h("div", { class: "sug-rodape" },

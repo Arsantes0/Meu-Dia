@@ -1,8 +1,8 @@
 // Aba Estudar: meta do dia, cronômetro, últimos 7 dias e registro manual.
 import { ajustarMetaDia, apagarSessao, registrarSessao } from "../acoes.js";
-import { DSEM, TIPOS } from "../config.js";
+import { AREAS, DSEM, TIPOS } from "../config.js";
 import { cronometro } from "../cronometro.js";
-import { assuntoPor, corMateria, nomeDia, sequencia } from "../dados.js";
+import { assuntoPor, areaDoAssunto, corMateria, dia10, nomeDia, sequencia } from "../dados.js";
 import { D, IDX, S, irAba, renderizar } from "../estado.js";
 import { NOTAS, nomeNota } from "../revisao.js";
 import { anel, opcoesAssunto, regua } from "../ui.js";
@@ -18,7 +18,7 @@ export function telaEstudar() {
       h("div", { class: "hoje-txt" }, h("b", { class: "grande" }, hm(feitos), h("small", {}, ` de ${hm(S.metaDia)} hoje`)),
         h("span", { class: "pill cnt " + (seq ? "ok" : "none") }, seq ? `🔥 ${plural(seq, "dia seguido", "dias seguidos")}` : "Nova sequência começa hoje"))),
     h("div", { class: "linha-info mut" }, ok ? `✅ Meta de hoje batida${feitos > S.metaDia ? ` · +${hm(feitos - S.metaDia)}` : ""}` : `Faltam ${hm(S.metaDia - feitos)} para a meta`));
-  return [painel, painelMetaRapida(), avisoProx(), cronometro(), ...semana(), ...(porMateria() || []),
+  return [painel, painelMetaRapida(), filtroAreas(), painelAreas(), avisoProx(), cronometro(), ...semana(), ...(porMateria() || []),
     detalhes("manual", "Registrar manualmente", [formManual()]),
     detalhes("recentes", "Sessões recentes", listaSessoes())];
 }
@@ -30,6 +30,30 @@ function painelMetaRapida() {
     h("span", { style: "display:flex;gap:6px" },
       h("button", { class: "btn sec peq", onclick: () => ajustarMetaDia(-15) }, "−15 min"),
       h("button", { class: "btn sec peq", onclick: () => ajustarMetaDia(15) }, "+15 min")));
+}
+// V120: controle de área (Geral/Inglês/Mestrado/Todas) — afeta o resumo por área e as Análises.
+function filtroAreas() {
+  return h("div", { class: "chips mini", role: "group", "aria-label": "Área do estudo" },
+    AREAS.map(([v, n]) => h("button", { type: "button", class: "chip", "aria-pressed": String(S.areaSel === v), onclick: () => { S.areaSel = v; try { localStorage.setItem("estudo_area", v); } catch {} renderizar(); } }, n)));
+}
+function painelAreas() {
+  const amap = Object.fromEntries(D.assuntos.map((a) => [a.id, a]));
+  const hojeMin = {}, semMin = {};
+  const dSemIni = somaDias(D.hoje, -6);
+  for (const s of D.sessoes) {
+    const ar = areaDoAssunto(amap[s.assunto] || null);
+    if (dia10(s) === D.hoje) hojeMin[ar] = (hojeMin[ar] || 0) + s.minutos;
+    if (dia10(s) >= dSemIni) semMin[ar] = (semMin[ar] || 0) + s.minutos;
+  }
+  const linhas = [["Geral", hojeMin["Geral"] || 0, semMin["Geral"] || 0], ["Inglês", hojeMin["Inglês"] || 0, semMin["Inglês"] || 0], ["Mestrado", hojeMin["Mestrado"] || 0, semMin["Mestrado"] || 0]];
+  const mx = Math.max(1, ...linhas.map((x) => x[1]));
+  const ativa = S.areaSel !== "Todas" ? S.areaSel : null;
+  return h("div", { class: "painel" },
+    h("div", { class: "topo" }, h("span", { class: "tit" }, "📚 Por área (hoje · últimos 7 dias)")),
+    linhas.map(([nome, hj, sem]) => h("div", { class: "prazo-lin" + (ativa && ativa !== nome ? " mut" : "") },
+      h("div", { class: "topo" }, h("span", { class: "mat-n" }, nome), h("span", { class: "mut" }, `${hm(hj)} hoje · ${hm(sem)} em 7d`)),
+      regua(hj > 0 ? Math.min(100, (hj / mx) * 100) : 0, hj > 0 ? "var(--ok)" : "var(--field)"))),
+    !linhas.some((x) => x[1] > 0) ? h("p", { class: "vazio" }, "Sem sessões registradas hoje ainda.") : null);
 }
 // Banner comemorativo quando a meta diária foi cruzada hoje.
 function metaBanner() {

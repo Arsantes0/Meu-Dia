@@ -4,7 +4,7 @@ import { alternaLista, renderHoje, setFiltroCat } from "./abas/hoje.js";
 import { mudarMes } from "./abas/meses.js"; // reutilizado pelo Histórico
 import { irSemana, mudarSemana } from "./abas/semanas.js"; // reutilizados pelo Histórico
 import { exportarCSV, renderHistorico } from "./abas/historico.js";
-import { escolherRitmo, definirMinutos, salvarMetas, textoMeta, usarSugestaoMeta, parseMinutos } from "./ajustes.js";
+import { escolherRitmo, definirMinutos, salvarMetas, textoMeta, usarSugestaoMeta, aplicarLimiteTela, parseMinutos } from "./ajustes.js";
 import { ABAS, COR, DIAS_BUSCA, ESTADO, PROD } from "./config.js";
 import { cronAlvo, cronCat, cronDescartar, cronIniciar, cronNome, cronParar, cronPausar, cronSetLivro, cronSetPaginas, pomoLigar } from "./cronometro.js";
 import { porDia } from "./dados.js";
@@ -94,6 +94,7 @@ window.ACOES = {
   metaRitmo: (el, i, n) => escolherRitmo(Number(i), n),
   metaMin: (el, i, v) => definirMinutos(Number(i), Number(v)),
   usarSug: (el, i) => usarSugestaoMeta(Number(i)),
+  telaLimit: (el, i) => aplicarLimiteTela(Number(i)), // V120: aplica o limite de Tela sugerido pelas últimas 4 semanas
   confirmarUnificar: (el) => confirmar(el, unificar, "confirmar?"),
   sair: () => sair(),
   rapido: (el, i, n) => rapido(Number(i), Number(n)),
@@ -194,6 +195,7 @@ document.addEventListener("change", (e) => {
 (function () {
   const h0 = String(location.hash || "").replace(/^#/, "");
   if (ABAS.some(([k]) => k === h0)) { S.aba = h0; ls.set("tempo_aba", h0); }
+  else { S.aba = "metas"; ls.set("tempo_aba", "metas"); } // V120: entrar direto na página abre a aba Metas (principal)
   const q = new URLSearchParams(String(location.search || "").slice(1));
   const alvoCat = q.get("cat"), alvoLivroRaw = q.get("livro");
   let aplicado = false;

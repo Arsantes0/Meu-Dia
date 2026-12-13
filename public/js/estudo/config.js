@@ -10,3 +10,5 @@ export const DICA_ALVO = { 10: " · apresentação oral", 180: " · prova escrit
 export const COR_STATUS = { "A estudar": "var(--field)", Estudando: "var(--primary)", Revisando: "var(--warn)", Dominado: "var(--ok)" };
 export { DSEM };
 export const JANELAS = [[14, "14 dias"], [30, "30 dias"], [90, "90 dias"], [0, "Tudo"]];
+// Áreas do estudo (V120): separa Inglês e Mestrado do estudo geral. "Todas" = visão completa.
+export const AREAS = [["Todas", "Todas"], ["Geral", "Geral"], ["Inglês", "Inglês"], ["Mestrado", "Mestrado"]];

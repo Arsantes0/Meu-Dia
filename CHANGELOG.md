@@ -2,6 +2,23 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V120 · As 11 sugestões do usuário: áreas no Estudo, novas metas e correções (13/12/2026)
+
+Aplicadas em lote as sugestões exportadas do app (**Tarefas › Sugestões**, pacote de 13/12):
+
+- **Estudo por área (inglês e mestrado separados do estudo geral):** chips **Todas · Geral · Inglês · Mestrado** no topo da página. Cada assunto ganhou área derivada da matéria (ex.: Idioma → Inglês; Anteprojeto/Cursos/Editais/Provas → Mestrado; o resto → Geral). A aba **Estudar** ganhou o painel “Por área” (hoje × últimos 7 dias) e as **Análises** respeitam o filtro escolhido (persistido em `estudo_area` e na URL via `?area=`). Novo campo de estado `S.areaSel` + helpers `areaDoAssunto`/`filtraPorArea` em `public/js/estudo/dados.js`.
+- **Tempo › aba Metas é a principal:** a barra começa em **Metas** e entrar direto na página (`/tempo`, sem hash) já abre nela — antes caía em “Hoje”. Ordem das abas ajustada (`config.js`) e padrão de estado vira `"metas"` (`estado.js`, ainda memorizando a última aba usada).
+- **Tarefas sem tipo:** a aba **Manutenção** agora avisa quantas estão sem tipo (no resumo e no chip **“Sem tipo (N)”**), filtra só elas, e oferece o painel **“Classificar N tarefa(s)”**: escolha um tipo e aplique a todas de uma vez (envios em lotes de 3, atualizando na hora).
+- **Prints das sugestões visualizáveis:** clicar numa miniatura de print no cartão de sugestão abre o **visualizador leve** (`<dialog>`): imagem grande, navegação ‹ › quando há vários prints, fecha com ✕, Esc ou clique fora. Antes era só link cru para o arquivo.
+- **Layout da meta semanal (Pedal):** checkbox “Meta exclusiva em km” alinhado verticalmente com o rótulo (nova regra global `.chk-linha`) e o botão **“Usar sugestão”** ganhou caixa destacada com fundo e espaçamento maior — não fica mais colado no “Salvar meta exclusiva”.
+- **Metas estilo leitura no Pedal:** nova aba **Metas** (entre Análises e o resto) com os cartões **Meta do mês** e **Meta do ano** iguais aos da Leitura (realizado × meta, ritmo necessário × seu ritmo, projeção e “faltam X”), além do editor com sugestão pelas últimas 4 semanas fechadas. Suporte em `limpaPedal`/`POST /api/pedal/meta` para **`mesKm` e `anoKm`**.
+- **Foco corrigido (0 sessões de estudo):** dois problemas — a contagem das “últimas 7 sessões” excluía o dia corrente (quem estudou só hoje mostrava 0) e a página carregava dados potencialmente velhos: agora inclui hoje e pede **`?fresco=1`** na primeira carga e no botão Atualizar.
+- **Saldo da semana sem corte:** no Tempo › Hoje, as etiquetas (“Abaixo da meta · faltam 1h44 · recupera ≈ …”) quebram linha dentro do cartão em telas estreitas em vez de estourarem para fora da tela.
+- **Tela com sugestão de limite:** Ajustes › Tela ganhou o bloco **“Sugestão das últimas 4 semanas”**, que propõe um teto **decrescente** (média registrada −10%, degraus de 5 min) com o botão **“Usar como limite”** (função `aplicarLimiteTela`, ação `telaLimit`).
+- **Livro com páginas/dia:** a meta por livro agora tem o campo **“Ritmo desejado (páginas/dia)”**; com ele, o cartão do livro passa a mostrar a **data prevista de término** (≈ X dias) recalculada sozinha conforme você registra leitura. Guardado em `livros[id].paginasDia` (validado até 1000).
+- **Concluir todas as sugestões:** botão **“✔ Concluir todas”** na barra de ferramentas das Sugestões (com confirmação), marcando todas as ativas como concluídas de uma vez.
+- Docs: README atualizado (novas abas de Estudo/Pedal). Service Worker atualizado para **v140** (lista de pré-cache regenerada, inclui `/js/pedal/abas/metas.js` e `/js/estudo/abas/metas.js`). Testes seguem passando (12/13 no Node 18 deste ambiente; `ordem-core.test.mjs` exige Node ≥ 20).
+
 ### V119 · Ritmo, dívidas e projeções: motivação em todas as áreas (13/12/2026)
 
 - **Tempo › Saldo da semana:** cada categoria mostra quanto precisa recuperar por dia para fechar a meta semanal — as diárias ganham "faltam X · recupera ≈ Y/dia" e as semanas livres ("distribuição livre") passam a dizer "recupera ≈ Y/dia até domingo". É o mesmo estilo de conta que a Leitura já usava.

@@ -3,6 +3,7 @@ import { telaAnalises } from "./abas/analises.js";
 import { telaAssuntos } from "./abas/assuntos.js";
 import { telaEstudar } from "./abas/estudar.js";
 import { telaPlano } from "./abas/plano.js";
+import { telaMetas } from "./abas/metas.js";
 import { carregaMeta } from "./acoes.js";
 import { restaurarSimulado } from "./cronometro.js";
 import { lerCache } from "./cache.js";
@@ -19,7 +20,7 @@ import { habilitarNavegacaoAbas } from "../lib/abas-teclado.js";
 {
   const hRaw = String(location.hash || "").replace(/^#/, "");
   const [h0, qs] = hRaw.split("?");
-  if (["estudar", "assuntos", "plano", "analises"].includes(h0)) S.aba = h0;
+  if (["estudar", "assuntos", "plano", "analises", "metas"].includes(h0)) S.aba = h0;
   // filtros/janelas: a URL manda quando presente; senão usa o que ficou guardado neste aparelho
   try {
     const q = new URLSearchParams(qs || "");
@@ -30,6 +31,9 @@ import { habilitarNavegacaoAbas } from "../lib/abas-teclado.js";
     else { const j = localStorage.getItem("estudo_janela_analises"); if (j !== null) { const v = Number(j); if (janOk.includes(v)) S.janAn = v; } }
     if (q.has("tipo")) { const t0 = q.get("tipo"); if (t0) S.tipoSel = t0; }
     else { const t0 = localStorage.getItem("estudo_tipo"); if (t0) S.tipoSel = t0; }
+    // V120: área de estudo (Geral / Inglês / Mestrado / Todas)
+    if (q.has("area")) { const a0 = q.get("area"); if (a0) S.areaSel = a0; }
+    else { const a0 = localStorage.getItem("estudo_area"); if (a0) S.areaSel = a0; }
   } catch {}
 }
 
@@ -41,9 +45,9 @@ function render() {
   $("data").textContent = new Date(D.hoje + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   const pend = pendentesRev().length;
   $("resumo").textContent = `${hm(IDX.dia[D.hoje] || 0)} hoje · ${pend ? plural(pend, "revisão pendente", "revisões pendentes") : "sem revisões pendentes"}`;
-  for (const [id, nome] of [["t-estudar", "estudar"], ["t-assuntos", "assuntos"], ["t-plano", "plano"], ["t-analises", "analises"]]) $(id).setAttribute("aria-selected", S.aba === nome);
+  for (const [id, nome] of [["t-estudar", "estudar"], ["t-assuntos", "assuntos"], ["t-plano", "plano"], ["t-analises", "analises"], ["t-metas", "metas"]]) $(id).setAttribute("aria-selected", S.aba === nome);
   $("t-plano").textContent = pend ? `Plano · ${pend}` : "Plano";
-  $("app").replaceChildren(...(S.aba === "estudar" ? telaEstudar() : S.aba === "assuntos" ? telaAssuntos() : S.aba === "analises" ? telaAnalises() : telaPlano()).flat().filter(Boolean));
+  $("app").replaceChildren(...(S.aba === "estudar" ? telaEstudar() : S.aba === "assuntos" ? telaAssuntos() : S.aba === "analises" ? telaAnalises() : S.aba === "metas" ? telaMetas() : telaPlano()).flat().filter(Boolean));
   if (S.destacarAssunto) { // destaca e rola até o assunto recém-aberto pelas Análises
     const el = $("app").querySelector(`[data-asid="${S.destacarAssunto}"]`);
     if (el) { el.classList.add("destacado"); el.scrollIntoView({ behavior: "smooth", block: "center" }); }
@@ -59,6 +63,7 @@ $("t-estudar").onclick = () => { try { history.replaceState(null, "", "#estudar"
 $("t-assuntos").onclick = () => { try { history.replaceState(null, "", "#assuntos"); } catch {} irAba("assuntos"); };
 $("t-plano").onclick = () => { try { history.replaceState(null, "", "#plano"); } catch {} irAba("plano"); };
 $("t-analises").onclick = () => { try { history.replaceState(null, "", "#analises"); } catch {} irAba("analises"); };
+$("t-metas").onclick = () => { try { history.replaceState(null, "", "#metas"); } catch {} irAba("metas"); };
 habilitarNavegacaoAbas();
 $("recarregar").onclick = () => { if (!S.logado) return; mostrarErro(null); carregar(true); };
 $("sair").onclick = sair;

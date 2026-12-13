@@ -1,7 +1,7 @@
 // Aba Análises: janela de 14/30/90 dias ou tudo, com um cartão por assunto.
 import { cardDes } from "./desempenho.js";
 import { COR_STATUS, DSEM, JANELAS, STATUS } from "../config.js";
-import { assuntoPor, corMateria, dia10, pendentesRev, sequencia } from "../dados.js";
+import { assuntoPor, corMateria, dia10, pendentesRev, sequencia, filtraPorArea } from "../dados.js";
 import { D, IDX, S, anunciar, renderizar } from "../estado.js";
 import { regua, stat, sub, tag } from "../ui.js";
 import { mediana } from "../../lib/estat.js";
@@ -13,7 +13,11 @@ import { NO_DIA, caixaResumo } from "../../lib/resumo.js";
 import { baixarArquivo } from "../../lib/exportar.js";
 // Dados da janela escolhida, calculados uma vez e usados por todos os cartões.
 function contextoAnalise() {
-  const fim = D.hoje, todas = D.sessoes.filter((s) => dia10(s) <= fim);
+  const fim = D.hoje;
+  // V120: a janela inteira respeita a área escolhida (Geral/Inglês/Mestrado/Todas)
+  const amap = Object.fromEntries(D.assuntos.map((a) => [a.id, a]));
+  const todasA = D.sessoes.filter((s) => dia10(s) <= fim);
+  const todas = filtraPorArea(todasA, amap);
   const primeira = todas.reduce((m, s) => (dia10(s) < m ? dia10(s) : m), fim);
   const ini = S.janAn > 0 ? somaDias(fim, -(S.janAn - 1)) : primeira, nDias = Math.max(1, dias(ini, fim) + 1);
   const ss = todas.filter((s) => dia10(s) >= ini);

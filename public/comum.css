@@ -527,3 +527,11 @@ html.modo-calmo *,html.modo-calmo *::before,html.modo-calmo *::after{animation:n
 .per-dois{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
 .per-topo{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 @media (max-width:520px){.per-dois{grid-template-columns:1fr}}
+
+/* ===== V120 — adições ===== */
+/* linha de checkbox alinhada (ex.: meta exclusiva em km do Pedal e afins) */
+.chk-linha{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.chk-linha input[type=checkbox]{width:20px;height:20px;flex:none;margin:0;accent-color:var(--primary)}
+/* barra superior sempre rolável: nunca corta rótulos nas extremidades em telas intermediárias */
+.produtos{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.produtos::-webkit-scrollbar{display:none}

@@ -35,6 +35,7 @@
   <nav role="tablist">
     <button role="tab" id="t-hoje" aria-controls="app" aria-selected="true">Hoje</button>
     <button role="tab" id="t-analises" aria-controls="app" aria-selected="false">Análises</button>
+    <button role="tab" id="t-metas" aria-controls="app" aria-selected="false">Metas</button>
   </nav>
   <div id="erro"></div>
 
@@ -96,6 +97,11 @@
   <!-- Aba Análises: todo o conteúdo vem do JS (chips de janela, números, gráficos, resumo) -->
   <div id="p-analises" role="tabpanel" aria-label="Conteúdo da aba Análises" hidden>
     <div id="pedal-analises"></div>
+  </div>
+
+  <!-- Aba Metas (V120): metas de volume por mês e ano -->
+  <div id="p-metas" role="tabpanel" aria-label="Conteúdo da aba Metas" hidden>
+    <div id="pedal-metas"></div>
   </div>
 
   <div class="rodape">

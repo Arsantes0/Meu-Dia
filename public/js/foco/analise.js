@@ -69,9 +69,10 @@ function metricasLeitura(dados, hoje) {
 function metricasEstudo(dados, hoje) {
   const es = dados.estudo || {};
   const sess = es.sessoes || [];
-  const fimDia = somaDias(hoje, -1); // só dias fechados (ver nota em metricasTempo)
-  const ult7 = somaDias(fimDia, -6);
-  const fez7 = sess.filter((s) => s.data >= ult7 && s.data <= fimDia).length;
+  const fimDia = somaDias(hoje, -1); // referência de "dia fechado" (minutos e projeções usam este corte)
+  // V120: a contagem das últimas 7 sessões inclui o dia corrente — antes, quem estudou apenas hoje via "0 sessões".
+  const ult7 = somaDias(hoje, -6);
+  const fez7 = sess.filter((s) => s.data >= ult7 && s.data <= hoje).length;
   const pend = (es.assuntos || []).filter((a) => a.prox && a.prox <= hoje).length; // prazos seguem comparados ao dia real
   const ini30 = somaDias(fimDia, -29);
   const totalMin30 = sess.filter((s) => s.data >= ini30 && s.data <= fimDia).reduce((t, s) => t + num(s.minutos), 0);
@@ -87,7 +88,7 @@ function metricasEstudo(dados, hoje) {
   const matOrdenada = Object.entries(porMateria).sort((a, b) => b[1] - a[1]);
   // semana × semana anterior + meta semanal espelhada do Tempo (meta diária × 7)
   const min7 = sess.filter((s) => s.data >= ult7 && s.data <= fimDia).reduce((t, s) => t + num(s.minutos), 0);
-  const feAnt = sess.filter((s) => s.data >= somaDias(fimDia, -13) && s.data <= somaDias(fimDia, -7)).length;
+  const feAnt = sess.filter((s) => s.data >= somaDias(hoje, -13) && s.data <= somaDias(hoje, -7)).length;
   const deltaSess = feAnt > 0 ? Math.round(((fez7 - feAnt) / feAnt) * 100) : null;
   const refEst = metaSemana(dados.tempo && dados.tempo.config, "Estudo"); // respeita folgas, exceções e metas semanais
   const metaSemanaMin = !refEst ? null : (refEst.modo === "vezes" ? refEst.vezes * refEst.minPorVez : refEst.minSemana) || null;

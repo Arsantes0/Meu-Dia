@@ -142,7 +142,7 @@ export async function telaAnalises() {
         h("button", { type: "button", class: "btn sec peq", "aria-label": "Aumentar 5 km", onclick: () => ajustaMetaKmLocal(5) }, "+5"),
       ),
     ) : null,
-    mostrarEditor && sugestaoKm > 0 ? h("div", { class: "mut", style: "margin-top:6px;font-size:.9rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap" },
+    mostrarEditor && sugestaoKm > 0 ? h("div", { class: "mut", style: "margin-top:10px;padding:8px 10px;background:var(--subtle);border-radius:var(--r-ctl,12px);font-size:.9rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap" },
       h("span", {}, `Sugestão: ${km1(sugestaoKm)} km/semana (média das últimas ${fechado4.length} semanas fechadas)`),
       h("button", { type: "button", class: "btn sec peq", onclick: usaSugestaoLocal }, "Usar sugestão"),
     ) : null,

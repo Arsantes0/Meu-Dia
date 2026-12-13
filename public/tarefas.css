@@ -141,3 +141,13 @@ details.sug{margin-top:var(--e2)}
 .imp-ant{position:absolute;left:0;right:0;height:2px;background:var(--mute);z-index:1}
 .imp-comp{margin:0;font-size:var(--fs-sm)}
 .imp-leg{margin:0;font-size:var(--fs-xs);color:var(--mute)}
+
+/* visualizador de prints das sugestões (lightbox nativo com <dialog>) */
+dialog.sug-luz{width:min(92vw,880px);max-height:92dvh;padding:0;border:0;border-radius:var(--r-card,16px);background:transparent;color:var(--ink);overflow:visible}
+dialog.sug-luz::backdrop{background:color-mix(in srgb,var(--ink) 72%,transparent)}
+dialog.sug-luz img{display:block;width:100%;height:auto;max-height:calc(92dvh - 64px);object-fit:contain;border-radius:var(--r-card,16px);background:var(--card)}
+dialog.sug-luz .sug-luz-nav{display:flex;align-items:center;justify-content:center;gap:var(--e2);padding:10px 0}
+dialog.sug-luz .sug-luz-count{text-align:center;font-size:.85rem;color:var(--mute);padding-top:6px}
+dialog.sug-luz button.sug-luz-x{position:absolute;top:6px;right:6px;min-height:0;min-width:40px;height:40px;padding:0;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:rgba(10,14,20,.55);color:#fff;font-size:1rem;line-height:1;cursor:pointer;z-index:2;display:flex;align-items:center;justify-content:center}
+dialog.sug-luz[open]{animation:sug-luz-in 160ms ease-out both}
+@keyframes sug-luz-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}

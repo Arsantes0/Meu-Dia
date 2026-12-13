@@ -48,11 +48,13 @@ async function getJSON(url, ms = 9000) {
 async function carregar(opcoes) {
   if (_carregando) return;
   _carregando = true;
+  const FRESCA = Boolean(opcoes && opcoes.fresco);
+  const comFresco = (u) => (FRESCA && !u.includes("fresco=")) ? u + (u.includes("?") ? "&" : "?") + "fresco=1" : u;
   const todas = [
-    ["tempo", () => getJSON("/api/tudo")],
-    ["estudo", () => getJSON("/api/estudo")],
-    ["tarefas", () => getJSON("/api/tarefas/dados?fresco=1")],
-    ["pedal", () => getJSON("/api/pedal")],
+    ["tempo", () => getJSON(comFresco("/api/tudo"))],
+    ["estudo", () => getJSON(comFresco("/api/estudo"))],
+    ["tarefas", () => getJSON(comFresco("/api/tarefas/dados?fresco=1"))],
+    ["pedal", () => getJSON(comFresco("/api/pedal"))],
   ];
   const fontes = (opcoes && opcoes.somente)
     ? todas.filter(([k]) => opcoes.somente.includes(k))
@@ -578,7 +580,7 @@ function renderizar() {
 }
 
 // ===== Eventos =====
-$("recarregar")?.addEventListener("click", () => { if (S.logado) carregar(); });
+$("recarregar")?.addEventListener("click", () => { if (S.logado) carregar({ fresco: true }); });
 $("sair")?.addEventListener("click", () => sair());
 // Revalida ao voltar para a aba, em navegação de volta (bfcache) e mantém vivo enquanto aberto
 document.addEventListener("visibilitychange", () => {
@@ -593,4 +595,4 @@ setInterval(() => {
 
 // ===== Boot =====
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
-carregar();
+carregar({ fresco: true }); // primeira carga pede dados frescos ao servidor

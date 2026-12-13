@@ -137,7 +137,7 @@ export function limpaLeitura(l, estrito = true) {
   const ent = l.livros && typeof l.livros === "object" && !Array.isArray(l.livros) ? Object.entries(l.livros) : [];
   for (const [id, m] of ent) {
     if (!ID_RE.test(id) || !m || typeof m !== "object" || !dataOk(m.inicio) || !dataOk(m.fim) || m.fim < m.inicio) { erro("Meta de livro inválida"); continue; }
-    livros[id] = { inicio: m.inicio, fim: m.fim };
+    livros[id] = { inicio: m.inicio, fim: m.fim, ...(Number.isInteger(m.paginasDia) && m.paginasDia >= 1 && m.paginasDia <= 1000 ? { paginasDia: m.paginasDia } : {}) };
   }
   if (Object.keys(livros).length) out.livros = livros;
   return out;
@@ -167,7 +167,7 @@ export function limpaPeriodo(pe, estrito = true) {
 export function limpaPedal(pd_, estrito = true) {
   const out = {}, erro = (m) => { if (estrito) throw new HttpErr(400, m); };
   if (!pd_ || typeof pd_ !== "object" || Array.isArray(pd_)) { erro("Metas de pedal inválidas"); return out; }
-  for (const [k, nome] of [["semanaKm", "semanal (km)"], ["mesKm", "mensal (km)"]]) {
+  for (const [k, nome] of [["semanaKm", "semanal (km)"], ["mesKm", "mensal (km)"], ["anoKm", "anual (km)"]]) {
     if (pd_[k] == null || pd_[k] === "") continue;
     const n = num(pd_[k]);
     if (!Number.isFinite(n) || n <= 0 || n > 5000) { erro("Meta " + nome + " inválida"); continue; }

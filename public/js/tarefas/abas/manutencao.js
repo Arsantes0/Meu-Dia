@@ -1,9 +1,9 @@
 // Aba Manutenção: tarefas de ciclo longo, filtros e cadastro de nova tarefa.
 import { concluir, desfazer } from "../acoes.js";
-import { EM_BREVE, MIN_MANUT, PERIODOS, R } from "../config.js";
+import { EM_BREVE, MIN_MANUT, PERIODOS, R, TIPOS_SUGERIDOS } from "../config.js";
 import { atrasada, ehManut, emBreve, feitaHoje, rotuloRepete, situacao, troca, tiposFormulario } from "../dados.js";
 import { btnEditar, chipsComodos, formEditar, listaComodos } from "../edicao.js";
-import { D, S, renderizar } from "../estado.js";
+import { D, S, anunciar, renderizar } from "../estado.js";
 import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "../sync.js";
 import { btnDia, btnPular, btnPrioridade, campo, campoDataRapida } from "../ui.js";
 import { dias, somaDias } from "../../lib/datas.js";
@@ -31,17 +31,57 @@ function painel(lista) {
     h("div", { class: "regua", "aria-hidden": "true" }, h("i", { "data-w": pct || 0 })));
 }
 
+// Classificação em lote das tarefas sem tipo (V120): aplica o tipo escolhido de uma vez em todas elas.
+function painelClassificarSemTipo() {
+  const sem = D.tarefas.filter((t) => !t.tipo);
+  if (!sem.length) return null;
+  const tiposUnicos = [...new Set([...TIPOS_SUGERIDOS, ...tiposFormulario()])];
+  const sel = h("select", { "aria-label": "Tipo para aplicar às tarefas sem tipo" },
+    tiposUnicos.map((x, i) => h("option", { value: x, selected: i === 0 ? "" : false }, x)));
+  const prog = h("span", { class: "mut" }, "");
+  const btn = h("button", { class: "btn peq", type: "button" }, `Classificar ${sem.length} tarefa(s)`);
+  btn.onclick = async () => {
+    if (btn.disabled) return;
+    const tipo = sel.value;
+    btn.disabled = true;
+    prog.textContent = "Aplicando…";
+    inicioGravacao();
+    let feitos = 0, falhas = 0;
+    for (let i = 0; i < sem.length; i += 3) {
+      const lote = sem.slice(i, i + 3);
+      await Promise.all(lote.map(async (t) => {
+        try {
+          await chamar(R + "/editar", { id: t.id, tipo });
+          troca(t.id, { ...t, tipo });
+          feitos++;
+        } catch { falhas++; }
+      }));
+      prog.textContent = `Aplicando… ${Math.min(feitos + falhas, sem.length)}/${sem.length}`;
+    }
+    fimGravacao();
+    S.recarregar = true;
+    renderizar();
+    if (falhas) mostrarErro(`Classifiquei ${feitos} tarefa(s); ${falhas} não salvou agora.`);
+    else anunciar(`${feitos} tarefa(s) classificada(s) como “${tipo}”.`);
+  };
+  return h("div", { class: "painel", style: "padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap" },
+    h("span", { class: "mut" }, `🏷️ ${plural(sem.length, "tarefa sem tipo", "tarefas sem tipo")}:`),
+    sel, btn, prog);
+}
+
 export function telaManutencao() {
   const rec = baseTarefas().filter(ehManut);
-  const tipos = ["Todas", ...tiposFormulario()];
-  if (!tipos.includes(S.tipoFiltro)) S.tipoFiltro = "Todas";
-  const doTipo = rec.filter((t) => S.tipoFiltro === "Todas" || t.tipo === S.tipoFiltro);
+  const SEM_TIPO = "__sem_tipo__";
+  const nSemTipo = D.tarefas.filter((t) => !t.tipo).length;
+  const chipsTipo = [["Todas", "Todas"], ...tiposFormulario().map((x) => [x, x]), ...(nSemTipo ? [[SEM_TIPO, `Sem tipo (${nSemTipo})`]] : [])];
+  if (!chipsTipo.some(([v]) => v === S.tipoFiltro)) S.tipoFiltro = "Todas";
+  const doTipo = rec.filter((t) => (S.tipoFiltro === "Todas" ? true : S.tipoFiltro === SEM_TIPO ? !t.tipo : t.tipo === S.tipoFiltro));
   const filtroSit = FILTROS_SIT.find(([n]) => n === S.sitFiltro)[1];
   const lista = doTipo.filter((t) => filtroSit(t) || t.id === S.editId).map((t) => ({ t, s: situacao(t) }))
     .sort((a, b) => (a.s.restantes ?? 1e9) - (b.s.restantes ?? 1e9));
   const atrasadas = rec.filter(atrasada).length;
   const nunca = rec.filter((t) => !t.ultima).length;
-  $("resumo").textContent = `${rec.length} tarefas de manutenção · ${atrasadas ? plural(atrasadas, "pendente", "pendentes") : "nenhuma pendente"}` + (nunca ? ` · ${nunca} nunca feitas` : "");
+  $("resumo").textContent = `${rec.length} tarefas de manutenção · ${atrasadas ? plural(atrasadas, "pendente", "pendentes") : "nenhuma pendente"}` + (nunca ? ` · ${nunca} nunca feitas` : "") + (() => { const n = rec.filter((t) => !t.tipo).length; return n ? ` · ${plural(n, "tarefa sem tipo", "tarefas sem tipo")}` : ""; })();
 
   const chips = (rotulo, opcoes, atual, escolher) => [h("div", { class: "filtro" }, rotulo),
     h("div", { class: "chips", role: "group", "aria-label": rotulo }, opcoes.map(([valor, texto]) => h("button", { class: "chip", "aria-pressed": String(valor === atual), onclick: () => { escolher(valor); renderizar(); } }, texto)))];
@@ -64,8 +104,9 @@ export function telaManutencao() {
         btnEditar(t)));
   });
   return [painel(doTipo),
-    ...chips("Tipo", tipos.map((x) => [x, x]), S.tipoFiltro, (v) => { S.tipoFiltro = v; }),
+    ...chips("Tipo", chipsTipo, S.tipoFiltro, (v) => { S.tipoFiltro = v; }),
     ...chips("Situação", FILTROS_SIT.map(([n, f]) => [n, `${n} (${doTipo.filter(f).length})`]), S.sitFiltro, (v) => { S.sitFiltro = v; }),
+    painelClassificarSemTipo(),
     ...(itens.length ? itens : [h("p", { class: "vazio" }, "Nenhuma tarefa com esses filtros.")])];
 }
 

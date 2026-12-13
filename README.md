@@ -36,8 +36,8 @@ Banheiro, Lavanderia, Quintal, Garagem, Varanda, mais os que já existem na base
 Para trocar o nome do tipo, mude `TIPO` em `public/js/casa/main.js`.
 
 ## Estudo (/estudo)
-Página com quatro abas: **Estudar** (cronômetro, registro manual, últimos 7 dias, tempo por matéria), **Assuntos** (progresso por matéria e por status),
-**Plano** (revisões pendentes, calendário de 14 dias e prazos com o ritmo necessário) e **Análises** (janela de 14/30/90 dias ou tudo: tempo total, média, dias ativos,
+Página com cinco abas: **Estudar** (cronômetro, registro manual, últimos 7 dias, tempo por matéria — com filtro por **área**: Geral, Inglês e Mestrado), **Assuntos** (progresso por matéria e por status),
+**Plano** (revisões pendentes, calendário de 14 dias e prazos com o ritmo necessário), **Metas** (meta do dia, metas semanais por matéria e acompanhamento do mestrado) e **Análises** (janela de 14/30/90 dias ou tudo: tempo total, média, dias ativos,
 sequências, evolução das últimas 8 semanas, tempo por matéria, média por dia da semana, assuntos mais estudados e parados, revisões e metas de tempo). Usa **duas bases novas** no Notion, ligadas à mesma integração.
 
 **Base "Estudo — Assuntos"** (guarde o ID em `DB_ESTUDO_ASSUNTOS`):
@@ -77,9 +77,12 @@ Deslocamento, Competição), `Distância (km)` (número), `Duração (min)` (nú
 `Cadência média (rpm)`, `Elevação (m)`, `Bicicleta` (texto), `Percepção` (select: escala de 1 a 10) e `Notas` (texto).
 
 O formulário fica na aba "Hoje" da própria página: cria via `POST /api/pedal`, edita com `PATCH /api/pedal` e apaga arquivando
-(`DELETE /api/pedal`). A meta semanal (km) e a meta de minutos ficam na configuração geral (linha `__config__`, campos
-`pedal.semanaKm` e `pedal.semanaMin`), configuráveis pela rota `POST /api/pedal/meta`. As Análises mostram evolução semanal,
-ritmo por tipo de pedal, percepção, recordes e consistência — sempre ignorando dias sem registro nas médias.
+(`DELETE /api/pedal`). A página tem três abas: **Hoje**, **Análises** e **Metas**. As metas ficam na configuração geral (linha
+`__config__`) e são configuráveis pela rota `POST /api/pedal/meta`: semanais (`pedal.semanaKm` em km e `pedal.semanaMin` em minutos,
+que espelha a meta de Atividade física do Tempo) e as novas metas de volume do mês e do ano (`pedal.mesKm` e `pedal.anoKm`), com
+sugestão pelas últimas 4 semanas fechadas e cartões estilo Leitura na aba **Metas** (realizado × meta, ritmo necessário × seu ritmo,
+projeção e quanto falta). As Análises mostram evolução semanal, ritmo por tipo de pedal, percepção, recordes e consistência — sempre
+ignorando dias sem registro nas médias.
 
 ## Foco (/foco)
 

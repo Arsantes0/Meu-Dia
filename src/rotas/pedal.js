@@ -147,7 +147,14 @@ export async function rotasPedal(c) {
   if (req.method === "POST" && rota === "/api/pedal/meta") {
     const b = await corpo(req);
     const cfg = (await lerConfig(env).catch(() => null)) || {};
-    const pd_ = limpaPedal({ semanaKm: b.semanaKm, semanaMin: b.semanaMin }, false);
+    const cur = cfg.pedal || {};
+    // V120: aceita também metas de mês e ano; o que não vier é preservado do estado atual
+    const pd_ = limpaPedal({
+      semanaKm: b.semanaKm !== undefined ? b.semanaKm : cur.semanaKm,
+      semanaMin: b.semanaMin !== undefined ? b.semanaMin : cur.semanaMin,
+      mesKm: b.mesKm !== undefined ? b.mesKm : cur.mesKm,
+      anoKm: b.anoKm !== undefined ? b.anoKm : cur.anoKm,
+    }, false);
     // Valor zero/vazio significa "remover a meta exclusiva" (volta a seguir a meta do Tempo)
     const limparExclusiva = b.semanaKm !== undefined && !(Number(b.semanaKm) > 0);
     if (!Object.keys(pd_).length && !limparExclusiva) throw new HttpErr(400, "Nenhuma meta válida informada");

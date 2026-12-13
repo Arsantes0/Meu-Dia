@@ -1,6 +1,7 @@
 // Página Pedal: desenha a aba atual e liga os eventos. Ponto de entrada (módulo).
 import { telaHoje } from "./abas/hoje.js";
 import { telaAnalises } from "./abas/analises.js";
+import { telaMetas } from "./abas/metas.js";
 import { iniciarFormPedal } from "./formulario.js";
 import { lerCache } from "./cache.js";
 import { D, S, hooks, renderizar } from "./estado.js";
@@ -33,11 +34,15 @@ function render() {
     : "Nenhum pedal registrado ainda";
 
   // Abas
-  for (const [id, k] of [["t-hoje", "hoje"], ["t-analises", "analises"]]) $(id)?.setAttribute("aria-selected", String(S.aba === k));
-  const pHoje = $("p-hoje"), pAna = $("p-analises");
+  for (const [id, k] of [["t-hoje", "hoje"], ["t-analises", "analises"], ["t-metas", "metas"]]) $(id)?.setAttribute("aria-selected", String(S.aba === k));
+  const pHoje = $("p-hoje"), pAna = $("p-analises"), pMetas = $("p-metas");
   if (pHoje) pHoje.hidden = S.aba !== "hoje";
   if (pAna) pAna.hidden = S.aba !== "analises";
-  if (S.aba === "hoje") {
+  if (pMetas) pMetas.hidden = S.aba !== "metas";
+  if (S.aba === "metas") {
+    const alvo = $("pedal-metas");
+    if (alvo) alvo.replaceChildren(...telaMetas());
+  } else if (S.aba === "hoje") {
     const alvo = $("pedal-hoje");
     if (alvo) alvo.replaceChildren(...telaHoje());
   } else {
@@ -60,6 +65,7 @@ function render() {
 function atualizaHash() { try { history.replaceState(null, "", "#" + S.aba + (S.aba === "analises" && S.janAn ? "?janela=" + S.janAn : "")); } catch {} }
 $("t-hoje")?.addEventListener("click", () => { S.aba = "hoje"; atualizaHash(); renderizar(); });
 $("t-analises")?.addEventListener("click", () => { S.aba = "analises"; atualizaHash(); renderizar(); });
+$("t-metas")?.addEventListener("click", () => { S.aba = "metas"; atualizaHash(); renderizar(); });
 habilitarNavegacaoAbas();
 $("recarregar")?.addEventListener("click", () => { if (S.logado) carregar(true); });
 $("sair")?.addEventListener("click", () => sair());
@@ -70,7 +76,7 @@ iniciarFormPedal();
 D.hoje = hojeBR();
 { // Abas/janela via URL (#analises?janela=90), com fallback no que ficou guardado neste aparelho
   const [h0, qs] = String(location.hash || "").replace(/^#/, "").split("?");
-  if (["hoje", "analises"].includes(h0)) S.aba = h0;
+  if (["hoje", "analises", "metas"].includes(h0)) S.aba = h0;
   try {
     const q = new URLSearchParams(qs || "");
     const janOk = [7, 30, 90, 0];

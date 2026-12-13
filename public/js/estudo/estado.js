@@ -2,7 +2,7 @@
 export const D = { hoje: "", assuntos: [], sessoes: [] };   // dados vindos do servidor
 export const IDX = { dia: {}, assunto: {} };                // minutos por dia e por assunto (veja indexa())
 export const S = {                                          // estado da tela e do carregamento
-  aba: "estudar", filtro: "Todos", editId: null, selAssunto: "", tipoSel: "Estudo", metaDia: 60,
+  aba: "estudar", filtro: "Todos", editId: null, selAssunto: "", tipoSel: "Estudo", areaSel: "Todas", metaDia: 60,
   avalId: null,        // assunto cuja avaliação de revisão está aberta
   buscarAssunto: "",   // busca textual na aba Assuntos
   destacarAssunto: null, // assunto recém-aberto pelas Análises (destaque + rolagem)

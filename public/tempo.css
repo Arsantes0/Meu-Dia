@@ -293,3 +293,8 @@ details.saldo summary{margin:0;font-size:.9rem}
 .imp-tempo .it-delta{font-weight:var(--fw-semibold)}
 .imp-tempo .it-delta.sobe{color:var(--ok-ink)}
 .imp-tempo .it-delta.desce{color:var(--warn-ink)}
+
+/* V120: saldo da semana — quebra suave em vez de cortar/estourar para fora da tela */
+.saldo-bloco .row,.saldo .row{flex-wrap:wrap}
+.saldo-bloco .row>span,.saldo .row>span{min-width:0}
+.saldo-bloco .pill,.saldo .pill{max-width:100%;white-space:normal;line-height:1.25}
