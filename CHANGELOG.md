@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V113 · Horas nos Ajustes + sugestão explicada (12/12/2026)
+
+Dois pedidos para a aba Ajustes (Tempo):
+
+- **Horas nos campos de tempo**: “Quantos minutos por vez” e o alvo da semana livre aceitam agora formatos como `1h20`, `1h`, `3h` ou `1:20` (normalizados para minutos ao sair do campo; prévia mostra a conversão, ex.: “1h20” = 80 min). O valor salvo continua sendo minutos — nenhuma estrutura muda. Hints novos sob cada campo.
+- **Sugestão transparente**: além do resumo das últimas 4 semanas (total registrado, dias ativos, faixa de datas), o bloco passa a dizer o que aconteceria (“No ritmo atual: ≈ X min/semana”) e traz um **plano de progressão opcional** quando a meta sugerida ≥ 60 min/semana — 4 degraus semanais começando ~40% abaixo até a meta cheia. Para metas leves, a nota orienta começar direto pelo valor cheio.
+- Nota técnica: um teste de lógica capturou um erro sutil meu na expressão de parsing (`min?` sem grupo virava exigência literal de “mi”) — corrigido para `(?:min)?`. Suíte geral intacta.
+- Service Worker atualizado para **v133**.
+
 ### V112 · Pomodoro corrigido + Foco mais acionável (12/12/2026)
 
 Dois pedidos recebidos depois da V111.

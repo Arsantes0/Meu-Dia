@@ -8,7 +8,7 @@ import { ls } from "../lib/ls.js";
 import { cfgPayload } from "./metas.js";
 import { $ } from "../lib/dom.js";
 import { porDia, soma } from "./dados.js";
-import { addDias, hojeStr } from "./datas.js";
+import { addDias, hojeStr, rotulo } from "./datas.js";
 
 export function aplicarConfig(c) {
   if (!c) return;
@@ -17,18 +17,20 @@ export function aplicarConfig(c) {
 }
 // Texto de apoio de cada meta e visibilidade das exceções por dia (não se aplicam a metas semanais)
 export function textoMeta(i) {
-  const c = CATS[i], m = Number($("m" + i).value) || 0, f = c === "Tela" ? 0 : Number($("f" + i)?.value) || 0;
+  const c = CATS[i], rawM = $("m" + i)?.value ?? "", m = parseMinutos(rawM) || 0, f = c === "Tela" ? 0 : Number($("f" + i)?.value) || 0;
   const prod = c !== "Tela";
   const slEl = $("sl" + i);
-  const lv = (prod && slEl && slEl.value) ? (Number(slEl.value) || 0) : 0;
+  const lv = (prod && slEl && slEl.value) ? (parseMinutos(slEl.value) || 0) : 0;
   const txt = c === "Tela" ? (m > 0 ? `${fmt(m)} min como limite máx.` : "—")
     : lv > 0 ? `semana livre · alvo de ${fmt(lv)} min na semana`
     : (m > 0 ? (f ? `mín. ${fmt(m)} por vez · ${f}× por semana` : `${fmt(m)} min por dia`) : "—");
   const mf = $("mf" + i); if (mf) mf.textContent = txt;
   const pv = $("pv" + i);
-  if (pv) pv.textContent = lv > 0 ? `= ${fmt(lv)} min/semana — distribuição livre, sem exigência por dia`
+  const basePrev = lv > 0 ? `= ${fmt(lv)} min/semana — distribuição livre, sem exigência por dia`
     : !m ? "Informe os minutos para ver a prévia."
     : (c === "Tela" ? `= limite de ${fmt(m)} min por dia` : (f > 0 ? `= ${fmt(m * f)} min/semana (${f}× ${fmt(m)} min)` : `= ${fmt(m * 7)} min/semana (${fmt(m)} min por dia)`));
+  const lido = /\d\s*[hH:]/.test(rawM) ? parseMinutos(rawM) : null;
+  if (pv) pv.textContent = basePrev + (lido != null ? ` · “${rawM.trim()}” = ${lido} min` : "");
   const dc = $("dc" + i); if (dc) dc.hidden = f > 0 || lv > 0;
   const box = document.getElementById("ritmo-" + i);
   if (box) box.querySelectorAll("[data-ritmo]").forEach((b) => {
@@ -54,7 +56,7 @@ export function montarAjustes() {
     const frequencia = prod ? `<div class="guia-sub" id="freq-${i}"${f === 0 ? " hidden" : ""}><span class="guia-hint">Quantas vezes por semana?</span>
         <div class="chips-freq">${[1, 2, 3, 4, 5, 6].map((n) => `<button type="button" class="chip-n" data-ac="metaRitmo" data-a="${i},${n}" data-freq="${n}" aria-pressed="${f === n}">${n}×</button>`).join("")}</div></div>` : "";
     const flexao = prod ? `<div class="guia-sub" id="livre-${i}"${livre ? "" : " hidden"}><span class="guia-hint">Minutos no total da semana (distribua como quiser)?</span>
-        <input id="sl${i}" type="number" min="1" max="10080" step="5" value="${S.semanas?.[c] || ""}" placeholder="ex.: 180" inputmode="numeric" aria-label="${c}: minutos na semana (semana livre)"></div>` : "";
+        <input id="sl${i}" type="text" value="${S.semanas?.[c] || ""}" placeholder="ex.: 180 ou 3h" autocomplete="off" spellcheck="false" aria-label="${c}: minutos na semana (semana livre)"><div class="guia-hint">Aceita horas — ex.: <b>3h</b> = 180 min.</div></div>` : "";
     const passoRitmo = prod ? `<div class="guia-passo"><span class="guia-q">1 · Com que ritmo?</span>${ritmos}${frequencia}${flexao}</div>`
       : `<div class="guia-passo"><span class="guia-q">Qual o limite diário de Tela?</span>${ritmos}</div>`;
     return `<details class="meta-guia"${i === 0 ? " open" : ""}>
@@ -63,7 +65,8 @@ export function montarAjustes() {
         ${passoRitmo}
         ${prod ? sugestaoBlocoHtml(i) : ""}
         <div class="guia-passo"><span class="guia-q">${prod ? "2" : "1"} · Quantos minutos por vez?</span>
-          <input id="m${i}" type="number" min="1" value="${S.metas[c]}" inputmode="numeric" aria-label="${c}: minutos">
+          <input id="m${i}" type="text" value="${S.metas[c]}" placeholder="ex.: 45 ou 1h20" autocomplete="off" spellcheck="false" aria-label="${c}: minutos">
+          <div class="guia-hint">Aceita horas — ex.: <b>1h20</b> = 80 min.</div>
           <div class="quick">${[15, 30, 45, 60, 90].map((v) => `<button type="button" class="sec" data-ac="metaMin" data-a="${i},${v}">${v} min</button>`).join("")}</div>
         </div>
         <div class="guia-prev" id="pv${i}"></div>
@@ -80,7 +83,7 @@ export function montarAjustes() {
   CATS.forEach((_, i) => textoMeta(i));
 }
 export async function salvarMetas() {
-  CATS.forEach((c, i) => { S.metas[c] = Math.max(1, Number($("m" + i).value) || METAS_PADRAO[c]); });
+  CATS.forEach((c, i) => { S.metas[c] = Math.max(1, parseMinutos($("m" + i).value) || METAS_PADRAO[c]); });
   PROD.forEach((c, i) => { S.diasMeta[c] = [0, 1, 2, 3, 4, 5, 6].map((w) => { const v = $(`d${i}_${w}`).value; return v === "" ? null : Math.max(0, Number(v) || 0); }); });
   S.periodo = {};
   PROD.forEach((c, i) => {
@@ -91,7 +94,7 @@ export async function salvarMetas() {
   S.tol = Number($("tol").value) || 0;
   PROD.forEach((c, i) => {
     S.freq[c] = Math.min(6, Math.max(0, Math.round(Number($("f" + i).value) || 0)));
-    const slv = Math.max(0, Math.round(Number($("sl" + i)?.value) || 0));
+    const slv = Math.max(0, Math.round(parseMinutos($("sl" + i)?.value) || 0));
     if (slv > 0) S.freq[c] = 0; // modos exclusivos: semana livre elimina a frequência
     S.semanas[c] = slv;
   });
@@ -124,6 +127,24 @@ export function definirMinutos(i, v) {
   inp.focus();
 }
 
+// Aceita minutos puros ("90") ou horas+minutos ("1h20", "1:20", "1h"). Devolve null se inválido.
+export function parseMinutos(raw) {
+  const s = String(raw ?? "").trim().replace(/\s+/g, "");
+  if (!s) return null;
+  let m;
+  if ((m = /^(\d{1,4})(?:min)?$/i.exec(s))) { const n = Number(m[1]); return n > 0 ? n : null; }
+  if ((m = /^(\d{1,3})[:h](\d{1,2})(?:min)?$/i.exec(s))) return Number(m[1]) * 60 + Number(m[2]);
+  if ((m = /^(\d{1,3})[:h]$/i.exec(s))) return Number(m[1]) * 60;
+  return null;
+}
+function planoProgressao(sem) {
+  if (sem < 60) return null;
+  const alvo = Math.ceil(sem / 5) * 5;
+  const inicio = Math.max(10, Math.floor((alvo * 0.6) / 5) * 5);
+  const inc = Math.max(5, Math.ceil(((alvo - inicio) / 3) / 5) * 5);
+  const passos = [inicio, Math.min(inicio + inc, alvo), Math.min(inicio + 2 * inc, alvo), alvo];
+  return [...new Set(passos)].map(String);
+}
 // ===== Sugestão de metas baseada nas últimas 4 semanas (aba Ajustes) =====
 const DESEMPENHO_DIAS = 28;
 
@@ -143,8 +164,13 @@ function sugestaoBlocoHtml(i) {
   const sg = desempenho4Sem(c);
   if (!sg.ok) return `<div class="guia-passo"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">Pouco histórico ainda — registre seus dias e a sugestão aparece aqui.</div></div>`;
   const sem = Math.round(sg.mediaDia * 7);
-  const txt = `≈ <b>${fmt(sem)}</b> min/semana (~${Math.round(sg.mediaDia)} min/dia) em ${sg.diasCom} de ${DESEMPENHO_DIAS} dias`;
-  return `<div class="guia-passo"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">${txt}</div><div class="quick"><button type="button" class="sec" data-ac="usarSug" data-a="${i}">Usar como meta</button></div></div>`;
+  const hoje = hojeStr(), de = addDias(hoje, -(DESEMPENHO_DIAS - 1));
+  const base = `${fmt(sg.total)} min registrados em <b>${sg.diasCom} de ${DESEMPENHO_DIAS} dias</b> (${rotulo(de)}–${rotulo(hoje)}) — média de ~${Math.round(sg.mediaDia)} min/dia.`;
+  const plano = planoProgressao(sem);
+  const planoTxt = plano
+    ? ` Plano de progressão (opcional): <b>${plano.join(" → ")}</b> min por semana ao longo de 4 semanas — comece mais leve e suba um degrau por semana até a meta cheia.`
+    : ` Meta leve — pode começar direto pelo valor cheio e ajustar o ritmo depois de duas semanas.`;
+  return `<div class="guia-passo"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">${base}</div><div class="mut">No ritmo atual: ≈ <b>${fmt(sem)}</b> min/semana.${planoTxt}</div><div class="quick"><button type="button" class="sec" data-ac="usarSug" data-a="${i}">Usar como meta</button></div></div>`;
 }
 
 export function usarSugestaoMeta(i) {

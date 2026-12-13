@@ -4,7 +4,7 @@ import { alternaLista, renderHoje, setFiltroCat } from "./abas/hoje.js";
 import { mudarMes } from "./abas/meses.js"; // reutilizado pelo Histórico
 import { irSemana, mudarSemana } from "./abas/semanas.js"; // reutilizados pelo Histórico
 import { exportarCSV, renderHistorico } from "./abas/historico.js";
-import { escolherRitmo, definirMinutos, salvarMetas, textoMeta, usarSugestaoMeta } from "./ajustes.js";
+import { escolherRitmo, definirMinutos, salvarMetas, textoMeta, usarSugestaoMeta, parseMinutos } from "./ajustes.js";
 import { ABAS, COR, DIAS_BUSCA, ESTADO, PROD } from "./config.js";
 import { cronAlvo, cronCat, cronDescartar, cronIniciar, cronNome, cronParar, cronPausar, cronSetLivro, cronSetPaginas, pomoLigar } from "./cronometro.js";
 import { porDia } from "./dados.js";
@@ -181,6 +181,13 @@ const selHeat = $("heat-cat");
 try { const sal = ls.get("tempo_heat_cat", ""); if (sal && [...selHeat.options].some((o) => o.value === sal)) selHeat.value = sal; } catch {}
 selHeat.addEventListener("change", () => { try { ls.set("tempo_heat_cat", selHeat.value); } catch {} renderizar(); });
 document.addEventListener("change", (e) => { const el = e.target; if (el.id && /^f\d$/.test(el.id)) textoMeta(+el.id.slice(1)); });
+// Campos de meta que aceitam horas ("1h20"): normaliza para minutos ao sair do campo
+document.addEventListener("change", (e) => {
+  const el = e.target;
+  if (!el || !el.id || !/^(m|sl)\d+$/.test(el.id)) return;
+  const v = parseMinutos(el.value);
+  if (v !== null && el.value !== String(v)) { el.value = String(v); textoMeta(+el.id.slice(1)); }
+});
 
 
 // ===== integracao com a Leitura: campos Livro/Paginas + links diretos =====
