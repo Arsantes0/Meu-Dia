@@ -3,11 +3,11 @@ import { R } from "./config.js";
 import { troca, tiposFormulario } from "./dados.js";
 import { D, S, anunciar, renderizar } from "./estado.js";
 import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "./sync.js";
-import { DIAS_CURTO, fmt, somaDias } from "../lib/datas.js";
+import { somaDias } from "../lib/datas.js";
 import { $, h } from "../lib/dom.js";
 import { mostrarErro } from "../lib/erro.js";
 import { primeiraData } from "../lib/repeticao.js";
-import { repeteDoRapido } from "../lib/repeticao-ui.js";
+import { previsaoPrimeiroVenc, repeteDoRapido } from "../lib/repeticao-ui.js";
 
 export async function criar(ev) {
   ev.preventDefault();
@@ -46,17 +46,7 @@ export function atualizaTipos() {
 // Prévia do primeiro vencimento no formulário "Nova tarefa"
 function atualizaPrevNova() {
   const out = $("novo-prev"); if (!out) return;
-  const f = $("novo").elements, q = f.quando.value;
-  const rep = repeteDoRapido(Object.fromEntries(new FormData(f)));
-  if (q === "sem") {
-    out.textContent = rep.repete ? "Primeira vez: " + fmt(primeiraData(rep.repete, D.hoje)) + " — vence na primeira data marcada." : "Sem data: fica fora das listas até você definir um vencimento em Editar.";
-    return;
-  }
-  const data = q === "amanha" ? somaDias(D.hoje, 1) : q === "data" ? (f.data.value || "") : D.hoje;
-  if (!data) { out.textContent = "Escolha a data do primeiro vencimento."; return; }
-  const wd = DIAS_CURTO[new Date(data + "T00:00:00Z").getUTCDay()];
-  const extra = rep.repete ? " · repetição conforme os dias marcados." : rep.ciclo ? ` · repete a cada ${rep.ciclo} dia(s).` : "";
-  out.textContent = `Começa ${wd}, ${fmt(data)}${extra}`;
+  out.textContent = previsaoPrimeiroVenc($("novo"), D.hoje);
 }
 try { // nunca trava o início da página se algo aqui falhar
   const f = $("novo");

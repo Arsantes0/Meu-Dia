@@ -40,3 +40,22 @@ export function campoDataLimpavel(attrs) {
 
 // Escape único de HTML para tudo que é montado por texto (telas e exportação de gráficos)
 export const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// Lista de itens separados por vírgula (campos de cômodos das tarefas).
+export const listaPorVirgula = (txt) => String(txt ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+
+// Botões-chip que ligam/desligam um item na lista do <input>, com marca visual via aria-pressed.
+// itens: rótulos a exibir; opcoes.label: texto do group; opcoes.caixa: elemento existente a reutilizar.
+export function chipsMarca(input, itens, { label = "Cômodos", caixa = null } = {}) {
+  const el = caixa ?? h("div", { class: "chips mini", role: "group", "aria-label": label });
+  el.replaceChildren(); // containers reaproveitados começam limpos
+  const marca = () => { const sel = listaPorVirgula(input.value); [...el.children].forEach((b) => b.setAttribute("aria-pressed", String(sel.includes(b.textContent)))); };
+  for (const c of itens) el.append(h("button", { type: "button", class: "chip", onclick: () => {
+    const sel = listaPorVirgula(input.value);
+    input.value = (sel.includes(c) ? sel.filter((x) => x !== c) : [...sel, c]).join(", ");
+    marca();
+  } }, c));
+  input.oninput = marca; // substitui o anterior: não acumula ouvintes a cada redesenho
+  marca();
+  return el;
+}

@@ -1,6 +1,7 @@
 // Seletor de repetição por dia da semana (chips D S T Q Q S S + "a cada N semanas").
 // Guarda a regra num <input type="hidden" name="repete">, então funciona com FormData.
-import { DIAS_CURTO, DIAS_LONGO, MAX_SEMANAS, cicloDeRegra, lerRegra, rotuloRegra, textoRegra } from "./repeticao.js";
+import { DIAS_CURTO, DIAS_LONGO, MAX_SEMANAS, cicloDeRegra, lerRegra, primeiraData, rotuloRegra, textoRegra } from "./repeticao.js";
+import { fmt, somaDias } from "./datas.js";
 import { h } from "./dom.js";
 
 const INICIAL = ["D", "S", "T", "Q", "Q", "S", "S"];
@@ -74,4 +75,18 @@ export function repeteDoRapido(v) {
   if (v.ciclo !== "sem") return { ciclo: v.ciclo ? Number(v.ciclo) : null, repete: null };
   const r = v.repete || null;
   return { ciclo: r ? cicloDeRegra(r) : null, repete: r };
+}
+
+// Prévia do primeiro vencimento nos formulários rápidos ("Nova tarefa" e "Nova tarefa doméstica").
+export function previsaoPrimeiroVenc(form, hoje) {
+  const f = form.elements, q = f.quando.value;
+  const rep = repeteDoRapido(Object.fromEntries(new FormData(f)));
+  if (q === "sem") {
+    return rep.repete ? "Primeira vez: " + fmt(primeiraData(rep.repete, hoje)) + " — vence na primeira data marcada." : "Sem data: fica fora das listas até você definir um vencimento em Editar.";
+  }
+  const data = q === "amanha" ? somaDias(hoje, 1) : q === "data" ? (f.data.value || "") : hoje;
+  if (!data) return "Escolha a data do primeiro vencimento.";
+  const wd = DIAS_CURTO[new Date(data + "T00:00:00Z").getUTCDay()];
+  const extra = rep.repete ? " · repetição conforme os dias marcados." : rep.ciclo ? ` · repete a cada ${rep.ciclo} dia(s).` : "";
+  return `Começa ${wd}, ${fmt(data)}${extra}`;
 }

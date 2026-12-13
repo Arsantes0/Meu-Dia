@@ -5,13 +5,14 @@ import { troca, tiposFormulario } from "./dados.js";
 import { D, S, anterior, anunciar, fecharEdicao, renderizar } from "./estado.js";
 import { chamar, fimGravacao, inicioGravacao } from "./sync.js";
 import { campo } from "./ui.js";
-import { botaoLimpar, campoDataLimpavel, confirmar, h } from "../lib/dom.js";
+import { botaoLimpar, campoDataLimpavel, chipsMarca, confirmar, h, listaPorVirgula } from "../lib/dom.js";
 import { mostrarErro } from "../lib/erro.js";
 import { campoRepete, repeteDoForm } from "../lib/repeticao-ui.js";
+import { salvarEdicaoTarefa } from "../lib/editar-tarefa.js";
 
 export const abrirEdicao = (id) => { fecharEdicao(); S.editId = id; renderizar(); };
 export const btnEditar = (t) => h("button", { class: "btn sec peq", disabled: t.pend ? "" : false, "aria-label": "Editar: " + t.nome, onclick: () => abrirEdicao(t.id) }, "Editar");
-export const listaComodos = (txt) => txt.split(",").map((s) => s.trim()).filter(Boolean);
+export const listaComodos = listaPorVirgula; // mesma parse usada pelo Casa e pela busca
 function valoresDo(f) {
   const v = new FormData(f);
   return {
@@ -24,16 +25,7 @@ function valoresDo(f) {
 export function chipsComodos(input) {
   const todos = [...new Set(D.tarefas.flatMap((x) => x.comodos))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   if (!todos.length) return null;
-  const caixa = h("div", { class: "chips mini", role: "group", "aria-label": "Cômodos já cadastrados" });
-  const marca = () => { const sel = listaComodos(input.value); [...caixa.children].forEach((b) => b.setAttribute("aria-pressed", String(sel.includes(b.textContent)))); };
-  for (const c of todos) caixa.append(h("button", { type: "button", class: "chip", onclick: () => {
-    const sel = listaComodos(input.value);
-    input.value = (sel.includes(c) ? sel.filter((x) => x !== c) : [...sel, c]).join(", ");
-    marca();
-  } }, c));
-  input.addEventListener("input", marca);
-  marca();
-  return caixa;
+  return chipsMarca(input, todos, { label: "Cômodos já cadastrados" });
 }
 export function formEditar(t) {
   if (S.formAtual?.dataset.id === t.id) return S.formAtual;
@@ -65,18 +57,13 @@ export function formEditar(t) {
   return f;
 }
 async function salvarEdicao(ev, id, inicial) {
-  ev.preventDefault();
-  const form = ev.target, atual = valoresDo(form);
-  // envia só o que mudou, para não sobrescrever mudanças feitas em outro aparelho
-  const mudou = Object.fromEntries(Object.entries(atual).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(inicial[k])));
-  if (!Object.keys(mudou).length) { fecharEdicao(); return renderizar(); }
-  const botoes = form.querySelectorAll("button");
-  botoes.forEach((b) => (b.disabled = true));
-  inicioGravacao();
-  try {
-    const r = await chamar(R + "/editar", { id, ...mudou });
-    troca(id, r.tarefa); anterior.delete(id); if (S.editId === id) fecharEdicao();
-    anunciar(`Salva: ${atual.nome}`);
-  } catch (e) { botoes.forEach((b) => (b.disabled = false)); if (!e.login) { S.recarregar = true; mostrarErro(e); } }
-  finally { fimGravacao(); }
+  await salvarEdicaoTarefa(ev, {
+    id, inicial,
+    lerValores: valoresDo,
+    enviar: (payload) => chamar(R + "/editar", payload),
+    semAlteracoes: () => { fecharEdicao(); renderizar(); },
+    aposSalvamento: (t) => { troca(id, t); anterior.delete(id); if (S.editId === id) fecharEdicao(); },
+    inicioGravacao, fimGravacao, anunciar,
+    recarregarDepois: () => { S.recarregar = true; },
+  });
 }

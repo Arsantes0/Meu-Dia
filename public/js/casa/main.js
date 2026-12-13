@@ -2,15 +2,16 @@
 // mostrando só as tarefas do tipo "Doméstica", organizadas por cômodo. Ponto de entrada (módulo).
 import { criaApi } from "../lib/api.js";
 import { DIAS_CURTO, dias, fmt, hojeBR, somaDias } from "../lib/datas.js";
-import { $, campoDataLimpavel, confirmar, detalhes, h } from "../lib/dom.js";
+import { $, campoDataLimpavel, chipsMarca, confirmar, detalhes, h, listaPorVirgula as listaComodos } from "../lib/dom.js";
 import { concluida as conclusaoM, situacao as situaM, atrasada as atrasadaM, urgencia as urgenciaM, nomeCiclo as nomeCicloM, rotuloRepete as rotuloRepeteM } from "../lib/tarefa-motor.js";
 import { erroAtual, mostrarErro } from "../lib/erro.js";
 import { plural } from "../lib/formato.js";
 import { pendenteHa } from "../lib/resumo.js";
 import { primeiraData, proximaDe, rotuloRepete as rotuloRepeteBase } from "../lib/repeticao.js";
-import { campoRepete, repeteDoForm, repeteDoRapido, repeteRapido } from "../lib/repeticao-ui.js";
+import { campoRepete, previsaoPrimeiroVenc, repeteDoForm, repeteDoRapido, repeteRapido } from "../lib/repeticao-ui.js";
 import { encerrarSessao, mostrarFormLogin, tentarEntrar } from "../lib/login.js";
 import { criarCacheLocal } from "../lib/cache-local.js";
+import { salvarEdicaoTarefa } from "../lib/editar-tarefa.js";
 import { ls } from "../lib/ls.js";
 import { campoBusca, passaBusca } from "../lib/busca-tarefa.js";
 import { legendaTaxonomia } from "../lib/taxonomia.js";
@@ -68,7 +69,6 @@ const pt = (a, b) => a.localeCompare(b, "pt-BR");
 const porId = (id) => D.tarefas.find((t) => t.id === id);
 const troca = (id, nova) => { D.tarefas = D.tarefas.map((t) => (t.id === id ? nova : t)); };
 const primeiroComodo = (t) => (Array.isArray(t.comodos) && t.comodos.length ? t.comodos[0] : "~~~"); // sem cômodo fica ao fim
-const listaComodos = (txt) => String(txt || "").split(",").map((s) => s.trim()).filter(Boolean);
 
 // ===== Cache local (só vale para o mesmo dia) =====
 const cache = criarCacheLocal({
@@ -252,17 +252,8 @@ const valoresDo = (f) => {
   return { nome: v.get("nome").trim(), comodos: listaComodos(v.get("comodos")), prioridade: v.get("prioridade"), ...repeteDoForm(v), venc: v.get("venc") || null, ultima: v.get("ultima") || null };
 };
 // Sugestões de cômodos: tocar liga ou desliga o nome no campo de texto
-function chipsComodos(input, caixa = h("div", { class: "chips mini", role: "group", "aria-label": "Cômodos sugeridos" })) {
-  caixa.replaceChildren();
-  const marca = () => { const sel = listaComodos(input.value); [...caixa.children].forEach((b) => b.setAttribute("aria-pressed", String(sel.includes(b.textContent)))); };
-  for (const c of todosComodos()) caixa.append(h("button", { type: "button", class: "chip", onclick: () => {
-    const sel = listaComodos(input.value);
-    input.value = (sel.includes(c) ? sel.filter((x) => x !== c) : [...sel, c]).join(", ");
-    marca();
-  } }, c));
-  input.oninput = marca; // substitui o anterior: não acumula ouvintes a cada redesenho
-  marca();
-  return caixa;
+function chipsComodos(input, caixa) {
+  return chipsMarca(input, todosComodos(), { label: "Cômodos sugeridos", caixa });
 }
 function formEditar(t) {
   if (S.formAtual?.dataset.id === t.id) return S.formAtual;
@@ -288,20 +279,15 @@ function formEditar(t) {
   return f;
 }
 async function salvarEdicao(ev, id, inicial) {
-  ev.preventDefault();
-  const form = ev.target, atual = valoresDo(form);
-  // envia só o que mudou, para não sobrescrever mudanças feitas em outro aparelho
-  const mudou = Object.fromEntries(Object.entries(atual).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(inicial[k])));
-  if (!Object.keys(mudou).length) { fecharEdicao(); return render(); }
-  const botoes = form.querySelectorAll("button");
-  botoes.forEach((b) => (b.disabled = true));
-  inicioGravacao();
-  try {
-    const r = await post("/editar", { id, ...mudou });
-    troca(id, r.tarefa); removerAnterior(id); if (S.editId === id) fecharEdicao();
-    anunciar(`Salva: ${atual.nome}`);
-  } catch (e) { botoes.forEach((b) => (b.disabled = false)); if (!e.login) { S.recarregar = true; mostrarErro(e); } }
-  finally { fimGravacao(); }
+  await salvarEdicaoTarefa(ev, {
+    id, inicial,
+    lerValores: valoresDo,
+    enviar: (payload) => post("/editar", payload),
+    semAlteracoes: () => { fecharEdicao(); render(); },
+    aposSalvamento: (t) => { troca(id, t); removerAnterior(id); if (S.editId === id) fecharEdicao(); },
+    inicioGravacao, fimGravacao, anunciar,
+    recarregarDepois: () => { S.recarregar = true; },
+  });
 }
 
 // ===== Itens =====
@@ -442,17 +428,7 @@ function atualizaFormNova() {
 // Prévia do primeiro vencimento no formulário "Nova tarefa doméstica"
 function atualizaPrevNova() {
   const out = $("nova-prev"); if (!out) return;
-  const f = $("nova").elements, q = f.quando.value;
-  const rep = repeteDoRapido(Object.fromEntries(new FormData(f)));
-  if (q === "sem") {
-    out.textContent = rep.repete ? "Primeira vez: " + fmt(primeiraData(rep.repete, D.hoje)) + " — vence na primeira data marcada." : "Sem data: fica fora das listas até você definir um vencimento em Editar.";
-    return;
-  }
-  const data = q === "amanha" ? somaDias(D.hoje, 1) : q === "data" ? (f.data.value || "") : D.hoje;
-  if (!data) { out.textContent = "Escolha a data do primeiro vencimento."; return; }
-  const wd = DIAS_CURTO[new Date(data + "T00:00:00Z").getUTCDay()];
-  const extra = rep.repete ? " · repetição conforme os dias marcados." : rep.ciclo ? ` · repete a cada ${rep.ciclo} dia(s).` : "";
-  out.textContent = `Começa ${wd}, ${fmt(data)}${extra}`;
+  out.textContent = previsaoPrimeiroVenc($("nova"), D.hoje);
 }
 function render() {
   if (!S.logado || !S.temDados) return;

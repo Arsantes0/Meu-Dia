@@ -35,8 +35,3 @@ function executar() {
   if (fn) fn();
 }
 
-export function cancelarDesfazer() {
-  if (timer) clearTimeout(timer);
-  if (toast) toast.style.display = "none";
-  aoDesfazer = null;
-}
