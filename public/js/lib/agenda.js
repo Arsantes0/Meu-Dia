@@ -7,7 +7,7 @@ async function pegarRegistracao() {
   try { return await navigator.serviceWorker.getRegistration(); } catch { return null; }
 }
 
-export async function postarComando(cmd) {
+async function postarComando(cmd) {
   try {
     const reg = await pegarRegistracao();
     if (!reg || !reg.controller) return false;
@@ -55,7 +55,7 @@ const isoLocal = (d) => `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.g
  * como itens agendáveis: { chave, titulo, corpo, url, tag, atMs }.
  * Só entram horários futuros (> agora + margem), evitando eco imediato.
  */
-export function planoDeLembrete(l, agora, horizonteDias = 7) {
+function planoDeLembrete(l, agora, horizonteDias = 7) {
   const out = [];
   if (!l || !l.ativo) return out;
   const base = new Date(agora.getTime());
@@ -78,7 +78,7 @@ export function planoDeLembrete(l, agora, horizonteDias = 7) {
 }
 
 /** Reagrupa o plano completo de todos os lembretes ativos de uma vez. */
-export function planoCompleto(lista, agora, horizonteDias = 7) {
+function planoCompleto(lista, agora, horizonteDias = 7) {
   return lista.flatMap((l) => planoDeLembrete(l, agora, horizonteDias));
 }
 

@@ -14,6 +14,7 @@ import { esforcoMedio, totalPeriodo } from "./dados.js";
 import { somaDias } from "../lib/datas.js";
 import { atualizarMetaRef } from "./metaTempo.js";
 import { checarCelebracao } from "./semana-progresso.js";
+import { habilitarNavegacaoAbas } from "../lib/abas-teclado.js";
 
 hooks.render = render;
 hooks.login = mostrarLogin;
@@ -59,21 +60,7 @@ function render() {
 function atualizaHash() { try { history.replaceState(null, "", "#" + S.aba + (S.aba === "analises" && S.janAn ? "?janela=" + S.janAn : "")); } catch {} }
 $("t-hoje")?.addEventListener("click", () => { S.aba = "hoje"; atualizaHash(); renderizar(); });
 $("t-analises")?.addEventListener("click", () => { S.aba = "analises"; atualizaHash(); renderizar(); });
-// Navegação por teclado nas abas (← → Home End)
-document.querySelector("nav[role=tablist]")?.addEventListener("keydown", (e) => {
-  const bts = [...document.querySelectorAll('nav[role=tablist] button[role="tab"]')];
-  if (!bts.length || !bts.includes(document.activeElement)) return;
-  const i = bts.indexOf(document.activeElement);
-  let n = i;
-  if (e.key === "ArrowRight") n = (i + 1) % bts.length;
-  else if (e.key === "ArrowLeft") n = (i - 1 + bts.length) % bts.length;
-  else if (e.key === "Home") n = 0;
-  else if (e.key === "End") n = bts.length - 1;
-  else return;
-  e.preventDefault();
-  bts[n]?.focus();
-  bts[n]?.click();
-});
+habilitarNavegacaoAbas();
 $("recarregar")?.addEventListener("click", () => { if (S.logado) carregar(true); });
 $("sair")?.addEventListener("click", () => sair());
 document.addEventListener("visibilitychange", () => { if (!document.hidden && S.logado) carregar(); });

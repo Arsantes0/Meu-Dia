@@ -27,7 +27,7 @@ const rotinaLocal = () => {
   const o = ls.get(LS_ROT, null);
   return Array.isArray(o?.ids) ? o.ids : [];
 };
-export const rotinaSalva = () => rotinaNoNotion()
+const rotinaSalva = () => rotinaNoNotion()
   ? D.tarefas.filter((t) => t.rotina != null).sort((a, b) => a.rotina - b.rotina).map((t) => t.id)
   : rotinaLocal();
 // Itens por requisição nos endpoints de ordem. O Worker grava 3 por vez no Notion; lotes pequenos terminam
@@ -42,7 +42,7 @@ async function sincRotina(ops) {                  // envia só a última trilha 
   catch (e) { S.rotinaFila = null; falhaGravacao("salvar a trilha Minha rotina", e); }
   finally { S.rotinaEnviando = false; fimGravacao(); }
 }
-export function gravaRotina(ids, adiar = false) {
+function gravaRotina(ids, adiar = false) {
   ids = [...new Set(ids.filter((id) => !String(id).startsWith("tmp:")))];
   if (!rotinaNoNotion()) { ls.set(LS_ROT, { ids }); return; }
   const ops = deltaOps(D.tarefas, ids, "rotina");            // só o que mudou contra o snapshot local

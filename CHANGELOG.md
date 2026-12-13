@@ -2,6 +2,16 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V110 · Redução contínua (lote E) (12/12/2026)
+
+Sequência pedida após a V109: cortar mais código sem perder nenhuma função. Comportamento de tela idêntico.
+
+- **Privatizações (~50)**: símbolos que só serviam ao próprio arquivo perderam a palavra-chave `export` (menos superfície pública, menos acoplamento). Verificação independente: nenhum tinha referência externa. Único recuo registrado: `COOKIE` (`src/auth.js`) continua exportado porque divide a mesma declaração com `SESSAO_SEG`, `JANELA_MS` e `MAX_FALHAS`, usados pelo worker.
+- **Navegação por teclado unificada (Estudo/Pedal/Leitura)**: o bloco repetido “← → Home End” das abas agora mora em um helper único, `lib/abas-teclado.js` (roving tabindex compartilhado). Fim de três cópias quase iguais.
+- Removido o re-export sem uso `frasesAnalise` (Pedal).
+- Varredura de duplicações: **zero** blocos ≥7 linhas duplicados entre quaisquer arquivos da pasta pública.
+- Service Worker atualizado para **v130**; suíte de testes intacta (a única falha segue sendo a limitação conhecida do Node 18 no `ordem-core`).
+
 ### V109 · Sugestões recebidas (12/12/2026)
 
 Atende às sugestões **#1 e #2** exportadas nesta data, mais o lote interno de simplificação iniciado na rodada anterior. Tudo ainda compatível com Node 18 nos testes.

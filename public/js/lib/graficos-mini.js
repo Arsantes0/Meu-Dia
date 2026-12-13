@@ -6,7 +6,7 @@ const NS = "http://www.w3.org/2000/svg";
 const svgEl = (t) => document.createElementNS(NS, t);
 
 /** Sparkline (linha de tendência compacta) para séries de 7–14 pontos. */
-export function sparkline(valores, opts = {}) {
+function sparkline(valores, opts = {}) {
   const largura = 100, altura = opts.altura || 30;
   const vals = (Array.isArray(valores) ? valores : []).map(Number).filter((v) => !Number.isNaN(v));
   const svg = svgEl("svg");

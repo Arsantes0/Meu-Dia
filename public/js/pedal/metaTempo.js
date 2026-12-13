@@ -8,7 +8,7 @@ let carregando = false;
 // Converte a config do Tempo para a referência semanal usada pelo Pedal.
 // Modo "minutos": soma dos dias efetivos da semana (folgas/exceções nulas contam 0).
 // Modo "vezes": meta por frequência ("N× de ≥X min"), quando o Tempo usa frequência semanal.
-export function metaSemanaAtividade(cfg) {
+function metaSemanaAtividade(cfg) {
   const base = Number(cfg?.metas?.[CAT]) || 0;
   if (!base) return null;
   const livre = Number(cfg?.semanas?.[CAT]) || 0; // "semana livre": total de minutos

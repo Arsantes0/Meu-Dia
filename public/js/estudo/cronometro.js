@@ -13,12 +13,12 @@ import { agendarFimCronometro, limparProdutor } from "../lib/agenda.js";
 import { ligarWakeLock, soltarWakeLock } from "../lib/wake-lock.js";
 import { oferecerDesfazer } from "../lib/desfazer.js";
 
-export const cronLer = () => { const c = ls.get(CRON, null); return c && c.assunto && c.t0 ? c : null; };
-export const cronSalvar = (c) => {
+const cronLer = () => { const c = ls.get(CRON, null); return c && c.assunto && c.t0 ? c : null; };
+const cronSalvar = (c) => {
   if (c) ls.set(CRON, c); else ls.del(CRON);
   sincronizaAgendaEstudo(); // toda mudança de estado refaz (ou apaga) a programação do aviso
 };
-export const cronMs = (c) => (c.acc || 0) + (c.pausado ? 0 : Date.now() - c.t0);
+const cronMs = (c) => (c.acc || 0) + (c.pausado ? 0 : Date.now() - c.t0);
 const ALVO_K = "estudo_ultalvo";
 const alvoPref = () => { try { return Number(localStorage.getItem(ALVO_K)) || 0; } catch { return 0; } };
 // contagem escolhida agora; sem escolha, vale a sugerida para o tipo (Prática oral = 10 min, Simulado = 3 h) ou a última usada
@@ -45,15 +45,15 @@ export function cronIniciar() {
   if (alvo) ligarWakeLock("estudo").catch(() => {});
   renderizar();
 }
-export function cronPausa() { const c = cronLer(); if (!c) return; if (c.pausado) { c.pausado = false; c.t0 = Date.now(); } else { c.acc = cronMs(c); c.pausado = true; } cronSalvar(c); renderizar(); }
+function cronPausa() { const c = cronLer(); if (!c) return; if (c.pausado) { c.pausado = false; c.t0 = Date.now(); } else { c.acc = cronMs(c); c.pausado = true; } cronSalvar(c); renderizar(); }
 // Descarta a contagem atual, mas permite recuperá-la por alguns segundos (toque em Desfazer).
-export function descartarCronometro() {
+function descartarCronometro() {
   const c = cronLer();
   const volta = c ? { ...c } : null;
   cronSalvar(null); soltarWakeLock().catch(() => {}); renderizar();
   if (volta) oferecerDesfazer("Cronômetro descartado.", async () => { cronSalvar(volta); renderizar(); anunciar("Contagem recuperada."); }, 15000);
 }
-export async function cronConcluir() {
+async function cronConcluir() {
   const c = cronLer(); if (!c) return;
   if (c.tipo === "Revisão") { c.acc = cronMs(c); c.pausado = true; c.avaliar = true; cronSalvar(c); return renderizar(); } // pede a nota antes de registrar
   const min = Math.max(1, Math.round(cronMs(c) / 60000));
@@ -122,7 +122,7 @@ export function restaurarSimulado() {
   if (Date.now() - s.t0 >= s.durMin * 60000) finalizarSimulado(true);
 }
 
-export function abrirSimuladoSetup() {
+function abrirSimuladoSetup() {
   if (!D.assuntos.length || !assuntoPor(S.selAssunto)) { irAba("assuntos"); return; }
   montarOverlay({ setup: true, durMin: 180 });
 }

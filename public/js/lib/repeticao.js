@@ -9,7 +9,7 @@ export const DIAS_CURTO = CURTO_C; // vocabulário canônico em lib/datas.js
 export const DIAS_LONGO = LONGO_C; // vocabulário canônico em lib/datas.js
 export const MAX_SEMANAS = 8;
 
-export const dowDe = (data) => new Date(data + "T00:00:00Z").getUTCDay();
+const dowDe = (data) => new Date(data + "T00:00:00Z").getUTCDay();
 
 // "S2:1,4" -> { n: 2, dias: [1, 4] }; texto inválido -> null
 export function lerRegra(s) {

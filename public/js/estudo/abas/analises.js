@@ -12,7 +12,7 @@ import { NO_DIA, caixaResumo } from "../../lib/resumo.js";
 
 import { baixarArquivo } from "../../lib/exportar.js";
 // Dados da janela escolhida, calculados uma vez e usados por todos os cartões.
-export function contextoAnalise() {
+function contextoAnalise() {
   const fim = D.hoje, todas = D.sessoes.filter((s) => dia10(s) <= fim);
   const primeira = todas.reduce((m, s) => (dia10(s) < m ? dia10(s) : m), fim);
   const ini = S.janAn > 0 ? somaDias(fim, -(S.janAn - 1)) : primeira, nDias = Math.max(1, dias(ini, fim) + 1);
@@ -56,7 +56,7 @@ export function cardSemanas(ctx) {
 }
 
 // Tempo por matéria na janela
-export function cardMat(ctx) {
+function cardMat(ctx) {
   const { ss, total } = ctx;
   const mat = {}; for (const s of ss) { const a = assuntoPor(s.assunto); const k = (a && a.materia) || "Sem matéria"; mat[k] = (mat[k] || 0) + s.minutos; }
   const listaMat = Object.entries(mat).sort((x, y) => y[1] - x[1]), mxM = listaMat.length ? listaMat[0][1] : 1;
@@ -67,7 +67,7 @@ export function cardMat(ctx) {
 }
 
 // Tempo por tipo de sessão (Estudo, Revisão, Fichamento, Escrita, Simulado, Prática oral)
-export function cardTipo(ctx) {
+function cardTipo(ctx) {
   const { ss, total } = ctx, m = {};
   for (const s of ss) if (s.minutos > 0) m[s.tipo] = (m[s.tipo] || 0) + s.minutos;
   const lista = Object.entries(m).sort((x, y) => y[1] - x[1]);
@@ -78,7 +78,7 @@ export function cardTipo(ctx) {
 }
 
 // Média por dia da semana
-export function cardDow(ctx) {
+function cardDow(ctx) {
   const { nDias, ini, porDia } = ctx;
   const somaD = Array(7).fill(0), cntD = Array(7).fill(0);
   for (let k = 0; k < nDias; k++) { const d = somaDias(ini, k), w = new Date(d + "T12:00:00Z").getUTCDay(); somaD[w] += porDia[d] || 0; cntD[w]++; }
@@ -89,7 +89,7 @@ export function cardDow(ctx) {
 }
 
 // Assuntos: status, mais estudados e parados
-export function cardAss(ctx) {
+function cardAss(ctx) {
   const { ss, todas, fim } = ctx;
   const nSt = Object.fromEntries(STATUS.map((st) => [st, D.assuntos.filter((a) => a.status === st).length])), nA = D.assuntos.length;
   const minAss = {}; for (const s of ss) minAss[s.assunto] = (minAss[s.assunto] || 0) + s.minutos;

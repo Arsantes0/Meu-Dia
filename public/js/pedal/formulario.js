@@ -40,7 +40,7 @@ export function cancelarEdicaoSaida() {
 }
 
 // Chama o endpoint (criar ou editar) e aplica o resultado em D.saidas
-export async function salvarSaida(ev) {
+async function salvarSaida(ev) {
   ev?.preventDefault();
   const body = {
     data: val("f-pedal-data"),
@@ -127,7 +127,7 @@ export async function apagarSaida(id) {
 }
 
 // Aviso discreto no próprio formulário (usa a faixa #f-pedal-msg, vazia esconde); anuncia para leitores de tela
-export function avisoPedal(texto) {
+function avisoPedal(texto) {
   const m = $("f-pedal-msg");
   if (!m) return;
   m.textContent = texto;

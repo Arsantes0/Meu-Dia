@@ -154,7 +154,7 @@ export const estadoDia = (v, ref, d, hoje) => (ref === 0 ? "folga" : v >= ref ? 
 
 // Estado SEMANAL de uma categoria "N× por semana": olha o progresso dentro da semana
 // (mesma regra da aba Hoje): conta as vezes cumpridas até o dia e verifica se ainda cabe cumprir.
-export const estadoSemanaCat = (mp, c, d, hoje) => {
+const estadoSemanaCat = (mp, c, d, hoje) => {
   const n = S.freq[c] || 1, mn = S.metas[c] || 1;
   const ini = inicioSemana(d), fim = addDias(ini, 6);   // segunda a domingo
   const fechado = fim < hoje;                          // semana já encerrou antes de hoje?

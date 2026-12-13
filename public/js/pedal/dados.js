@@ -1,9 +1,9 @@
 // Camada de dados puros do Pedal (funções determinísticas, testáveis fora do navegador).
 import { somaDias } from "../lib/datas.js";
 
-export const diaDe = (s) => String(s.data || "").slice(0, 10);
-export const kmDo = (s) => Number(s.distancia) || 0;
-export const minDo = (s) => Number(s.duracao) || 0;
+const diaDe = (s) => String(s.data || "").slice(0, 10);
+const kmDo = (s) => Number(s.distancia) || 0;
+const minDo = (s) => Number(s.duracao) || 0;
 
 const dow = (d) => new Date(d + "T00:00:00Z").getUTCDay(); // 0 = domingo
 // Segunda-feira da semana da data (semana seg–dom, igual ao resto do app)

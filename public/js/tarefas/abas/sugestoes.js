@@ -153,7 +153,7 @@ function setPrio(id, valor) {
 }
 
 // ===== Exportação =====
-export function gerarMarkdown(itens, hoje) {
+function gerarMarkdown(itens, hoje) {
   const ativos = itens.filter((x) => x.estado !== "concluida");
   const cabecalho = [
     "# Sugestões para o site “Meu Dia”",

@@ -9,7 +9,7 @@ import { fmt } from "./formato.js";
 import { $ } from "../lib/dom.js";
 
 // Plano de um período: mesma regra do plano de leitura (meta distribuída igualmente pelos dias do período).
-export function planoPeriodo(ini, fim, meta, feito, hoje, feitoHoje) {
+function planoPeriodo(ini, fim, meta, feito, hoje, feitoHoje) {
   const total = nDias(ini, fim);
   const passou = hoje > fim, futuro = hoje < ini;
   const d = passou ? total : futuro ? 0 : nDias(ini, hoje);
@@ -27,7 +27,7 @@ export function planoPeriodo(ini, fim, meta, feito, hoje, feitoHoje) {
   };
 }
 
-export function estadoPeriodo(p) {
+function estadoPeriodo(p) {
   if (p.feito >= p.meta) return { nivel: "ok", texto: p.feito > p.meta ? `✅ Meta cumprida · ${fmt(p.feito - p.meta)} a mais que a meta` : "✅ Meta cumprida" };
   if (p.passou) return { nivel: "ruim", texto: `⌛ Período encerrado · faltaram ${fmt(p.falta)}` };
   if (p.atrasado > 0) return { nivel: p.atrasado <= 2 * p.q ? "media" : "ruim", texto: `⏱ ${fmt(p.atrasado)} para recuperar o ritmo do plano` };
@@ -39,7 +39,7 @@ const CLS_NIVEL = { ok: "up", media: "", ruim: "down" }; // classes de cor já e
 
 // Meta do período derivada da meta SEMANAL de Ajustes: soma, dia a dia, a meta de cada dia (respeita folgas e
 // exceções por dia da semana); em "N× por semana" é N × o mínimo por vez, proporcional aos dias do período.
-export function metaDerivada(c, ini, fim) {
+function metaDerivada(c, ini, fim) {
   if (ehLivre(c)) return Math.round((minLivre(c) * nDias(ini, fim)) / 7);
   if (ehSem(c)) return Math.round((S.freq[c] * (S.metas[c] || 0) * nDias(ini, fim)) / 7);
   let t = 0;
@@ -69,7 +69,7 @@ function painel(c, titulo, sub, ini, fim, meta, mp, hoje) {
 }
 
 // Painéis do mês e do ano corrente para todas as categorias produtivas (só as que têm meta definida em algum dos dois)
-export function htmlMetasPeriodo(mp, hoje) {
+function htmlMetasPeriodo(mp, hoje) {
   const ano = hoje.slice(0, 4), iniMes = hoje.slice(0, 8) + "01", fimMes = addDias(addMes(iniMes, 1), -1);
   const iniAno = ano + "-01-01", fimAno = ano + "-12-31";
   const cats = PROD;

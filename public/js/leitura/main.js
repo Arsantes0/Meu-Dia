@@ -11,6 +11,7 @@ import { carregar } from "./sync.js";
 import { hojeBR } from "../lib/datas.js";
 import { $, h } from "../lib/dom.js";
 import { mostrarErro } from "../lib/erro.js";
+import { habilitarNavegacaoAbas } from "../lib/abas-teclado.js";
 {
   const [h0raw, qs] = String(location.hash || "").replace(/^#/, "").split("?");
   if (["metas", "livros", "analises"].includes(h0raw)) S.aba = h0raw;
@@ -63,18 +64,7 @@ $("t-metas").onclick = () => { S.aba = "metas"; try { history.replaceState(null,
 $("t-livros").onclick = () => { S.aba = "livros"; try { history.replaceState(null, "", "#livros"); } catch {} fecharEdicao(); renderizar(); };
 $("t-analises").onclick = () => { S.aba = "analises"; try { history.replaceState(null, "", "#analises"); } catch {} fecharEdicao(); renderizar(); };
 
-// Navegação por teclado nas abas (← → Home End), padrão igual ao das outras páginas
-document.querySelector(".pg-leitura nav[role=tablist]")?.addEventListener("keydown", (e) => {
-  const bts = ["t-metas", "t-livros", "t-analises"].map((id) => $("#" + id)).filter(Boolean);
-  if (!bts.includes(document.activeElement)) return;
-  const i = bts.indexOf(document.activeElement);
-  let ni = null;
-  if (e.key === "ArrowRight") ni = i + 1 >= bts.length ? 0 : i + 1;
-  if (e.key === "ArrowLeft") ni = i - 1 < 0 ? bts.length - 1 : i - 1;
-  if (e.key === "Home") ni = 0;
-  if (e.key === "End") ni = bts.length - 1;
-  if (ni != null) { e.preventDefault(); bts[ni].focus(); bts[ni].click(); }
-});
+habilitarNavegacaoAbas(() => ["t-metas", "t-livros", "t-analises"].map((id) => $("#" + id)).filter(Boolean));
 $("recarregar").onclick = () => { if (!S.logado) return; mostrarErro(null); carregar(true); };
 $("sair").onclick = sair;
 $("novo").addEventListener("submit", registrar);

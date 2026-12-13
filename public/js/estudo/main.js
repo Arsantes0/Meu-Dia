@@ -15,6 +15,7 @@ import { hojeBR } from "../lib/datas.js";
 import { $ } from "../lib/dom.js";
 import { mostrarErro } from "../lib/erro.js";
 import { hm, plural } from "../lib/formato.js";
+import { habilitarNavegacaoAbas } from "../lib/abas-teclado.js";
 {
   const hRaw = String(location.hash || "").replace(/^#/, "");
   const [h0, qs] = hRaw.split("?");
@@ -58,21 +59,7 @@ $("t-estudar").onclick = () => { try { history.replaceState(null, "", "#estudar"
 $("t-assuntos").onclick = () => { try { history.replaceState(null, "", "#assuntos"); } catch {} irAba("assuntos"); };
 $("t-plano").onclick = () => { try { history.replaceState(null, "", "#plano"); } catch {} irAba("plano"); };
 $("t-analises").onclick = () => { try { history.replaceState(null, "", "#analises"); } catch {} irAba("analises"); };
-// Navegação por teclado nas abas (← → Home End)
-document.querySelector("nav[role=tablist]")?.addEventListener("keydown", (e) => {
-  const bts = [...document.querySelectorAll('nav[role=tablist] button[role="tab"]')];
-  if (!bts.length || !bts.includes(document.activeElement)) return;
-  const i = bts.indexOf(document.activeElement);
-  let n = i;
-  if (e.key === "ArrowRight") n = (i + 1) % bts.length;
-  else if (e.key === "ArrowLeft") n = (i - 1 + bts.length) % bts.length;
-  else if (e.key === "Home") n = 0;
-  else if (e.key === "End") n = bts.length - 1;
-  else return;
-  e.preventDefault();
-  bts[n]?.focus();
-  bts[n]?.click();
-});
+habilitarNavegacaoAbas();
 $("recarregar").onclick = () => { if (!S.logado) return; mostrarErro(null); carregar(true); };
 $("sair").onclick = sair;
 document.addEventListener("visibilitychange", () => { if (!document.hidden && S.logado) carregar(); });

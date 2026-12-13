@@ -3,10 +3,10 @@
 export const UMA_VEZ = "Uma vez só";
 export const ROTINA = "Rotina";
 export const MANUTENCAO = "Manutenção";
-export const MAX_ROTINA = 6; // acima disso é manutenção
+const MAX_ROTINA = 6; // acima disso é manutenção
 export const MIN_MANUT = 7;
 
-export const GRUPOS = [
+const GRUPOS = [
   [UMA_VEZ, "sem repetição", "ex.: trocar uma lâmpada, montar um móvel"],
   [ROTINA, "repete de 1 a 6 dias", "ex.: lavar roupa toda segunda, alimentar o peixe todo dia"],
   [MANUTENCAO, "repete a cada 7 dias ou mais", "ex.: revisar o carro a cada 90 dias, limpar a caixa d’água a cada 6 meses"],

@@ -150,11 +150,11 @@ export function cronSetPaginas(n) {
 
 // ===== Modo Pomodoro: alterna foco/pausa sobre o motor do cronômetro =====
 const POMO_CFG_KEY = "tempo_pomo_cfg";
-export function pomoCfg() {
+function pomoCfg() {
   return { foco: 25, pausa: 5, ...ls.get(POMO_CFG_KEY, {}) };
 }
 function salvarPomoEst() { try { ls.set("tempo_pomo", S.pomo); } catch {} }
-export function avancarFasePomo() {
+function avancarFasePomo() {
   const est = S.pomo;
   if (!est || !est.on || !S.cron) return false;
   const cfg = pomoCfg();
@@ -184,7 +184,7 @@ function cfgSalvarPomo(k, v) {
   c[k] = Math.max(1, Math.min(k === "foco" ? 120 : 60, Number(v) || (k === "foco" ? 25 : 5)));
   try { ls.set(POMO_CFG_KEY, c); } catch {}
 }
-export function atualizaPomoUI() {
+function atualizaPomoUI() {
   const info = $("pomo-info");
   if (!info) return;
   const est = S.pomo;

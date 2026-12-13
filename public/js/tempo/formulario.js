@@ -132,7 +132,7 @@ function atualizaOpcaoLivro() {
   }
 }
 
-export function selecionaLivroPorTitulo(titulo) {
+function selecionaLivroPorTitulo(titulo) {
   const sel = $("f-livro");
   if (!sel || !titulo) return;
   const opt = [...sel.options].find((o) => o.textContent === titulo);

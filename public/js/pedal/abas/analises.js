@@ -225,13 +225,11 @@ async function removerMetaExclusiva() {
   renderizar();
 }
 
-export function mostrarErroMeta(t) {
+function mostrarErroMeta(t) {
   const msg = $("erro");
   if (msg) { msg.innerHTML = t; msg.hidden = false; }
 }
 
-// Reexports úteis para o main (chips de janela)
-export { frasesAnalise };
 
 // ----- Exportação do recorte atual como CSV (mesma janela escolhida na tela). -----
 async function baixarCSV() {

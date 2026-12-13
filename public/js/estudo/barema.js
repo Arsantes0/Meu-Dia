@@ -6,7 +6,7 @@ import { D } from "./estado.js";
 import { campo, regua, tag } from "./ui.js";
 import { confirmar, detalhes, h } from "../lib/dom.js";
 
-export const CRITERIOS = [
+const CRITERIOS = [
   ["obj", "Objeto delimitado", "tema, recorte, sujeitos e contexto bem definidos"],
   ["perg", "Pergunta e objetivos articulados", "a pergunta de pesquisa e os objetivos se respondem"],
   ["fund", "Fundamentação consistente", "referencial coerente com o objeto e bem dialogado"],

@@ -30,7 +30,7 @@ export function normaliza(lista) {
   return out;
 }
 
-export const aplicaNoDia = (l, d) => l.dias !== "semana" || (d.getDay() >= 1 && d.getDay() <= 5);
+const aplicaNoDia = (l, d) => l.dias !== "semana" || (d.getDay() >= 1 && d.getDay() <= 5);
 
 // Lembretes que já passaram da hora hoje e ainda não foram mostrados hoje.
 // feitos = { [id]: "AAAA-MM-DD" }. atrasoMin = quanto tempo faz que deu a hora.

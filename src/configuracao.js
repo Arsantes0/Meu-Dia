@@ -5,7 +5,7 @@ import { HttpErr, ID_RE, dataOk, hojeBR, limpa, num, txt } from "./util.js";
 
 let cfgId = null; // id da página de configuração (não muda; evita uma consulta a cada gravação)
 
-export async function achaConfig(env) {
+async function achaConfig(env) {
   const r = await notion(env, `/data_sources/${await dsId(env)}/query`, "POST", {
     page_size: 1, filter: { property: P.titulo, title: { starts_with: PFX } },
   });

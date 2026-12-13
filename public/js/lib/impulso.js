@@ -10,7 +10,7 @@ import { ls } from "./ls.js";
 const K_LOG = "impulso_log";
 const K_REC = "impulso_recorde";
 const MANTER_DIAS = 150;
-export const MARCOS = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365];
+const MARCOS = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365];
 
 // ---------- registro local (concluídas por dia) ----------
 export function lerLog() {

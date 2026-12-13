@@ -8,7 +8,7 @@ const INICIAL = ["D", "S", "T", "Q", "Q", "S", "S"];
 const OPCOES_SEMANAS = [1, 2, 3, 4].filter((n) => n <= MAX_SEMANAS);
 
 // painel: { el, valor(), definir(regra) }; "" = nenhum dia marcado
-export function painelSemana(regraInicial = "") {
+function painelSemana(regraInicial = "") {
   const r0 = lerRegra(regraInicial);
   const marcados = new Set(r0 ? r0.dias : []);
   const oculto = h("input", { type: "hidden", name: "repete", value: "" });

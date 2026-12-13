@@ -108,7 +108,7 @@ function paraPng({ xml, w, h }) {
 export { cor };
 
 // graficos: [{ nome, svg, titulo, unidade, legenda: [{tipo, cor?, g?, texto}], nota?: [linhas] }]
-export async function gerarArquivosGraficos(graficos) {
+async function gerarArquivosGraficos(graficos) {
   const enc = new TextEncoder(), arqs = [];
   for (const g of graficos) {
     const s = montar(g.svg, g);

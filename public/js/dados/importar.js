@@ -346,7 +346,7 @@ export async function executar(plano, api, onProgress) {
 }
 
 // ----- parser de CSV (RFC simples: aceita aspas, vírgulas internas e quebras internas) -----
-export function parseCSV(texto) {
+function parseCSV(texto) {
   const linhas = []; let campo = ""; let linha = []; let emQuotes = false;
   const pushCampo = () => { linha.push(campo); campo = ""; };
   const pushLinha = () => { pushCampo(); linhas.push(linha); linha = []; };

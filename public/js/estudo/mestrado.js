@@ -8,7 +8,7 @@ import { detalhes, h } from "../lib/dom.js";
 import { hm, plural } from "../lib/formato.js";
 
 // Ajuste aqui as datas e os itens do plano. Cada item: [título do assunto, matéria].
-export const FASES = [
+const FASES = [
   { nome: "Curto prazo", periodo: "jan–mar/2027", ini: "2027-01-01", fim: "2027-03-31", itens: [
     ["Matricular-se em 1–2 cursos AVAMEC (certificado)", "Cursos"],
     ["Preparar a certidão de proficiência (meta B1 / nota ≥ 7)", "Idioma"],

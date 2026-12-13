@@ -23,7 +23,7 @@ export const atrasada = (t, hoje, leve = 7) => t.status !== "Feito" && ["m-warn"
 export const emBreve = (t, hoje, limite = 3) => { const r = situacao(t, hoje).restantes; return r != null && r >= 0 && r <= limite; };
 
 // Nomes canônicos de ciclos (mesma tabela usada pelas duas páginas).
-export const NOME_CICLO = { 1: "diária", 7: "semanal", 15: "quinzenal", 30: "mensal", 90: "trimestral", 180: "semestral", 365: "anual" };
+const NOME_CICLO = { 1: "diária", 7: "semanal", 15: "quinzenal", 30: "mensal", 90: "trimestral", 180: "semestral", 365: "anual" };
 export const nomeCiclo = (c) => NOME_CICLO[c] || `a cada ${c} dias`;
 export const rotuloRepete = (t) => rotuloRepeteBase(t, nomeCiclo);
 

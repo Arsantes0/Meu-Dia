@@ -9,7 +9,7 @@ import { hm } from "../lib/formato.js";
 // Impulso da semana: sequência de semanas com saída, risco de perdê-la, comparação com a semana
 // passada NO MESMO PONTO da semana (não com ela inteira) e quanto falta por dia para a meta.
 const kmTxt = (x) => km1(Math.abs(x)) + " km";
-export function impulsoPedal(saidas, hoje, metaKm) {
+function impulsoPedal(saidas, hoje, metaKm) {
   const ini = segundaDe(hoje), pos = dias(ini, hoje); // 0 = segunda … 6 = domingo
   const restam = 7 - pos; // dias que ainda dá para usar, contando hoje
   const lista = semanasLista(saidas, hoje, 53); // da mais antiga para a atual
