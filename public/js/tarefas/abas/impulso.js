@@ -51,7 +51,7 @@ export function painelImpulso() {
   const tendencia = sem.delta > 0 ? "sobe" : sem.delta < 0 ? "desce" : "igual";
   const deltaTxt = sem.delta > 0 ? "+" + sem.delta : sem.delta < 0 ? "−" + Math.abs(sem.delta) : "=";
   const pct = c.total > 0 ? Math.min(100, Math.round((c.feitas / c.total) * 100)) : 0;
-  return h("section", { class: "imp cnt numeros imp-" + estado, "aria-label": "Seu impulso" },
+  return h("section", { class: "imp cnt imp-" + estado, "aria-label": "Seu impulso" },
     h("div", { class: "imp-topo" },
       h("div", { class: "imp-seq" },
         h("b", {}, String(seq.n)),

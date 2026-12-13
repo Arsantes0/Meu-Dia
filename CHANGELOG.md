@@ -2,6 +2,17 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V116 · Mesma correção em Tarefas e Pedal (13/12/2026)
+
+Varredura completa da classe `.numeros` (grade fixa de 4 colunas) revelou mais dois pontos onde ela era usada
+como wrapper comum de cartão — comprimindo blocos complexos e deixando coluna vazia:
+
+- `tarefas/abas/impulso.js`: painel de impulso de Todas/Meu dia deixa de usar `.numeros` (era o print enviado — conteúdo
+  espremido em 3 colunas estreitas com sobra à direita; péssimo no celular).
+- `pedal/semana-progresso.js`: card de progresso semanal idem (mesmo padrão latente — corrigido preventivamente).
+- Usos legítimos preservados (grades de 4 KPIs em Manutenção e Leitura/Metas permanecem como estão).
+- Service Worker atualizado para **v136**.
+
 ### V115 · Correção: cartões “espremidos” na aba Hoje / Tempo (13/12/2026)
 
 Causa raiz encontrada (com base no print enviado): o bloco **Impulso** da aba Hoje usava a classe `.numeros`

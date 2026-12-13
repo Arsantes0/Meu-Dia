@@ -39,7 +39,7 @@ function impulsoPedal(saidas, hoje, metaKm) {
       : `Faltam ${kmTxt(falta)} para a meta: cerca de ${kmTxt(falta / restam)} por dia até domingo.`);
   }
   const chip = garantida ? "✓ Semana garantida" : emRisco ? `Em risco · restam ${restam} ${restam === 1 ? "dia" : "dias"}` : "Comece hoje";
-  return h("div", { class: "imp-pedal cnt numeros " + (garantida ? "ok" : emRisco ? "risco" : "zero") },
+  return h("div", { class: "imp-pedal cnt " + (garantida ? "ok" : emRisco ? "risco" : "zero") },
     h("div", { class: "imp-p-topo" },
       h("span", {}, h("b", {}, String(seq)), " " + semanas),
       h("span", { class: "imp-p-chip" }, chip)),
