@@ -1,10 +1,51 @@
 // Componente compartilhado "Progresso desta semana" (usado nas abas Hoje e Análises do Pedal).
 import { D, S, renderizar, anunciar } from "./estado.js";
 import { int, km1 } from "./formato.js";
-import { segundaDe, semanaCorrente, totalPeriodo } from "./dados.js";
-import { somaDias } from "../lib/datas.js";
+import { segundaDe, semanaCorrente, semanasLista, totalPeriodo } from "./dados.js";
+import { dias, somaDias } from "../lib/datas.js";
 import { h } from "../lib/dom.js";
 import { hm } from "../lib/formato.js";
+
+// Impulso da semana: sequência de semanas com saída, risco de perdê-la, comparação com a semana
+// passada NO MESMO PONTO da semana (não com ela inteira) e quanto falta por dia para a meta.
+const kmTxt = (x) => km1(Math.abs(x)) + " km";
+export function impulsoPedal(saidas, hoje, metaKm) {
+  const ini = segundaDe(hoje), pos = dias(ini, hoje); // 0 = segunda … 6 = domingo
+  const restam = 7 - pos; // dias que ainda dá para usar, contando hoje
+  const lista = semanasLista(saidas, hoje, 53); // da mais antiga para a atual
+  const atual = lista[lista.length - 1];
+  let i = atual.n > 0 ? lista.length - 1 : lista.length - 2, seq = 0;
+  while (i >= 0 && lista[i].n > 0) { seq++; i--; }
+  const garantida = atual.n > 0, emRisco = !garantida && seq > 0;
+  const antIni = somaDias(ini, -7);
+  const antAteAqui = totalPeriodo(saidas, antIni, somaDias(antIni, pos));
+  const antTotal = totalPeriodo(saidas, antIni, somaDias(antIni, 6));
+  const dKm = atual.km - antAteAqui.km;
+
+  const semanas = seq === 1 ? "semana seguida" : "semanas seguidas";
+  const msg = emRisco
+    ? `Sua sequência de ${seq} ${semanas} segue viva, mas esta semana ainda não teve saída. Restam ${restam} ${restam === 1 ? "dia (hoje)" : "dias, contando hoje"}: uma saída curta já garante.`
+    : garantida ? `Semana garantida${seq > 1 ? `: ${seq} ${semanas} com saída` : ""}. Cada km a mais é lucro.`
+    : "Uma saída curta, mesmo leve, já começa uma nova sequência.";
+  const linhas = [];
+  if (antTotal.km > 0) {
+    linhas.push(dKm > 0 ? `${kmTxt(dKm)} à frente da semana passada no mesmo ponto. Mantenha o ritmo.`
+      : dKm < 0 ? `${kmTxt(dKm)} atrás da semana passada no mesmo ponto, mas ainda dá para virar.`
+      : "Empatado com a semana passada no mesmo ponto da semana.");
+  }
+  if (metaKm > 0) {
+    const falta = metaKm - atual.km;
+    linhas.push(falta <= 0 ? "Meta da semana batida. O que vier agora é bônus."
+      : `Faltam ${kmTxt(falta)} para a meta: cerca de ${kmTxt(falta / restam)} por dia até domingo.`);
+  }
+  const chip = garantida ? "✓ Semana garantida" : emRisco ? `Em risco · restam ${restam} ${restam === 1 ? "dia" : "dias"}` : "Comece hoje";
+  return h("div", { class: "imp-pedal cnt numeros " + (garantida ? "ok" : emRisco ? "risco" : "zero") },
+    h("div", { class: "imp-p-topo" },
+      h("span", {}, h("b", {}, String(seq)), " " + semanas),
+      h("span", { class: "imp-p-chip" }, chip)),
+    h("p", { class: "imp-p-msg" }, msg),
+    ...linhas.map((t) => h("p", { class: "imp-p-lin mut" }, t)));
+}
 
 export function cardProgressoSemana() {
   const cor = "var(--c-pedal)";
@@ -39,6 +80,7 @@ export function cardProgressoSemana() {
       h("span", { style: "flex:1 1 auto" }, S.celebrarSemana.detalhe),
       h("button", { type: "button", class: "btn sec peq", onclick: () => { S.celebrarSemana = null; renderizar(); } }, "Fechar"),
     ) : null,
+    impulsoPedal(D.saidas, D.hoje, meta),
     pct !== null ? h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(pct), "data-bg": cor })) : null,
     h("div", { class: "linha-info mut" }, linha),
     h("div", { class: "linha-info mut" },

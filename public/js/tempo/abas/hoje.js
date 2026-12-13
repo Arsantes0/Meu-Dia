@@ -8,6 +8,7 @@ import { ehLivre, ehSem, estadoDia, metaDia, minLivre, saldoTela, seqInfo, vezes
 import { curto, pilula, pilulaTela } from "../ui.js";
 import { esc, $ } from "../../lib/dom.js";
 import { contarRepetidos } from "../registros.js";
+import { blocoImpulso } from "../impulso.js";
 import { ls } from "../../lib/ls.js";
 
 export function alternaLista() { S.listaCompleta = !S.listaCompleta; renderizar(); }
@@ -102,7 +103,7 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
   }).join("") + `<div class="row"><span><i class="dot" data-bg="${COR["Tela"]}"></i>Tela</span>${pilulaTela(ss.saldo >= 0, `${fmt(Math.abs(ss.saldo))} ${ss.saldo >= 0 ? "abaixo" : "acima"} do limite`)}</div>
     <div class="u-mt6 mut" >Limite de ${fmt(lim)} por dia · ${ss.acima} dia(s) acima na semana · dia sem registro conta como zero.</div>`;
   const recordes = cats.map((x) => `<span><i class="dot" data-bg="${COR[x.c]}"></i>${curto(x.c)} <b>${x.seq.max} ${x.seq.un || "d"}</b></span>`).join("");
-  $("resumo-dia").innerHTML = `<h2>Hoje</h2>${topo}${linhas}
+  $("resumo-dia").innerHTML = `<h2>Hoje</h2>${topo}${blocoImpulso({ cats, mp, hoje, d0, iniAtual })}${linhas}
     <details class="saldo"><summary>Saldo da semana e recordes</summary>
       <div class="saldo-bloco"><div class="u-mt0 sub" >Semana (desde ${rotulo(ini)})</div>${semana}</div>
       <div class="saldo-bloco"><div class="u-mt0 sub" >Maior sequência</div><div class="seq">${recordes}</div></div>

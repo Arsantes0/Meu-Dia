@@ -29,3 +29,15 @@
 .calor{display:flex;gap:6px;overflow-x:auto;padding:6px 0}
 .calor-semana{display:grid;grid-template-columns:repeat(7,minmax(10px,1fr));gap:3px;flex:1 1 auto}
 .calor-dia{aspect-ratio:1;border-radius:4px;background:var(--c-pedal,#2b7a63);min-width:10px}
+
+/* ---- Impulso do Pedal: sequência de semanas, risco e comparação no mesmo ponto da semana ---- */
+.imp-pedal{display:grid;gap:var(--e2);padding:var(--e3);margin-bottom:var(--e3);border:1px solid var(--line);border-radius:var(--r-item);background:var(--subtle)}
+.imp-pedal.risco{border-color:color-mix(in srgb,var(--warn) 55%,var(--line))}
+.imp-p-topo{display:flex;align-items:center;justify-content:space-between;gap:var(--e2);flex-wrap:wrap;color:var(--mute);font-size:var(--fs-md)}
+.imp-p-topo b{color:var(--ink);font-size:var(--fs-xl);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.imp-pedal.ok .imp-p-topo b{color:var(--ok-ink)}
+.imp-p-chip{font-size:var(--fs-sm);font-weight:var(--fw-medium);border:1px solid var(--line);border-radius:var(--r-pill);padding:3px 12px;color:var(--none-ink);background:var(--none-bg)}
+.imp-pedal.ok .imp-p-chip{color:var(--ok-ink);background:var(--ok-bg);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.imp-pedal.risco .imp-p-chip{color:var(--warn-ink);background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 50%,transparent)}
+.imp-p-msg{margin:0;font-size:var(--fs-md)}
+.imp-p-lin{margin:0;font-size:var(--fs-sm)}
