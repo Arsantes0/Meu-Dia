@@ -2,6 +2,17 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V115 · Correção: cartões “espremidos” na aba Hoje / Tempo (13/12/2026)
+
+Causa raiz encontrada (com base no print enviado): o bloco **Impulso** da aba Hoje usava a classe `.numeros`
+— uma grade fixa de 4 colunas criada para painéis de KPIs. Com apenas 1–2 blocos internos, todo o conteúdo
+ficava comprimido em ~1/4 da largura (e os números viravam blocos empilhados por causa de `.numeros b`).
+
+- `impulso.js`: bloco deixa de usar `.numeros`, passando a ocupar a largura inteira do cartão.
+- Resultado: textos fluem normalmente; números ficam inline na frase; sem área vazia gigante à direita.
+- Uso único no projeto: nenhum outro componente dependia dessa combinação.
+- Service Worker atualizado para **v135**.
+
 ### V114 · Sugestões dos usuários: formatos aplicados na hora + Pomodoro no celular (13/12/2026)
 
 Correções vindas das sugestões enviadas no site:

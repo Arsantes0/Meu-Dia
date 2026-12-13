@@ -42,5 +42,5 @@ export function blocoImpulso({ cats, mp, hoje, d0, iniAtual }) {
   const risco = itens.length
     ? `<div class="it-risco"><b>Em jogo hoje</b><span class="mut">${itens.length === 1 ? "Esta sequência precisa de um passo hoje." : "Estas sequências precisam de um passo hoje. Comece pela mais fácil."}</span><ul>`
       + itens.map((i) => `<li>${i.c} <span class="it-n">${i.n} ${i.un}</span> <span class="mut">· ${i.txt}</span></li>`).join("") + "</ul></div>" : "";
-  return `<div class="imp-tempo cnt numeros${itens.length ? " risco" : ""}">${risco}${sem}</div>`;
+  return `<div class="imp-tempo cnt${itens.length ? " risco" : ""}">${risco}${sem}</div>`;
 }
