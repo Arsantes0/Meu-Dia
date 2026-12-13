@@ -170,8 +170,10 @@ export async function rotasLeitura(c) {
         if (!env.DB_LEITURA_LIVROS) throw new HttpErr(400, "Configure DB_LEITURA_LIVROS no Worker.");
         await paginaDe(env, lv.id, await dsDe(env, env.DB_LEITURA_LIVROS), env.DB_LEITURA_LIVROS); // só livros da estante
         const ant = lei.livros[lv.id] || {};
-        const pd = lv.paginasDia == null || lv.paginasDia === "" ? (ant.paginasDia ?? null) : num(lv.paginasDia);
-        if (lv.paginasDia != null && lv.paginasDia !== "" && (!Number.isInteger(pd) || pd < 1 || pd > 1000)) throw new HttpErr(400, "Ritmo em páginas/dia inválido (de 1 a 1000)");
+        // não enviado = mantém o ritmo salvo; null, "" ou 0 = remove
+        const semRitmo = lv.paginasDia === null || lv.paginasDia === "" || lv.paginasDia === 0;
+        const pd = lv.paginasDia === undefined ? (ant.paginasDia ?? null) : semRitmo ? null : num(lv.paginasDia);
+        if (pd !== null && (!Number.isInteger(pd) || pd < 1 || pd > 1000)) throw new HttpErr(400, "Ritmo em páginas/dia inválido (de 1 a 1000)");
         lei.livros[lv.id] = { inicio: lv.inicio, fim: lv.fim, ...(pd ? { paginasDia: pd } : {}) };
       }
       mudou = true;

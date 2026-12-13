@@ -19,6 +19,6 @@ export function telaMetas() {
     cardMetaDia,
     painelFrentes(),
     painelMestrado(),
-    h("p", { class: "mut" }, "Os totais seguem o filtro de área escolhido na aba Estudar (Geral, Inglês ou Mestrado). As metas semanais acima também alimentam o Plano."),
+    h("p", { class: "mut" }, "Estas metas consideram todo o estudo (o filtro de área não se aplica aqui). As metas semanais acima também aparecem no Plano."),
   ];
 }

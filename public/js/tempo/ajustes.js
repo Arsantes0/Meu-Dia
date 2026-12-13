@@ -173,19 +173,25 @@ function desempenho4Sem(cat) {
   return { total, diasCom, mediaDia: total / DESEMPENHO_DIAS, ok: diasCom >= 5 && total > 0 };
 }
 
+// Tela: a média considera só os dias com registro (dia sem lançamento não é "zero de tela")
+function limiteTela(sg) {
+  const media = Math.round(sg.total / sg.diasCom);
+  const atual = Math.max(5, Math.ceil(media / 5) * 5);
+  const alvo = Math.min(atual, Math.max(5, Math.floor((media * 0.9) / 5) * 5));
+  return { media, atual, alvo };
+}
+
 function sugestaoBlocoHtml(i) {
   const c = CATS[i]; if (!c) return "";
   const sg = desempenho4Sem(c);
   if (!sg.ok) return `<div class="guia-passo sg-bloco" data-sg="${i}"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">Pouco histórico ainda — registre seus dias e a sugestão aparece aqui.</div></div>`;
   if (c === "Tela") {
     // V120: para a Tela a sugestão é um LIMITE com redução gradual (não uma meta de acúmulo).
-    const media = Math.round(sg.mediaDia);
-    const atual = Math.max(5, Math.ceil(media / 5) * 5);
-    const alvo = Math.max(30, Math.floor((media * 0.9) / 5) * 5);
+    const { media, atual, alvo } = limiteTela(sg);
     const inc = Math.max(5, Math.ceil(Math.abs(atual - alvo) / 3 / 5) * 5 || 5);
     const passos = [];
     for (let k = 0; k <= 3; k++) { const v = Math.max(alvo, atual - inc * k); if (!passos.length || passos[passos.length - 1] !== v) passos.push(v); }
-    const base = `${fmt(sg.total)} min registrados em <b>${sg.diasCom} de ${DESEMPENHO_DIAS} dias</b> (${rotulo(addDias(hojeStr(), -(DESEMPENHO_DIAS - 1)))}–${rotulo(hojeStr())}) — média de ~${media} min/dia.`;
+    const base = `${fmt(sg.total)} min registrados em <b>${sg.diasCom} de ${DESEMPENHO_DIAS} dias</b> (${rotulo(addDias(hojeStr(), -(DESEMPENHO_DIAS - 1)))}–${rotulo(hojeStr())}) — média de ~${media} min por dia registrado.`;
     return `<div class="guia-passo sg-bloco" data-sg="${i}"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">${base}</div><div class="mut">Proposta de teto <b>decrescente</b>: <b>${passos.join(" → ")}</b> min por dia ao longo de 4 semanas — reduza um degrau por semana até estabilizar no limite sugerido.</div><div class="quick"><button type="button" class="sec" data-ac="telaLimit" data-a="${i}">Usar como limite</button></div></div>`;
   }
   const sem = Math.round(sg.mediaDia * 7);
@@ -224,11 +230,11 @@ export function usarSugestaoMeta(i) {
 export function aplicarLimiteTela(i) {
   const c = CATS[i]; if (!c || c !== "Tela") return;
   const sg = desempenho4Sem(c); if (!sg.ok) return;
-  const alvo = Math.max(30, Math.floor((Math.round(sg.mediaDia) * 0.9) / 5) * 5);
+  const { media, alvo } = limiteTela(sg);
   const el = $("m" + i); if (!el) return;
   el.value = String(alvo);
   el.dispatchEvent(new Event("input", { bubbles: true }));
   el.focus();
-  aviso(`Limite sugerido aplicado: ${alvo} min/dia (média atual ~${Math.round(sg.mediaDia)} min/dia, com redução de ~10%). Regule fino se quiser e salve em “Salvar metas”.`, true);
+  aviso(`Limite sugerido aplicado: ${alvo} min/dia (média atual ~${media} min por dia registrado, com redução de ~10%). Regule fino se quiser e salve em “Salvar metas”.`, true);
 }
 

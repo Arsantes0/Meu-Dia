@@ -1,8 +1,8 @@
 // Aba Análises: janela de 14/30/90 dias ou tudo, com um cartão por assunto.
 import { cardDes } from "./desempenho.js";
-import { COR_STATUS, DSEM, JANELAS, STATUS } from "../config.js";
-import { assuntoPor, corMateria, dia10, pendentesRev, sequencia, filtraPorArea } from "../dados.js";
-import { D, IDX, S, anunciar, renderizar } from "../estado.js";
+import { AREAS, COR_STATUS, DSEM, JANELAS, STATUS } from "../config.js";
+import { areaAtual, areaDoAssunto, assuntoPor, corMateria, dia10, pendentesRev, filtraPorArea } from "../dados.js";
+import { D, S, anunciar, renderizar } from "../estado.js";
 import { regua, stat, sub, tag } from "../ui.js";
 import { mediana } from "../../lib/estat.js";
 import { dias, fmt, somaDias } from "../../lib/datas.js";
@@ -11,6 +11,9 @@ import { hm, plural } from "../../lib/formato.js";
 import { NO_DIA, caixaResumo } from "../../lib/resumo.js";
 
 import { baixarArquivo } from "../../lib/exportar.js";
+// Assuntos e revisões pendentes da área escolhida
+const daArea = (lista) => { const al = areaAtual(); return al ? lista.filter((a) => areaDoAssunto(a) === al) : lista; };
+const minutosPorDia = (ss) => { const m = {}; for (const s of ss) m[dia10(s)] = (m[dia10(s)] || 0) + s.minutos; return m; };
 // Dados da janela escolhida, calculados uma vez e usados por todos os cartões.
 function contextoAnalise() {
   const fim = D.hoje;
@@ -28,7 +31,9 @@ function contextoAnalise() {
   // melhor sequência de dias seguidos em todo o histórico
   const dTodos = [...new Set(todasT.map(dia10))].sort(); let melhor = 0, atual = 0;
   dTodos.forEach((d, i) => { atual = i && dias(dTodos[i - 1], d) === 1 ? atual + 1 : 1; melhor = Math.max(melhor, atual); });
-  const seq = sequencia();
+  const idxArea = minutosPorDia(todas);
+  let seq = 0;
+  for (let d = idxArea[fim] ? fim : somaDias(fim, -1); idxArea[d] > 0; d = somaDias(d, -1)) seq++;
   // período anterior de mesmo tamanho (só quando a janela é fixa)
   let comp = "";
   if (S.janAn > 0) {
@@ -36,7 +41,7 @@ function contextoAnalise() {
     if (ant > 0) { const v = Math.round(((total - ant) / ant) * 100); comp = ` · ${v >= 0 ? "+" : ""}${v}% vs. ${S.janAn} dias anteriores (${hm(ant)})`; }
   }
   const dow0 = new Date(fim + "T12:00:00Z").getUTCDay(), semIni = somaDias(fim, -((dow0 + 6) % 7)); // semana seg–dom
-  return { fim, todas, ss, ssT, ini, nDias, porDia, total, minRev, diasAtivos, diasMeta, melhor, seq, comp, semIni };
+  return { fim, idxArea, todas, ss, ssT, ini, nDias, porDia, total, minRev, diasAtivos, diasMeta, melhor, seq, comp, semIni };
 }
 
 // Ritmo e constância
@@ -51,8 +56,8 @@ export function cardRitmo(ctx) {
 
 // Evolução semanal (8 semanas)
 export function cardSemanas(ctx) {
-  const { semIni } = ctx;
-  const semanas = Array.from({ length: 8 }, (_, i) => { const a = somaDias(semIni, (i - 7) * 7), b = somaDias(a, 6); let t = 0; for (let k = 0; k < 7; k++) t += IDX.dia[somaDias(a, k)] || 0; return { a, b, t, atual: a === semIni }; });
+  const { semIni, idxArea } = ctx;
+  const semanas = Array.from({ length: 8 }, (_, i) => { const a = somaDias(semIni, (i - 7) * 7), b = somaDias(a, 6); let t = 0; for (let k = 0; k < 7; k++) t += idxArea[somaDias(a, k)] || 0; return { a, b, t, atual: a === semIni }; });
   const mxS = Math.max(1, ...semanas.map((x) => x.t));
   return h("div", { class: "painel" }, h("h2", { class: "e-h2" }, "Evolução semanal", h("small", {}, "8 semanas")),
     semanas.map((x) => h("div", { class: "e-lin" }, h("span", { class: "e-rot" }, fmt(x.a)), regua((x.t / mxS) * 100, x.t >= S.metaDia * 7 ? "var(--ok)" : "var(--primary)"), h("span", { class: "e-val" }, hm(x.t) + (x.atual ? "*" : "")))),
@@ -95,14 +100,16 @@ function cardDow(ctx) {
 // Assuntos: status, mais estudados e parados
 function cardAss(ctx) {
   const { ss, todas, fim } = ctx;
-  const nSt = Object.fromEntries(STATUS.map((st) => [st, D.assuntos.filter((a) => a.status === st).length])), nA = D.assuntos.length;
+  const assuntos = daArea(D.assuntos), idxAss = {};
+  for (const s of todas) idxAss[s.assunto] = (idxAss[s.assunto] || 0) + s.minutos;
+  const nSt = Object.fromEntries(STATUS.map((st) => [st, assuntos.filter((a) => a.status === st).length])), nA = assuntos.length;
   const minAss = {}; for (const s of ss) minAss[s.assunto] = (minAss[s.assunto] || 0) + s.minutos;
   const topo = Object.entries(minAss).map(([id, v]) => [assuntoPor(id), v]).filter(([a]) => a).sort((x, y) => y[1] - x[1]).slice(0, 5);
   const ultima = {}; for (const s of todas) if (!ultima[s.assunto] || dia10(s) > ultima[s.assunto]) ultima[s.assunto] = dia10(s);
-  const pend = pendentesRev(), atrasadas = pend.filter((a) => a.prox < fim).length;
-  const comMeta = D.assuntos.filter((a) => a.meta), cumpridas = comMeta.filter((a) => (IDX.assunto[a.id] || 0) >= a.meta).length;
-  const venc = D.assuntos.filter((a) => a.prazo && a.prazo < fim && a.status !== "Dominado").length;
-  const esquecidos = D.assuntos.filter((a) => a.status !== "Dominado").map((a) => ({ a, dd: ultima[a.id] ? dias(ultima[a.id], fim) : null })).filter((x) => x.dd === null || x.dd >= 7)
+  const pend = daArea(pendentesRev()), atrasadas = pend.filter((a) => a.prox < fim).length;
+  const comMeta = assuntos.filter((a) => a.meta), cumpridas = comMeta.filter((a) => (idxAss[a.id] || 0) >= a.meta).length;
+  const venc = assuntos.filter((a) => a.prazo && a.prazo < fim && a.status !== "Dominado").length;
+  const esquecidos = assuntos.filter((a) => a.status !== "Dominado").map((a) => ({ a, dd: ultima[a.id] ? dias(ultima[a.id], fim) : null })).filter((x) => x.dd === null || x.dd >= 7)
     .sort((x, y) => (y.dd ?? 1e6) - (x.dd ?? 1e6)).slice(0, 6);
   return h("div", { class: "painel" }, h("h2", { class: "e-h2" }, "Assuntos"),
     nA ? [h("div", { class: "barra-estados", role: "img", "aria-label": STATUS.map((st) => `${st}: ${nSt[st]}`).join(", ") }, STATUS.map((st) => (nSt[st] ? h("i", { style: `flex:${nSt[st]};background:${COR_STATUS[st]}`, title: `${st}: ${nSt[st]}` }) : null))),
@@ -120,7 +127,7 @@ function cardAss(ctx) {
 // Exportação do recorte atual como CSV (mesma janela escolhida na tela).
 function baixarCSV() {
   const fim = D.hoje;
-  const todas = D.sessoes.filter((s) => dia10(s) <= fim);
+  const todas = filtraPorArea(D.sessoes.filter((s) => dia10(s) <= fim), Object.fromEntries(D.assuntos.map((a) => [a.id, a])));
   const primeira = todas.reduce((m, s) => (dia10(s) < m ? dia10(s) : m), fim);
   const ini = S.janAn > 0 ? somaDias(fim, -(S.janAn - 1)) : primeira;
   const linhas = todas.filter((s) => dia10(s) >= ini && s.minutos > 0).sort((a, b) => dia10(a).localeCompare(dia10(b)));
@@ -140,11 +147,13 @@ function baixarCSV() {
 export function telaAnalises() {
   const ctx = contextoAnalise(), { fim, todas, ini, nDias, total, porDia, diasAtivos, seq } = ctx;
   {
-    const atr = pendentesRev().filter((a) => a.prox < fim).length;
+    const atr = daArea(pendentesRev()).filter((a) => a.prox < fim).length;
     $("resumo").textContent = `${hm(total)} em ${S.janAn > 0 ? S.janAn + " dias" : "todo o histórico"} · ${diasAtivos}/${nDias} dias ativos · ${plural(seq, "dia seguido", "dias seguidos")}${atr > 0 ? ` · ${plural(atr, "revisão pendente", "revisões pendentes")}` : ""}`;
   }
 
-  const seletor = [h("div", { class: "filtro" }, "Janela de análise"),
+  const seletor = [h("div", { class: "filtro" }, "Área"),
+    h("div", { class: "chips", role: "group", "aria-label": "Área do estudo" }, AREAS.map(([v, n]) => h("button", { type: "button", class: "chip", "aria-pressed": String(S.areaSel === v), onclick: () => { S.areaSel = v; try { localStorage.setItem("estudo_area", v); } catch {} renderizar(); } }, n))),
+    h("div", { class: "filtro" }, "Janela de análise"),
     h("div", { class: "chips", role: "group", "aria-label": "Janela de análise" }, JANELAS.map(([d, rot]) => h("button", { type: "button", class: "chip", "aria-pressed": String(d === S.janAn), onclick: () => { S.janAn = d; try { localStorage.setItem("estudo_janela_analises", String(d)); history.replaceState(null, "", "#" + S.aba + "?janela=" + d); } catch {} renderizar(); } }, rot))),
     h("div", { style: "flex:1 1 100%;margin-top:6px" }, h("button", { type: "button", class: "btn sec peq", onclick: baixarCSV }, "⬇ Exportar dados do recorte (CSV)"))];
   if (!todas.length) return [...seletor, h("p", { class: "vazio" }, "Registre sessões de estudo para ver as análises.")];
@@ -160,7 +169,7 @@ function frasesEstudo({ nDias, ini, porDia, total, diasAtivos, fim }) {
   for (let k = 0; k < nDias; k++) { const d = somaDias(ini, k), w = new Date(d + "T12:00:00Z").getUTCDay(); somaD[w] += porDia[d] || 0; cntD[w]++; }
   const med = somaD.map((v, i) => (cntD[i] ? v / cntD[i] : 0)), melhor = med.indexOf(Math.max(...med));
   if (diasAtivos >= 3 && med[melhor] > 0) f.push(`Você costuma estudar mais ${NO_DIA[melhor]}.`);
-  const pend = pendentesRev().filter((a) => a.prox < fim).length;
+  const pend = daArea(pendentesRev()).filter((a) => a.prox < fim).length;
   if (pend > 0) f.push(`${plural(pend, "revisão espera", "revisões esperam")} no Plano; dá para começar por uma.`);
   return f;
 }

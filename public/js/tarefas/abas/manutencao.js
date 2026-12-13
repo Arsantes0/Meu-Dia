@@ -13,6 +13,7 @@ import { plural } from "../../lib/formato.js";
 import { passaBusca } from "../../lib/busca-tarefa.js";
 
 const baseTarefas = () => (S.busca ? D.tarefas.filter((t) => passaBusca(t, S.busca)) : D.tarefas);
+const semTipo = (t) => !t.tipo && t.status !== "Feito" && !String(t.id).startsWith("tmp:");
 const FILTROS_SIT = [["Todas", () => true], ["Pendentes", atrasada], ["Nunca feitas", (t) => !t.ultima]];
 
 // Diagnóstico das recorrentes: saúde = parte das que têm vencimento e estão em dia
@@ -33,7 +34,7 @@ function painel(lista) {
 
 // Classificação em lote das tarefas sem tipo (V120): aplica o tipo escolhido de uma vez em todas elas.
 function painelClassificarSemTipo() {
-  const sem = D.tarefas.filter((t) => !t.tipo);
+  const sem = D.tarefas.filter(semTipo);
   if (!sem.length) return null;
   const tiposUnicos = [...new Set([...TIPOS_SUGERIDOS, ...tiposFormulario()])];
   const sel = h("select", { "aria-label": "Tipo para aplicar às tarefas sem tipo" },
@@ -58,9 +59,8 @@ function painelClassificarSemTipo() {
       }));
       prog.textContent = `Aplicando… ${Math.min(feitos + falhas, sem.length)}/${sem.length}`;
     }
+    S.recarregar = true; // antes de fimGravacao, que é quem dispara a recarga
     fimGravacao();
-    S.recarregar = true;
-    renderizar();
     if (falhas) mostrarErro(`Classifiquei ${feitos} tarefa(s); ${falhas} não salvou agora.`);
     else anunciar(`${feitos} tarefa(s) classificada(s) como “${tipo}”.`);
   };
@@ -72,23 +72,24 @@ function painelClassificarSemTipo() {
 export function telaManutencao() {
   const rec = baseTarefas().filter(ehManut);
   const SEM_TIPO = "__sem_tipo__";
-  const nSemTipo = D.tarefas.filter((t) => !t.tipo).length;
+  const nSemTipo = D.tarefas.filter(semTipo).length;
   const chipsTipo = [["Todas", "Todas"], ...tiposFormulario().map((x) => [x, x]), ...(nSemTipo ? [[SEM_TIPO, `Sem tipo (${nSemTipo})`]] : [])];
   if (!chipsTipo.some(([v]) => v === S.tipoFiltro)) S.tipoFiltro = "Todas";
-  const doTipo = rec.filter((t) => (S.tipoFiltro === "Todas" ? true : S.tipoFiltro === SEM_TIPO ? !t.tipo : t.tipo === S.tipoFiltro));
+  // "Sem tipo" lista todas as tarefas sem tipo (inclusive as que não são de manutenção), como o número do chip
+  const doTipo = S.tipoFiltro === SEM_TIPO ? baseTarefas().filter(semTipo) : rec.filter((t) => S.tipoFiltro === "Todas" || t.tipo === S.tipoFiltro);
   const filtroSit = FILTROS_SIT.find(([n]) => n === S.sitFiltro)[1];
   const lista = doTipo.filter((t) => filtroSit(t) || t.id === S.editId).map((t) => ({ t, s: situacao(t) }))
     .sort((a, b) => (a.s.restantes ?? 1e9) - (b.s.restantes ?? 1e9));
   const atrasadas = rec.filter(atrasada).length;
   const nunca = rec.filter((t) => !t.ultima).length;
-  $("resumo").textContent = `${rec.length} tarefas de manutenção · ${atrasadas ? plural(atrasadas, "pendente", "pendentes") : "nenhuma pendente"}` + (nunca ? ` · ${nunca} nunca feitas` : "") + (() => { const n = rec.filter((t) => !t.tipo).length; return n ? ` · ${plural(n, "tarefa sem tipo", "tarefas sem tipo")}` : ""; })();
+  $("resumo").textContent = `${rec.length} tarefas de manutenção · ${atrasadas ? plural(atrasadas, "pendente", "pendentes") : "nenhuma pendente"}` + (nunca ? ` · ${nunca} nunca feitas` : "") + (nSemTipo ? ` · ${plural(nSemTipo, "tarefa sem tipo", "tarefas sem tipo")}` : "");
 
   const chips = (rotulo, opcoes, atual, escolher) => [h("div", { class: "filtro" }, rotulo),
     h("div", { class: "chips", role: "group", "aria-label": rotulo }, opcoes.map(([valor, texto]) => h("button", { class: "chip", "aria-pressed": String(valor === atual), onclick: () => { escolher(valor); renderizar(); } }, texto)))];
   const itens = lista.map(({ t, s }) => {
     if (S.editId === t.id) return formEditar(t);
     const detalhe = !t.ultima ? "nunca concluída" : `há ${plural(dias(t.ultima, D.hoje), "dia", "dias")}`;
-    const cic = t.repete ? rotuloRepete(t) : `ciclo de ${t.ciclo}`;
+    const cic = t.repete ? rotuloRepete(t) : t.ciclo ? `ciclo de ${t.ciclo}` : "sem repetição";
     const venc = s.restantes == null ? cic : `${cic} · ` + (s.restantes === 0 ? "vence hoje" : s.restantes > 0 ? `vence em ${plural(s.restantes, "dia", "dias")}` : `pendente há ${plural(-s.restantes, "dia", "dias")}`);
     return h("div", { class: "item " + s.cls + (t.pend ? " pend" : "") },
       h("div", { class: "corpo" },

@@ -170,7 +170,7 @@ export function limpaPedal(pd_, estrito = true) {
   for (const [k, nome] of [["semanaKm", "semanal (km)"], ["mesKm", "mensal (km)"], ["anoKm", "anual (km)"]]) {
     if (pd_[k] == null || pd_[k] === "") continue;
     const n = num(pd_[k]);
-    if (!Number.isFinite(n) || n <= 0 || n > 5000) { erro("Meta " + nome + " inválida"); continue; }
+    if (!Number.isFinite(n) || n <= 0 || n > (k === "anoKm" ? 60000 : 5000)) { erro("Meta " + nome + " inválida"); continue; }
     out[k] = Math.round(n * 10) / 10;
   }
   const semMin = num(pd_.semanaMin);

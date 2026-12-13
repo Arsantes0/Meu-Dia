@@ -158,7 +158,8 @@ export async function rotasPedal(c) {
     // Valor zero/vazio significa "remover a meta exclusiva" (volta a seguir a meta do Tempo)
     const limparExclusiva = b.semanaKm !== undefined && !(Number(b.semanaKm) > 0);
     if (!Object.keys(pd_).length && !limparExclusiva) throw new HttpErr(400, "Nenhuma meta válida informada");
-    cfg.pedal = limparExclusiva ? {} : pd_;
+    if (limparExclusiva) { delete pd_.semanaKm; delete pd_.semanaMin; } // metas de mês e ano continuam
+    cfg.pedal = pd_;
     await gravaConfig(env, cfg);
     return json({ ok: true, meta: pd_ });
   }

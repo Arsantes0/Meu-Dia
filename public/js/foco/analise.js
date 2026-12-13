@@ -87,7 +87,7 @@ function metricasEstudo(dados, hoje) {
   }
   const matOrdenada = Object.entries(porMateria).sort((a, b) => b[1] - a[1]);
   // semana × semana anterior + meta semanal espelhada do Tempo (meta diária × 7)
-  const min7 = sess.filter((s) => s.data >= ult7 && s.data <= fimDia).reduce((t, s) => t + num(s.minutos), 0);
+  const min7 = sess.filter((s) => s.data >= somaDias(fimDia, -6) && s.data <= fimDia).reduce((t, s) => t + num(s.minutos), 0);
   const feAnt = sess.filter((s) => s.data >= somaDias(hoje, -13) && s.data <= somaDias(hoje, -7)).length;
   const deltaSess = feAnt > 0 ? Math.round(((fez7 - feAnt) / feAnt) * 100) : null;
   const refEst = metaSemana(dados.tempo && dados.tempo.config, "Estudo"); // respeita folgas, exceções e metas semanais

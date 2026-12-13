@@ -34,12 +34,14 @@ function formMeta(l) {
   const m = D.metas.livros[l.id];
   const ini = h("input", { name: "inicio", type: "date", value: m?.inicio || D.hoje, required: true });
   const fim = h("input", { name: "fim", type: "date", value: m?.fim || "", required: true });
+  const ritmo = h("input", { name: "paginasDia", type: "number", min: 1, max: 1000, step: 1, inputmode: "numeric", placeholder: "opcional", value: m?.paginasDia || "" });
   const sugestoes = h("div", { class: "chips mini", role: "group", "aria-label": "Prazos sugeridos" },
     [["1 semana", 7], ["2 semanas", 14], ["1 mês", 30], ["2 meses", 60]].map(([t, n]) => h("button", { type: "button", class: "chip", onclick: () => { fim.value = somaDias(D.hoje, n); } }, t)));
   const f = h("form", { class: "item editar", "data-id": l.id },
     h("div", { class: "nome" }, "Meta de leitura: " + l.titulo),
     h("div", { class: "linha" }, campo("Começa em", ini), campo("Terminar até", fim)),
     sugestoes,
+    h("div", { class: "linha" }, campo("Ritmo desejado (páginas/dia)", ritmo)),
     h("div", { class: "meta" }, `O livro tem ${pag(l.paginas)}. As páginas lidas antes da data de início não entram no ritmo.`),
     h("div", { class: "linha" },
       h("button", { class: "btn" }, "Salvar meta"),
@@ -67,7 +69,9 @@ function salvarMetaLivro(ev, id) {
   if (!inicio || !fim) return mostrarErro("Informe a data de início e o prazo.");
   if (fim < inicio) return mostrarErro("O prazo não pode ser antes do início.");
   if (fim < D.hoje) return mostrarErro("O prazo não pode estar no passado.");
-  return gravaMetaLivro(id, { inicio, fim }, ev.target.querySelectorAll("button"));
+  const paginasDia = Number(v.get("paginasDia")) || 0; // 0 = sem ritmo
+  if (paginasDia && !(Number.isInteger(paginasDia) && paginasDia >= 1 && paginasDia <= 1000)) return mostrarErro("O ritmo deve ser de 1 a 1000 páginas/dia.");
+  return gravaMetaLivro(id, { inicio, fim, paginasDia }, ev.target.querySelectorAll("button"));
 }
 const removerMeta = (id) => gravaMetaLivro(id, { fim: null }, S.formAtual ? S.formAtual.querySelectorAll("button") : []);
 
@@ -122,6 +126,10 @@ function itemLivro(l, ctx) {
     extra.push(h("div", { class: "meta" }, `🎯 Terminar até ${fmt(meta.fim)}` + (p.futuro ? ` · começa em ${fmt(meta.inicio)}` : p.passou ? " · prazo encerrado" : ` · ${plural(p.diasRest, "dia restante", "dias restantes")}`)));
     extra.push(h("div", { class: "meta" }, h("span", { class: "estado " + est.nivel }, est.texto)));
     { const rv = ritmoVisual(p); if (rv) extra.push(rv); }
+    if (meta.paginasDia && p.falta > 0) {
+      const n = Math.ceil(p.falta / meta.paginasDia);
+      extra.push(h("div", { class: "meta" }, `📅 A ${pag(meta.paginasDia)}/dia, termina por volta de ${fmt(somaDias(D.hoje, n))} (≈ ${plural(n, "dia", "dias")})`));
+    }
     if (p.ritmoAtual > 0 && p.falta > 0 && !p.passou && !p.futuro) {
       const fimPrev = somaDias(D.hoje, Math.ceil(p.falta / p.ritmoAtual)), dif = dias(meta.fim, fimPrev);
       extra.push(h("div", { class: "meta" }, `No seu ritmo, termina por volta de ${fmt(fimPrev)}` + (dif > 0 ? ` (${plural(dif, "dia", "dias")} depois do prazo)` : " (dentro do prazo)")));

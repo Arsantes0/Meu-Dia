@@ -38,6 +38,14 @@ function render() {
 hooks.render = render;
 hooks.login = mostrarLogin;
 
+// V120: a aba é decidida ANTES de iniciar(), que já monta a barra e mostra os painéis.
+// Sem hash abre em Metas (principal); o link de um dia (#dia=...) abre em Hoje, onde está o formulário.
+{
+  const h0 = String(location.hash || "").replace(/^#/, "");
+  S.aba = ABAS.some(([k]) => k === h0) ? h0 : /^dia=/.test(h0) ? "hoje" : "metas";
+  ls.set("tempo_aba", S.aba);
+}
+
 // Migração: quem tinha a senha guardada em versões antigas entra com cookie e a senha é apagada do aparelho
 (async () => {
   const velha = ls.get("tempo_senha", "");
@@ -194,8 +202,6 @@ document.addEventListener("change", (e) => {
 // ===== integracao com a Leitura: campos Livro/Paginas + links diretos =====
 (function () {
   const h0 = String(location.hash || "").replace(/^#/, "");
-  if (ABAS.some(([k]) => k === h0)) { S.aba = h0; ls.set("tempo_aba", h0); }
-  else { S.aba = "metas"; ls.set("tempo_aba", "metas"); } // V120: entrar direto na página abre a aba Metas (principal)
   const q = new URLSearchParams(String(location.search || "").slice(1));
   const alvoCat = q.get("cat"), alvoLivroRaw = q.get("livro");
   let aplicado = false;

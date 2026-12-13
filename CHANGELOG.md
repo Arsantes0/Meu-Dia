@@ -2,6 +2,17 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V121 · Correções da revisão da V120 (13/12/2026)
+
+- **Tempo:** a aba inicial agora é definida antes de a página ser montada (antes a barra podia marcar uma aba e o conteúdo ser de outra); links `#dia=` abrem em Hoje.
+- **Leitura:** incluídos o campo de páginas/dia e a data prevista, que faltavam na tela; dá para apagar o ritmo.
+- **Pedal:** remover a meta semanal não apaga mais as de mês e ano; sugestão pelas 4 semanas fechadas; ritmo necessário × seu ritmo; dias restantes do ano corrigidos; meta anual até 60.000 km.
+- **Estudo:** as Análises inteiras (e o CSV) respeitam a área, com chips também nessa aba.
+- **Tarefas:** contagem, filtro e lote de “Sem tipo” usam o mesmo conjunto.
+- **Tela:** média só dos dias registrados; o teto sugerido nunca sobe.
+- **Foco:** minutos da semana voltam a somar 7 dias fechados.
+- Service Worker **v141**.
+
 ### V120 · As 11 sugestões do usuário: áreas no Estudo, novas metas e correções (13/12/2026)
 
 Aplicadas em lote as sugestões exportadas do app (**Tarefas › Sugestões**, pacote de 13/12):
