@@ -482,7 +482,7 @@ html[data-tema="claro"]{color-scheme:light;--bg:#EEF2F6;--card:#FBFCFE;--subtle:
    Abaixo disso (celular/tablete): coluna única, como sempre foi.
    ========================================================================== */
 @media (min-width:900px){
-  main{max-width:none;padding:var(--e5) var(--e6) 96px}
+  main{padding:var(--e5) var(--e6) 96px}
   #app:not([hidden]){column-width:min(100%,26rem);column-gap:var(--e4)}
   #app>.card{break-inside:avoid}
   .tabs,nav[role=tablist]{column-span:all}

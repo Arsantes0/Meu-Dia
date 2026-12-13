@@ -2,6 +2,11 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V117 · Reversão: versão web volta à coluna compacta centralizada (13/12/2026)
+
+O breakpoint `@media (min-width:900px)` aplicava `main{max-width:none}`, liberando a expansão lateral nas telas grandes — comportamento que você pediu para desfazer. O layout agora mantém a coluna compacta centralizada (máx. ~672 px) em QUALQUER tamanho de tela, como antigamente; nas telas grandes sobra apenas um respiro lateral levemente maior.
+- Alterado: `public/comum.css` (remoção de 1 declaração); Service Worker **v137**.
+
 ### V116 · Mesma correção em Tarefas e Pedal (13/12/2026)
 
 Varredura completa da classe `.numeros` (grade fixa de 4 colunas) revelou mais dois pontos onde ela era usada
