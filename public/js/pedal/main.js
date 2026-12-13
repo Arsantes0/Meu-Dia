@@ -41,7 +41,10 @@ function render() {
   if (pMetas) pMetas.hidden = S.aba !== "metas";
   if (S.aba === "metas") {
     const alvo = $("pedal-metas");
-    if (alvo) alvo.replaceChildren(...telaMetas());
+    if (alvo) {
+      try { alvo.replaceChildren(...telaMetas()); }
+      catch (e) { alvo.innerHTML = '<p class="mut">Não consegui montar a aba Metas. Toque em Atualizar para recarregar.</p>'; console.error("[pedal/metas]", e); }
+    }
   } else if (S.aba === "hoje") {
     const alvo = $("pedal-hoje");
     if (alvo) alvo.replaceChildren(...telaHoje());

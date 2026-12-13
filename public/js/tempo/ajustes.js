@@ -63,7 +63,7 @@ export function montarAjustes() {
       <summary><i class="dot" data-bg="${COR[c]}"></i>${prod ? c : "Tela (limite máx.)"}<span class="meta-f" id="mf${i}"></span></summary>
       <div class="guia-b">
         ${passoRitmo}
-        ${prod ? sugestaoBlocoHtml(i) : ""}
+        ${sugestaoBlocoHtml(i)}
         <div class="guia-passo"><span class="guia-q">${prod ? "2" : "1"} · Quantos minutos por vez?</span>
           <input id="m${i}" type="text" value="${S.metas[c]}" placeholder="ex.: 45 ou 1h20" autocomplete="off" spellcheck="false" aria-label="${c}: minutos">
           <div class="guia-hint">Aceita horas — ex.: <b>1h20</b> = 80 min.</div>

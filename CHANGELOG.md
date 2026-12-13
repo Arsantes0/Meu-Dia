@@ -6,6 +6,8 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 Aplicadas em lote as sugestões exportadas do app (**Tarefas › Sugestões**, pacote de 13/12):
 
+- **(r2) Correções do pacote:** import com caminho errado que **derrubava a página Estudo** (`public/js/estudo/abas/metas.js`, `../lib/formato.js` → `../../lib/formato.js`) e o bloco **“Sugestão das últimas 4 semanas” da Tela**, que só era montado para as categorias produtivas e por isso não aparecia em Ajustes (`public/js/tempo/ajustes.js`). Também foi blindada a montagem da aba **Metas do Pedal** (erro isolado deixa mensagem amigável em vez de travar a tela).
+
 - **Estudo por área (inglês e mestrado separados do estudo geral):** chips **Todas · Geral · Inglês · Mestrado** no topo da página. Cada assunto ganhou área derivada da matéria (ex.: Idioma → Inglês; Anteprojeto/Cursos/Editais/Provas → Mestrado; o resto → Geral). A aba **Estudar** ganhou o painel “Por área” (hoje × últimos 7 dias) e as **Análises** respeitam o filtro escolhido (persistido em `estudo_area` e na URL via `?area=`). Novo campo de estado `S.areaSel` + helpers `areaDoAssunto`/`filtraPorArea` em `public/js/estudo/dados.js`.
 - **Tempo › aba Metas é a principal:** a barra começa em **Metas** e entrar direto na página (`/tempo`, sem hash) já abre nela — antes caía em “Hoje”. Ordem das abas ajustada (`config.js`) e padrão de estado vira `"metas"` (`estado.js`, ainda memorizando a última aba usada).
 - **Tarefas sem tipo:** a aba **Manutenção** agora avisa quantas estão sem tipo (no resumo e no chip **“Sem tipo (N)”**), filtra só elas, e oferece o painel **“Classificar N tarefa(s)”**: escolha um tipo e aplique a todas de uma vez (envios em lotes de 3, atualizando na hora).

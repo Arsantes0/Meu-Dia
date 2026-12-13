@@ -4,7 +4,7 @@ import { S } from "../estado.js";
 import { ajustarMetaDia } from "../acoes.js";
 import { painelFrentes } from "../frentes.js";
 import { painelMestrado } from "../mestrado.js";
-import { hm } from "../lib/formato.js";
+import { hm } from "../../lib/formato.js";
 import { h } from "../../lib/dom.js";
 
 export function telaMetas() {
