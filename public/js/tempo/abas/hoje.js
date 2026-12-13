@@ -52,7 +52,7 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
     : totSem ? `${okSem} <small>de ${totSem} metas semanais cumpridas</small>` : `Folga <small>sem metas hoje</small>`;
   const topo = `<div class="dia-topo"><div class="dia-metas">${titulo}</div>${pilulaTela(sh.saldo >= 0, `Tela: ${fmt(Math.abs(sh.saldo))} ${sh.saldo >= 0 ? "abaixo" : "acima"} do limite`)}</div>
     ${comMeta.length ? `<div class="comp" role="img" aria-label="Progresso das metas de hoje: ${Math.round((feitoDia / alvoDia) * 100)}%">${seg}</div>` : ""}
-    <div class="seq" title="Dias seguidos batendo a meta (semanas seguidas, nas metas semanais)"><span>Sequência</span>${cats.map((x) => `<span><i class="dot" data-bg="${COR[x.c]}"></i>${curto(x.c)} <b>${x.seq.atual} ${x.seq.un || "d"}</b></span>`).join("")}</div>`;
+    <div class="seq" title="Dias seguidos batendo a meta (semanas seguidas, nas metas semanais)"><span>Sequência</span>${cats.map((x) => `<span><i class="dot" data-bg="${COR[x.c]}"></i>${curto(x.c)} <b>${x.seq.atual} ${x.seq.un || (x.seq.atual === 1 ? "dia" : "dias")}</b></span>`).join("")}</div>`;
 
   const quick = (i) => `<div class="quick">${[15, 30, 60].map((n) => `<button class="sec" aria-label="Adicionar ${n} minutos em ${CATS[i]}" data-ac="rapido" data-a="${i},${n}">+${n}</button>`).join("")}</div>`;
   const linhaCat = (c, pct, cor, valor, pill) => `<div class="cat"><div class="cat-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</span>${pill}</div>
@@ -102,7 +102,7 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
     return `<div class="row"><span><i class="dot" data-bg="${COR[c]}"></i>${c}${abaixo ? ` <span class="mut">· ${abaixo} dia(s) abaixo da meta</span>` : ""}</span>${pilula(k, txt)}</div>`;
   }).join("") + `<div class="row"><span><i class="dot" data-bg="${COR["Tela"]}"></i>Tela</span>${pilulaTela(ss.saldo >= 0, `${fmt(Math.abs(ss.saldo))} ${ss.saldo >= 0 ? "abaixo" : "acima"} do limite`)}</div>
     <div class="u-mt6 mut" >Limite de ${fmt(lim)} por dia · ${ss.acima} dia(s) acima na semana · dia sem registro conta como zero.</div>`;
-  const recordes = cats.map((x) => `<span><i class="dot" data-bg="${COR[x.c]}"></i>${curto(x.c)} <b>${x.seq.max} ${x.seq.un || "d"}</b></span>`).join("");
+  const recordes = cats.map((x) => `<span><i class="dot" data-bg="${COR[x.c]}"></i>${curto(x.c)} <b>${x.seq.max} ${x.seq.un || (x.seq.max === 1 ? "dia" : "dias")}</b></span>`).join("");
   $("resumo-dia").innerHTML = `<h2>Hoje</h2>${topo}${blocoImpulso({ cats, mp, hoje, d0, iniAtual })}${linhas}
     <details class="saldo"><summary>Saldo da semana e recordes</summary>
       <div class="saldo-bloco"><div class="u-mt0 sub" >Semana (desde ${rotulo(ini)})</div>${semana}</div>

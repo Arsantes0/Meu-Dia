@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V114 · Sugestões dos usuários: formatos aplicados na hora + Pomodoro no celular (13/12/2026)
+
+Correções vindas das sugestões enviadas no site:
+
+- **Formato aplicado na hora (Tempo › Ajustes)**: ao escolher o ritmo (diário, N× por semana ou semana livre), o estado passa a refletir a escolha imediatamente — antes só valia depois de salvar. Agora **“Usar como meta” aplica sempre no formato visível**, sem precisar salvar antes. O botão diz o destino (“Usar como meta diária”, “Usar como meta (3× por semana)…”, “Usar como alvo da semana (livre)”) e a mensagem de confirmação também.
+- **Pomodoro no celular**: o rótulo do Modo Pomodoro agora quebra linha internamente e respeita a largura da tela — ao ativar, o texto de estado (fase/min/blocos) não vaza mais para fora.
+- **Clareza das sequências (aba Hoje)**: unidades por extenso conforme o caso (“1 dia”, “5 dias”) e título explicando a regra (dias seguidos batendo a meta).
+- Service Worker atualizado para **v134**.
+
 ### V113 · Horas nos Ajustes + sugestão explicada (12/12/2026)
 
 Dois pedidos para a aba Ajustes (Tempo):

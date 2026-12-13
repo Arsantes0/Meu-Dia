@@ -118,13 +118,27 @@ export function escolherRitmo(i, nRaw) {
   else v = Math.min(6, Math.max(1, Number(nRaw) || 3));
   const sel = $("f" + i); if (sel) sel.value = String(v);
   if (nRaw !== "f") { const inp = $("sl" + i); if (inp) inp.value = ""; }
+  // Espelha o formato escolhido direto no estado (antes só refletia ao salvar):
+  // assim "Usar como meta" aplica imediatamente no formato que está na tela.
+  if (nRaw === "f") {
+    S.freq[c] = 0;
+    S.semanas[c] = Math.max(0, parseInt($("sl" + i)?.value ?? "0", 10) || 0);
+  } else { S.freq[c] = v; S.semanas[c] = ""; }
   textoMeta(i);
+  atualizarBlocoSug(i);
 }
 export function definirMinutos(i, v) {
   const inp = $("m" + i); if (!inp) return;
   inp.value = v;
   inp.dispatchEvent(new Event("input", { bubbles: true }));
   inp.focus();
+}
+
+// Refresca o bloco de sugestão de uma categoria (chamado quando o ritmo/formato muda)
+function atualizarBlocoSug(i) {
+  const el = document.querySelector('.sg-bloco[data-sg="' + i + '"]');
+  if (!el) return;
+  el.outerHTML = sugestaoBlocoHtml(i);
 }
 
 // Aceita minutos puros ("90") ou horas+minutos ("1h20", "1:20", "1h"). Devolve null se inválido.
@@ -162,7 +176,7 @@ function desempenho4Sem(cat) {
 function sugestaoBlocoHtml(i) {
   const c = PROD[i]; if (!c) return "";
   const sg = desempenho4Sem(c);
-  if (!sg.ok) return `<div class="guia-passo"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">Pouco histórico ainda — registre seus dias e a sugestão aparece aqui.</div></div>`;
+  if (!sg.ok) return `<div class="guia-passo sg-bloco" data-sg="${i}"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">Pouco histórico ainda — registre seus dias e a sugestão aparece aqui.</div></div>`;
   const sem = Math.round(sg.mediaDia * 7);
   const hoje = hojeStr(), de = addDias(hoje, -(DESEMPENHO_DIAS - 1));
   const base = `${fmt(sg.total)} min registrados em <b>${sg.diasCom} de ${DESEMPENHO_DIAS} dias</b> (${rotulo(de)}–${rotulo(hoje)}) — média de ~${Math.round(sg.mediaDia)} min/dia.`;
@@ -170,7 +184,8 @@ function sugestaoBlocoHtml(i) {
   const planoTxt = plano
     ? ` Plano de progressão (opcional): <b>${plano.join(" → ")}</b> min por semana ao longo de 4 semanas — comece mais leve e suba um degrau por semana até a meta cheia.`
     : ` Meta leve — pode começar direto pelo valor cheio e ajustar o ritmo depois de duas semanas.`;
-  return `<div class="guia-passo"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">${base}</div><div class="mut">No ritmo atual: ≈ <b>${fmt(sem)}</b> min/semana.${planoTxt}</div><div class="quick"><button type="button" class="sec" data-ac="usarSug" data-a="${i}">Usar como meta</button></div></div>`;
+  const rotuloModo = (S.semanas?.[c] || 0) > 0 ? "alvo da semana (livre)" : ((S.freq?.[c] || 0) > 0 ? "meta (" + S.freq[c] + "× por semana)" : "meta diária");
+  return `<div class="guia-passo sg-bloco" data-sg="${i}"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">${base}</div><div class="mut">No ritmo atual: ≈ <b>${fmt(sem)}</b> min/semana.${planoTxt}</div><div class="quick"><button type="button" class="sec" data-ac="usarSug" data-a="${i}">Usar como ${rotuloModo}</button></div></div>`;
 }
 
 export function usarSugestaoMeta(i) {
@@ -184,13 +199,13 @@ export function usarSugestaoMeta(i) {
     const el = $("sl" + i); if (!el) return;
     el.value = String(mult5(semanal));
     el.dispatchEvent(new Event("input", { bubbles: true }));
-    aviso(`Sugestão aplicada: alvo de ~${fmt(mult5(semanal))} min na semana — ajuste fino se quiser e salve.`, true);
+    aviso(`Sugestão aplicada como alvo da semana livre (~${fmt(mult5(semanal))} min) — ajuste fino se quiser e salve.`, true);
   } else {
     const porVez = freq > 0 ? mult5(semanal / freq) : mult5(sg.mediaDia);
     const el = $("m" + i); if (!el) return;
     el.value = String(porVez);
     el.dispatchEvent(new Event("input", { bubbles: true }));
-    aviso(`Sugestão aplicada: ~${fmt(porVez)} min ${freq > 0 ? `por vez (${freq}× na semana)` : "por dia"} — ajuste fino se quiser e salve.`, true);
+    aviso(`Sugestão aplicada no formato escolhido: ~${fmt(porVez)} min ${freq > 0 ? `por vez (${freq}× na semana)` : "por dia"} — ajuste fino se quiser e salve.`, true);
   }
 }
 
