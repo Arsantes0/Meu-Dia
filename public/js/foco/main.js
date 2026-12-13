@@ -233,7 +233,7 @@ function numerosPorArea(m) {
   txt = m.tarefas.feitaSem + " concluída(s) em 7 dias · " + m.tarefas.atrasadas + " vencida(s) · rotina " + m.tarefas.rotinaEmDia + "/" + m.tarefas.rotinaTotal + " em dia";
   if (m.tarefas.deltaConcl !== null) txt += " · " + m.tarefas.deltaConcl + "% vs semana anterior";
   linhas.push(["Tarefas", txt]);
-  txt = Math.round(m.pedal.semana) + " km nesta semana";
+  txt = Math.round(m.pedal.kmCal) + " km nesta semana";
   if (m.pedal.meta) txt += " de " + m.pedal.meta + " km de meta";
   if (m.pedal.delta !== null) txt += " · " + m.pedal.delta + "% vs semana anterior";
   linhas.push(["Pedal", txt]);

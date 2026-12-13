@@ -3,7 +3,7 @@
 import { PERCEPCOES_PEDAL, PD } from "../colunas.js";
 import { gravaConfig, lerConfig, limpaPedal } from "../configuracao.js";
 import { comCache, consultaDb, dsDe, notion, paginaDe } from "../notion.js";
-import { HttpErr, corpo, dataOk, diasEntre, hojeBR, json, limpa, num, somaDias, txt } from "../util.js";
+import { HttpErr, corpo, dataOk, diasEntre, hojeBR, json, limpa, num, txt } from "../util.js";
 
 const saidaDe = (p) => ({
   id: p.id,
@@ -21,8 +21,7 @@ const saidaDe = (p) => ({
 });
 
 const dadosPedalCache = (env, fresco) => comCache("pedal", fresco, async () => {
-  const desde = somaDias(hojeBR(), -400);
-  return consultaDb(env, env.DB_PEDAL, { property: PD.data, date: { on_or_after: desde } });
+  return consultaDb(env, env.DB_PEDAL); // histórico inteiro: recordes e janela "Tudo"
 });
 
 async function saidaExistente(env, id) {
@@ -43,7 +42,6 @@ const validaSaida = (b, parcial = false) => {
     if (!dataOk(b.data)) throw new HttpErr(400, "Data inválida (use AAAA-MM-DD)");
     const d = diasEntre(hojeBR(), b.data);
     if (d > 0) throw new HttpErr(400, "A data não pode ser futura");
-    if (d < -400) throw new HttpErr(400, "Registros muito antigos (mais de 400 dias) ficam fora do site");
     out.data = b.data;
   } else if (!parcial) throw new HttpErr(400, "Informe a data da saída");
 

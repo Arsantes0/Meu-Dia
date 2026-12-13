@@ -31,7 +31,7 @@ export function contextoAnalise() {
     const iniAnt = somaDias(ini, -nDias), ant = todas.filter((s) => dia10(s) >= iniAnt && dia10(s) < ini).reduce((t, s) => t + s.minutos, 0);
     if (ant > 0) { const v = Math.round(((total - ant) / ant) * 100); comp = ` · ${v >= 0 ? "+" : ""}${v}% vs. ${S.janAn} dias anteriores (${hm(ant)})`; }
   }
-  const dow0 = new Date(fim + "T12:00:00Z").getUTCDay(), semIni = somaDias(fim, -dow0);
+  const dow0 = new Date(fim + "T12:00:00Z").getUTCDay(), semIni = somaDias(fim, -((dow0 + 6) % 7)); // semana seg–dom
   return { fim, todas, ss, ssT, ini, nDias, porDia, total, minRev, diasAtivos, diasMeta, melhor, seq, comp, semIni };
 }
 
@@ -52,7 +52,7 @@ export function cardSemanas(ctx) {
   const mxS = Math.max(1, ...semanas.map((x) => x.t));
   return h("div", { class: "painel" }, h("h2", { class: "e-h2" }, "Evolução semanal", h("small", {}, "8 semanas")),
     semanas.map((x) => h("div", { class: "e-lin" }, h("span", { class: "e-rot" }, fmt(x.a)), regua((x.t / mxS) * 100, x.t >= S.metaDia * 7 ? "var(--ok)" : "var(--primary)"), h("span", { class: "e-val" }, hm(x.t) + (x.atual ? "*" : "")))),
-    sub(`Verde: semana com pelo menos ${hm(S.metaDia * 7)} (meta diária × 7). * semana em curso. Datas = domingo de cada semana.`));
+    sub(`Verde: semana com pelo menos ${hm(S.metaDia * 7)} (meta diária × 7). * semana em curso. Datas = segunda-feira de cada semana.`));
 }
 
 // Tempo por matéria na janela

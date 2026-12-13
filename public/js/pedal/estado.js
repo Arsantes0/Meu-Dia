@@ -2,7 +2,7 @@
 import { ls } from "../lib/ls.js";
 export const D = {
   hoje: "",                                  // data de hoje (do servidor)
-  saidas: [],                                // registros de pedal (dos últimos ~400 dias)
+  saidas: [],                                // registros de pedal (histórico inteiro)
   meta: ls.get("pedal_meta", {}) ?? {}, // metas próprias legadas (opcional)
   metaRef: null,           // referência semanal espelhada da página Tempo ({modo, minSemana|vezes/minPorVez})
   metaRefCarregado: false, // true depois da primeira tentativa de leitura

@@ -87,7 +87,7 @@ export function montar(dados, opc) {
     if (datas.length) {
       for (let d = datas[0]; d <= hoje; d = somaDias(d, 1)) {
         const v = mp[d] || {}, w = dow(d);
-        const meta = Object.fromEntries(PROD.map((c) => [c, freq[c] > 0 ? 0 : (diasMeta[c]?.[w] ?? (metas[c] || 1))])); // 0 = folga (ou meta semanal)
+        const meta = Object.fromEntries(PROD.map((c) => [c, freq[c] > 0 || cfg0.semanas?.[c] > 0 ? 0 : (diasMeta[c]?.[w] ?? (metas[c] || 1))])); // 0 = folga (ou meta semanal)
         serie.push({ d, w, v, meta, prod: PROD.reduce((s, c) => s + (v[c] || 0), 0), limiar: Object.fromEntries(PROD.map((c) => [c, metas[c]])) });
       }
     }
@@ -99,8 +99,8 @@ export function montar(dados, opc) {
         limite_Tela: "limite máximo de Tela por dia (a Tela não tem meta mínima)",
       }));
 
-    const semanas = agrupar(serie, (d) => somaDias(d, -dow(d)));
-    tabelas.push(tab("tempo_semanal", "Resumo por semana (domingo a sábado)", "Soma de minutos por categoria em cada semana. A 1ª e a última semana podem estar incompletas (veja dias_na_janela).",
+    const semanas = agrupar(serie, (d) => somaDias(d, -((dow(d) + 6) % 7)));
+    tabelas.push(tab("tempo_semanal", "Resumo por semana (segunda a domingo)", "Soma de minutos por categoria em cada semana. A 1ª e a última semana podem estar incompletas (veja dias_na_janela).",
       colsGrupo("semana_inicio", "semana_fim"), semanas.map((g) => linhaGrupo(g, g.k, somaDias(g.k, 6))), CAMPOS_GRUPO));
 
     const meses = agrupar(serie, (d) => d.slice(0, 7));
@@ -115,6 +115,9 @@ export function montar(dados, opc) {
       observacao_excecoes: "Listas de 7 valores (Dom a Sáb): número = meta própria daquele dia, null = usa a meta padrão, 0 = folga. Não valem para categorias com meta semanal.",
       meta_semanal_vezes_por_semana: freq,
       observacao_semanal: "Categoria em freq tem meta semanal: N dias por semana (em qualquer dia) com pelo menos metas_minutos_por_dia[categoria] minutos. Nas contas diárias ela não cria meta por dia.",
+      meta_semana_livre_minutos: cfg0.semanas || {},
+      observacao_semana_livre: "Categoria aqui tem meta de minutos TOTAIS na semana, em quaisquer dias; não há meta por dia.",
+      metas_de_mes_e_ano_minutos: cfg0.periodo || {},
       faltas_toleradas_por_semana: tol,
       observacao_tolerancia: "Em metas por dia, quantos dias de falta por semana não quebram a sequência.",
       categorias_produtivas: PROD,
@@ -172,7 +175,7 @@ export function montar(dados, opc) {
       if (s.data && (!o.ult || s.data > o.ult)) o.ult = s.data.slice(0, 10);
     }
     const info = Object.fromEntries(assuntos.map((a) => [a.id, a]));
-    tabelas.push(tab("estudo_assuntos", "Assuntos de estudo", "Estado atual de cada assunto, com as revisões espaçadas. Os totais de minutos usam as sessões dos últimos ~400 dias.",
+    tabelas.push(tab("estudo_assuntos", "Assuntos de estudo", "Estado atual de cada assunto, com as revisões espaçadas. Os totais de minutos usam todas as sessões.",
       ["assunto", "materia", "status", "meta_min", "prazo", "proxima_revisao", "revisoes_feitas", "intervalo_dias", "facilidade", "minutos_total", "sessoes", "ultima_sessao", "dias_desde_ultima_sessao"],
       assuntos.map((a) => {
         const o = porA[a.id] || { min: 0, n: 0, ult: null };
@@ -185,7 +188,7 @@ export function montar(dados, opc) {
         intervalo_dias: "último intervalo agendado entre revisões",
         facilidade: "fator de facilidade do assunto (começa em 2,5; sobe com acertos e cai com erros; vai de 1,3 a 3,2)",
       }));
-    tabelas.push(tab("estudo_sessoes", "Sessões de estudo", "Uma sessão (ou revisão) por linha, dos últimos ~400 dias.",
+    tabelas.push(tab("estudo_sessoes", "Sessões de estudo", "Uma sessão (ou revisão) por linha.",
       ["data", "dia_semana", "assunto", "materia", "tipo", "minutos", "desempenho_nota", "desempenho"],
       sess.filter((s) => noPeriodo(s.data)).map((s) => [s.data.slice(0, 10), NOMES3[dow(s.data.slice(0, 10))], info[s.assunto]?.titulo || "", info[s.assunto]?.materia || "", s.tipo, s.minutos || 0, s.nota, s.nota ? nomeNota(s.nota) : ""]).sort(porData), {
         tipo: "Estudo ou Revisão",
@@ -299,7 +302,7 @@ function textoLeiame({ tabelas, hoje, desde, geradoEm, avisos, escopo = [] }) {
   L.push("## Como ler os dados", "");
   L.push(
     "- **Datas** no formato AAAA-MM-DD, calendário de Brasília. **Tempo sempre em minutos.**",
-    "- A **semana vai de domingo a sábado**.",
+    "- A **semana vai de segunda a domingo**.",
     "- **Tempo** tem 4 categorias: Estudo, Leitura e Atividade física são produtivas (somam em `total_produtivo`); **Tela é um limite máximo por dia** e fica fora do total.",
     "- Em `tempo_registros.csv` só existem os dias com lançamento. Em `tempo_diario.csv` aparecem **todos os dias** do período, com 0 nos dias sem registro (use esta para taxas de cumprimento, sequências e médias).",
     "- Os minutos de **Leitura** no Tempo somam o que lancei no Tempo (`origem = tempo`) com as sessões do diário de leitura (`origem = leitura_diario`). Sessões que só tinham páginas têm minutos estimados (`estimado = sim`).",

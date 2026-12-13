@@ -1,6 +1,6 @@
 // Aba Análises: panorama, recorrência, carga por grupo e gargalos.
 import { EM_BREVE, ESCOPOS_AN } from "../config.js";
-import { atrasada, ehManut, ehRotina, feitaHoje, rotuloRepete, situacao } from "../dados.js";
+import { ehManut, ehRotina, feitaHoje, rotuloRepete, situacao } from "../dados.js";
 import { abrirEdicao } from "../edicao.js";
 import { concluir } from "../acoes.js";
 import { D, S, renderizar } from "../estado.js";
@@ -9,6 +9,9 @@ import { proximaDe } from "../../lib/repeticao.js";
 import { $, h } from "../../lib/dom.js";
 import { plural } from "../../lib/formato.js";
 import { caixaResumo, pendenteHa } from "../../lib/resumo.js";
+
+// nas análises "pendente" = data já passada (o que vence hoje tem contagem própria, sem contar duas vezes)
+const atrasada = (t) => t.status !== "Feito" && Boolean(t.venc) && t.venc < D.hoje;
 
 const filtraEscopoAn = (lista) => lista.filter((t) => S.anEscopo === "pontuais" ? !t.ciclo : S.anEscopo === "rotina" ? ehRotina(t) : S.anEscopo === "manut" ? ehManut(t) : true);
 
@@ -112,16 +115,16 @@ export function telaAnalises() {
       : h("div", { class: "an-sub" }, "Nenhuma tarefa recorrente neste recorte."));
 
   // Planejamento da semana: onde caem os próximos vencimentos (7 dias), dia por dia
-  const fim = somaDias(D.hoje, 7);
+  const fim = somaDias(D.hoje, 6); // 7 dias contando hoje
   const nomesDia = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
   const contagem = new Array(7).fill(0);
   let totalSemana = 0;
   for (const t of abertas) {
     const vistos = [];
-    if (t.repete) {
-      let cur = proximaDe(t, somaDias(D.hoje, -1)); // primeira ocorrência a partir de hoje
-      for (let i = 0; i < 40 && cur && cur <= fim; i++) { vistos.push(cur); cur = proximaDe(t, cur); }
-    } else if (t.venc && t.venc >= D.hoje && t.venc <= fim) vistos.push(t.venc);
+    // começa no vencimento agendado; regra semanal atrasada ou sem data parte de hoje
+    let cur = t.venc && t.venc >= D.hoje ? t.venc : t.repete ? proximaDe(t, somaDias(D.hoje, -1)) : null;
+    const repetida = Boolean(t.repete) || t.ciclo > 0;
+    for (let i = 0; i < 40 && cur && cur <= fim; i++) { vistos.push(cur); cur = repetida ? proximaDe(t, cur) : null; }
     for (const d of vistos) { contagem[new Date(d + "T00:00:00Z").getUTCDay()]++; totalSemana++; }
   }
   const cardSemana = h("div", { class: "card" },

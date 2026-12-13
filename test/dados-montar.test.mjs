@@ -56,17 +56,17 @@ test("tempo_diario: todos os dias, com zeros, metas efetivas e Tela fora do tota
   assert.equal(col(t, "limite_Tela")[0], 120);
 });
 
-test("tempo_semanal: domingo a sábado, vezes na semana e janela parcial", () => {
+test("tempo_semanal: segunda a domingo, vezes na semana e janela parcial", () => {
   const t = tabela(gerar(), "tempo_semanal");
-  assert.equal(t.linhas.length, 1);
-  const l = Object.fromEntries(t.colunas.map((c, i) => [c, t.linhas[0][i]]));
-  assert.equal(l.semana_inicio, "2026-11-29");
-  assert.equal(l.semana_fim, "2026-12-05");
-  assert.equal(l.Estudo, 120);
-  assert.equal(l.total_produtivo, 185);
-  assert.equal(l.dias_ativos, 3);
-  assert.equal(l["vezes_Estudo"], 1); // só 03/12 (70 min) atingiu 60; 29/11 teve 50
-  assert.equal(l.dias_na_janela, 6);
+  assert.equal(t.linhas.length, 2);
+  const l = Object.fromEntries(t.colunas.map((c, i) => [c, t.linhas[1][i]]));
+  assert.equal(l.semana_inicio, "2026-11-30");
+  assert.equal(l.semana_fim, "2026-12-06");
+  assert.equal(l.Estudo, 70);
+  assert.equal(l.total_produtivo, 135);
+  assert.equal(l.dias_ativos, 2);
+  assert.equal(l["vezes_Estudo"], 1); // 03/12 (70 min) atingiu 60; 29/11 é da semana anterior
+  assert.equal(l.dias_na_janela, 5);
 });
 
 test("tempo_mensal separa novembro e dezembro", () => {

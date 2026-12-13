@@ -90,13 +90,13 @@ const mpEquivalente = mpJanela != null ? Math.round((60 / mpJanela) * 10) / 10 :
     ...(compFrase ? [h("div", { class: "l-sub" }, compFrase)] : []));
 
   // Evolução semanal (últimas semanas do recorte, proporcional à melhor semana)
-  const inicioSemanaLocal = (d) => { const dt = new Date(d + "T12:00:00Z"); const dw = dt.getUTCDay(); dt.setUTCDate(dt.getUTCDate() - dw); return dt.toISOString().slice(0, 10); };
+  const inicioSemanaLocal = (d) => { const dt = new Date(d + "T12:00:00Z"); const dw = dt.getUTCDay(); dt.setUTCDate(dt.getUTCDate() - ((dw + 6) % 7)); return dt.toISOString().slice(0, 10); };
   const semanas = [];
   {
     let w = inicioSemanaLocal(hoje);
     for (let i = 0; i < 12; i++) {
-      if (w < iniJan) break;
       const fim = somaDias(w, 6);
+      if (fim < iniJan) break; // semana parcial no começo do recorte também entra
       const pagas = Object.entries(pagPorDiaMap).reduce((a, [k, v]) => a + (k >= w && k <= fim ? v : 0), 0);
       semanas.push({ rot: w.slice(8) + "/" + w.slice(5, 7), pagas, atual: i === 0 });
       w = somaDias(w, -7);
@@ -141,7 +141,7 @@ const mpEquivalente = mpJanela != null ? Math.round((60 / mpJanela) * 10) / 10 :
   for (const [k, v] of Object.entries(pd)) { if (k >= iniMes && k <= hoje) { pagMes += v; if (v > 0) ativoMes++; } }
   let pagAnt = 0;
   for (const [k, v] of Object.entries(pd)) if (k >= rIniAnt && k <= rFimAnt) pagAnt += v;
-  const rMinMes = sessJan.filter((s) => String(s.data).slice(0, 10) >= iniMes && String(s.data).slice(0, 10) <= hoje)
+  const rMinMes = D.sessoes.filter((s) => s.paginas > 0 && String(s.data).slice(0, 10) >= iniMes && String(s.data).slice(0, 10) <= hoje)
     .reduce((a, s) => a + (s.minutos > 0 ? s.minutos : Math.max(1, Math.round(s.paginas * ritmoPad))), 0);
   const difMes = pagAnt > 0 ? Math.round(((pagMes - pagAnt) / pagAnt) * 100) : null;
   const cardRetrospec = h("div", { class: "card" },
@@ -153,7 +153,7 @@ const mpEquivalente = mpJanela != null ? Math.round((60 / mpJanela) * 10) / 10 :
       h("div", { class: "l-st" }, h("b", {}, "~" + hm(rMinMes)), h("span", {}, "Tempo estimado"))),
     h("div", { class: "l-sub" }, difMes != null
       ? `${pagMes >= pagAnt ? "+" : ""}${difMes}% em páginas em relação ao mês anterior (${pagAnt} págs.).`
-      : "Primeiro mês de leitura registrado — sem comparação ainda."));
+      : "Sem leitura no mês anterior para comparar."));
   // Progresso, tempo e prazos por livro
   const livrosOrd = [...D.livros].map((l) => {
     const lidas = Math.min(l.paginas, lidasDoLivro(l));
@@ -205,18 +205,21 @@ const mpEquivalente = mpJanela != null ? Math.round((60 / mpJanela) * 10) / 10 :
     const ss = D.sessoes.filter((s) => s.livro === l.id && s.paginas > 0 && String(s.data).slice(0, 10) >= somaDias(hoje, -30));
     const pags30 = ss.reduce((a, s) => a + s.paginas, 0);
     const diasLidos = new Set(ss.map((s) => String(s.data).slice(0, 10))).size;
-    const taxa = pags30 / Math.max(1, diasLidos); // ignora dias sem leitura do livro
+    // para prever uma DATA contam os dias de calendário desde a 1ª leitura recente (dias sem ler atrasam o fim)
+    const primeira = ss.reduce((m, s) => (String(s.data).slice(0, 10) < m ? String(s.data).slice(0, 10) : m), hoje);
+    const diasCorridos = Math.max(1, dias(primeira, hoje) + 1);
+    const taxa = pags30 / diasCorridos;
     const diasEst = taxa > 0 && rest > 0 ? Math.ceil(rest / taxa) : null;
     const dataEst = diasEst != null ? somaDias(hoje, diasEst) : null;
     const meta = D.metas.livros[l.id] || null;
     const situacao = !meta ? null : (dataEst && dataEst <= meta.fim ? "ok" : (dataEst ? "alerta" : null));
-    return { l, rest, taxa, diasLidos, diasEst, dataEst, meta, situacao };
+    return { l, rest, taxa, diasCorridos, diasLidos, diasEst, dataEst, meta, situacao };
   }).sort((a, b) => (a.diasEst ?? 1e9) - (b.diasEst ?? 1e9));
   const cardPrevisao = prev.length ? h("div", { class: "card" },
     h("h2", { class: "u-mt0" }, "Previsão de conclusão"),
     prev.map((p) => h("div", { class: "l-prev-lin" },
       h("div", { class: "l-prev-tit" }, p.l.titulo),
-      h("div", { class: "l-prev-info" }, `${plural(p.rest, "página", "páginas")} faltam · ${p.taxa > 0 ? `ritmo de ${n1(p.taxa)} p/d em ${p.diasLidos} dia${p.diasLidos === 1 ? "" : "s"} de leitura` : "sem leitura nos últimos 30 dias"}`),
+      h("div", { class: "l-prev-info" }, `${plural(p.rest, "página", "páginas")} faltam · ${p.taxa > 0 ? `ritmo de ${n1(p.taxa)} p/d (leu em ${p.diasLidos} de ${p.diasCorridos} dia${p.diasCorridos === 1 ? "" : "s"})` : "sem leitura nos últimos 30 dias"}`),
       h("div", { class: "l-prev-dat" },
         p.dataEst ? h("b", {}, "~" + fmt(p.dataEst)) : h("span", { class: "mut" }, "sem dados recentes"),
         p.situacao === "ok" ? h("span", { class: "pill ok u-fs105" }, "dentro do prazo") : (p.situacao === "alerta" ? h("span", { class: "pill bad u-fs105" }, "fica além do prazo") : null))))) : h("p", { class: "vazio" }, "Nenhum livro em leitura no momento.");

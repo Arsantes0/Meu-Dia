@@ -112,7 +112,7 @@ async function sincronizarSessaoLeitura(env, v, reg) {
     const sessao = await notion(env, "/pages", "POST", {
       parent: { type: "data_source_id", data_source_id: await dsDe(env, env.DB_LEITURA_SESSOES) },
       properties: {
-        [PL.sessTitulo]: { title: [{ text: { content: reg.data } }] },
+        [PL.sessTitulo]: { title: [{ text: { content: "tempo:" + reg.id } }] },
         [PL.livro]: { relation: [{ id: v.livroId }] },
         [PL.data]: { date: { start: reg.data } },
         [PL.paginas]: { number: paginas },
@@ -145,7 +145,7 @@ export async function rotasTempo(c) {
     const out = { registros, config, minPorPagina: minPorPagina(env) };
     if (lei.erro) out.leitura = { erro: lei.erro };
     else {
-      registros.push(...registrosDeLeitura(env, lei.d, desde));
+      registros.push(...registrosDeLeitura(env, lei.d, desde, registros));
       if (temL) { out.livros = lei.d.livros.map(livroDe); out.sessoes = lei.d.sess.map(sessaoDe).filter((x) => x.data && x.livro); }
       else out.leitura = { erro: "Configure DB_LEITURA_SESSOES e DB_LEITURA_LIVROS no Worker." };
     }
@@ -158,7 +158,7 @@ export async function rotasTempo(c) {
     if (desde && !dataOk(desde)) throw new HttpErr(400, "Parâmetro 'desde' inválido");
     const registros = await listaCache(env, desde, fresco);
     let erro;
-    try { registros.push(...registrosDeLeitura(env, await dadosLeituraCache(env, fresco), desde)); } catch (e) { erro = e.message; }
+    try { registros.push(...registrosDeLeitura(env, await dadosLeituraCache(env, fresco), desde, registros)); } catch (e) { erro = e.message; }
     return json({ registros, leitura: erro ? { erro } : undefined });
   }
 
@@ -219,7 +219,7 @@ export async function rotasTempo(c) {
     const regs = await listaRegistros(env, somaDias(hojeBR(), -400));
     const grupos = new Map();
     for (const r of regs) {
-      if (!r.data || !CATEGORIAS.includes(r.categoria) || r.nome !== `${r.categoria} ${r.data}`) continue;
+      if (!r.data || !CATEGORIAS.includes(r.categoria) || r.livro || r.nome !== `${r.categoria} ${r.data}`) continue;
       const k = r.data + "|" + r.categoria;
       if (!grupos.has(k)) grupos.set(k, []);
       grupos.get(k).push(r);

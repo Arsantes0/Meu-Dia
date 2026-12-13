@@ -97,7 +97,7 @@ export function semanasBatidas(saidas, metaKm, hoje, n = 12) {
   return { ok, n: fs.length };
 }
 
-// Data inicial de uma janela ("Tudo" começa no primeiro registro, nunca antes de ~400 dias)
+// Data inicial de uma janela ("Tudo" = todo o histórico)
 export function iniJanela(hoje, jan) {
   return jan > 0 ? somaDias(hoje, -(jan - 1)) : "0000-01-01";
 }

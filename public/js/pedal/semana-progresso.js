@@ -47,6 +47,14 @@ export function impulsoPedal(saidas, hoje, metaKm) {
     ...linhas.map((t) => h("p", { class: "imp-p-lin mut" }, t)));
 }
 
+// "N× por semana": conta os dias da semana com pelo menos o tempo mínimo
+function vezesNaSemana(minPorVez) {
+  const ini = segundaDe(D.hoje);
+  let n = 0;
+  for (let i = 0; i < 7; i++) { const d = somaDias(ini, i); if (totalPeriodo(D.saidas, d, d).min >= minPorVez) n++; }
+  return n;
+}
+
 export function cardProgressoSemana() {
   const cor = "var(--c-pedal)";
   const wk = semanaCorrente(D.saidas, D.hoje);
@@ -67,7 +75,7 @@ export function cardProgressoSemana() {
     pct = ref.minSemana > 0 ? Math.min(100, Math.round((wk.min / ref.minSemana) * 100)) : 0;
     linha = `Meta semanal (espelhada do Tempo): ${hm(ref.minSemana)} de atividade — você fez ${hm(wk.min)} (${pct}%).`;
   } else {
-    linha = `Meta semanal (espelhada do Tempo): ${ref.vezes}× de pelo menos ${hm(ref.minPorVez)} — você tem ${int(wk.n)} saída(s) nesta semana.`;
+    linha = `Meta semanal (espelhada do Tempo): ${ref.vezes}× de pelo menos ${hm(ref.minPorVez)} — você tem ${int(vezesNaSemana(ref.minPorVez))} dia(s) com esse mínimo nesta semana.`;
   }
 
   return h("div", { class: "card" },
@@ -116,8 +124,9 @@ export function checarCelebracao() {
       bateu = wk.min >= ref.minSemana;
       texto = `Meta semanal batida: ${hm(wk.min)} de ${hm(ref.minSemana)} de atividade.`;
     } else {
-      bateu = wk.n >= ref.vezes;
-      texto = `Meta semanal batida: ${int(wk.n)} saídas de pelo menos ${hm(ref.minPorVez)}.`;
+      const vezes = vezesNaSemana(ref.minPorVez);
+      bateu = vezes >= ref.vezes;
+      texto = `Meta semanal batida: ${int(vezes)} dias de pelo menos ${hm(ref.minPorVez)}.`;
     }
   }
   if (!bateu) return;

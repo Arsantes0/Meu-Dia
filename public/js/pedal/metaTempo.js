@@ -11,6 +11,8 @@ let carregando = false;
 export function metaSemanaAtividade(cfg) {
   const base = Number(cfg?.metas?.[CAT]) || 0;
   if (!base) return null;
+  const livre = Number(cfg?.semanas?.[CAT]) || 0; // "semana livre": total de minutos
+  if (livre > 0) return { modo: "minutos", minSemana: livre, baseDia: base, diasPlan: 0 };
   const freq = Number(cfg?.freq?.[CAT]) || 0;
   if (freq > 0) return { modo: "vezes", vezes: freq, minPorVez: base };
   const dm = Array.isArray(cfg?.dias?.[CAT]) ? cfg.dias[CAT] : [];

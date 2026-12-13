@@ -31,10 +31,9 @@ const sessEstudoDe = (p) => ({
 });
 
 const dadosEstudoCache = (env, fresco) => comCache("estudo", fresco, async () => {
-  const desde = somaDias(hojeBR(), -400);
   const [a, s, c] = await Promise.all([
     consultaDb(env, env.DB_ESTUDO_ASSUNTOS),
-    consultaDb(env, env.DB_ESTUDO_SESSOES, { property: PE.sData, date: { on_or_after: desde } }),
+    consultaDb(env, env.DB_ESTUDO_SESSOES), // histórico inteiro: metas por assunto e "Tudo" dependem dele
     lerConfig(env).catch(() => null), // metas semanais e autoavaliações; se falhar, o resto da página funciona
   ]);
   return { a, s, c };

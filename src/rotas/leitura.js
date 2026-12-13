@@ -82,19 +82,40 @@ export async function ajustaStatus(env, livroId, sessaoId, paginas) {
   }
 }
 
-export function registrosDeLeitura(env, dados, desde) {
+// Um registro de Leitura feito no Tempo com livro também cria uma sessão no diário. Essa sessão NÃO pode
+// virar um segundo registro de tempo, senão os mesmos minutos contam duas vezes.
+// Sessões novas levam o título "tempo:<id do registro>"; as antigas são reconhecidas por data + minutos + livro.
+function semEspelhos(lista, registros, titulos) {
+  const semTr = (id) => String(id).replace(/-/g, "");
+  const doTempo = registros.filter((r) => !r.externo && r.categoria === "Leitura");
+  const ids = new Set(doTempo.map((r) => semTr(r.id)));
+  const usados = new Set(), fora = new Set();
+  for (const s of lista) {
+    const id = semTr(s.origem);
+    if (id && ids.has(id)) { usados.add(id); fora.add(s.id); }
+  }
+  for (const s of lista) {
+    if (s.origem || !(s.min > 0)) continue;
+    const par = doTempo.find((r) => !usados.has(semTr(r.id)) && r.livro && r.data === s.data && r.minutos === s.min && r.livro === limpa(titulos[s.livro]));
+    if (par) { usados.add(semTr(par.id)); fora.add(s.id); }
+  }
+  return lista.filter((s) => !fora.has(s.id));
+}
+
+export function registrosDeLeitura(env, dados, desde, registros = []) {
   if (!dados) return [];
   const titulos = {};
   for (const l of dados.livros) titulos[l.id] = txt(l.properties[PL.livroTitulo]?.title);
   const lista = dados.sess.map((p) => {
     const pr = p.properties;
-    return { id: p.id, livro: pr[PL.livro]?.relation?.[0]?.id, data: pr[PL.data]?.date?.start?.slice(0, 10) || "",
+    const marca = /^tempo:(.+)$/.exec(txt(pr[PL.sessTitulo]?.title));
+    return { id: p.id, origem: marca ? marca[1] : "", livro: pr[PL.livro]?.relation?.[0]?.id, data: pr[PL.data]?.date?.start?.slice(0, 10) || "",
       pag: pr[PL.paginas]?.number || 0, min: pr[PL.minutos]?.number || 0 };
   });
   let sm = 0, sp = 0;
   for (const s of lista) if (s.min > 0 && s.pag > 0) { sm += s.min; sp += s.pag; }
   const minPag = sp > 0 ? sm / sp : minPorPagina(env);
-  return lista.filter((s) => s.data && (!desde || s.data >= desde) && (s.min > 0 || s.pag > 0)).map((s) => {
+  return semEspelhos(lista, registros, titulos).filter((s) => s.data && (!desde || s.data >= desde) && (s.min > 0 || s.pag > 0)).map((s) => {
     const estimado = !(s.min > 0);
     return {
       id: "diario:" + s.id, externo: true, categoria: "Leitura", estimado,
@@ -241,7 +262,8 @@ export async function rotasLeitura(c) {
     if (!Number.isFinite(minutos) || minutos < 0 || minutos > 1440) throw new HttpErr(400, "Minutos inválidos");
     if (!dataOk(b.data)) throw new HttpErr(400, "Data inválida (use AAAA-MM-DD)");
     await notion(env, `/pages/${p.id}`, "PATCH", { properties: {
-      [PL.sessTitulo]: { title: [{ text: { content: b.data } }] },
+      // mantém o vínculo "tempo:<id>" de sessões criadas pelo Tempo (ver semEspelhos)
+      ...(txt(p.properties[PL.sessTitulo]?.title).startsWith("tempo:") ? {} : { [PL.sessTitulo]: { title: [{ text: { content: b.data } }] } }),
       [PL.livro]: { relation: [{ id: b.livro }] },
       [PL.data]: { date: { start: b.data } },
       [PL.paginas]: { number: paginas },

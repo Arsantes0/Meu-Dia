@@ -84,7 +84,7 @@ export async function unificar() {
 export function contarRepetidos() {
   const g = {};
   for (const r of S.registros) {
-    if (r.externo || !semNome(r)) continue;
+    if (r.externo || r.livro || !semNome(r)) continue; // com livro: não unifica (tem sessão vinculada)
     const k = r.data + "|" + r.categoria;
     g[k] = (g[k] || 0) + 1;
   }
