@@ -16,32 +16,41 @@ export function aplicarConfig(c) {
   ls.set("tempo_metas", S.metas); ls.set("tempo_dias", S.diasMeta); ls.set("tempo_tol", S.tol); ls.set("tempo_freq", S.freq); ls.set("tempo_semanas", S.semanas); ls.set("tempo_periodo", S.periodo); montarAjustes();
 }
 // Texto de apoio de cada meta e visibilidade das exceções por dia (não se aplicam a metas semanais)
+// O modo "semana livre" vale enquanto o bloco de minutos da semana estiver aberto (e não pelo valor digitado,
+// que fica vazio por instantes ao editar). Sem o bloco na tela, cai no que está salvo.
+function modoLivre(i) {
+  const fb = document.getElementById("livre-" + i);
+  if (fb) return !fb.hidden;
+  return (S.semanas?.[CATS[i]] || 0) > 0;
+}
 export function textoMeta(i) {
   const c = CATS[i], rawM = $("m" + i)?.value ?? "", m = parseMinutos(rawM) || 0, f = c === "Tela" ? 0 : Number($("f" + i)?.value) || 0;
   const prod = c !== "Tela";
   const slEl = $("sl" + i);
-  const lv = (prod && slEl && slEl.value) ? (parseMinutos(slEl.value) || 0) : 0;
+  const livre = prod && modoLivre(i);
+  const lv = livre && slEl ? (parseMinutos(slEl.value) || 0) : 0;
+  if (livre && lv > 0) { S.freq[c] = 0; S.semanas[c] = lv; } // espelha no estado enquanto digita
   const txt = c === "Tela" ? (m > 0 ? `${fmt(m)} min como limite máx.` : "—")
-    : lv > 0 ? `semana livre · alvo de ${fmt(lv)} min na semana`
+    : livre ? (lv > 0 ? `semana livre · alvo de ${fmt(lv)} min na semana` : "semana livre · informe os minutos da semana")
     : (m > 0 ? (f ? `mín. ${fmt(m)} por vez · ${f}× por semana` : `${fmt(m)} min por dia`) : "—");
   const mf = $("mf" + i); if (mf) mf.textContent = txt;
   const pv = $("pv" + i);
-  const basePrev = lv > 0 ? `= ${fmt(lv)} min/semana — distribuição livre, sem exigência por dia`
+  const basePrev = livre ? (lv > 0 ? `= ${fmt(lv)} min/semana — distribuição livre, sem exigência por dia` : "Informe os minutos da semana para ver a prévia.")
     : !m ? "Informe os minutos para ver a prévia."
     : (c === "Tela" ? `= limite de ${fmt(m)} min por dia` : (f > 0 ? `= ${fmt(m * f)} min/semana (${f}× ${fmt(m)} min)` : `= ${fmt(m * 7)} min/semana (${fmt(m)} min por dia)`));
   const lido = /\d\s*[hH:]/.test(rawM) ? parseMinutos(rawM) : null;
   if (pv) pv.textContent = basePrev + (lido != null ? ` · “${rawM.trim()}” = ${lido} min` : "");
-  const dc = $("dc" + i); if (dc) dc.hidden = f > 0 || lv > 0;
+  const dc = $("dc" + i); if (dc) dc.hidden = f > 0 || livre;
   const box = document.getElementById("ritmo-" + i);
   if (box) box.querySelectorAll("[data-ritmo]").forEach((b) => {
     const r = b.dataset.ritmo;
-    const ativo = r === "f" ? lv > 0 : r === "0" ? (f === 0 && lv === 0) : (f > 0);
+    const ativo = r === "f" ? livre : r === "0" ? (f === 0 && !livre) : (f > 0);
     b.setAttribute("aria-pressed", String(ativo));
   });
   const fr = document.getElementById("freq-" + i);
   if (fr) { fr.hidden = f === 0; fr.querySelectorAll(".chip-n").forEach((ch) => ch.setAttribute("aria-pressed", String(f > 0 && Number(ch.dataset.freq) === f))); }
   const fb = document.getElementById("livre-" + i);
-  if (fb) fb.hidden = !(lv > 0);
+  if (fb) fb.hidden = !livre;
 }
 export function montarAjustes() {
   $("metas").innerHTML = CATS.map((c, i) => {
@@ -116,6 +125,7 @@ export function escolherRitmo(i, nRaw) {
     if (inp) inp.value = String((S.semanas?.[c] || 0) > 0 ? S.semanas[c] : 120);
   }
   else v = Math.min(6, Math.max(1, Number(nRaw) || 3));
+  const blocoLivre = document.getElementById("livre-" + i); if (blocoLivre) blocoLivre.hidden = nRaw !== "f";
   const sel = $("f" + i); if (sel) sel.value = String(v);
   if (nRaw !== "f") { const inp = $("sl" + i); if (inp) inp.value = ""; }
   // Espelha o formato escolhido direto no estado (antes só refletia ao salvar):
@@ -209,7 +219,7 @@ export function usarSugestaoMeta(i) {
   const c = PROD[i]; if (!c) return;
   const sg = desempenho4Sem(c); if (!sg.ok) return;
   const freq = S.freq?.[c] || 0;
-  const livre = (S.semanas?.[c] || 0) > 0;
+  const livre = modoLivre(i);
   const mult5 = (x) => Math.max(5, Math.round(x / 5) * 5);
   const semanal = sg.mediaDia * 7;
   if (livre) {
