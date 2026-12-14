@@ -214,14 +214,20 @@ export function usarSugestaoMeta(i) {
   const semanal = sg.mediaDia * 7;
   if (livre) {
     const el = $("sl" + i); if (!el) return;
-    el.value = String(mult5(semanal));
+    const v = mult5(semanal);
+    el.value = String(v);
+    // Espelha no estado (como escolherRitmo): o indicador e qualquer redesenho usam o valor novo
+    S.freq[c] = 0; S.semanas[c] = v;
     el.dispatchEvent(new Event("input", { bubbles: true }));
+    textoMeta(i);
     aviso(`Sugestão aplicada como alvo da semana livre (~${fmt(mult5(semanal))} min) — ajuste fino se quiser e salve.`, true);
   } else {
     const porVez = freq > 0 ? mult5(semanal / freq) : mult5(sg.mediaDia);
     const el = $("m" + i); if (!el) return;
     el.value = String(porVez);
+    S.metas[c] = porVez;
     el.dispatchEvent(new Event("input", { bubbles: true }));
+    textoMeta(i);
     aviso(`Sugestão aplicada no formato escolhido: ~${fmt(porVez)} min ${freq > 0 ? `por vez (${freq}× na semana)` : "por dia"} — ajuste fino se quiser e salve.`, true);
   }
 }

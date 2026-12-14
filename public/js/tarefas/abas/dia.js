@@ -2,7 +2,7 @@
 import { grupoRecolhido, itemHoje } from "./hoje.js";
 import { marcarDia } from "../acoes.js";
 import { atrasada, ehManut, ehRotina, feitaHoje, noMeuDia, rotuloRepete, temColuna } from "../dados.js";
-import { D, S, fecharEdicao, renderizar } from "../estado.js";
+import { D, S, anunciar, fecharEdicao, renderizar } from "../estado.js";
 import { alcaArrastar, barraOrdem, botoesMover, comparador, ordemSalva, sincronizaRotina } from "../ordem.js";
 import { fmt } from "../../lib/datas.js";
 import { $, h } from "../../lib/dom.js";
@@ -58,6 +58,26 @@ function grafico() {
 }
 /* (o CSS que estava aqui foi para tarefas.css: a CSP não permite injetar <style>) */
 
+// Tarefas em aberto que vencem hoje e ainda não estão no Meu dia
+const vencemHoje = () => D.tarefas.filter((t) => t.venc === D.hoje && !t.pend && t.status !== "Feito" && !feitaHoje(t) && !noMeuDia(t));
+let adicionandoHoje = false;
+async function adicionarVencemHoje() {
+  if (adicionandoHoje) return;
+  const lista = vencemHoje(); if (!lista.length) return;
+  adicionandoHoje = true; renderizar();
+  try { for (const t of lista) await marcarDia(t.id, true); }
+  finally { adicionandoHoje = false; renderizar(); }
+  anunciar(`${lista.length === 1 ? "1 tarefa que vence hoje foi adicionada" : lista.length + " tarefas que vencem hoje foram adicionadas"} ao Meu dia.`);
+}
+function botaoVencemHoje() {
+  if (!temColuna()) return null;
+  const n = vencemHoje().length;
+  if (!n && !adicionandoHoje) return null;
+  return h("div", { class: "acoes u-mt8" },
+    h("button", { type: "button", class: "btn sec", disabled: adicionandoHoje ? "" : false, onclick: adicionarVencemHoje },
+      adicionandoHoje ? "Adicionando…" : `＋ Adicionar as que vencem hoje (${n})`));
+}
+
 export function telaDia() {
   const baseTarefas = () => (S.busca ? D.tarefas.filter((t) => passaBusca(t, S.busca)) : D.tarefas);
   const doDia = baseTarefas().filter(noMeuDia);
@@ -82,7 +102,7 @@ export function telaDia() {
   const concluidas = doDia.filter(feita);
   const grupoFeitas = grupoRecolhido("Concluídas do dia", concluidas.map(elDe), concluidas.some((t) => t.id === S.editId));
   const aviso = temColuna() ? null : h("div", { class: "erro" }, 'Para usar o Meu dia, crie na base de tarefas do Notion uma coluna chamada "Meu dia", do tipo Data. Depois toque em Atualizar.');
-  return [aviso, painelImpulso(), barraOrdem(doDia.length), ...(itens.length ? itens : [h("p", { class: "vazio" }, doDia.length ? "Tudo concluído por hoje. 🎉" : "Toque em ＋ Meu dia nas tarefas para adicioná-las aqui.")]), ...grupoFeitas, grafico()].filter(Boolean);
+  return [aviso, painelImpulso(), botaoVencemHoje(), barraOrdem(doDia.length), ...(itens.length ? itens : [h("p", { class: "vazio" }, doDia.length ? "Tudo concluído por hoje. 🎉" : "Toque em ＋ Meu dia nas tarefas para adicioná-las aqui.")]), ...grupoFeitas, grafico()].filter(Boolean);
 }
 tDia.onclick = () => { S.aba = "dia"; try { history.replaceState(null, "", "#dia"); } catch {} fecharEdicao(); renderizar(); };
 diaBusca.addEventListener("input", opcoesDia);

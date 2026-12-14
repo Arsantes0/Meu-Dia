@@ -5,7 +5,7 @@ import { apagarSaida, cancelarEdicaoSaida, editarSaida } from "../formulario.js"
 import { esc, h } from "../../lib/dom.js";
 import { hm } from "../../lib/formato.js";
 import { campoBusca, normaliza } from "../../lib/busca-tarefa.js";
-import { cardProgressoSemana } from "../semana-progresso.js";
+import { cardProgressoSemana, cardPeriodos } from "../semana-progresso.js";
 
 function itemSaida(s) {
   const feitoIcon = "";
