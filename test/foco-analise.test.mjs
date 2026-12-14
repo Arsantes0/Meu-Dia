@@ -128,3 +128,27 @@ test("Estudo no Foco é medido em minutos, inclui hoje e o que foi lançado no T
   assert.equal(r.visuais.estudo.minHoje, 40);
   assert.equal(r.visuais.estudo.minSemana, 90);
 });
+
+test("Meu dia: tarefa já executada hoje não conta entre os itens pendentes", () => {
+  const f = (nome, ultima, extra = {}) => ({ nome, status: "A fazer", meuDia: HOJE, ultima, ...extra });
+  // 5 itens no Meu dia, sendo 1 rotina recém-concluída hoje -> devem sobrar 4 pendentes
+  const cincoComUmaFeita = [
+    f("Rotina feita hoje", "2026-12-12", { repete: "diaria", venc: "2026-12-13" }),
+    f("Item 2"), f("Item 3"), f("Item 4"), f("Item 5"),
+  ];
+  const r1 = analisar({ ...base, tarefas: { tarefas: cincoComUmaFeita } }, HOJE);
+  const msgs1 = r1.atencao.filter((s) => s.includes("itens ainda pendentes no Meu dia"));
+  assert.equal(msgs1.length, 1);
+  assert.match(msgs1[0], /^4 itens/); // descontou a executada hoje (sem o fix viraria "5 itens")
+
+  // todas executadas hoje -> nenhuma mensagem de pendência no Meu dia
+  const todasFeitas = [
+    f("R1", "2026-12-12", { ciclo: 1, venc: "2026-12-13" }),
+    f("R2", "2026-12-12", { ciclo: 1, venc: "2026-12-13" }),
+    f("R3", "2026-12-12", { ciclo: 1, venc: "2026-12-13" }),
+    f("R4", "2026-12-12", { ciclo: 1, venc: "2026-12-13" }),
+    f("R5", "2026-12-12", { ciclo: 1, venc: "2026-12-13" }),
+  ];
+  const r2 = analisar({ ...base, tarefas: { tarefas: todasFeitas } }, HOJE);
+  assert.equal(r2.atencao.some((s) => s.includes("itens ainda pendentes no Meu dia")), false);
+});

@@ -7,8 +7,9 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 - **Placar na nuvem:** o placar diário (`impulso_dias`, base da meta dos 70%) agora é salvo numa linha especial **"__placar__"** na própria base de Tarefas do Notion — sem criar base nova nem variável de ambiente nova. Ao carregar, o aparelho busca o placar da nuvem e **funde** com o local (máximos de feitas/totais, união das tarefas "extra", início mais antigo); toda mudança local volta a ser enviada (com *debounce*). A linha fica fora das listas de tarefas.
 - Novas rotas no Worker: `GET` e `POST /api/tarefas/placar` (novo `src/placar.js`). Usa o `DB_TAREFAS` já configurado; para quem usa `DS_TAREFAS`, idem.
 - **Sequência corrigida:** esquecer de abrir o app num dia (ou concluir tudo em outro aparelho) não derruba mais a corrente — dias passados **sem nenhum registro** contam como “dia livre” (não somam, não quebram). Dias registrados abaixo da meta seguem quebrando normalmente.
-- Testes novos em `test/impulso.test.mjs`: fusão nuvem × aparelho e preenchimento de lacunas.
-- Arquivos alterados: `public/js/lib/impulso.js`, `public/js/tarefas/abas/impulso.js`, `public/js/tarefas/placar-sync.js` (novo), `public/js/tarefas/sync.js`, `src/placar.js` (novo), `src/configuracao.js`, `src/rotas/tarefas.js`, `test/impulso.test.mjs`, `public/sw.js`.
+- **Painel Foco (correção):** tarefas do Meu dia já executadas hoje deixaram de contar como “itens pendentes” — era isso que fazia a mensagem continuar dizendo *“N itens ainda pendentes no Meu dia”* mesmo depois de várias conclusões. Agora vale a mesma definição da aba Hoje das Tarefas: `status ≠ Feito` **e** não executada hoje.
+- Testes novos: `test/impulso.test.mjs` (fusão nuvem × aparelho, lacunas de dias sem registro) e `test/foco-analise.test.mjs` (pendências do Meu dia descontam o que foi feito no mesmo dia).
+- Arquivos alterados: `public/js/lib/impulso.js`, `public/js/tarefas/abas/impulso.js`, `public/js/tarefas/placar-sync.js` (novo), `public/js/tarefas/sync.js`, `public/js/foco/analise.js`, `src/placar.js` (novo), `src/configuracao.js`, `src/rotas/tarefas.js`, `test/impulso.test.mjs`, `test/foco-analise.test.mjs`, `public/sw.js`.
 - Service Worker **v155**.
 
 ### V127 · Sequência de tarefas com meta de 70% (14/12/2026)

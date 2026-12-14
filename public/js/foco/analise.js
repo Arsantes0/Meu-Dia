@@ -122,7 +122,10 @@ function metricasTarefas(dados) {
   const concluida = (t) => t.status === "Feito" || recorrente(t);
   const feitaSem = ta.filter((t) => concluida(t) && t.ultima && t.ultima >= somaDias(dados.hoje, -6)).length;
   const atrasadas = ta.filter((t) => pendente(t) && t.venc && t.venc < dados.hoje).length;
-  const meuDiaPend = ta.filter((t) => t.meuDia === dados.hoje && pendente(t)).length;
+  // Pendente no Meu dia = ainda não feita E ainda não executada hoje — rotinas/recorrentes concluídas
+  // neste mesmo dia voltam para "A fazer" com novo vencimento, mas já foram cumpridas: saem da conta
+  // (mesma definição de pendente usada na aba Hoje das Tarefas: status !== "Feito" && !feitaHoje).
+  const meuDiaPend = ta.filter((t) => t.meuDia === dados.hoje && pendente(t) && t.ultima !== dados.hoje).length;
   const rotina = ta.filter((t) => recorrente(t) && pendente(t));
   const rotinaEmDia = rotina.filter((t) => !rotinaAtrasada(t, dados.hoje)).length;
   const concluidaJanela = (ini, fim) => ta.filter((t) => concluida(t) && t.ultima && t.ultima >= ini && t.ultima <= fim).length;
