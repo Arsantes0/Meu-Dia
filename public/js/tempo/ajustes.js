@@ -30,14 +30,14 @@ export function textoMeta(i) {
   const livre = prod && modoLivre(i);
   const lv = livre && slEl ? (parseMinutos(slEl.value) || 0) : 0;
   if (livre && lv > 0) { S.freq[c] = 0; S.semanas[c] = lv; } // espelha no estado enquanto digita
-  const txt = c === "Tela" ? (m > 0 ? `${fmt(m)} min como limite máx.` : "—")
-    : livre ? (lv > 0 ? `semana livre · alvo de ${fmt(lv)} min na semana` : "semana livre · informe os minutos da semana")
-    : (m > 0 ? (f ? `mín. ${fmt(m)} por vez · ${f}× por semana` : `${fmt(m)} min por dia`) : "—");
+  const txt = c === "Tela" ? (m > 0 ? `${fmt(m)} como limite máx.` : "—")
+    : livre ? (lv > 0 ? `semana livre · alvo de ${fmt(lv)} na semana` : "semana livre · informe os minutos da semana")
+    : (m > 0 ? (f ? `mín. ${fmt(m)} por vez · ${f}× por semana` : `${fmt(m)} por dia`) : "—");
   const mf = $("mf" + i); if (mf) mf.textContent = txt;
   const pv = $("pv" + i);
-  const basePrev = livre ? (lv > 0 ? `= ${fmt(lv)} min/semana — distribuição livre, sem exigência por dia` : "Informe os minutos da semana para ver a prévia.")
+  const basePrev = livre ? (lv > 0 ? `= ${fmt(lv)} por semana — distribuição livre, sem exigência por dia` : "Informe os minutos da semana para ver a prévia.")
     : !m ? "Informe os minutos para ver a prévia."
-    : (c === "Tela" ? `= limite de ${fmt(m)} min por dia` : (f > 0 ? `= ${fmt(m * f)} min/semana (${f}× ${fmt(m)} min)` : `= ${fmt(m * 7)} min/semana (${fmt(m)} min por dia)`));
+    : (c === "Tela" ? `= limite de ${fmt(m)} por dia` : (f > 0 ? `= ${fmt(m * f)} por semana (${f}× ${fmt(m)})` : `= ${fmt(m * 7)} por semana (${fmt(m)} por dia)`));
   const lido = /\d\s*[hH:]/.test(rawM) ? parseMinutos(rawM) : null;
   if (pv) pv.textContent = basePrev + (lido != null ? ` · “${rawM.trim()}” = ${lido} min` : "");
   const dc = $("dc" + i); if (dc) dc.hidden = f > 0 || livre;
@@ -201,18 +201,18 @@ function sugestaoBlocoHtml(i) {
     const inc = Math.max(5, Math.ceil(Math.abs(atual - alvo) / 3 / 5) * 5 || 5);
     const passos = [];
     for (let k = 0; k <= 3; k++) { const v = Math.max(alvo, atual - inc * k); if (!passos.length || passos[passos.length - 1] !== v) passos.push(v); }
-    const base = `${fmt(sg.total)} min registrados em <b>${sg.diasCom} de ${DESEMPENHO_DIAS} dias</b> (${rotulo(addDias(hojeStr(), -(DESEMPENHO_DIAS - 1)))}–${rotulo(hojeStr())}) — média de ~${media} min por dia registrado.`;
+    const base = `${fmt(sg.total)} registrados em <b>${sg.diasCom} de ${DESEMPENHO_DIAS} dias</b> (${rotulo(addDias(hojeStr(), -(DESEMPENHO_DIAS - 1)))}–${rotulo(hojeStr())}) — média de ~${media} min por dia registrado.`;
     return `<div class="guia-passo sg-bloco" data-sg="${i}"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">${base}</div><div class="mut">Proposta de teto <b>decrescente</b>: <b>${passos.join(" → ")}</b> min por dia ao longo de 4 semanas — reduza um degrau por semana até estabilizar no limite sugerido.</div><div class="quick"><button type="button" class="sec" data-ac="telaLimit" data-a="${i}">Usar como limite</button></div></div>`;
   }
   const sem = Math.round(sg.mediaDia * 7);
   const hoje = hojeStr(), de = addDias(hoje, -(DESEMPENHO_DIAS - 1));
-  const base = `${fmt(sg.total)} min registrados em <b>${sg.diasCom} de ${DESEMPENHO_DIAS} dias</b> (${rotulo(de)}–${rotulo(hoje)}) — média de ~${Math.round(sg.mediaDia)} min/dia.`;
+  const base = `${fmt(sg.total)} registrados em <b>${sg.diasCom} de ${DESEMPENHO_DIAS} dias</b> (${rotulo(de)}–${rotulo(hoje)}) — média de ~${Math.round(sg.mediaDia)} min/dia.`;
   const plano = planoProgressao(sem);
   const planoTxt = plano
     ? ` Plano de progressão (opcional): <b>${plano.join(" → ")}</b> min por semana ao longo de 4 semanas — comece mais leve e suba um degrau por semana até a meta cheia.`
     : ` Meta leve — pode começar direto pelo valor cheio e ajustar o ritmo depois de duas semanas.`;
   const rotuloModo = (S.semanas?.[c] || 0) > 0 ? "alvo da semana (livre)" : ((S.freq?.[c] || 0) > 0 ? "meta (" + S.freq[c] + "× por semana)" : "meta diária");
-  return `<div class="guia-passo sg-bloco" data-sg="${i}"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">${base}</div><div class="mut">No ritmo atual: ≈ <b>${fmt(sem)}</b> min/semana.${planoTxt}</div><div class="quick"><button type="button" class="sec" data-ac="usarSug" data-a="${i}">Usar como ${rotuloModo}</button></div></div>`;
+  return `<div class="guia-passo sg-bloco" data-sg="${i}"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">${base}</div><div class="mut">No ritmo atual: ≈ <b>${fmt(sem)}</b> por semana.${planoTxt}</div><div class="quick"><button type="button" class="sec" data-ac="usarSug" data-a="${i}">Usar como ${rotuloModo}</button></div></div>`;
 }
 
 export function usarSugestaoMeta(i) {
@@ -230,7 +230,7 @@ export function usarSugestaoMeta(i) {
     S.freq[c] = 0; S.semanas[c] = v;
     el.dispatchEvent(new Event("input", { bubbles: true }));
     textoMeta(i);
-    aviso(`Sugestão aplicada como alvo da semana livre (~${fmt(mult5(semanal))} min) — ajuste fino se quiser e salve.`, true);
+    aviso(`Sugestão aplicada como alvo da semana livre (~${fmt(mult5(semanal))}) — ajuste fino se quiser e salve.`, true);
   } else {
     const porVez = freq > 0 ? mult5(semanal / freq) : mult5(sg.mediaDia);
     const el = $("m" + i); if (!el) return;
@@ -238,7 +238,7 @@ export function usarSugestaoMeta(i) {
     S.metas[c] = porVez;
     el.dispatchEvent(new Event("input", { bubbles: true }));
     textoMeta(i);
-    aviso(`Sugestão aplicada no formato escolhido: ~${fmt(porVez)} min ${freq > 0 ? `por vez (${freq}× na semana)` : "por dia"} — ajuste fino se quiser e salve.`, true);
+    aviso(`Sugestão aplicada no formato escolhido: ~${fmt(porVez)} ${freq > 0 ? `por vez (${freq}× na semana)` : "por dia"} — ajuste fino se quiser e salve.`, true);
   }
 }
 

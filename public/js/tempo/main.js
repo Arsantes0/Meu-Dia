@@ -182,8 +182,7 @@ document.addEventListener("tempo:dados", () => sincronizaCamposLeitura());
 document.addEventListener("input", (e) => {
   const el = e.target;
   if (el.id === "f-min") atualizaPrev();
-  else if (el.id && /^m\d+$/.test(el.id)) textoMeta(+el.id.slice(1));
-  else if (el.id && /^sl\d+$/.test(el.id)) textoMeta(+el.id.slice(1));
+  else if (el.id && /^(m|sl)\d+$/.test(el.id)) textoMeta(+el.id.replace(/^\D+/, "")); // "m0" e "sl0" → 0 (sl tem 2 letras)
   else if (el.id && /^d\d+_\d+$/.test(el.id)) el.closest(".dia-cel")?.classList.toggle("folga", el.value === "0");
 });
 const selHeat = $("heat-cat");
@@ -195,7 +194,7 @@ document.addEventListener("change", (e) => {
   const el = e.target;
   if (!el || !el.id || !/^(m|sl)\d+$/.test(el.id)) return;
   const v = parseMinutos(el.value);
-  if (v !== null && el.value !== String(v)) { el.value = String(v); textoMeta(+el.id.slice(1)); }
+  if (v !== null && el.value !== String(v)) { el.value = String(v); textoMeta(+el.id.replace(/^\D+/, "")); }
 });
 
 
