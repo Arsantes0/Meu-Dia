@@ -7,6 +7,8 @@ import { pulsoSinais } from "./pulso.js";
 import { montarTrilha, contarGrupos } from "./trilha.js";
 import { faixaDoDia, saudacaoParaHora, horaSP, JANELA_INI, JANELA_FIM } from "./faixa.js";
 import { criarAcoesFoco } from "./acoes.js";
+import { AREAS_MAPA, mapaAnual, valorCurto } from "./mapa.js";
+import { faixasTipicas, frasePosicao, MIN_SEMANAS_BASE } from "./tipica.js";
 import { horasDoDia, lerLog } from "../lib/uso.js";
 import { $, h } from "../lib/dom.js";
 import { hojeBR, dias, fmt, somaDias } from "../lib/datas.js";
@@ -397,14 +399,14 @@ function streaksCard(s, extras) {
     return n <= 0 ? "ocorreu hoje" : n === 1 ? "ontem" : "há " + n + " dias";
   };
   const itens = [
-    { nome: "Leitura", n: s.leitura || 0, un: "dias seguidos", cor: "area-leitura", ex: extras.leitura, unRec: "recorde 90d" },
-    { nome: "Estudo", n: s.estudo || 0, un: "dias seguidos", cor: "area-estudo", ex: extras.estudo, unRec: "recorde 90d" },
-    { nome: "Tempo", n: s.tempo || 0, un: "dias seguidos", cor: "area-tempo", ex: extras.tempo, unRec: "recorde 90d" },
-    { nome: "Pedal", n: s.pedal || 0, un: "semanas com saída", cor: "area-pedal", ex: extras.pedal, unRec: "recorde 26 sem" },
+    { nome: "Leitura", n: s.leitura || 0, un: "dias seguidos", cor: "area-leitura", ex: extras.leitura, unRec: "recorde do ano" },
+    { nome: "Estudo", n: s.estudo || 0, un: "dias seguidos", cor: "area-estudo", ex: extras.estudo, unRec: "recorde do ano" },
+    { nome: "Tempo", n: s.tempo || 0, un: "dias seguidos", cor: "area-tempo", ex: extras.tempo, unRec: "recorde do ano" },
+    { nome: "Pedal", n: s.pedal || 0, un: "semanas com saída", cor: "area-pedal", ex: extras.pedal, unRec: "recorde do ano" },
   ];
   return h("div", { class: "card" },
     h("h2", { class: "u-mt0" }, "Sequências atuais"),
-    h("p", { class: "mut" }, "Por quantos dias (ou semanas) cada hábito segue vivo — e o recorde recente como referência."),
+    h("p", { class: "mut" }, "Por quantos dias (ou semanas) cada hábito segue vivo — a folga semanal já é considerada (1 dia livre a cada 7 não quebra a corrente). O recorde do ano fica como referência."),
     h("div", { class: "streak-grid" }, ...itens.map((x) => {
       const ex = x.ex || {};
       const rec = typeof ex.melhor === "number" && ex.melhor > 0 ? ex.melhor : null;
@@ -414,6 +416,145 @@ function streaksCard(s, extras) {
         h("b", {}, x.n), h("span", {}, x.un + " · " + x.nome),
         h("span", { class: "streak-extra mut" }, rodape));
     }))
+  );
+}
+
+// ------- Fase 10 · Mapa do Ano (mosaico diário de intensidade, com filtro por área) -------
+let mapaAreaSel = "tempo"; // área exibida no momento
+let mapaSelDia = null;     // ISO do dia escolhido para leitura em texto (null = nenhum)
+
+/** Navegação por teclado do mosaico: setas movem o foco, Enter/Espaço escolhem, Esc fecha. */
+function tratarTeclaMapa(ev, grid) {
+  const kids = [...grid.querySelectorAll(".md-c")];
+  const i = kids.indexOf(document.activeElement);
+  if (i < 0) return;
+  const k = ev.key;
+  let ni = i;
+  if (k === "ArrowRight") ni = i + 1;
+  else if (k === "ArrowLeft") ni = i - 1;
+  else if (k === "ArrowDown") ni = i + 7;
+  else if (k === "ArrowUp") ni = i - 7;
+  else if (k === "Home") ni = Math.floor(i / 7) * 7;
+  else if (k === "End") ni = Math.floor(i / 7) * 7 + 6;
+  else if (k === "Enter" || k === " ") {
+    const iso = kids[i].dataset.iso;
+    mapaSelDia = mapaSelDia === iso ? null : iso;
+    renderizar();
+    return;
+  } else if (k === "Escape") {
+    if (mapaSelDia) { mapaSelDia = null; renderizar(); }
+    return;
+  } else return;
+  ev.preventDefault();
+  const alvo = kids[Math.max(0, Math.min(kids.length - 1, ni))];
+  if (alvo) alvo.focus();
+}
+
+/** Roving tabindex: só a célula atualmente focada entra na sequência de tabulação. */
+function prepararFocoMapa(grid, isoInicial) {
+  const marcar = (el) => {
+    for (const c of grid.querySelectorAll(".md-c")) c.setAttribute("tabindex", c === el ? "0" : "-1");
+  };
+  grid.addEventListener("focusin", (ev) => {
+    if (ev.target && ev.target.classList.contains("md-c")) marcar(ev.target);
+  });
+  const ini = [...grid.querySelectorAll(".md-c")].find((c) => c.dataset.iso === isoInicial)
+    || grid.querySelector(".md-c");
+  if (ini) ini.setAttribute("tabindex", "0");
+}
+
+function mapaAnoBloco() {
+  const m = mapaAnual(D.dados, hojeBR(), mapaAreaSel);
+  const selCel = mapaSelDia ? m.celulas.find((c) => c.iso === mapaSelDia) : null;
+  const intensidadeNome = ["sem registro", "baixa", "média", "alta", "muito alta"];
+  const resumo = h("p", { class: "mut" },
+    m.area.desc + " por dia em " + m.ano + " — cada quadradinho é um dia. "
+      + m.ativos + " dia(s) com registro"
+      + (m.melhor ? " · maior dia: " + m.melhor.diaLindo + " (" + m.melhor.rotulo + ")" : "") + ".");
+  const grid = h("div", { class: "md-grid", role: "grid", "aria-label": "Mosaico diário de " + m.ano },
+    ...Array.from({ length: m.blanks.length }, () => h("div", { class: "md-vazio" })),
+    ...m.celulas.map((c) => {
+      const marcada = mapaSelDia === c.iso;
+      return h("div", {
+        class: "md-c md-l" + c.nivel + (marcada ? " md-sel" : ""),
+        role: "gridcell",
+        tabindex: "-1",
+        "data-iso": c.iso,
+        title: c.diaLindo + " · " + c.rotulo,
+        "aria-label": c.diaLindo + ": " + (c.valor > 0 ? c.rotulo : "sem registro"),
+        "aria-selected": marcada ? "true" : "false",
+        onclick: () => { mapaSelDia = marcada ? null : c.iso; renderizar(); }
+      }, valorCurto(c.valor));
+    })
+  );
+  grid.addEventListener("keydown", (ev) => tratarTeclaMapa(ev, grid));
+  prepararFocoMapa(grid, hojeBR());
+  const seletor = h("select", {
+    class: "md-area",
+    "aria-label": "Área mostrada no mapa do ano",
+    onchange: (ev) => { mapaAreaSel = ev.target.value; mapaSelDia = null; renderizar(); }
+  }, ...AREAS_MAPA.map((a) => h("option", { value: a.id, selected: a.id === mapaAreaSel ? "" : false }, a.nome)));
+  const legenda = h("div", { class: "md-legenda mut" },
+    h("span", {}, "Sem registro"),
+    h("span", { class: "md-chip md-l0" }),
+    h("span", {}, "→ mais registrado"),
+    ...[1, 2, 3, 4].map((n) => h("span", { class: "md-chip md-l" + n })),
+    h("span", {}, "(cor = intensidade comparada ao seu próprio ano; números dentro dos dias)")
+  );
+  const leitura = selCel
+    ? h("p", { class: "md-readout" },
+        h("b", {}, new Date(selCel.iso + "T12:00:00Z").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) + " — "),
+        selCel.valor > 0 ? selCel.rotulo + " · intensidade " + intensidadeNome[selCel.nivel] : "sem registro nesta data",
+        " ",
+        h("button", { type: "button", class: "btn sec peq", onclick: () => { mapaSelDia = null; renderizar(); } }, "Fechar"))
+    : h("p", { class: "md-readout mut" }, "Toque num dia (ou navegue com as setas) para ver o valor.");
+  return h("div", { class: "card foco-col mapa-card area-" + mapaAreaSel },
+    h("h2", { class: "u-mt0" }, "Mapa do Ano"),
+    resumo,
+    h("div", { class: "md-topo" }, seletor),
+    grid,
+    legenda,
+    leitura
+  );
+}
+
+// ------- Fase 11 · Faixa típica (banda das últimas 8 semanas × semana corrente) -------
+const nf1 = (v) => { // número legível: inteiros limpos, uma casa decimal quando pequeno
+  const n = Number(v) || 0;
+  return String(Math.abs(n) >= 10 ? Math.round(n) : Math.round(n * 10) / 10).replace(".", ",");
+};
+
+function faixaTipicaBloco() {
+  const itens = faixasTipicas(D.dados, hojeBR());
+  const linhas = itens.map((it) => {
+    if (it.semBase) {
+      return h("div", { class: "ft-row ft-bloqueado" },
+        h("span", { class: "ft-nome " + it.cor }, it.nome),
+        h("span", { class: "ft-txt mut" }, frasePosicao(it) + " Base atual: " + it.nSemana + " semana(s) com registro.")
+      );
+    }
+    const span = it.escalaHi - it.escalaLo || 1;
+    const clamp = (x) => Math.max(0, Math.min(100, x));
+    const pAt = clamp(((it.atual - it.escalaLo) / span) * 100);
+    const pInf = clamp(((it.inf - it.escalaLo) / span) * 100);
+    const pSup = clamp(((it.sup - it.escalaLo) / span) * 100);
+    return h("div", { class: "ft-row" },
+      h("div", { class: "ft-head" },
+        h("span", { class: "ft-nome " + it.cor }, it.nome),
+        h("span", { class: "ft-status ft-" + it.posicao }, frasePosicao(it))
+      ),
+      h("div", { class: "ft-track", role: "img", "aria-label": it.nome + ": esta semana " + nf1(it.atual) + " " + it.un + "; faixa de " + nf1(it.inf) + " a " + nf1(it.sup) + "; média " + nf1(it.media) + "." },
+        h("i", { class: "ft-band", style: "left:" + pInf.toFixed(1) + "%;width:" + (pSup - pInf).toFixed(1) + "%" }),
+        h("i", { class: "ft-dot", style: "left:" + pAt.toFixed(1) + "%", title: it.atual + " " + it.un + " nesta semana" })
+      ),
+      h("p", { class: "ft-sub mut" }, nf1(it.atual) + " " + it.un + " nesta semana (parcial) · faixa " + nf1(it.inf) + "–" + nf1(it.sup) + " · média " + nf1(it.media))
+    );
+  });
+  const bloqueados = itens.filter((i) => i.semBase).length;
+  return h("div", { class: "card foco-col tipica-card" },
+    h("h2", { class: "u-mt0" }, "Faixa típica"),
+    h("p", { class: "mut" }, "Como está esta semana contra o seu ritmo habitual — a faixa é a média ± dispersão das últimas 8 semanas fechadas." + (bloqueados ? " " + bloqueados + " sinal(is) ainda sem base suficiente para desenhar." : "")),
+    ...linhas
   );
 }
 
@@ -801,6 +942,8 @@ function renderPainel(r) {
   cards.push(h("div", { class: "grade-dupla" },
     listaItens("Pontos fortes", r.forcas, "fl fl-forcas"),
     listaItens("Pontos de atenção", r.atencao, "fl fl-atencoes")));
+  cards.push(mapaAnoBloco()); // Fase 10 · mosaico anual de ritmo (filtro por área)
+  cards.push(faixaTipicaBloco()); // Fase 11 · semana corrente contra o ritmo habitual
   cards.push(detalheMemoria("foco-mais", "Números e sequências", [
     numerosCard(numerosPorArea(r.metricas)),
     streaksCard(r.sequencias, r.extras),

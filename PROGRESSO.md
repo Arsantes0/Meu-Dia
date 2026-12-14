@@ -1,6 +1,6 @@
 # PROGRESSO — Projeto Foco (Plano de fases)
 
-Formato por fase, conforme o plano do Marco A. Estado atual: **Marco B concluído (Fases 5–8 · Console do dia)**.
+Formato por fase, conforme o plano do Marco A. Estado atual: **Marco C concluído (Fases 9–11 · Ritmo)**.
 
 ---
 
@@ -84,3 +84,30 @@ Formato por fase, conforme o plano do Marco A. Estado atual: **Marco B concluíd
 - Falta: nada.
 - Decisões tomadas: retrato guardado apenas das fontes principais (tempo/estudo/tarefas/pedal), sobrescrito a cada sucesso; sem limite artificial além de uma chave; banner não fecha sozinho durante toda a sessão com retrato.
 - Ideias para depois: mostrar "atualizado às HH:MM" também no modo online, se o dono quiser.
+
+## Fase 9 · Sequências com folga · concluída
+- Feito: regra aprovada pelo dono (**opção A** — até 1 dia livre a cada 7 dias; mesma proporção 1:7 nas semanas do Pedal) implementada como motor puro `public/js/foco/cadencia.js` (`corridaComFolga`, `corridaSemanalComFolga`) e integrada ao `analise.js`: **sequências atuais e recordes** passaram a usar corridas com folga. Duas garantias gentis: faltas anteriores à PRIMEIRA atividade não penalizam; depois de uma quebra a contagem recomeça limpa na próxima atividade (recuperação amigável). O card "Sequências atuais" ganhou texto explicando a folga e rótulos unificados ("recorde do ano").
+- Arquivos alterados: `public/js/foco/cadencia.js` (novo), `public/js/foco/analise.js` (import + sequências via folga + rodapé dos recordes "do ano"), `public/js/foco/main.js` (texto do card), `test/foco-cadencia.test.mjs` (novo), além deste registro.
+- Testes: `node --test test/foco-cadencia.test.mjs` → verde em 9 subtestes (dia cheio sem faltas; 1 falta tolerada mantendo corrente; 2ª falta na mesma janela encerra; faltas antes da 1ª corrida ignoradas; retomada pós-quebra; janelas deslizantes; pedal semanal com 1 semana livre a cada 7; horizonte de um ano; dados corrompidos). Suíte geral segue verde exceto as 2 falhas de Node antigo do ambiente.
+- Não verificado: visual do card atualizado no navegador.
+- Falta: nada.
+- Decisões tomadas: janela ESCORREGANTE de 7 dias contada a partir de cada falta (não blocos fixos de calendário); folgas válidas apenas DENTRO de uma corrida viva; recorte dos recordes = varredura de um ano com a mesma regra.
+- Ideias para depois: selos comemorativos só quando existirem regras consolidadas de celebração (evitar badge precoce).
+
+## Fase 10 · Mapa do Ano · concluída
+- Feito: mosaico diário do ANO CIVIL corrente com filtro por área (Tempo/Leitura/Estudo/Tarefas/Pedal) — novo módulo puro `public/js/foco/mapa.js`. Intensidade em 5 níveis (sem registro + 4 faixas relativas aos quartis DOS DIAS POSITIVOS do próprio ano); números legíveis dentro das células quando cabem; navegação por teclado completa (setas/Home/End/Enter/Espaço/Esc) com roving tabindex; leitura em texto do dia selecionado; legenda honesta. Trata ano bissexto (366 células validadas), cabe no celular (grid 7 colunas, gap menor <430px) e nunca depende só de cor: cada célula carrega data+valor+unidade em `title`/`aria-label` e há sempre o valor numérico e o readout textual.
+- Arquivos alterados: `public/js/foco/mapa.js` (novo), `public/js/foco/main.js` (bloco + estado de área/dia selecionado + teclado), `public/foco.css` (bloco md-*), `test/foco-mapa.test.mjs` (novo), além deste registro.
+- Testes: `node --test test/foco-mapa.test.mjs` → verde em 5 subtestes (diasDoAno 365/366 incl. 29/02; limiares por quartil; soma diária corretamente filtrando Tela; formatação pt-BR incluindo valores "k"; mosaico vazio honesto).
+- Não verificado: renderização real, gestos de toque e desempenho no celular.
+- Falta: nada.
+- Decisões tomadas: paleta usando color-mix sobre `--area-cor` com fallback simples; seleção de área e dia duram a sessão (nada gravado em armazenamento); resumo mostra "maior dia" do ano como referência.
+- Ideias para depois: comparar anos ou exportar imagem do mosaico, se o dono pedir.
+
+## Fase 11 · Faixa típica · concluída
+- Feito: bandas de referência POR SINAL — média ± 1 desvio-padrão amostral das últimas 8 SEMANAS FECHADAS (seg–dom), calculadas sobre os mesmos mapas diários do Pulso (export novo `somaSinal` em `pulso.js`). A semana CORRENTE (parcial, segunda→hoje) é comparada contra a faixa: posição "na faixa / acima / abaixo" + % vs média; bloqueio anti-invenção exige ≥4 semanas com ATIVIDADE, senão diz "ainda não há base suficiente" e NÃO desenha faixa. Bloco visual com trilhas (banda + ponto) e linhas em texto com valores absolutos; sinais bloqueados aparecem em versão reduzida.
+- Arquivos alterados: `public/js/foco/tipica.js` (novo), `public/js/foco/pulso.js` (+export `somaSinal`), `public/js/foco/main.js` (bloco + formatações), `public/foco.css` (bloco ft-*), `test/foco-tipica.test.mjs` (novo), além deste registro.
+- Testes: `node --test test/foco-tipica.test.mjs` → verde em 5 subtestes (uniforme + acima; queda forte = abaixo; igual à média = dentro; histórico curto declara ausência de base; sinais sem atividade todos bloqueados).
+- Não verificado: aparência final no dispositivo; comportamento com dados reais grandes.
+- Falta: nada.
+- Decisões tomadas: média sobre TODAS as 8 semanas (inclui zeros = ritmo real); dispersão = desvio-padrão AMOSTRAL; mínimo de 4 semanas COM REGISTRO para desenhar; subtexto sinaliza "(parcial)" porque a semana corrente ainda está em curso.
+- Ideias para depois: trocar para mediana ± IQR se o dono achar a banda sensível demais a picos isolados.

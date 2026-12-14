@@ -152,3 +152,42 @@ details.mais-foco summary{cursor:pointer;font-weight:700}
   .sk{animation:sk-shimmer 1.2s infinite linear}
   @keyframes sk-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
 }
+
+/* ---- Fase 10 · Mapa do Ano: mosaico diário de intensidade (mobile-first, bissexto; valor sem depender de cor) ---- */
+.mapa-card .md-topo{display:flex;gap:var(--e2);align-items:center;flex-wrap:wrap;margin-top:var(--e2)}
+.md-area{font:inherit;font-size:.86rem;padding:5px 9px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.md-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:var(--e2)}
+.md-vazio{aspect-ratio:1}
+.md-c{aspect-ratio:1;display:grid;place-items:center;border-radius:5px;border:1px solid var(--line);font-size:.62rem;font-weight:700;color:var(--ink);cursor:pointer;line-height:1;user-select:none}
+.md-c:hover{filter:brightness(1.08)}
+.md-c:focus-visible{outline:2px solid var(--primary);outline-offset:2px;position:relative;z-index:1}
+@media (prefers-reduced-motion:no-preference){.md-c{transition:transform .12s ease}}
+@media (prefers-reduced-motion:no-preference) and (hover:hover){.md-c:hover{transform:scale(1.14)}}
+.md-l0{background:repeating-linear-gradient(45deg,var(--line) 0 2px,transparent 2px 4px)}
+.md-l1{background:var(--card);background:color-mix(in srgb,var(--area-cor) 16%,var(--card))}
+.md-l2{background:var(--card);background:color-mix(in srgb,var(--area-cor) 34%,var(--card))}
+.md-l3{background:var(--card);background:color-mix(in srgb,var(--area-cor) 62%,var(--card))}
+.md-l4{background:var(--area-cor);border-color:var(--area-cor);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.md-sel{box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 45%,transparent);border-color:var(--primary)}
+.md-legenda{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.78rem;margin-top:var(--e1)}
+.md-chip{width:14px;height:14px;border-radius:4px;display:inline-block;border:1px solid var(--line);flex:none}
+.md-readout{margin:var(--e1) 0 0;font-size:.9rem;line-height:1.45}
+@media (max-width:430px){.md-grid{gap:2px}.md-c{font-size:.55rem;border-radius:4px}}
+
+/* ---- Fase 11 · Faixa típica: banda por sinal (média ± dispersão) × semana corrente ---- */
+.ft-row{padding:var(--e2) 0;border-bottom:1px dashed var(--line)}
+.ft-row:last-child{border-bottom:0}
+.ft-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--e2);flex-wrap:wrap}
+.ft-nome{font-weight:800;font-size:.92rem;color:var(--area-cor,var(--ink))}
+.ft-status{font-size:.76rem;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap;line-height:1.2}
+.ft-dentro{background:var(--ok-bg);color:var(--ok-ink)}
+.ft-acima{background:var(--card);background:color-mix(in srgb,var(--primary) 14%,transparent);color:var(--primary-ink);border:1px solid color-mix(in srgb,var(--primary) 30%,transparent)}
+.ft-abaixo{background:var(--warn-bg);color:var(--warn-ink)}
+.ft-track{position:relative;height:18px;margin-top:7px;background:var(--line);border-radius:999px;overflow:hidden}
+.ft-band{position:absolute;top:0;bottom:0;border-radius:inherit;background:var(--card);background:color-mix(in srgb,var(--area-cor) 30%,transparent);opacity:.85}
+.ft-dot{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:var(--primary);transform:translate(-50%,-50%);box-shadow:0 0 0 2px var(--card);z-index:1}
+.ft-sub{margin:5px 0 0;font-size:.78rem;line-height:1.4}
+.ft-bloqueado{display:grid;gap:4px}
+.ft-bloqueado .ft-txt{font-size:.82rem}
+@media (prefers-reduced-motion:no-preference){.ft-dot{transition:left .3s ease}}
+@media (max-width:430px){.ft-head{gap:6px}.ft-status{font-size:.72rem}}

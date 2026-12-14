@@ -73,6 +73,12 @@ export function serieSinal(dados, hoje, id, n = 14) {
   return out;
 }
 
+/** Soma o sinal num intervalo fechado de datas [ini..fim] — mesma fonte diária da série. */
+export function somaSinal(dados, id, ini, fim) {
+  const mapa = (MAPAS[id] || (() => ({})))((dados || {}));
+  return Object.entries(mapa).reduce((t, [d, v]) => (d >= ini && d <= fim ? t + v : t), 0);
+}
+
 /** Totais das duas janelas móveis fechadas + variação %. delta null sem base anterior. */
 export function resumoSinal(dados, hoje, id) {
   const mapa = (MAPAS[id] || (() => ({})))((dados || {}));

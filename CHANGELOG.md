@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V131 · Projeto Foco — Marco C: Ritmo (14/12/2026)
+
+- **Fase 9 · Sequências com folga:** regra aprovada pelo dono (**opção A**) — até 1 dia livre a cada 7 dias não quebra a corrente (mesma proporção nas semanas do Pedal). Novo motor puro `public/js/foco/cadencia.js` integrado ao `analise.js`: vale para a sequência ATUAL e para os RECORDES (varridos em um ano). Gentilezas documentadas: faltas antes da primeira atividade nunca penalizam; após uma quebra, a retomada recomeça limpa. Rodapé unificado como "recorde do ano".
+- **Fase 10 · Mapa do Ano:** mosaico diário do ano civil com filtro por área (Tempo/Leitura/Estudo/Tarefas/Pedal) — novo módulo puro `public/js/foco/mapa.js`; faixas de intensidade relativas ao próprio ano (quartis), números dentro das células, navegação completa por teclado (setas/Home/End/Enter/Esc) e leitura em texto. Cabe no celular, trata bissexto e **nunca depende só de cor**.
+- **Fase 11 · Faixa típica:** banda de referência por sinal (média ± desvio-padrão amostral das últimas 8 semanas fechadas, usando os mapas do Pulso) contra a semana corrente parcial; posição "na faixa/acima/abaixo" com % vs média. Regra anti-invenção: sem ≥4 semanas com registro, declara "ainda não há base" em vez de desenhar. Export novo `somaSinal` em `pulso.js`.
+- Testes novos: `test/foco-cadencia.test.mjs`, `test/foco-mapa.test.mjs`, `test/foco-tipica.test.mjs` — todos verdes; suíte geral verde exceto as 2 falhas conhecidas causadas pelo Node antigo do ambiente de teste (`ordem-core`, `v123`).
+- Arquivos alterados: `public/js/foco/cadencia.js` (novo), `public/js/foco/mapa.js` (novo), `public/js/foco/tipica.js` (novo), `public/js/foco/analise.js`, `public/js/foco/pulso.js`, `public/js/foco/main.js`, `public/foco.css`, `public/sw.js` (assets + cache **v158**), `test/foco-cadencia.test.mjs` (novo), `test/foco-mapa.test.mjs` (novo), `test/foco-tipica.test.mjs` (novo), `PROGRESSO.md`, `CHANGELOG.md`, `README.md`, `MAPA.md`.
+- Service Worker **v158** (182 assets pré-cacheados).
+
 ### V130 · Projeto Foco — Marco B: Console do dia (14/12/2026)
 
 - **Fase 5 · Faixa do Dia:** a página abre com uma faixa de presença hora a hora (**07h às 22h**, 15 horas-alvo), calculada pela medição local do aparelho (`lib/uso.js`, que agora também conta ações por hora) — saudação temporal, data e porcentagem. “100%” = **presença no dia** (decisão do dono), sem telemetria externa. Testes em `test/foco-faixa.test.mjs` e novo caso em `test/uso-local.test.mjs`.

@@ -3,6 +3,7 @@
 // Regras conservadoras: só afirma o que os números suportam e sempre diz a base usada.
 
 import { dias, fmt, somaDias, DIAS_CURTO } from "../lib/datas.js";
+import { corridaComFolga, corridaSemanalComFolga } from "./cadencia.js";
 
 const num = (x) => Number(x) || 0;
 
@@ -292,38 +293,22 @@ export function prioridadeFoco(m) {
 
 // Recorde (≈90 dias / 26 semanas) e última ocorrência por área.
 export function sequenciasExtras(dados, hoje) {
-  const fimDia = somaDias(hoje, -1);
-  const runDays = (datasArr, ancoragem, limite = 90) => {
-    const set = new Set(datasArr);
-    let best = 0, cur = 0;
-    for (let i = 0; i <= limite; i++) {
-      const d = new Date(ancoragem + "T00:00:00Z");
-      d.setUTCDate(d.getUTCDate() - i);
-      if (set.has(d.toISOString().slice(0, 10))) { cur++; if (cur > best) best = cur; } else cur = 0;
-    }
-    const ultimo = datasArr.length ? datasArr.reduce((mx, d) => (d > mx ? d : mx), "") : null;
-    return { melhor: best, ultimo };
-  };
+  // Recordes com a regra de folga aprovada (opção A · Fase 9): mesma métrica das corridas vivas,
+  // dentro do horizonte de um ano (dias) / 52 semanas (pedal) — o rodapé da página diz "recorde do ano".
   const tempos = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data && r.categoria !== "Tela").map((r) => r.data);
   const est = ((dados.estudo && dados.estudo.sessoes) || []).map((s) => s.data);
   const lei = ((dados.tempo && dados.tempo.sessoes) || []).map((s) => s.data);
-  const out = {
-    tempo: runDays(tempos, tempos.includes(hoje) ? hoje : fimDia),
-    leitura: runDays(lei, lei.includes(hoje) ? hoje : fimDia),
-    estudo: runDays(est, est.includes(hoje) ? hoje : fimDia),
-  };
   const saidas = (dados.pedal && dados.pedal.saidas) || [];
-  const dowHoje = (new Date(hoje + "T00:00:00Z").getUTCDay() + 6) % 7;
-  const iniSeg = somaDias(hoje, -dowHoje);
-  const temSem = (ini) => saidas.some((x) => x.data >= ini && x.data <= somaDias(ini, 6));
-  let bestPed = 0, runPed = 0;
-  for (let k = 26; k >= 0; k--) {
-    const ini = somaDias(iniSeg, -7 * k);
-    if (temSem(ini)) { runPed++; if (runPed > bestPed) bestPed = runPed; } else runPed = 0;
-  }
-  const ultimaSaida = saidas.reduce((mx, s) => (s.data && (!mx || s.data > mx) ? s.data : mx), null);
-  out.pedal = { melhor: bestPed, ultimo: ultimaSaida };
-  return out;
+  const ft = corridaComFolga({ datas: tempos, hoje });
+  const fl = corridaComFolga({ datas: lei, hoje });
+  const fe = corridaComFolga({ datas: est, hoje });
+  const fp = corridaSemanalComFolga({ datas: saidas.map((s) => s.data), hoje });
+  return {
+    tempo: { melhor: ft.best, ultimo: ft.ult },
+    leitura: { melhor: fl.best, ultimo: fl.ult },
+    estudo: { melhor: fe.best, ultimo: fe.ult },
+    pedal: { melhor: fp.best, ultimo: fp.ult },
+  };
 }
 
 // ---------- montagem dos sinais e focos ----------
@@ -458,35 +443,11 @@ export function analisar(dadosRaw, hoje) {
         : "Fechar a semana com alguns quilômetros (leve, se for preciso).", href: "/pedal" });
   focoMes.push(P.bateu ? { t: "Progressão: aumentar a meta semanal em 5–10% e sustentar por 4 semanas.", href: "/pedal" } : { t: "Construir regularidade: meta semanal cumprida em pelo menos 3 das últimas 4 semanas.", href: "/pedal" });
 
-  // ----- sequências atuais (dias/semanas seguidas com registro) -----
-  const datasTempo = new Set(regsProd.map((r) => r.data));
-  const ancTempo = datasTempo.has(hoje) ? hoje : fimDia; // conta até ontem; se hoje já tem registro, segue até hoje
-  let seqTempo = 0;
-  for (let i = 0; i < 366; i++) {
-    const d = new Date(ancTempo + "T00:00:00Z");
-    d.setUTCDate(d.getUTCDate() - i);
-    if (datasTempo.has(d.toISOString().slice(0, 10))) seqTempo++; else break;
-  }
-  const datasEstudo = new Set(((dados.estudo && dados.estudo.sessoes) || []).map((s) => s.data));
-  const ancEstudo = datasEstudo.has(hoje) ? hoje : fimDia; // idem para o estudo
-  let seqEstudo = 0;
-  for (let i = 0; i < 366; i++) {
-    const d = new Date(ancEstudo + "T00:00:00Z");
-    d.setUTCDate(d.getUTCDate() - i);
-    if (datasEstudo.has(d.toISOString().slice(0, 10))) seqEstudo++; else break;
-  }
-  // Semanas seg–dom com pelo menos uma saída de pedal. Se a semana atual ainda
-  // não tem saída, mede-se a partir da última semana fechada (sem zerar a série).
-  const dowHoje = (new Date(hoje + "T00:00:00Z").getUTCDay() + 6) % 7;
-  const iniSeg = somaDias(hoje, -dowHoje);
-  const temNaSemana = (ini) => pedSaidas.some((x) => x.data >= ini && x.data <= somaDias(ini, 6));
-  let basePedal = iniSeg;
-  if (!temNaSemana(basePedal)) basePedal = somaDias(basePedal, -7); // semana corrente vazia: âncora na anterior
-  let seqPedal = 0;
-  for (let k = 0; k < 52; k++) {
-    const ini = somaDias(basePedal, -7 * k);
-    if (temNaSemana(ini)) seqPedal++; else break;
-  }
+  // ----- sequências atuais — com a regra de folga aprovada (opção A · Fase 9) -----
+  const seqTempoF = corridaComFolga({ datas: regsProd.map((r) => r.data), hoje });
+  const seqEstudoF = corridaComFolga({ datas: ((dados.estudo && dados.estudo.sessoes) || []).map((s) => s.data), hoje });
+  const seqLeituraF = corridaComFolga({ datas: sesLei.map((s) => s.data), hoje });
+  const seqPedalF = corridaSemanalComFolga({ datas: pedSaidas.map((s) => s.data), hoje });
 
   // ----- números para os blocos visuais da página (hero, gráfico, sequências) -----
   const DOW = DIAS_CURTO; // vocabulário canônico em lib/datas.js
@@ -502,7 +463,7 @@ export function analisar(dadosRaw, hoje) {
     forcas, atencao,
     focoDia, focoSemana, focoMes,
     resumo: { dia: resumoDia, semana: resumoSemana },
-    sequencias: { leitura: L.seq, tempo: seqTempo, estudo: seqEstudo, pedal: seqPedal },
+    sequencias: { leitura: seqLeituraF.corr, tempo: seqTempoF.corr, estudo: seqEstudoF.corr, pedal: seqPedalF.corr },
     metricas: { tempo: T, leitura: L, estudo: E, tarefas: R, pedal: P },
     visuais: {
       tempo: { minHoje, minSemana: T.prod7, ativos7: T.ativos7, ult7 },
