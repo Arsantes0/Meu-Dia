@@ -4,7 +4,7 @@ import { alternaLista, renderHoje, setFiltroCat } from "./abas/hoje.js";
 import { mudarMes } from "./abas/meses.js"; // reutilizado pelo Histórico
 import { irSemana, mudarSemana } from "./abas/semanas.js"; // reutilizados pelo Histórico
 import { exportarCSV, renderHistorico } from "./abas/historico.js";
-import { escolherRitmo, definirMinutos, salvarMetas, textoMeta, usarSugestaoMeta, aplicarLimiteTela, parseMinutos } from "./ajustes.js";
+import { escolherRitmo, definirMinutos, salvarMetas, textoMeta, usarSugestaoMeta, reiniciarPlano, aplicarLimiteTela, parseMinutos } from "./ajustes.js";
 import { ABAS, COR, DIAS_BUSCA, ESTADO, PROD } from "./config.js";
 import { cronAlvo, cronCat, cronDescartar, cronIniciar, cronNome, cronParar, cronPausar, cronSetLivro, cronSetPaginas, pomoLigar } from "./cronometro.js";
 import { porDia } from "./dados.js";
@@ -102,6 +102,7 @@ window.ACOES = {
   metaRitmo: (el, i, n) => escolherRitmo(Number(i), n),
   metaMin: (el, i, v) => definirMinutos(Number(i), Number(v)),
   usarSug: (el, i) => usarSugestaoMeta(Number(i)),
+  planoReiniciar: (el, i) => reiniciarPlano(Number(i)),
   telaLimit: (el, i) => aplicarLimiteTela(Number(i)), // V120: aplica o limite de Tela sugerido pelas últimas 4 semanas
   confirmarUnificar: (el) => confirmar(el, unificar, "confirmar?"),
   sair: () => sair(),

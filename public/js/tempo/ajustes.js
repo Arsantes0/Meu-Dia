@@ -53,6 +53,7 @@ export function textoMeta(i) {
   if (fb) fb.hidden = !livre;
 }
 export function montarAjustes() {
+  const abertasAntes = new Set([...document.querySelectorAll("#metas details.meta-guia[open]")].map((d) => d.dataset.i));
   $("metas").innerHTML = CATS.map((c, i) => {
     const prod = c !== "Tela";
     const f = S.freq[c] || 0;
@@ -68,7 +69,7 @@ export function montarAjustes() {
         <input id="sl${i}" type="text" value="${S.semanas?.[c] || ""}" placeholder="ex.: 180 ou 3h" autocomplete="off" spellcheck="false" aria-label="${c}: minutos na semana (semana livre)"><div class="guia-hint">Aceita horas — ex.: <b>3h</b> = 180 min.</div></div>` : "";
     const passoRitmo = prod ? `<div class="guia-passo"><span class="guia-q">1 · Com que ritmo?</span>${ritmos}${frequencia}${flexao}</div>`
       : `<div class="guia-passo"><span class="guia-q">Qual o limite diário de Tela?</span>${ritmos}</div>`;
-    return `<details class="meta-guia"${i === 0 ? " open" : ""}>
+    return `<details class="meta-guia" data-i="${i}"${abertasAntes.has(String(i)) ? " open" : ""}>
       <summary><i class="dot" data-bg="${COR[c]}"></i>${prod ? c : "Tela (limite máx.)"}<span class="meta-f" id="mf${i}"></span></summary>
       <div class="guia-b">
         ${passoRitmo}
@@ -161,6 +162,16 @@ export function parseMinutos(raw) {
   if ((m = /^(\d{1,3})[:h]$/i.exec(s))) return Number(m[1]) * 60;
   return null;
 }
+// Progressão guardada neste aparelho: { [categoria]: { passos: [min/semana...], etapa: quantas já aplicadas } }
+const PLANO_K = "tempo_plano";
+const lerPlanos = () => { try { const o = ls.get(PLANO_K, {}); return o && typeof o === "object" ? o : {}; } catch { return {}; } };
+const gravarPlanos = (o) => { try { ls.set(PLANO_K, o); } catch {} };
+export function reiniciarPlano(i) {
+  const c = PROD[i]; if (!c) return;
+  const o = lerPlanos(); delete o[c]; gravarPlanos(o);
+  atualizarBlocoSug(i);
+  aviso("Progressão reiniciada: a próxima aplicação volta à primeira etapa.", true);
+}
 function planoProgressao(sem) {
   if (sem < 60) return null;
   const alvo = Math.ceil(sem / 5) * 5;
@@ -207,12 +218,20 @@ function sugestaoBlocoHtml(i) {
   const sem = Math.round(sg.mediaDia * 7);
   const hoje = hojeStr(), de = addDias(hoje, -(DESEMPENHO_DIAS - 1));
   const base = `${fmt(sg.total)} registrados em <b>${sg.diasCom} de ${DESEMPENHO_DIAS} dias</b> (${rotulo(de)}–${rotulo(hoje)}) — média de ~${Math.round(sg.mediaDia)} min/dia.`;
-  const plano = planoProgressao(sem);
+  const salvo = lerPlanos()[c];
+  const plano = salvo?.passos?.length ? salvo.passos.map(String) : planoProgressao(sem);
+  const feitas = salvo?.passos?.length ? Math.min(salvo.etapa || 0, plano.length) : 0;
+  const prox = plano ? Math.min(feitas, plano.length - 1) : 0;
   const planoTxt = plano
-    ? ` Plano de progressão (opcional): <b>${plano.join(" → ")}</b> min por semana ao longo de 4 semanas — comece mais leve e suba um degrau por semana até a meta cheia.`
+    ? ` Plano de progressão: <b>${plano.map((v, k) => (k === prox ? `<u>${v}</u>` : v)).join(" → ")}</b> min por semana ao longo de ${plano.length} semanas — começa pela etapa mais leve e sobe um degrau por semana até a meta cheia.${feitas ? ` Etapas já aplicadas: ${feitas} de ${plano.length}.` : ""}`
     : ` Meta leve — pode começar direto pelo valor cheio e ajustar o ritmo depois de duas semanas.`;
-  const rotuloModo = (S.semanas?.[c] || 0) > 0 ? "alvo da semana (livre)" : ((S.freq?.[c] || 0) > 0 ? "meta (" + S.freq[c] + "× por semana)" : "meta diária");
-  return `<div class="guia-passo sg-bloco" data-sg="${i}"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">${base}</div><div class="mut">No ritmo atual: ≈ <b>${fmt(sem)}</b> por semana.${planoTxt}</div><div class="quick"><button type="button" class="sec" data-ac="usarSug" data-a="${i}">Usar como ${rotuloModo}</button></div></div>`;
+  const rotuloModo = modoLivre(i) ? "alvo da semana (livre)" : ((S.freq?.[c] || 0) > 0 ? "meta (" + S.freq[c] + "× por semana)" : "meta diária");
+  const rotuloBotao = !plano ? `Usar como ${rotuloModo}`
+    : feitas >= plano.length ? `Manter etapa final (${plano[plano.length - 1]} min/sem)`
+    : feitas === 0 ? `Começar pela etapa 1 de ${plano.length} (${plano[0]} min/sem)`
+    : `Avançar para a etapa ${feitas + 1} de ${plano.length} (${plano[feitas]} min/sem)`;
+  const reiniciar = feitas ? `<button type="button" class="sec" data-ac="planoReiniciar" data-a="${i}">Recomeçar progressão</button>` : "";
+  return `<div class="guia-passo sg-bloco" data-sg="${i}"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">${base}</div><div class="mut">No ritmo atual: ≈ <b>${fmt(sem)}</b> por semana.${planoTxt}</div><div class="quick"><button type="button" class="sec" data-ac="usarSug" data-a="${i}">${rotuloBotao}</button>${reiniciar}</div></div>`;
 }
 
 export function usarSugestaoMeta(i) {
@@ -221,7 +240,17 @@ export function usarSugestaoMeta(i) {
   const freq = S.freq?.[c] || 0;
   const livre = modoLivre(i);
   const mult5 = (x) => Math.max(5, Math.round(x / 5) * 5);
-  const semanal = sg.mediaDia * 7;
+  let semanal = sg.mediaDia * 7, etapaTxt = "";
+  // Com plano de progressão, aplica a etapa da vez (a primeira é a mais baixa), não a meta cheia.
+  const planos = lerPlanos();
+  const salvo = planos[c];
+  const passos = salvo?.passos?.length ? salvo.passos.map(Number) : (planoProgressao(Math.round(semanal)) || []).map(Number);
+  if (passos.length) {
+    const idx = Math.min(salvo?.passos?.length ? (salvo.etapa || 0) : 0, passos.length - 1);
+    semanal = passos[idx];
+    planos[c] = { passos, etapa: Math.min(idx + 1, passos.length) }; gravarPlanos(planos);
+    etapaTxt = ` (etapa ${idx + 1} de ${passos.length}${idx < passos.length - 1 ? `; próxima: ${passos[idx + 1]} min/sem` : "; etapa final"})`;
+  }
   if (livre) {
     const el = $("sl" + i); if (!el) return;
     const v = mult5(semanal);
@@ -230,16 +259,17 @@ export function usarSugestaoMeta(i) {
     S.freq[c] = 0; S.semanas[c] = v;
     el.dispatchEvent(new Event("input", { bubbles: true }));
     textoMeta(i);
-    aviso(`Sugestão aplicada como alvo da semana livre (~${fmt(mult5(semanal))}) — ajuste fino se quiser e salve.`, true);
+    aviso(`Sugestão aplicada como alvo da semana livre: ${fmt(v)}${etapaTxt} — ajuste fino se quiser e salve.`, true);
   } else {
-    const porVez = freq > 0 ? mult5(semanal / freq) : mult5(sg.mediaDia);
+    const porVez = freq > 0 ? mult5(semanal / freq) : mult5(semanal / 7);
     const el = $("m" + i); if (!el) return;
     el.value = String(porVez);
     S.metas[c] = porVez;
     el.dispatchEvent(new Event("input", { bubbles: true }));
     textoMeta(i);
-    aviso(`Sugestão aplicada no formato escolhido: ~${fmt(porVez)} ${freq > 0 ? `por vez (${freq}× na semana)` : "por dia"} — ajuste fino se quiser e salve.`, true);
+    aviso(`Sugestão aplicada no formato escolhido: ${fmt(porVez)} ${freq > 0 ? `por vez (${freq}× na semana)` : "por dia"}${etapaTxt} — ajuste fino se quiser e salve.`, true);
   }
+  atualizarBlocoSug(i);
 }
 
 // V120/V122: aplica o limite sugerido para a Tela e SALVA direto na configuração (não depende de clicar em “Salvar metas”).
