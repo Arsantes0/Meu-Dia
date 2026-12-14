@@ -110,6 +110,19 @@ export function saldoCat(mp, c, a, b, d0) {
   return { feito, meta, dias, abaixo, saldo: feito - meta };
 }
 
+// Minutos feitos na semana que começa em s (segunda), até o domingo ou até hoje
+export const minSemana = (mp, c, s, hoje) => { let t = 0; for (let d = s; d <= minD(addDias(s, 6), hoje); d = addDias(d, 1)) t += mp[d]?.[c] || 0; return t; };
+// Pausas na sequência de semanas livres cumpridas (a semana corrente ainda não cumprida não quebra)
+function quebrasLivre(mp, c, d0, hoje) {
+  const T = minLivre(c), q = []; let run = 0;
+  for (let s = primeiroIni(d0); s <= hoje; s = addDias(s, 7)) {
+    const v = minSemana(mp, c, s, hoje);
+    if (v >= T) run++;
+    else if (addDias(s, 6) >= hoje) continue;
+    else { if (run > 0) q.push({ d: s, perdida: run, v, m: T, sem: true, livre: true }); run = 0; }
+  }
+  return q;
+}
 function seqLivre(mp, c, d0, hoje) {
   const T = minLivre(c); let run = 0, max = 0;
   for (let s = primeiroIni(d0); s <= hoje; s = addDias(s, 7)) {
@@ -142,7 +155,7 @@ export function seqInfo(mp, c, d0, hoje) {
 
 // Mesma regra de seqInfo, mas devolve cada quebra com a causa
 export function quebrasSeq(mp, c, d0, hoje) {
-  if (ehLivre(c)) return []; // semanas livres não têm contagem diária
+  if (ehLivre(c)) return quebrasLivre(mp, c, d0, hoje);
   if (ehSem(c)) return quebrasSem(mp, c, d0, hoje);
   let run = 0, faltas = 0; const q = [];
   if (dsem(d0) !== 0) faltas = S.tol - Math.floor((S.tol * (7 - dsem(d0))) / 7);

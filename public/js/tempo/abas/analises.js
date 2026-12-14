@@ -6,7 +6,7 @@ import { restauraDetalhes } from "../detalhe.js";
 import { S } from "../estado.js";
 import { desvio, forcaR, media, pearson, perfilCV } from "../estatistica.js";
 import { f1, f2, fmt, plural1 } from "../formato.js";
-import { ehLivre, ehSem, ehSemanal, estadoDia, estadoDiaCombinado, metaDia, primeiroIni, quebrasSeq, seqInfo, taxa, vezesSem } from "../metas.js";
+import { ehLivre, ehSem, ehSemanal, estadoDia, estadoDiaCombinado, metaDia, minLivre, minSemana, primeiroIni, quebrasSeq, seqInfo, taxa, vezesSem } from "../metas.js";
 import { alvo, calc, curto, linhaQuebra } from "../ui.js";
 import { resumoHumano } from "../resumo.js";
 import { esc, $ } from "../../lib/dom.js";
@@ -124,11 +124,11 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
     let bd = 0, bdd = "", wk = {};
     for (const d of datas) { const v = mp[d]?.[c] || 0; if (v > bd) { bd = v; bdd = d; } const k = inicioSemana(d); wk[k] = (wk[k] || 0) + v; }
     let bw3 = 0, bwk = ""; for (const [k, v] of Object.entries(wk)) if (v > bw3) { bw3 = v; bwk = k; }
-    const sem_ = ehSem(c), tx = taxa(mp, c, d0, hoje, d0, hoje), sq = seqInfo(mp, c, d0, hoje).max;
+    const sem_ = ehSemanal(c), tx = taxa(mp, c, d0, hoje, d0, hoje), sq = seqInfo(mp, c, d0, hoje).max;
     const stat = (rot, val, sub) => `<div class="rec-st"><div class="mut rec-r">${rot}</div><div class="rec-v">${val}</div><div class="mut rec-s">${sub || "&nbsp;"}</div></div>`;
     return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</span><span class="cmp-v">${tx.n ? `${tx.pct}% <span class="mut">${tx.ok}/${tx.n}</span>` : "—"}</span></div>
       <div class="bar" aria-hidden="true"><i data-w="${tx.n ? tx.pct : 0}" data-bg="${COR[c]}"></i></div>
-      <div class="mut rec-leg">${sem_ ? `Consistência: vezes cumpridas (${S.freq[c]}× por semana, mín. ${fmt(S.metas[c])})` : "Consistência: dias com meta batida"}</div>
+      <div class="mut rec-leg">${ehLivre(c) ? `Consistência: semanas com o alvo de ${fmt(minLivre(c))} min` : sem_ ? `Consistência: vezes cumpridas (${S.freq[c]}× por semana, mín. ${fmt(S.metas[c])})` : "Consistência: dias com meta batida"}</div>
       <div class="rec-grade">${stat("Melhor dia", bd ? fmt(bd) : "—", bdd ? rotulo(bdd) : "")}${stat("Melhor semana", bw3 ? fmt(bw3) : "—", bwk ? "a partir de " + rotulo(bwk) : "")}${sem_ ? stat("Maior sequência", sq + " sem", sq === 1 ? "semana seguida" : "semanas seguidas") : stat("Maior sequência", sq + " d", sq === 1 ? "dia seguido" : "dias seguidos")}</div></div>`;
   }).join("");
   const pg = paginasPorDia(), dp = Object.keys(pg).filter((d) => d <= hoje).sort();
@@ -168,6 +168,41 @@ function dispSem(c, mp, hoje, d0, iniAtual, nome) {
     ${cor}${rodape}`;
 }
 
+// Consistência de uma categoria em SEMANA LIVRE: minutos por semana × alvo (últimas 8 semanas completas + a corrente)
+function dispLivre(c, mp, hoje, d0, iniAtual, nome) {
+  const T = minLivre(c), sem = [];
+  for (let k = 1; k <= 8; k++) { const s = addDias(iniAtual, -7 * k); if (s >= d0) sem.push(minSemana(mp, c, s, hoje)); }
+  const ok = sem.filter((x) => x >= T).length;
+  const st = (r, v) => `<div class="rec-st"><div class="mut rec-r">${r}</div><div class="rec-v">${v}</div><div class="mut rec-s">&nbsp;</div></div>`;
+  const cur = minSemana(mp, c, iniAtual, hoje);
+  const mS = media(sem), cvS = sem.length >= 3 && mS > 0 ? desvio(sem) / mS : null;
+  const rodape = sem.length
+    ? `<div class="rec-leg mut">Semanas com o alvo: <b>${ok}/${sem.length}</b> · alvo de ${fmt(T)} min na semana</div>
+      <div class="rec-grade g2">${st("Méd. minutos/sem", fmt(mS))}${st("Mediana min/sem", fmt(mediana(sem)))}${st("Desv. pad. semanal", fmt(desvio(sem)))}${st("CV semanal", cvS == null ? "—" : f2(cvS))}</div></div>`
+    : `<div class="rec-leg mut">Histórico curto: as primeiras semanas completas entram nesta conta daqui a pouco.</div></div>`;
+  return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">${nome}</span><span class="dchip neu">semana livre · ${fmt(T)} min</span></div>
+    <div class="bar" aria-hidden="true"><i data-w="${sem.length ? Math.round((ok / sem.length) * 100) : 0}" data-bg="${COR[c]}"></i></div>
+    <div class="rec-leg mut">Esta semana (em andamento): <b>${fmt(cur)} de ${fmt(T)}</b> min (${Math.min(100, Math.round((cur / T) * 100))}%)</div>${rodape}`;
+}
+
+// Lacunas de uma categoria em SEMANA LIVRE: uma tira por semana (cheia = alvo batido) e as pausas na sequência
+function lacLivre(c, mp, hoje, d0, iniL, nome) {
+  const T = minLivre(c), semanas = [];
+  for (let s = primeiroIni(iniL); s <= hoje; s = addDias(s, 7)) {
+    if (s < d0) continue;
+    const v = minSemana(mp, c, s, hoje); semanas.push({ ok: v >= T, v, atual: addDias(s, 6) >= hoje });
+  }
+  const fechadas = semanas.filter((x) => !x.atual || x.ok), ok = fechadas.filter((x) => x.ok).length;
+  const pct = fechadas.length ? Math.round((ok / fechadas.length) * 100) : null;
+  const tira = semanas.map((x) => (x.ok ? `<i data-bg="${COR[c]}"></i>` : x.atual ? `<i class="fo"></i>` : "<i></i>")).join("");
+  const quebras = quebrasSeq(mp, c, d0, hoje).slice(-3).reverse();
+  return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">${nome}</span><span class="dchip ${pct == null ? "neu" : pct >= 75 ? "up" : pct >= 50 ? "warn" : "down"}">${pct == null ? "—" : pct + "% das semanas"}</span></div>
+    <div class="pips strip" aria-hidden="true">${tira}</div>
+    <div class="rec-leg mut">Cada quadrado é uma semana (seg–dom; tracejado = em andamento) · ${ok} de ${fechadas.length} com ${fmt(T)} min ou mais</div>
+    <div class="lac-sub mut">Pausas na sequência</div>
+    ${quebras.length ? quebras.map(linhaQuebra).join("") : `<span class="mut">nenhuma no histórico</span>`}</div>`;
+}
+
 // Lacunas de uma categoria com meta semanal: uma tira por semana
 function lacSem(c, mp, hoje, d0, iniL, nome) {
   const n = S.freq[c], semanas = [];
@@ -195,6 +230,7 @@ function renderConsistencia(mp, hoje, d0, iniAtual) {
   if (ini > fim) $("disp").innerHTML = `<div class="mut">Dados insuficientes: é preciso ao menos 1 dia completo registrado.</div>`;
   else {
     const linhas = PROD.map((c) => {
+      if (ehLivre(c)) return dispLivre(c, mp, hoje, d0, iniAtual, nomeCat(c));
       if (ehSem(c)) return dispSem(c, mp, hoje, d0, iniAtual, nomeCat(c));
       const v = [];
       for (let d = ini; d <= fim; d = addDias(d, 1)) if (metaDia(c, d) > 0) v.push(mp[d]?.[c] || 0); // folgas ficam de fora
@@ -221,6 +257,7 @@ function renderConsistencia(mp, hoje, d0, iniAtual) {
   if (iniL > fim) $("lac").innerHTML = `<div class="mut">Dados insuficientes.</div>`;
   else $("lac").innerHTML = `<div class="u-mb6 mut" >Lacunas: ${rotulo(iniL)}–${rotulo(fim)} · quebras: todo o histórico carregado</div>
     <div class="leg hist-leg"><span><i class="dot pr"></i>Com registro</span><span><i class="dot vz"></i>Sem registro</span><span><i class="dot fo"></i>Folga</span></div>` + PROD.map((c) => {
+    if (ehLivre(c)) return lacLivre(c, mp, hoje, d0, iniL, nomeCat(c));
     if (ehSem(c)) return lacSem(c, mp, hoje, d0, iniL, nomeCat(c));
     let run = 0, ini0 = null, ult = null, vazios = 0, esperados = 0; const gaps = [], dias = [];
     for (let d = iniL; d <= fim; d = addDias(d, 1)) {

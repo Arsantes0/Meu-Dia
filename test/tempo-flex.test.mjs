@@ -81,3 +81,18 @@ test("semana livre: taxa devolve minutos e progressoLivre mostra a semana em and
   const p = progressoLivre(parcial, "Atividade", "2026-12-07", "2026-12-10");
   assert.deepEqual([p.feito, p.alvo, p.pct, p.andamento], [60, 180, 33, true]);
 });
+
+test("semana livre: quebras de sequência e minutos por semana (Análises)", async () => {
+  const { quebrasSeq, minSemana } = await import("../public/js/tempo/metas.js");
+  S.freq = {}; S.semanas = { Estudo: 180 };
+  const mp = {
+    "2026-11-23": { Estudo: 200 },            // semana 1: bateu
+    "2026-11-30": { Estudo: 200 },            // semana 2: bateu
+    "2026-12-07": { Estudo: 50 },             // semana 3: não bateu (quebra de 2)
+    "2026-12-14": { Estudo: 10 },             // semana corrente (ainda dá tempo)
+  };
+  assert.equal(minSemana(mp, "Estudo", "2026-12-07", "2026-12-16"), 50);
+  const q = quebrasSeq(mp, "Estudo", "2026-11-23", "2026-12-16");
+  assert.equal(q.length, 1);
+  assert.deepEqual([q[0].perdida, q[0].v, q[0].m, q[0].livre], [2, 50, 180, true]);
+});
