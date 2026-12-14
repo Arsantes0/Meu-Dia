@@ -19,15 +19,18 @@ function composicao(mp, a, b) {
 }
 
 // ---- comparação visual: barras pareadas (atual cheia × anterior clara), chips de variação e "pips" de dias com meta ----
-export function chipVar(a, na, b, nb, inv, unidade) {
-  const d = a - b;
+export function chipVar(a, na, b, nb, inv, unidade, total) {
+  // total = true: compara os TOTAIS (% e diferença do total); padrão: compara a média por dia (% da média; diferença total só quando os períodos têm o mesmo tamanho)
+  // Média por dia com períodos de tamanhos diferentes: a diferença mostrada também é por dia (assim % e valor concordam)
+  const porDia = !total && na !== nb;
+  const d = porDia ? Math.round(a / na - b / nb) : a - b;
   if (!a && !b) return `<span class="dchip neu">—</span>`;
-  const p = b ? Math.round(((a / na) / (b / nb) - 1) * 100) : null;
+  const p = b ? Math.round(total ? (a / b - 1) * 100 : ((a / na) / (b / nb) - 1) * 100) : null;
   const ref = p !== null ? p : d;
   const cls = ref === 0 ? "neu" : (inv ? ref < 0 : ref > 0) ? "up" : "down";
   const seta = ref === 0 ? "＝" : ref > 0 ? "▲" : "▼";
   const txt = p !== null ? `${p > 0 ? "+" : ""}${p}%` : "novo";
-  return `<span class="dchip ${cls}" title="Variação da média por dia">${seta} ${txt}</span><span class="dabs">${d === 0 ? "igual" : (d > 0 ? "+" : "−") + fmt(Math.abs(d))}</span>`;
+  return `<span class="dchip ${cls}" title="${total ? "Variação do total" : "Variação da média por dia"}">${seta} ${txt}</span><span class="dabs">${d === 0 ? "igual" : (d > 0 ? "+" : "−") + fmt(Math.abs(d)) + (porDia ? "/dia" : "")}</span>`;
 }
 // Rótulo do período em cada linha (Atual × Antes): sem ele, no celular o valor ficava solto acima da barra e não dava para saber a qual semana/mês pertencia.
 const per = (prev) => `<span class="cmp-p">${prev ? "Antes" : "Atual"}</span>`;
@@ -64,7 +67,7 @@ export function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
   const max = Math.max(1, ...vA, ...vB);
   const tA = soma(mp, a0, a1, "Tela"), tB = soma(mp, b0, b1, "Tela");
   const rA = `${rotulo(a0)}–${rotulo(a1)}`, rB = `${rotulo(b0)}–${rotulo(b1)}`;
-  const tile = (nome, x, y, chip) => `<div class="tile"><div class="mut">${nome}</div><div class="tile-v">${fmt(x)}</div><div class="tile-d">${chip}</div><div class="mut tile-ant">antes: ${fmt(y)}</div></div>`;
+  const tile = (nome, x, y, chip, nota) => `<div class="tile"><div class="mut">${nome}</div><div class="tile-v">${fmt(x)}</div><div class="tile-d">${chip}</div><div class="mut tile-ant">antes: ${fmt(y)}${nota ? ` · ${nota}` : ""}</div></div>`;
   // Categoria semanal com o período em andamento (inclui hoje): mostra as vezes já cumpridas até agora
   const parcialMeta = (c) => {
     if (!ehSem(c) || !hoje || hoje < a0 || hoje > a1) return "";
@@ -91,7 +94,7 @@ export function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
   const sA = saldoTela(mp, a0, a1, d0), sB = saldoTela(mp, b0, b1, d0);
   const cab = `<th>${rA}</th><th>${rB}</th>`;
   return `<div class="cmp-leg"><span><i class="sw"></i>${rA}</span><span><i class="sw prev"></i>${rB}</span></div>
-    <div class="tiles">${tile("Total produtivo", totA, totB, chipVar(totA, nA, totB, nB))}${tile("Média/dia", mA, mB, chipVar(totA, nA, totB, nB))}</div>
+    <div class="tiles">${tile("Total produtivo", totA, totB, chipVar(totA, nA, totB, nB, false, undefined, true), nA !== nB ? `${nA} × ${nB} dias` : "")}${tile("Média/dia", mA, mB, chipVar(mA, 1, mB, 1))}</div>
     ${PROD.map((c, i) => blocoBarra(c, COR[c], vA[i], vB[i], nA, nB, max)).join("")}
     ${blocoBarra("Tela <span class=\"mut\">(fora do total)</span>", COR["Tela"], tA, tB, nA, nB, Math.max(1, tA, tB), true)}
     <div class="sub">Metas batidas${PROD.some(ehSemanal) ? " (dias · nas semanais, vezes na semana ou total livre)" : ""}</div>${taxas}
