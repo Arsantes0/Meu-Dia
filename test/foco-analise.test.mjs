@@ -114,3 +114,17 @@ test("sequências extras calculam recorde e última ocorrência", () => {
   assert.equal(ex.tempo.ultimo, "2026-12-11");
   assert.equal(ex.pedal.ultimo, "2026-12-01");
 });
+
+test("Estudo no Foco é medido em minutos, inclui hoje e o que foi lançado no Tempo", () => {
+  const dados = {
+    tempo: { registros: [{ data: "2026-12-12", categoria: "Estudo", minutos: 40 }, { data: "2026-12-09", categoria: "Estudo", minutos: 30 }], sessoes: [], livros: [], config: { metas: { Estudo: 60 } } },
+    estudo: { assuntos: [], sessoes: [{ data: "2026-12-09", minutos: 50 }, { data: "2026-12-12", minutos: 25 }] },
+    tarefas: { tarefas: [] }, pedal: { saidas: [] },
+  };
+  const r = analisar(dados, HOJE);
+  const e = r.metricas.estudo;
+  assert.equal(e.minHoje, 40);          // hoje: maior entre sessão (25) e Tempo (40)
+  assert.equal(e.minSemana, 90);        // 09/12: 50 (sessão > 30 do Tempo) + hoje 40
+  assert.equal(r.visuais.estudo.minHoje, 40);
+  assert.equal(r.visuais.estudo.minSemana, 90);
+});

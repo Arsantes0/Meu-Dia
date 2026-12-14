@@ -207,8 +207,8 @@ function heroCard(v) {
   cards.push(metricaItem("area-leitura", "Leitura", Math.round(l.pagHoje || 0), "pág",
     `${Math.round(l.taxa || 0)} pág/dia ativo${l.metaDia > 0 ? " · meta " + l.metaDia + "/dia" : ""}`,
     l.metaDia > 0 ? ((l.taxa || 0) / l.metaDia) * 100 : null));
-  cards.push(metricaItem("area-estudo", "Estudo", e.sesHoje || 0, "sessão(ões)",
-    `${e.fe7 || 0} em 7 dias · ${e.pend || 0} revisão(ões) pendente(s)`));
+  cards.push(metricaItem("area-estudo", "Estudo", e.minHoje || 0, "min",
+    `${e.minSemana || 0} min na semana · ${e.pend || 0} revisão(ões) pendente(s)`));
   const rotTxt = ta.rotinasTot > 0 ? ` · rotina ${ta.rotinasOk || 0}/${ta.rotinasTot} em dia` : "";
   cards.push(metricaItem("area-tarefas", "Tarefas e Casa", ta.feitasHoje || 0, "concluída(s)",
     `${ta.vencidas || 0} vencida(s)${rotTxt}`,
@@ -242,7 +242,7 @@ function numerosPorArea(m) {
   if (m.leitura.seq >= 2) txt += " · sequência atual de " + m.leitura.seq + " dia(s)";
   if (m.leitura.deltaPag !== null) txt += " · " + m.leitura.deltaPag + "% vs semana anterior";
   linhas.push(["Leitura", txt]);
-  txt = m.estudo.fe7 + " sessão(ões) em 7 dias · " + m.estudo.pend + " revisão(ões) pendente(s) · " + m.estudo.dom + " assunto(s) dominado(s)";
+  txt = m.estudo.minSemana + " min de estudo na semana · " + m.estudo.pend + " revisão(ões) pendente(s) · " + m.estudo.dom + " assunto(s) dominado(s)";
   if (m.estudo.deltaSess !== null) txt += " · " + m.estudo.deltaSess + "% vs semana anterior";
   linhas.push(["Estudo", txt]);
   txt = m.tarefas.feitaSem + " concluída(s) em 7 dias · " + m.tarefas.atrasadas + " vencida(s) · rotina " + m.tarefas.rotinaEmDia + "/" + m.tarefas.rotinaTotal + " em dia";
@@ -325,8 +325,9 @@ function metasCard(v, m, extras) {
   const leiSub = ml.deltaPag !== null ? (ml.deltaPag >= 0 ? "+" : "") + ml.deltaPag + "% vs semana anterior" : null;
   linhas.push(linhaMeta("area-leitura", "Leitura", leiValor, leiPct, leiSub));
   // Estudo: minutos na semana ÷ meta semanal espelhada (meta diária × 7)
-  const estPct = me.metaSemanaMin > 0 && me.min7 > 0 ? (me.min7 / me.metaSemanaMin) * 100 : null;
-  const estValor = me.metaSemanaMin > 0 ? me.min7 + " de " + me.metaSemanaMin + " min" : me.min7 + " min nesta semana";
+  const minEst = me.minSemana ?? me.min7 ?? 0;
+  const estPct = me.metaSemanaMin > 0 && minEst > 0 ? (minEst / me.metaSemanaMin) * 100 : null;
+  const estValor = me.metaSemanaMin > 0 ? minEst + " de " + me.metaSemanaMin + " min" : minEst + " min nesta semana";
   const estSub = me.deltaSess !== null ? (me.deltaSess >= 0 ? "+" : "") + me.deltaSess + "% em sessões vs semana anterior" : null;
   linhas.push(linhaMeta("area-estudo", "Estudo", estValor, estPct, estSub));
   // Pedal: meta própria em km ou referência espelhada do Tempo

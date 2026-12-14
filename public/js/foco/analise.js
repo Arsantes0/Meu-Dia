@@ -87,13 +87,22 @@ function metricasEstudo(dados, hoje) {
   }
   const matOrdenada = Object.entries(porMateria).sort((a, b) => b[1] - a[1]);
   // semana × semana anterior + meta semanal espelhada do Tempo (meta diária × 7)
-  const min7 = sess.filter((s) => s.data >= somaDias(fimDia, -6) && s.data <= fimDia).reduce((t, s) => t + num(s.minutos), 0);
+  // Minutos de estudo por dia: vale o MAIOR entre as sessões do Estudo e o que foi registrado como "Estudo" no Tempo
+  // (a integração já grava a sessão no Tempo; pegar o maior evita contar em dobro e não perde o que foi lançado só em um lado).
+  const minPorDia = {};
+  for (const s of sess) if (s.data) minPorDia[s.data] = { ses: (minPorDia[s.data]?.ses || 0) + num(s.minutos), tmp: minPorDia[s.data]?.tmp || 0 };
+  for (const r of ((dados.tempo && dados.tempo.registros) || [])) if (r.data && r.categoria === "Estudo") minPorDia[r.data] = { ses: minPorDia[r.data]?.ses || 0, tmp: (minPorDia[r.data]?.tmp || 0) + num(r.minutos) };
+  const minDia = (d) => { const x = minPorDia[d]; return x ? Math.max(x.ses, x.tmp) : 0; };
+  const iniSemana = somaDias(hoje, -((new Date(hoje + "T00:00:00Z").getUTCDay() + 6) % 7)); // segunda da semana corrente
+  let minSemana = 0; for (let d = iniSemana; d <= hoje; d = somaDias(d, 1)) minSemana += minDia(d);
+  const minHoje = minDia(hoje);
+  const min7 = minSemana;
   const feAnt = sess.filter((s) => s.data >= somaDias(hoje, -13) && s.data <= somaDias(hoje, -7)).length;
   const deltaSess = feAnt > 0 ? Math.round(((fez7 - feAnt) / feAnt) * 100) : null;
   const refEst = metaSemana(dados.tempo && dados.tempo.config, "Estudo"); // respeita folgas, exceções e metas semanais
   const metaSemanaMin = !refEst ? null : (refEst.modo === "vezes" ? refEst.vezes * refEst.minPorVez : refEst.minSemana) || null;
   return {
-    fe7: fez7, pend, totalMin30, min7, deltaSess, metaSemanaMin,
+    fe7: fez7, pend, totalMin30, min7, minSemana, minHoje, deltaSess, metaSemanaMin,
     topMat: matOrdenada.length && matOrdenada[0][0] !== "Sem matéria" ? matOrdenada[0][0] : null,
     dom: (es.assuntos || []).filter((a) => a.status === "Dominado").length,
     totalAss: (es.assuntos || []).length,
@@ -341,7 +350,7 @@ export function analisar(dadosRaw, hoje) {
   if (minHoje > 0) parteDia.push(minHoje + " min de tempo registrado");
   if (tarFeitasHoje > 0) parteDia.push(tarFeitasHoje + " tarefa(s) concluída(s)");
   if (pagHoje > 0) parteDia.push(Math.round(pagHoje) + " páginas lidas");
-  if (esHoje > 0) parteDia.push(esHoje + " sessão(ões) de estudo");
+  if (E.minHoje > 0) parteDia.push(E.minHoje + " min de estudo");
   if (pedHoje > 0) parteDia.push(Math.round(pedHoje * 10) / 10 + " km pedalados");
   const resumoDia = parteDia.length ? parteDia.join(" · ") + "." : "Nenhum registro feito até agora.";
 
@@ -349,7 +358,7 @@ export function analisar(dadosRaw, hoje) {
   parteSem.push(T.prod7 + " min produtivos em " + T.ativos7 + " dia(s)");
   parteSem.push(R.feitaSem + " tarefa(s) concluída(s)");
   if (pag7 > 0) parteSem.push(Math.round(pag7) + " páginas lidas");
-  parteSem.push(E.fe7 + " sessão(ões) de estudo");
+  parteSem.push(E.minSemana + " min de estudo");
   parteSem.push(Math.round(P.semana * 10) / 10 + " km pedalados");
   const resumoSemana = parteSem.join(" · ") + ".";
 
@@ -495,7 +504,7 @@ export function analisar(dadosRaw, hoje) {
     visuais: {
       tempo: { minHoje, minSemana: T.prod7, ativos7: T.ativos7, ult7 },
       leitura: { pagHoje, taxa: L.taxa, metaDia: Number(L.metaDia) || 0 },
-      estudo: { sesHoje: esHoje, fe7: E.fe7, pend: E.pend },
+      estudo: { sesHoje: esHoje, minHoje: E.minHoje, minSemana: E.minSemana, fe7: E.fe7, pend: E.pend },
       tarefas: { feitasHoje: tarFeitasHoje, vencidas: R.atrasadas, rotinasOk: R.rotinaEmDia, rotinasTot: R.rotinaTotal },
       pedal: { kmHoje: pedHoje, kmSemana: P.kmCal, metaKm: Number(P.meta) || 0, ref: P.ref, minCal: P.minCal, nCal: P.nCal },
     },
