@@ -8,6 +8,8 @@
 //   "fila:delta"          -> { pendentes: número }  (contador mudou)
 //   "fila:sincronizada"   -> { }                    (um item foi enviado com sucesso)
 //   "fila:sem-sessao"     -> { }                    (precisa entrar de novo para enviar)
+import { registrarAcao } from "./uso.js"; // medição local de uso (Fase 1 · Projeto Foco)
+
 const DB_NOME = "meudia-fila";
 const LOJA = "ops";
 const VERSAO_DB = 1;
@@ -140,6 +142,7 @@ async function executarLoop() {
       const res = await tentarEnviar(reg);
       if (res.tipo === "ok") {
         await remover(reg.chave);
+        try { registrarAcao(); } catch {} // medição local de uso: conta também as ações que completaram pela fila
         if (typeof window !== "undefined") {
           try { window.dispatchEvent(new CustomEvent("fila:sincronizada")); } catch {}
         }

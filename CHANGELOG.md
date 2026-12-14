@@ -2,6 +2,17 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V129 · Projeto Foco — Marco A: base do Pulso (14/12/2026)
+
+- **Fase 0 — Mapa do código:** criados `MAPA.md` (de onde vem cada dado, como se conclui/adiar um item e o que reusar) e `PROGRESSO.md` (registro fase a fase), conforme o plano dos marcos.
+- **Fase 1 — Medição local de uso:** novo `public/js/lib/uso.js` grava no aparelho (localStorage, sem telemetria externa) a primeira/última ação e a contagem por dia; calcula dias ativos (**primeira ação até as 22h**) e minutos até a primeira ação. Hooks instalados em `lib/api.js` e `lib/fila-sync.js`, contando toda gravação bem-sucedida — inclusive as que completam pela fila offline. Testes em `test/uso-local.test.mjs` (fronteira das 22h, virada de ano, persistência, poda automática).
+- **Fase 2 — Títulos e hierarquia:** painéis do Foco reordenados por utilidade (pulso → resumo → próximos passos → pendências → metas → tendência → detalhes) e títulos humanizados ("Para resolver agora", "Cada área, em números"). Nenhuma informação foi removida.
+- **Fases 3–4 — Pulso:** novo motor `public/js/foco/pulso.js` (funções puras: série de 14 dias fechados, total semanal, variação % contra a semana anterior e metas derivadas do sistema existente); 4 cartões exibidos na página (Foco, Páginas, Tarefas, Pedal) com valor grande, sparkline de 14 dias, delta e meta. Cada gráfico ganha `role="img"` + `<title>`/`<desc>` acessíveis (`graficos-mini.js` estendido de forma retrocompatível). Testes em `test/foco-pulso.test.mjs` (dia sem registro, semana anterior zerada, virada de mês/ano, metas derivadas, dados corrompidos).
+- **Decisões documentadas** (revisáveis pelo usuário): janelas semanais móveis [hoje-7 .. hoje-1] para o Pulso (sem depender do dia da semana); metas derivadas — páginas = meta diária ×7, tarefas = regra dos 70% do Impulso, pedal = meta semanal própria, foco = sem alvo absoluto (o painel nunca teve).
+- Testes novos: `test/uso-local.test.mjs` e `test/foco-pulso.test.mjs`; suíte completa verde em 14/16 neste ambiente — as 2 falhas remanescentes (`ordem-core`, `v123`) são limitações do Node 18 usado nesta sessão (exigem Node 20+/22+), já reconhecidas no README para o `ordem-core`.
+- Arquivos alterados: `public/js/lib/uso.js` (novo), `public/js/lib/api.js`, `public/js/lib/fila-sync.js`, `public/js/lib/graficos-mini.js`, `public/js/foco/pulso.js` (novo), `public/js/foco/main.js`, `public/foco.css`, `test/uso-local.test.mjs` (novo), `test/foco-pulso.test.mjs` (novo), `MAPA.md` (novo), `PROGRESSO.md` (novo), `README.md`, `CHANGELOG.md`, `public/sw.js`.
+- Service Worker **v156**.
+
 ### V128 · Placar diário sincronizado pelo Notion (14/12/2026)
 
 - **Placar na nuvem:** o placar diário (`impulso_dias`, base da meta dos 70%) agora é salvo numa linha especial **"__placar__"** na própria base de Tarefas do Notion — sem criar base nova nem variável de ambiente nova. Ao carregar, o aparelho busca o placar da nuvem e **funde** com o local (máximos de feitas/totais, união das tarefas "extra", início mais antigo); toda mudança local volta a ser enviada (com *debounce*). A linha fica fora das listas de tarefas.

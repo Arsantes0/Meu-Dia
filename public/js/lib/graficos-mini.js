@@ -5,7 +5,9 @@
 const NS = "http://www.w3.org/2000/svg";
 const svgEl = (t) => document.createElementNS(NS, t);
 
-/** Sparkline (linha de tendência compacta) para séries de 7–14 pontos. */
+/** Sparkline (linha de tendência compacta) para séries de 7–14 pontos.
+ *  opts.label/desc: quando informados, o SVG assume role="img" e ganha título/descrição
+ *  acessíveis (para leitores de tela); sem eles permanece decorativo (aria-hidden). */
 function sparkline(valores, opts = {}) {
   const largura = 100, altura = opts.altura || 30;
   const vals = (Array.isArray(valores) ? valores : []).map(Number).filter((v) => !Number.isNaN(v));
@@ -13,7 +15,18 @@ function sparkline(valores, opts = {}) {
   svg.setAttribute("class", "spark" + (opts.classe ? " " + opts.classe : ""));
   svg.setAttribute("viewBox", `0 0 ${largura} ${altura}`);
   svg.setAttribute("preserveAspectRatio", "none");
-  svg.setAttribute("aria-hidden", "true");
+  if (opts.label) {
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", opts.label);
+    const titulo = svgEl("title");
+    titulo.textContent = opts.label;
+    svg.append(titulo);
+    const descricao = svgEl("desc");
+    descricao.textContent = opts.desc || opts.label;
+    svg.append(descricao);
+  } else {
+    svg.setAttribute("aria-hidden", "true");
+  }
   if (vals.length < 2) return svg; // sem dados: nada a desenhar
   const max = Math.max(...vals, 1);
   const passo = largura / (vals.length - 1);
@@ -40,7 +53,7 @@ function sparkline(valores, opts = {}) {
 }
 
 /** KPI de linha: rótulo, valor grande, sparkline opcional, barra de meta opcional e subtítulo. */
-export function kpiLinha({ classeArea, rotulo, valor, unidade, sub, pct, trend }) {
+export function kpiLinha({ classeArea, rotulo, valor, unidade, sub, pct, trend, trendOpts }) {
   const box = document.createElement("div");
   box.className = "metrica" + (classeArea ? " " + classeArea : "");
 
@@ -60,7 +73,7 @@ export function kpiLinha({ classeArea, rotulo, valor, unidade, sub, pct, trend }
   }
   box.append(val);
 
-  if (trend && trend.length >= 2) box.append(sparkline(trend));
+  if (trend && trend.length >= 2) box.append(sparkline(trend, trendOpts));
 
   if (pct !== null && pct !== undefined) {
     const p = Math.min(100, Math.max(0, Math.round(pct)));

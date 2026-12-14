@@ -88,7 +88,7 @@ ignorando dias sem registro nas médias.
 
 Página **somente leitura** que reúne Tarefas, Tempo, Leitura, Estudo e Pedal num diagnóstico único: pontos fortes, pontos de atenção
 e ações sugeridas para hoje, esta semana e este mês. Cada área mostra seus números reais (sem opinião) e o motor de regras
-(`public/js/foco/analise.js`) é conservador: só afirma o que os dados suportam e avisa quando faltam dados. Consome apenas os GETs
+(`public/js/foco/analise.js`, com os cálculos do Pulso em `public/js/foco/pulso.js`) é conservador: só afirma o que os dados suportam e avisa quando faltam dados. Consome apenas os GETs
 existentes (`/api/tudo`, `/api/estudo`, `/api/tarefas/dados`, `/api/pedal`); nada é gravado daqui e nenhuma base nova é necessária.
 
 ## Sugestões (Tarefas → aba Sugestões)
@@ -175,7 +175,7 @@ public/js/
 
 Cada página acrescenta o que é só dela: `estudo/revisao.js` (regra das revisões espaçadas, sem DOM), `leitura/plano.js`
 (plano de leitura), `tarefas/ordem.js` (ordem do Meu dia e trilha "Minha rotina"; colunas Número "Ordem do dia" e "Ordem da rotina" no Notion), `tempo/metas.js` (regras das metas e sequências),
-`tempo/comparacao.js` (semana × semana, mês × mês) e `tempo/cronometro.js`; `pedal/dados.js` (totais, semanas e sequências do Pedal); `foco/analise.js` (motor de sinais e sugestões do Foco).
+`tempo/comparacao.js` (semana × semana, mês × mês) e `tempo/cronometro.js`; `pedal/dados.js` (totais, semanas e sequências do Pedal); `foco/analise.js` (motor de sinais e sugestões do Foco) e `foco/pulso.js` (cálculos dos 4 sinais vitais do Pulso).
 
 Regras que valem para todas: os módulos importam `D` e `S` e os alteram por propriedade (`S.aba = "livros"`), e quem precisa
 redesenhar chama `renderizar()` (de `estado.js`), que chama o `render()` registrado pelo `main.js`; assim as ações não importam a tela.

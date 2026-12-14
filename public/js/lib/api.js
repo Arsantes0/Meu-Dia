@@ -9,6 +9,7 @@
 import { MSG_DEMORA, MSG_SEM_REDE, humanizaErro } from "./erro-humano.js";
 import { adicionar } from "./fila-sync.js";
 import { ls } from "./ls.js";
+import { registrarAcao } from "./uso.js";
 
 const avisa = (...a) => { try { if (typeof window.statusSync === "function") window.statusSync(...a); } catch {} };
 
@@ -67,6 +68,7 @@ export function criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp = 
       throw new Error(humanizaErro(r.status, d.erro) || mensagemHttp(r.status));
     }
     avisa("fim", grava, "ok");
+    if (grava) { try { registrarAcao(); } catch {} } // medição local de uso (Fase 1 · Projeto Foco): só ações reais contam
     return d;
   }
   return { chamar, marcaGravacao, gravouHaPouco };

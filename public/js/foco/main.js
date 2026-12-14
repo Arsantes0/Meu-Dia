@@ -3,6 +3,7 @@
 // Só lê (GETs); nada é enviado ou alterado daqui.
 
 import { analisar } from "./analise.js";
+import { pulsoSinais } from "./pulso.js";
 import { $, h } from "../lib/dom.js";
 import { hojeBR, dias, fmt, somaDias } from "../lib/datas.js";
 import { hm, km1 } from "../lib/formato.js";
@@ -230,7 +231,46 @@ function heroCard(v) {
   return h("div", { class: "hero-foco" }, ...cards);
 }
 
+// Fase 4 · Pulso — 4 sinais vitais: valor da semana fechada, sparkline de 14 dias,
+// variação contra a semana anterior e meta derivada do sistema existente.
+const PULSO_FORMATO = {
+  foco: (v) => hm(v),                      // hm() já traz "min"/"h" embutidos
+  paginas: (v) => String(Math.round(v)),
+  tarefas: (v) => String(Math.round(v)),
+  pedal: (v) => km1(Math.round(v * 10) / 10),
+};
 
+function pulsoBloco(cartoes) {
+  const caixas = (cartoes || []).map((s) => {
+    const fmt = PULSO_FORMATO[s.id] || ((v) => String(Math.round(v)));
+    const valor = fmt(s.semana);
+    const unidade = s.id === "foco" ? "" : s.unidade;
+    const partes = [];
+    if (s.delta !== null && s.delta !== undefined) partes.push((s.delta >= 0 ? "+" : "") + s.delta + "% vs semana anterior");
+    else partes.push("sem comparação ainda");
+    if (s.meta && s.meta.label) partes.push(s.meta.label);
+    const sub = partes.join(" · ");
+    const rotuloGrafico = s.nome + ": " + valor + (unidade ? " " + unidade : "") + " nos últimos 7 dias" +
+      (s.delta !== null ? " (" + (s.delta >= 0 ? "+" : "") + s.delta + "% sobre os 7 anteriores)" : "");
+    const descricaoGrafico = s.nome + " — total dos últimos 7 dias fechados: " + valor + (unidade ? " " + unidade : "") +
+      ". O gráfico mostra os 14 dias fechados anteriores" +
+      (s.meta && s.meta.alvo ? "; alvo atual: " + s.meta.label : "") + ".";
+    return kpiLinha({
+      classeArea: s.classe,
+      rotulo: s.nome,
+      valor: valor,
+      unidade,
+      sub,
+      pct: s.meta && s.meta.pct !== null && s.meta.pct !== undefined ? s.meta.pct : null,
+      trend: s.serie,
+      trendOpts: { label: rotuloGrafico, desc: descricaoGrafico },
+    });
+  });
+  return h("section", { class: "pulso-secao", "aria-label": "Pulso" },
+    h("h2", { class: "u-mt0" }, "Pulso — semana contra semana"),
+    h("p", { class: "mut" }, "Totais dos últimos 7 dias fechados (sem contar hoje) comparados aos 7 dias anteriores."),
+    h("div", { class: "pulso-grid" }, ...caixas));
+}
 
 function numerosPorArea(m) {
   const linhas = [];
@@ -259,7 +299,7 @@ function numerosCard(linhas) {
   const itens = linhas.map(([nome, txt]) =>
     h("li", {}, h("b", {}, nome + ":"), " ", h("span", { class: "mut" }, txt))
   );
-  return h("div", { class: "card" }, h("h2", { class: "u-mt0" }, "Números por área"), h("ul", { class: "numeros-por-area" }, ...itens));
+  return h("div", { class: "card" }, h("h2", { class: "u-mt0" }, "Cada área, em números"), h("ul", { class: "numeros-por-area" }, ...itens));
 }
 
 // ------- v105 · novos blocos da página Foco (itens 1–10 das sugestões) -------
@@ -293,7 +333,7 @@ function pendenciasCard(pd) {
       h("li", {}, h("a", { href: it.href }, it.nome), " ", h("span", { class: "mut pend-det" }, "(" + it.det + ")"))))));
   if (!blocos.length) return null;
   return h("div", { class: "card foco-col" },
-    h("h2", { class: "u-mt0" }, "Pendências unificadas"),
+    h("h2", { class: "u-mt0" }, "Para resolver agora"),
     h("p", { class: "mut" }, "Os itens concretos que estão esperando ação agora."),
     ...blocos);
 }
@@ -537,14 +577,18 @@ function renderPainel(r) {
   const av = avisoCard();
   if (av) cards.push(av);
   if (r.pior) cards.push(piorAtrasoCard(r.pior));
+  // Topo: o pulso do dia vem primeiro — KPIs, os 4 sinais vitais e o resumo em linguagem simples.
   cards.push(heroCard(r.visuais));
+  cards.push(pulsoBloco(pulsoSinais(D.dados, hojeBR())));
+  cards.push(resumoBloco(r));
   const risco = emRiscoCard(r);
   if (risco) cards.push(risco);
-  cards.push(resumoBloco(r));
+  // Em seguida, o que dá para fazer agora: próximos passos e itens em aberto.
+  cards.push(proxPassosCard(r));
   const pend = pendenciasCard(r.pendencias);
   if (pend) cards.push(pend);
+  // Ritmo e evidências: metas, comparação semanal e sinais.
   cards.push(metasCard(r.visuais, r.metricas, r.extras));
-  cards.push(proxPassosCard(r));
   const tend = tendenciaCard(r.serieSemanal);
   if (tend) cards.push(tend);
   cards.push(h("div", { class: "grade-dupla" },

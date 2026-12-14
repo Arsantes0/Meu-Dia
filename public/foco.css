@@ -104,3 +104,8 @@ details.mais-foco summary{cursor:pointer;font-weight:700}
 .faixa-pior .fp-link{flex:none;font-weight:600;font-size:.85rem;color:var(--bad-ink);text-decoration:none;white-space:nowrap}
 .faixa-pior .fp-link:hover{text-decoration:underline}
 @media (max-width:430px){.faixa-pior{flex-wrap:wrap}.faixa-pior .fp-link{width:100%;text-align:right}}
+
+/* ---- Fase 4 · Pulso: 4 sinais vitais com sparkline, variação e meta ---- */
+.pulso-secao{margin-bottom:var(--e4)}
+.pulso-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--e3);margin-top:var(--e2)}
+@media (prefers-reduced-motion:no-preference){.pulso-grid .barra-fina>i{transition:width var(--tr-slow)}}
