@@ -143,7 +143,18 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
     }
     recP = `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">📖 Páginas</span><span class="cmp-v">recorde <b>${pg[melhorD]}</b> <span class="mut">${rotulo(melhorD)}/${melhorD.slice(2, 4)}</span></span></div>`;
     if (n) cons = `<div class="bar" aria-hidden="true"><i data-w="${Math.round((ok / n) * 100)}" data-bg="var(--primary)"></i></div><div class="rec-leg"><span class="mut">Dias com a meta de ${S.metaPag} páginas</span> <b>${Math.round((ok / n) * 100)}%</b> <span class="mut">${ok}/${n}</span></div>`;
-    recP += cons; cons = ""; recP += `</div>`;
+    recP += cons; cons = "";
+    // Melhor semana (segunda–domingo) e maior sequência de dias com a meta de páginas — igual às demais categorias
+    const wkP = {}; for (const d of dp) { const k = inicioSemana(d); wkP[k] = (wkP[k] || 0) + pg[d]; }
+    let bwP = 0, bwkP = ""; for (const [k, v] of Object.entries(wkP)) if (v > bwP) { bwP = v; bwkP = k; }
+    let runP = 0, maxP = 0;
+    for (let d = dp[0]; d <= hoje; d = addDias(d, 1)) {
+      if ((pg[d] || 0) >= S.metaPag) { runP++; if (runP > maxP) maxP = runP; }
+      else if (d !== hoje) runP = 0; // hoje ainda pode bater a meta
+    }
+    const stP = (rot, val, sub) => `<div class="rec-st"><div class="mut rec-r">${rot}</div><div class="rec-v">${val}</div><div class="mut rec-s">${sub || "&nbsp;"}</div></div>`;
+    recP += `<div class="rec-grade">${stP("Melhor dia", `${fmt(pg[melhorD])} pág.`, rotulo(melhorD))}${stP("Melhor semana", `${fmt(bwP)} pág.`, "a partir de " + rotulo(bwkP))}${stP("Maior sequência", maxP + " d", maxP === 1 ? "dia seguido" : "dias seguidos")}</div>`;
+    recP += `</div>`;
   }
   $("rec").innerHTML = `${lin2}${recP}${cons}<div class="u-mt6">${calc("Como é calculado", `Calculado sobre o histórico carregado (até 400 dias). Semana indicada pela segunda-feira inicial. Consistência = % dos dias com meta batida${PROD.some(ehSem) ? " (nas metas semanais, % das vezes cumpridas)" : ""}, pelas metas atuais.<br><b>Páginas:</b> soma das páginas lidas registradas nas sessões de leitura do dia; o recorde é o melhor dia da série e a consistência compara cada dia com a meta diária de páginas (${S.metaPag}).`)}</div>`;
   renderConsistencia(mp, hoje, d0, iniAtual);
