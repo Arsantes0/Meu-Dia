@@ -96,7 +96,7 @@ reúne numa fila única as tarefas, rotinas, revisões e leituras esperando aç�
 (executados aqui mesmo, pelas mesmas rotas das páginas originais). As gravações ficam visíveis imediatamente.
 
 Mais abaixo, o painel mostra o **ritmo**: sequências atuais com folga semanal (1 dia livre a cada 7 não quebra a corrente), o **Mapa do Ano**
-(mosaico diário de intensidade por área, navegável por teclado e sem depender só de cor) e a **Faixa típica** — como esta semana está contra a média ± dispersão
+(mosaico diário de intensidade por área, navegável por teclado, sem depender só de cor e **recolhível** quando quiser encurtar a página) e a **Faixa típica** — como esta semana está contra a média ± dispersão
 das últimas 8 semanas de cada sinal; quando ainda não há histórico suficiente, ela diz isso em vez de desenhar uma faixa inventada.
 
 No fim do painel vivem os **rituais** (Marco D): o **Check-in da noite** (energia e clareza opcionais + nota curta, pulável e apagável sem cobrança),

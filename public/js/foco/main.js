@@ -20,6 +20,7 @@ import { hojeBR, dias, fmt, somaDias } from "../lib/datas.js";
 import { hm, km1 } from "../lib/formato.js";
 import { kpiLinha, graficoBarras } from "../lib/graficos-mini.js";
 import { criarSessao } from "../lib/sessaoApp.js";
+import { ls } from "../lib/ls.js";
 
 import { anunciar } from "../lib/aviso.js";
 const S = { logado: false, temDados: false };
@@ -438,6 +439,8 @@ function streaksCard(s, extras) {
 // ------- Fase 10 · Mapa do Ano (mosaico diário de intensidade, com filtro por área) -------
 let mapaAreaSel = "tempo"; // área exibida no momento
 let mapaSelDia = null;     // ISO do dia escolhido para leitura em texto (null = nenhum)
+// Preferência do usuário sobre o mosaico estar aberto; persistida localmente (aberto por padrão).
+let mapaAberto = ls.get("foco_mapa_aberto_v1", true) !== false;
 
 /** Navegação por teclado do mosaico: setas movem o foco, Enter/Espaço escolhem, Esc fecha. */
 function tratarTeclaMapa(ev, grid) {
@@ -524,8 +527,19 @@ function mapaAnoBloco() {
         " ",
         h("button", { type: "button", class: "btn sec peq", onclick: () => { mapaSelDia = null; renderizar(); } }, "Fechar"))
     : h("p", { class: "md-readout mut" }, "Toque num dia (ou navegue com as setas) para ver o valor.");
-  return h("div", { class: "card foco-col mapa-card area-" + mapaAreaSel },
-    h("h2", { class: "u-mt0" }, "Mapa do Ano"),
+  const resumoCurto = m.ativos + " dia(s) com registro" + (m.melhor ? " · maior dia: " + m.melhor.diaLindo + " (" + m.melhor.rotulo + ")" : "");
+  return h("details", {
+    class: "card foco-col mapa-card md-detalhe area-" + mapaAreaSel,
+    open: mapaAberto ? "" : false,
+    ontoggle: (ev) => {
+      mapaAberto = ev.currentTarget.open;
+      ls.set("foco_mapa_aberto_v1", mapaAberto); // a preferência sobrevive às próximas visitas
+    },
+  },
+    h("summary", {},
+      h("span", { class: "md-seta" }, "▸"),
+      h("span", { class: "md-titulo" }, "Mapa do Ano"),
+      h("span", { class: "md-resumo mut" }, resumoCurto)),
     resumo,
     h("div", { class: "md-topo" }, seletor),
     grid,

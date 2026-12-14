@@ -130,3 +130,12 @@ Formato por fase, conforme o plano do Marco A. Estado atual: **Marco D concluíd
 - Falta: nada.
 - Decisões tomadas (aprovadas pelo dono): check-in e revisão vão para a **configuração geral** (opção B) — sincronizam e entram no backup natural; nunca cobram; nunca fazem correlações.
 - Ideias para depois: incluir mini-sparkline em cada mês do arquivo quando houver dados suficientes; considerar lembrete agendado do check-in noturno, se o dono quiser.
+
+## Polimento · Usabilidade pós-Marco D · concluída
+- Feito (feedback direto do dono): **Mapa do Ano recolhível e compacto** — preferência salva no aparelho (`foco_mapa_aberto_v1`, aberto por padrão); fechado, sobra só um resumo de linha única ("N dia(s) com registro · maior dia: …"). As células deixaram de ter proporção quadrada (que esticava o bloco em telas largas) e passaram a altura fixa: 20px desktop / 17px celular. Sem mudanças em regras de dado — apenas apresentação (`mapaAnoBloco()` + CSS).
+- Arquivos alterados: `public/js/foco/main.js`, `public/foco.css`, `public/sw.js` (cache **v160**), `CHANGELOG.md`, `MAPA.md`, `README.md`, este arquivo.
+- Testes: sintaxe OK (200 arquivos); testes dos módulos focos verdes (mapa/cadência/típica/arquivo/check-in/revisão).
+- Não verificado: aparência final no dispositivo — conferir abrir/fechar o mapa no celular e confirmar que o deslize melhorou.
+- Falta: nada. Observação: as "horas" da Faixa do Dia seguem display-only (acendem automaticamente conforme os registros do dia; sem clique manual) — qualquer mudança nesse comportamento fica para conversa com o dono.
+- Decisões tomadas: nenhuma regra nova de dado; só apresentação e preferência local.
+- Ideias para depois: se o dono quiser marcar/editar horas manualmente, tratar como funcionalidade separada (nova rodada, com regra própria).

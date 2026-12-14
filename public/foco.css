@@ -156,9 +156,9 @@ details.mais-foco summary{cursor:pointer;font-weight:700}
 /* ---- Fase 10 · Mapa do Ano: mosaico diário de intensidade (mobile-first, bissexto; valor sem depender de cor) ---- */
 .mapa-card .md-topo{display:flex;gap:var(--e2);align-items:center;flex-wrap:wrap;margin-top:var(--e2)}
 .md-area{font:inherit;font-size:.86rem;padding:5px 9px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-.md-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:var(--e2)}
-.md-vazio{aspect-ratio:1}
-.md-c{aspect-ratio:1;display:grid;place-items:center;border-radius:5px;border:1px solid var(--line);font-size:.62rem;font-weight:700;color:var(--ink);cursor:pointer;line-height:1;user-select:none}
+.md-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:var(--e1)}
+.md-vazio{height:20px}
+.md-c{height:20px;display:grid;place-items:center;border-radius:4px;border:1px solid var(--line);font-size:.55rem;font-weight:700;color:var(--ink);cursor:pointer;line-height:1;user-select:none}
 .md-c:hover{filter:brightness(1.08)}
 .md-c:focus-visible{outline:2px solid var(--primary);outline-offset:2px;position:relative;z-index:1}
 @media (prefers-reduced-motion:no-preference){.md-c{transition:transform .12s ease}}
@@ -172,7 +172,14 @@ details.mais-foco summary{cursor:pointer;font-weight:700}
 .md-legenda{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.78rem;margin-top:var(--e1)}
 .md-chip{width:14px;height:14px;border-radius:4px;display:inline-block;border:1px solid var(--line);flex:none}
 .md-readout{margin:var(--e1) 0 0;font-size:.9rem;line-height:1.45}
-@media (max-width:430px){.md-grid{gap:2px}.md-c{font-size:.55rem;border-radius:4px}}
+/* Recolhível: o mosaico pode ser fechado para encurtar o deslize da página (preferência salva no aparelho) */
+.md-detalhe summary{display:flex;align-items:baseline;gap:var(--e1);flex-wrap:wrap;cursor:pointer;padding:var(--e1) 0;list-style:none}
+.md-detalhe summary::-webkit-details-marker{display:none}
+.md-detalhe[open] .md-seta{transform:rotate(90deg)}
+.md-seta{font-size:.7rem;color:var(--mute);transition:transform .15s ease;flex:none}
+.md-titulo{font-weight:800;color:var(--ink);font-size:1rem}
+.md-resumo{font-size:.8rem}
+@media (max-width:430px){.md-c{height:17px;font-size:.5rem;border-radius:3px}}
 
 /* ---- Fase 11 · Faixa típica: banda por sinal (média ± dispersão) × semana corrente ---- */
 .ft-row{padding:var(--e2) 0;border-bottom:1px dashed var(--line)}

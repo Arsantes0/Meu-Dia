@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V133 · Polimento — Mapa do Ano recolhível e compacto (14/12/2026)
+
+- **Feedback do dono:** o Mapa do Ano ocupava muita tela vertical (cada semana era uma linha alta, do tamanho da largura da coluna) e tornava o deslize maçante.
+- **Correção A (compactação):** as células deixaram de ser quadradas (`aspect-ratio:1`) e passaram a ter **altura fixa pequena** — 20px no desktop, 17px no celular; mesma leitura de cor/números, muito menos espaço vertical.
+- **Correção B (recolhível):** todo o mosaico agora fica dentro de um `<details>` — ao fechar, sobra apenas uma linha de resumo ("N dia(s) com registro · maior dia: …"). A preferência é salva no aparelho (`foco_mapa_aberto_v1`, aberto por padrão) e vale para as próximas visitas.
+- Arquivos alterados: `public/js/foco/main.js`, `public/foco.css`, `public/sw.js` (cache **v160**), `PROGRESSO.md`, `CHANGELOG.md`, `MAPA.md`, `README.md`.
+- Service Worker **v160** (mesmos 185 assets pré-cacheados; cache invalidado pelo bump).
+
 ### V132 · Projeto Foco — Marco D: Rituais e memória (14/12/2026)
 
 - **Fase 12 · Check-in noturno:** bloco opcional com dois controles (Energia e Clareza, 1..5) + nota curta; pode ser pulado ou apagado sem cobrança nenhuma. Motor puro `public/js/foco/checkin.js` com store de rede injetável. Persistência aprovada pelo dono (**opção B**): gravado na configuração geral via `/api/config` — sincroniza entre aparelhos e entra nos exportes/backup. Servidor: novo validador `limpaCheckins` em `src/configuracao.js`; rota PUT preserva os check-ins quando ausentes.
