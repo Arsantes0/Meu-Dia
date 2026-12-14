@@ -2,6 +2,19 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V126 · 3 sugestões do usuário e progressão de metas (14/12/2026)
+
+Aplicadas as sugestões exportadas do app (**Tarefas › Sugestões**, pacote de 14/12) e ajustes pedidos em seguida:
+
+- **Pedal:** ao abrir, aparecia “Mostrando dados salvos neste aparelho. (cardPeriodos is not defined)” e a tela ficava “conectando” sem fim. A aba **Hoje** usava `cardPeriodos()` sem importá-la (`public/js/pedal/abas/hoje.js`).
+- **Tempo › Ajustes › Metas:** na **semana livre** o indicador do topo do cartão não acompanhava o que era digitado. O ouvinte de digitação em `main.js` extraía o índice da categoria com `slice(1)`, o que dava `NaN` para os campos `sl0…` (só `m0…` funcionava); agora o índice vem de `id.replace(/^\D+/, "")`, também no ouvinte de `change`. O modo **semana livre** passa a depender do bloco aberto (não do valor digitado, que fica vazio ao editar) e o valor digitado é espelhado no estado. O botão **“Usar como alvo”** também grava no estado e atualiza o indicador e a prévia na hora. Corrigido o **“min” duplicado** nos textos (“4h00 min”, “2 min min”).
+- **Tempo › Ajustes › Metas:** as categorias (inclusive Estudo) agora **começam fechadas**; as que o usuário abriu continuam abertas quando a tela é redesenhada (`data-i` nos `<details>`).
+- **Tempo › Ajustes › Metas › Progressão:** o plano antes terminava na média e começava abaixo dela (ex.: média de 4h → fase 1 de 2h25), e “Usar como alvo” aplicava o valor mais alto de uma vez. Agora a **base é a média das últimas 4 semanas** e o plano tem **4 etapas**: a primeira já é **base +10%** (não manutenção) e cada semana soma mais ~10%. Na **Tela** é o inverso: a primeira etapa é **base −10%** e o teto desce ~10% por semana. O botão aplica **uma etapa por toque** (“Começar a progressão…”, “Avançar para a etapa N de 4…”, “Manter etapa final”), com a etapa da vez sublinhada e a próxima citada na mensagem. A Tela continua salvando direto na configuração; Estudo, Leitura e Atividade física aplicam nos campos do formato escolhido (semana livre, N× por semana ou todo dia), e a etapa semanal é dividida pelas vezes ou por 7.
+- **Tempo › Ajustes › Metas › Recalcular:** novo botão **“Recalcular com a média atual”** (aparece depois da primeira etapa aplicada) que descarta o plano guardado e o refaz pela média de hoje, informando a nova base e a etapa 1; a meta em vigor só muda ao aplicar a etapa. O plano fica **guardado neste aparelho** (`tempo_plano`, com versão; planos de versões anteriores são descartados).
+- **Tarefas › Meu dia:** novo botão **“＋ Adicionar as que vencem hoje (N)”**, que coloca no Meu dia, uma a uma, todas as tarefas em aberto com vencimento hoje que ainda não estão lá (não inclui atrasadas nem as já feitas hoje). Some quando não há nenhuma.
+- Arquivos alterados: `public/js/pedal/abas/hoje.js`, `public/js/tempo/ajustes.js`, `public/js/tempo/main.js`, `public/js/tarefas/abas/dia.js`, `public/sw.js`.
+- Service Worker **v153**.
+
 ### V125 · 2 sugestões do usuário (13/12/2026)
 
 - **Tempo › Histórico:** na comparação (semana × semana, mês × mês) cada linha agora diz **Atual** ou **Antes**. No celular o valor (ex.: “100% 1/1 vezes”) ficava solto acima da barra e dava para ler o valor de um período como se fosse do outro; agora o rótulo e o valor ficam na mesma linha e a barra logo abaixo. Categoria sem meta no período mostra **“sem meta”** em vez de um traço solto.
