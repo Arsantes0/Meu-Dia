@@ -164,7 +164,7 @@ export function parseMinutos(raw) {
 }
 // Progressão guardada neste aparelho: { [categoria]: { passos: [min/semana...], etapa: quantas já aplicadas } }
 const PLANO_K = "tempo_plano";
-const PLANO_V = 3;
+const PLANO_V = 4;
 const lerPlanos = () => {
   try {
     const o = ls.get(PLANO_K, {}); if (!o || typeof o !== "object") return {};
@@ -179,15 +179,19 @@ export function reiniciarPlano(i) {
   atualizarBlocoSug(i);
   // o plano é refeito com a média das últimas 4 semanas de hoje; a meta atual só muda quando você aplicar a etapa
   const sg = desempenho4Sem(c);
-  const base = !sg.ok ? null : c === "Tela" ? passosTela(sg).passos[0] : (planoProgressao(Math.round(sg.mediaDia * 7)) || [])[0];
-  aviso(base ? `Progressão recalculada com a média atual: nova base de ${base} ${c === "Tela" ? "min/dia" : "min/semana"}. Toque no botão para aplicar a etapa 1.` : "Progressão recalculada: ainda não há histórico suficiente para uma nova base.", true);
+  const un = c === "Tela" ? "min/dia" : "min/semana";
+  const info = !sg.ok ? null : c === "Tela" ? { b: passosTela(sg).base, p: passosTela(sg).passos[0] }
+    : (() => { const pl = planoProgressao(Math.round(sg.mediaDia * 7)); return pl ? { b: baseSemanal(Math.round(sg.mediaDia * 7)), p: pl[0] } : null; })();
+  aviso(info ? `Progressão recalculada com a média atual: base de ${info.b} ${un}; etapa 1 = ${info.p} ${un}. Toque no botão para aplicar.` : "Progressão recalculada: ainda não há histórico suficiente para uma nova base.", true);
 }
-// Progressão: parte da sua base (média das últimas 4 semanas) e sobe ~10% por semana (Tela: desce ~10%).
+// Progressão: a base é a média das últimas 4 semanas; a 1ª semana já é base +10% (não manutenção) e cada
+// semana seguinte soma mais ~10%. Na Tela é o contrário: 1ª semana = base −10%, e segue descendo ~10%.
 const PASSO_PCT = 1.10;
+const baseSemanal = (sem) => Math.max(5, Math.round(sem / 5) * 5);
 function planoProgressao(sem) {
   if (sem < 60) return null;
-  const passos = [Math.max(5, Math.round(sem / 5) * 5)];
-  for (let k = 1; k < 4; k++) { const ant = passos[k - 1]; passos.push(Math.max(ant + 5, Math.round((ant * PASSO_PCT) / 5) * 5)); }
+  const passos = []; let ant = baseSemanal(sem);
+  for (let k = 0; k < 4; k++) { ant = Math.max(ant + 5, Math.round((ant * PASSO_PCT) / 5) * 5); passos.push(ant); }
   return passos.map(String);
 }
 // ===== Sugestão de metas baseada nas últimas 4 semanas (aba Ajustes) =====
@@ -212,12 +216,13 @@ function limiteTela(sg) {
   return { media, atual, alvo };
 }
 
-// Tela: teto diário que parte da sua base (média atual por dia registrado) e desce ~10% por semana
+// Tela: teto diário; a 1ª semana já é a base (média atual por dia registrado) −10% e segue descendo ~10% por semana
 function passosTela(sg) {
   const { media, atual } = limiteTela(sg);
-  const passos = [atual];
-  for (let k = 1; k < 4; k++) { const ant = passos[k - 1], prox = Math.min(ant - 5, Math.round((ant * 0.9) / 5) * 5); if (prox < 5) break; passos.push(prox); }
-  return { media, passos };
+  const passos = []; let ant = atual;
+  for (let k = 0; k < 4; k++) { const prox = Math.min(ant - 5, Math.round((ant * 0.9) / 5) * 5); if (prox < 5) break; passos.push(prox); ant = prox; }
+  if (!passos.length) passos.push(atual);
+  return { media, base: atual, passos };
 }
 function sugestaoBlocoHtml(i) {
   const c = CATS[i]; if (!c) return "";
@@ -225,7 +230,7 @@ function sugestaoBlocoHtml(i) {
   if (!sg.ok) return `<div class="guia-passo sg-bloco" data-sg="${i}"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">Pouco histórico ainda — registre seus dias e a sugestão aparece aqui.</div></div>`;
   if (c === "Tela") {
     // V120: para a Tela a sugestão é um LIMITE com redução gradual (não uma meta de acúmulo).
-    const { media, passos: novos } = passosTela(sg);
+    const { media, base: baseTela, passos: novos } = passosTela(sg);
     const salvoT = lerPlanos()[c];
     const passos = salvoT?.passos?.length ? salvoT.passos.map(Number) : novos;
     const feitas = salvoT?.passos?.length ? Math.min(salvoT.etapa || 0, passos.length) : 0;
@@ -233,10 +238,10 @@ function sugestaoBlocoHtml(i) {
     const base = `${fmt(sg.total)} registrados em <b>${sg.diasCom} de ${DESEMPENHO_DIAS} dias</b> (${rotulo(addDias(hojeStr(), -(DESEMPENHO_DIAS - 1)))}–${rotulo(hojeStr())}) — média de ~${media} min por dia registrado.`;
     const rotuloBotao = passos.length < 2 ? `Usar como limite (${passos[0]} min/dia)`
       : feitas >= passos.length ? `Manter limite final (${passos[passos.length - 1]} min/dia)`
-      : feitas === 0 ? `Começar na minha base (${passos[0]} min/dia)`
+      : feitas === 0 ? `Começar a progressão (${passos[0]} min/dia)`
       : `Avançar para a etapa ${feitas + 1} de ${passos.length} (${passos[feitas]} min/dia)`;
     const reiniciar = feitas ? `<button type="button" class="sec" data-ac="planoReiniciar" data-a="${i}">Recalcular com a média atual</button>` : "";
-    return `<div class="guia-passo sg-bloco" data-sg="${i}"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">${base}</div><div class="mut">Proposta de teto <b>decrescente</b>: <b>${passos.map((v, k) => (k === prox ? `<u>${v}</u>` : v)).join(" → ")}</b> min por dia ao longo de ${passos.length} semanas — começa na sua base (média atual) e reduz cerca de 10% por semana.${feitas ? ` Etapas já aplicadas: ${feitas} de ${passos.length}.` : ""}</div><div class="quick"><button type="button" class="sec" data-ac="telaLimit" data-a="${i}">${rotuloBotao}</button>${reiniciar}</div></div>`;
+    return `<div class="guia-passo sg-bloco" data-sg="${i}"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">${base}</div><div class="mut">Proposta de teto <b>decrescente</b>: <b>${passos.map((v, k) => (k === prox ? `<u>${v}</u>` : v)).join(" → ")}</b> min por dia ao longo de ${passos.length} semanas — parte da sua base (≈ ${baseTela} min/dia) já com −10% na primeira semana e reduz cerca de 10% a cada semana.${feitas ? ` Etapas já aplicadas: ${feitas} de ${passos.length}.` : ""}</div><div class="quick"><button type="button" class="sec" data-ac="telaLimit" data-a="${i}">${rotuloBotao}</button>${reiniciar}</div></div>`;
   }
   const sem = Math.round(sg.mediaDia * 7);
   const hoje = hojeStr(), de = addDias(hoje, -(DESEMPENHO_DIAS - 1));
@@ -246,12 +251,12 @@ function sugestaoBlocoHtml(i) {
   const feitas = salvo?.passos?.length ? Math.min(salvo.etapa || 0, plano.length) : 0;
   const prox = plano ? Math.min(feitas, plano.length - 1) : 0;
   const planoTxt = plano
-    ? ` Plano de progressão: <b>${plano.map((v, k) => (k === prox ? `<u>${v}</u>` : v)).join(" → ")}</b> min por semana ao longo de ${plano.length} semanas — começa na sua base (média das últimas 4 semanas) e sobe cerca de 10% por semana.${feitas ? ` Etapas já aplicadas: ${feitas} de ${plano.length}.` : ""}`
+    ? ` Plano de progressão: <b>${plano.map((v, k) => (k === prox ? `<u>${v}</u>` : v)).join(" → ")}</b> min por semana ao longo de ${plano.length} semanas — parte da sua base (≈ ${baseSemanal(sem)} min/semana) já com +10% na primeira semana e sobe cerca de 10% a cada semana.${feitas ? ` Etapas já aplicadas: ${feitas} de ${plano.length}.` : ""}`
     : ` Meta leve — pode começar direto pelo valor cheio e ajustar o ritmo depois de duas semanas.`;
   const rotuloModo = modoLivre(i) ? "alvo da semana (livre)" : ((S.freq?.[c] || 0) > 0 ? "meta (" + S.freq[c] + "× por semana)" : "meta diária");
   const rotuloBotao = !plano ? `Usar como ${rotuloModo}`
     : feitas >= plano.length ? `Manter etapa final (${plano[plano.length - 1]} min/sem)`
-    : feitas === 0 ? `Começar na minha base (${plano[0]} min/sem)`
+    : feitas === 0 ? `Começar a progressão (${plano[0]} min/sem)`
     : `Avançar para a etapa ${feitas + 1} de ${plano.length} (${plano[feitas]} min/sem)`;
   const reiniciar = feitas ? `<button type="button" class="sec" data-ac="planoReiniciar" data-a="${i}">Recalcular com a média atual</button>` : "";
   return `<div class="guia-passo sg-bloco" data-sg="${i}"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">${base}</div><div class="mut">No ritmo atual: ≈ <b>${fmt(sem)}</b> por semana.${planoTxt}</div><div class="quick"><button type="button" class="sec" data-ac="usarSug" data-a="${i}">${rotuloBotao}</button>${reiniciar}</div></div>`;
@@ -264,7 +269,7 @@ export function usarSugestaoMeta(i) {
   const livre = modoLivre(i);
   const mult5 = (x) => Math.max(5, Math.round(x / 5) * 5);
   let semanal = sg.mediaDia * 7, etapaTxt = "";
-  // Com plano de progressão, aplica a etapa da vez (a primeira é a sua base), subindo ~10% por semana.
+  // Com plano de progressão, aplica a etapa da vez (a primeira já é base +10%), subindo ~10% por semana.
   const planos = lerPlanos();
   const salvo = planos[c];
   const passos = salvo?.passos?.length ? salvo.passos.map(Number) : (planoProgressao(Math.round(semanal)) || []).map(Number);
@@ -300,7 +305,7 @@ export async function aplicarLimiteTela(i) {
   const c = CATS[i]; if (!c || c !== "Tela") return;
   const sg = desempenho4Sem(c); if (!sg.ok) return;
   const { media, passos: novos } = passosTela(sg);
-  // Aplica a etapa da vez (a primeira é a sua base atual; desce ~10% a cada aplicação), não o limite final de uma vez.
+  // Aplica a etapa da vez (a primeira já é base −10%; desce ~10% a cada aplicação), não o limite final de uma vez.
   const planos = lerPlanos(), salvoT = planos[c];
   const passos = salvoT?.passos?.length ? salvoT.passos.map(Number) : novos;
   const idx = Math.min(salvoT?.passos?.length ? (salvoT.etapa || 0) : 0, passos.length - 1);
