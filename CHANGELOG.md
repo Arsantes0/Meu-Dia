@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V132 · Projeto Foco — Marco D: Rituais e memória (14/12/2026)
+
+- **Fase 12 · Check-in noturno:** bloco opcional com dois controles (Energia e Clareza, 1..5) + nota curta; pode ser pulado ou apagado sem cobrança nenhuma. Motor puro `public/js/foco/checkin.js` com store de rede injetável. Persistência aprovada pelo dono (**opção B**): gravado na configuração geral via `/api/config` — sincroniza entre aparelhos e entra nos exportes/backup. Servidor: novo validador `limpaCheckins` em `src/configuracao.js`; rota PUT preserva os check-ins quando ausentes.
+- **Fase 13 · Revisão semanal:** checklist de três etapas (Revisar → Ajustar → Registrar semana), pausável a qualquer momento — cada texto é salvo em rascunho local imediato (`foco_revisao_rascunho_v1`) e o ponteiro de etapa persiste; fechar o app no meio não perde progresso. Conclusão grava na config geral (sync/backup) e aposenta o rascunho; histórico em `<details>`. Bloqueio honesto para conclusão vazia. Servidor: `limpaRevisoesSemanais`.
+- **Fase 14 · Arquivo e exportação:** bloco "Memória dos últimos 12 meses" — mosaico mensal com os mesmos totais das áreas, mês mais ativo destacado, marcos pessoais reunidos (recordes anuais, primeiros registros, totais do ano) e botão "Baixar memória (.md)" que exporta exatamente as tabelas/marcos da tela. Exportação completa segue na página Dados (link explícito). Sem dados: nada inventado.
+- Testes novos: `test/foco-checkin.test.mjs`, `test/foco-revisao.test.mjs`, `test/foco-arquivo.test.mjs` — verdes; suíte geral verde exceto as 2 falhas conhecidas causadas pelo Node antigo do ambiente (`ordem-core`, `v123`). Sintaxe OK em 200 arquivos.
+- Arquivos alterados: `src/configuracao.js`, `src/rotas/tempo.js`, `public/js/foco/checkin.js` (novo), `public/js/foco/revisao.js` (novo), `public/js/foco/arquivo.js` (novo), `public/js/foco/main.js`, `public/foco.css`, `public/sw.js` (cache **v159**, 185 assets pré-cacheados), `test/foco-checkin.test.mjs` (novo), `test/foco-revisao.test.mjs` (novo), `test/foco-arquivo.test.mjs` (novo), `PROGRESSO.md`, `CHANGELOG.md`, `README.md`, `MAPA.md`.
+- Service Worker **v159** (185 assets pré-cacheados).
+
 ### V131 · Projeto Foco — Marco C: Ritmo (14/12/2026)
 
 - **Fase 9 · Sequências com folga:** regra aprovada pelo dono (**opção A**) — até 1 dia livre a cada 7 dias não quebra a corrente (mesma proporção nas semanas do Pedal). Novo motor puro `public/js/foco/cadencia.js` integrado ao `analise.js`: vale para a sequência ATUAL e para os RECORDES (varridos em um ano). Gentilezas documentadas: faltas antes da primeira atividade nunca penalizam; após uma quebra, a retomada recomeça limpa. Rodapé unificado como "recorde do ano".

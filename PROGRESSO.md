@@ -1,6 +1,6 @@
 # PROGRESSO — Projeto Foco (Plano de fases)
 
-Formato por fase, conforme o plano do Marco A. Estado atual: **Marco C concluído (Fases 9–11 · Ritmo)**.
+Formato por fase, conforme o plano do Marco A. Estado atual: **Marco D concluído (Fases 12–14 · Rituais e memória)**.
 
 ---
 
@@ -111,3 +111,22 @@ Formato por fase, conforme o plano do Marco A. Estado atual: **Marco C concluíd
 - Falta: nada.
 - Decisões tomadas: média sobre TODAS as 8 semanas (inclui zeros = ritmo real); dispersão = desvio-padrão AMOSTRAL; mínimo de 4 semanas COM REGISTRO para desenhar; subtexto sinaliza "(parcial)" porque a semana corrente ainda está em curso.
 - Ideias para depois: trocar para mediana ± IQR se o dono achar a banda sensível demais a picos isolados.
+
+## Fase 12 · Check-in noturno · concluída
+- Feito: bloco "Check-in da noite" logo após a Trilha de Hoje — **dois controles opcionais** (Energia e Clareza, escalas 1..5), nota curta editável (até 500 caracteres) e botões Guardar/Limpar. Pode ser pulado sem nenhuma cobrança; o registro do dia pode ser apagado a qualquer momento ("ausência também é uma resposta válida"). Sem correlações — nada cruza energia/clareza com produtividade ou sono. Motor puro `public/js/foco/checkin.js` (normalização, rótulos acessíveis, fábrica de store com rede injetada). Persistência decidida pelo dono (opção B): gravado na configuração geral via `/api/config` — sincroniza entre aparelhos e entra nos exportes/backup existentes. Servidor ganhou o validador `limpaCheckins` (dias vazios não são salvos; teto de 400 dias).
+- Arquivos alterados: `src/configuracao.js`, `src/rotas/tempo.js`, `public/js/foco/checkin.js` (novo), `public/js/foco/main.js`, `public/foco.css`.
+- Testes: `node --test test/foco-checkin.test.mjs` → verde em 6 subtestes (normalização/rótulos/resumos; blindagem contra dados corrompidos; carregar/salvar/remover com deps injetadas; config preservada; falha de rede silenciosa).
+
+## Fase 13 · Revisão semanal · concluída
+- Feito: checklist guiado em TRÊS ETAPAS (Revisar → Ajustar → Registrar semana) com pausas seguras: cada texto é salvo num rascunho local imediatamente (`foco_revisao_rascunho_v1`) e o ponteiro de etapa persiste — fechar o app no meio NÃO perde progresso. Conclusão grava o registro da semana na config geral (sync/backup) e aposenta o rascunho; histórico das últimas semanas em `<details>`. Bloqueio honesto: concluir sem nenhum texto avisa e não grava. Servidor ganha `limpaRevisoesSemanais` (teto de 104 semanas).
+- Arquivos alterados: `src/configuracao.js`, `src/rotas/tempo.js`, `public/js/foco/revisao.js` (novo), `public/js/foco/main.js`, `public/foco.css`.
+- Testes: `node --test test/foco-revisao.test.mjs` → verde em 5 subtestes (segunda-feira da semana; pausa/retomada; conclusão preserva config e zera rascunho; vazio bloqueado; virada de semana aposenta o rascunho sem tocar registros passados).
+
+## Fase 14 · Arquivo e exportação · concluída
+- Feito: bloco "Memória dos últimos 12 meses" — mosaico mensal com os MESMOS totais das áreas (Tempo/Leitura/Estudo/Pedal/Tarefas), mês mais ativo destacado como referência pessoal; marcos pessoais reunidos (recordes anuais das sequências, primeiros registros, totais do ano); botão "Baixar memória (.md)" gera Markdown com exatamente as tabelas e marcos vistos na tela. Exportação completa (ZIP/CSV/JSON) segue na página Dados — link explícito. Nada inventado: meses sem dado declaram isso.
+- Arquivos alterados: `public/js/foco/arquivo.js` (novo), `public/js/foco/main.js`, `public/foco.css`, `public/sw.js` (cache **v159**), docs.
+- Testes: `node --test test/foco-arquivo.test.mjs` → verde em 6 subtestes (janela exata de 12 meses, inclusive virada de ano; agregação confere; marcos corretos quando há zero ausência total; bissexto 29/02; Markdown contém os números-chave).
+- Não verificado: aparência final no dispositivo; download real no navegador.
+- Falta: nada.
+- Decisões tomadas (aprovadas pelo dono): check-in e revisão vão para a **configuração geral** (opção B) — sincronizam e entram no backup natural; nunca cobram; nunca fazem correlações.
+- Ideias para depois: incluir mini-sparkline em cada mês do arquivo quando houver dados suficientes; considerar lembrete agendado do check-in noturno, se o dono quiser.

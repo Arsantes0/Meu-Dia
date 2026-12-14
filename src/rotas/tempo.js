@@ -306,6 +306,8 @@ export async function rotasTempo(c) {
       if (b.pedal === undefined) { const pd = limpaPedal(atual.pedal, false); if (Object.keys(pd).length) novo.pedal = pd; }
       if (b.sugestoes === undefined) { const sg = limpaSugestoes(atual.sugestoes, false); if (sg.length) novo.sugestoes = sg; }
       if (b.semanas === undefined) { const sv = limpaSemanas(atual.semanas, false); if (Object.keys(sv).length) novo.semanas = sv; }
+      if (b.checkins === undefined) { const ck = limpaCheckins(atual.checkins, false); if (Object.keys(ck).length) novo.checkins = ck; }
+      if (b.revisoesSemanais === undefined) { const rs = limpaRevisoesSemanais(atual.revisoesSemanais, false); if (Object.keys(rs).length) novo.revisoesSemanais = rs; }
     }
     await gravaConfig(env, novo);
     return json({ ok: true });

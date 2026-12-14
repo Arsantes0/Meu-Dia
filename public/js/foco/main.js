@@ -9,6 +9,11 @@ import { faixaDoDia, saudacaoParaHora, horaSP, JANELA_INI, JANELA_FIM } from "./
 import { criarAcoesFoco } from "./acoes.js";
 import { AREAS_MAPA, mapaAnual, valorCurto } from "./mapa.js";
 import { faixasTipicas, frasePosicao, MIN_SEMANAS_BASE } from "./tipica.js";
+// Rituais (Marco D): check-in noturno, revisão semanal e memória dos últimos 12 meses
+import { criarCheckin } from "./checkin.js";
+import { criarRevisao, ETAPAS } from "./revisao.js";
+import { linhaDoTempo, marcosPessoais, montarMarkdown } from "./arquivo.js";
+import { baixarArquivo } from "../lib/exportar.js";
 import { horasDoDia, lerLog } from "../lib/uso.js";
 import { $, h } from "../lib/dom.js";
 import { hojeBR, dias, fmt, somaDias } from "../lib/datas.js";
@@ -99,6 +104,11 @@ async function carregar(opcoes) {
   D.dados = Object.assign({}, D.dados || {}, resultado);
   usandoRetrato = false;          // a sessão já tem dados desta conversa
   salvarRetrato();                // Fase 8: guarda para offline/abertura seguinte
+  // Carrega os rituais (check-in e revisão) assim que há dados — uma única vez.
+  if (!rituaisProntos) {
+    rituaisProntos = true;
+    Promise.all([checkinStore.carregar(), revisaoStore.carregar()]).catch(() => {});
+  }
   carimboAtualizacao();
   renderizar();
   const nomesFontes = { tempo: "Tempo", estudo: "Estudo", tarefas: "Tarefas e Casa", pedal: "Pedal" };
@@ -333,6 +343,12 @@ const acoesTrilha = criarAcoesFoco({
   toast: mostrarToast,
 });
 
+// Rituais (Fases 12–13 · Marco D): stores com a rede injetada; gravam na config geral do app.
+const checkinStore = criarCheckin({ getHoje: hojeBR, chamar: chamarFoco, aoMudar: () => { if (D.dados) renderizar(); } });
+const revisaoStore = criarRevisao({ getHoje: hojeBR, chamar: chamarFoco, aoMudar: () => { if (D.dados) renderizar(); } });
+let rituaisProntos = false;   // carrega os rituais uma única vez, quando houver dados
+let revisaoAberta = false;    // painel da revisão aberto/fechado
+
 // ------- composição dos cards (foco primeiro, evidências depois) -------
 function proxPassosCard(r) {
   const grupos = [
@@ -555,6 +571,193 @@ function faixaTipicaBloco() {
     h("h2", { class: "u-mt0" }, "Faixa típica"),
     h("p", { class: "mut" }, "Como está esta semana contra o seu ritmo habitual — a faixa é a média ± dispersão das últimas 8 semanas fechadas." + (bloqueados ? " " + bloqueados + " sinal(is) ainda sem base suficiente para desenhar." : "")),
     ...linhas
+  );
+}
+
+// ------- Fases 12–14 · Rituais e memória (Marco D) -------
+
+/** Check-in noturno (Fase 12): energia/clareza opcionais + nota curta. Pulável, nunca cobra. */
+function checkinBloco() {
+  const oc = checkinStore.ocupado();
+  const pronto = checkinStore.carregado();
+  const r = checkinStore.deHoje();
+  const notaInput = h("input", {
+    type: "text", class: "ck-nota", maxlength: "500",
+    placeholder: "Uma frase rápida sobre o dia (opcional)",
+    "aria-label": "Nota do check-in de hoje", value: r && r.nota ? r.nota : "",
+  });
+  const linha = (campo, rotulo) => h("div", { class: "ck-linha" },
+    h("span", { class: "ck-rot" }, rotulo),
+    ...[1, 2, 3, 4, 5].map((n) => h("button", {
+      type: "button",
+      class: "ck-btn" + (r && r[campo] === n ? " ck-on" : ""),
+      disabled: oc || !pronto,
+      title: rotulo + ": " + n + " de 5",
+      "aria-label": rotulo + ": " + n + " de 5",
+      onclick: async () => {
+        const atual = checkinStore.deHoje() || {};
+        const prox = Object.assign({}, atual, { [campo]: n });
+        const nd = String(notaInput.value || "").trim();
+        if (nd) prox.nota = nd; else delete prox.nota;
+        await checkinStore.salvar(prox);
+      },
+    }, String(n)))
+  );
+  const limpar = r ? h("button", {
+    type: "button", class: "btn sec peq", disabled: oc || !pronto,
+    title: "Remove o registro de hoje — ausência também é uma resposta válida.",
+    onclick: async () => { await checkinStore.remover(); },
+  }, "Limpar") : null;
+  return h("div", { class: "card foco-col ck-card" },
+    h("h2", { class: "u-mt0" }, "Check-in da noite"),
+    h("p", { class: "mut" }, "Dois controles opcionais e uma frase. Pode pular ou limpar — nunca cobra."),
+    linha("e", "Energia"),
+    linha("c", "Clareza"),
+    notaInput,
+    h("div", { class: "ck-botoes" },
+      h("button", {
+        type: "button", class: "btn peq", disabled: oc || !pronto,
+        onclick: async () => {
+          const atual = checkinStore.deHoje() || {};
+          const nd = String(notaInput.value || "").trim();
+          const prox = Object.assign({}, atual);
+          if (nd) prox.nota = nd; else delete prox.nota;
+          if (!prox.e && !prox.c && !prox.nota) {
+            mostrarToast("Toque numa nota ou escreva uma frase primeiro.");
+            return;
+          }
+          await checkinStore.salvar(prox);
+        },
+      }, "Guardar"),
+      ...(limpar ? [limpar] : [])),
+    ...(oc ? [h("p", { class: "mut" }, "Salvando na sua conta…")] : []),
+    ...(pronto ? [] : [h("p", { class: "mut" }, "Carregando seu check-in…")])
+  );
+}
+
+/** Revisão semanal (Fase 13): checklist de três etapas, pausável, salva passo a passo. */
+function revisaoBloco() {
+  const st = revisaoStore.status();
+  const ras = revisaoStore.rascunho();
+  const oc = revisaoStore.ocupado();
+  const chaves = ["revisar", "ajustar", "frase"];
+  const hist = revisaoStore.historico(3);
+  const topo = h("div", { class: "rv-topo" },
+    h("h2", { class: "u-mt0" }, "Revisão semanal"),
+    h("span", { class: "rv-status mut" }, st.rotulo));
+  let historicoBloco = null;
+  if (hist.length) {
+    historicoBloco = h("details", { class: "rv-hist" },
+      h("summary", {}, "Ver semanas anteriores"),
+      h("ul", {}, ...hist.map((x) => h("li", {},
+        h("b", {}, fmt(x.semanaIni) + " — "),
+        String(x.frase || (x.feitos && x.feitos[0]) || "(sem texto)").slice(0, 90)))));
+  }
+  if (st.chave === "pronta") {
+    return h("div", { class: "card foco-col rv-card" }, topo,
+      h("p", { class: "mut" }, "Esta semana já está registrada. As próximas semanas começam do zero automaticamente."),
+      ...(historicoBloco ? [historicoBloco] : []));
+  }
+  if (!revisaoAberta) {
+    return h("div", { class: "card foco-col rv-card" }, topo,
+      h("p", { class: "mut" }, "Três passos rápidos — revisar, ajustar e registrar. Salva conforme você escreve e pausa quando quiser."),
+      ...(historicoBloco ? [historicoBloco] : []),
+      h("div", { class: "rv-acoes" },
+        h("button", {
+          type: "button", class: "btn peq",
+          onclick: () => { revisaoAberta = true; renderizar(); }
+        }, st.chave === "andando" ? "Continuar revisão" : "Começar revisão")));
+  }
+  const etapa = ras ? ras.etapa : 0;
+  const passos = ETAPAS.map((et, i) => {
+    const chave = chaves[i];
+    const on = etapa === i;
+    return h("div", { class: "rv-passo" + (on ? " rv-passo--on" : "") },
+      h("label", { class: "rv-pergunta" }, et.titulo + " — " + et.pergunta),
+      h("textarea", {
+        class: "rv-area", rows: "2", maxlength: "2000",
+        "aria-label": et.pergunta,
+        value: ras && ras.textos && ras.textos[chave] ? ras.textos[chave] : "",
+        oninput: (ev) => { revisaoStore.setTexto(i, ev.target.value); },
+      }));
+  });
+  const nav = [];
+  if (etapa > 0) nav.push(h("button", {
+    type: "button", class: "btn sec peq", disabled: oc,
+    onclick: () => { revisaoStore.irPara(etapa - 1); }
+  }, "‹ Voltar"));
+  if (etapa < ETAPAS.length - 1) nav.push(h("button", {
+    type: "button", class: "btn sec peq", disabled: oc,
+    onclick: () => { revisaoStore.irPara(etapa + 1); }
+  }, "Próxima ›"));
+  const err = revisaoStore.erroUltimo();
+  return h("div", { class: "card foco-col rv-card" }, topo,
+    ...passos,
+    h("div", { class: "rv-acoes" },
+      ...nav,
+      h("button", {
+        type: "button", class: "btn peq", disabled: oc,
+        onclick: async (ev) => {
+          ev.preventDefault();
+          const res = await revisaoStore.concluir();
+          if (!res.ok && res.motivo === "vazio") mostrarToast("Escreva pelo menos uma coisinha antes de registrar.");
+          renderizar(); // falhas de rede ficam visíveis pelo aviso abaixo
+        }
+      }, "Concluir revisão")),
+    ...(err ? [h("p", { class: "mut rv-erro" }, err)] : []),
+    ...(historicoBloco ? [historicoBloco] : []));
+}
+
+/** Memória (Fase 14): linha do tempo de 12 meses + marcos pessoais + exportação fiel à tela. */
+function arquivoBloco() {
+  const hoje = hojeBR();
+  const tl = linhaDoTempo(D.dados || {}, hoje);
+  const marcos = marcosPessoais(D.dados || {}, hoje);
+  const minFmt = (m) => (m >= 60 ? Math.round(m / 60) + "h" : m + "m");
+  const celMes = (m) => {
+    const chips = [];
+    if (m.minTempo > 0) chips.push(["⏱️", minFmt(m.minTempo)]);
+    if (m.paginas > 0) chips.push(["📄", Math.round(m.paginas) + "pág"]);
+    if (m.minEstudo > 0) chips.push(["🧠", minFmt(m.minEstudo)]);
+    if (m.km > 0) chips.push(["🚲", (Math.round(m.km * 10) / 10) + "km"]);
+    if (m.tarefas > 0) chips.push(["✅", m.tarefas + " tarefas"]);
+    const partes = chips.map(([ic, vl]) => ic + " " + vl);
+    return h("div", {
+      class: "arq-mes" + (m.ativo ? " arq-atv" : "") + (m.destaque ? " arq-dest" : ""),
+      title: m.rotulo + ": " + (partes.join(" · ") || "sem registros"),
+      "aria-label": m.rotulo + ": " + (partes.join(" · ") || "sem registros") + (m.destaque ? " (mês mais ativo)" : ""),
+    },
+      h("span", { class: "arq-rot" }, m.rotulo.split("/")[0]),
+      ...chips.slice(0, 3).map(([ic, vl]) => h("span", { class: "arq-vl" }, ic + " " + vl)),
+      ...(m.destaque && m.ativo ? [h("span", { class: "arq-badge" }, "mais ativo")] : [])
+    );
+  };
+  const temAlgo = tl.some((m) => m.ativo);
+  const listaMarcos = h("ul", { class: "arq-marcos" },
+    ...marcos.slice(0, 8).map((mk) => h("li", {},
+      mk.icone + " ", h("b", {}, mk.titulo), " — ",
+      String(typeof mk.valor === "number" && mk.valor % 1 !== 0 ? (Math.round(mk.valor * 10) / 10) : mk.valor),
+      mk.detalhe ? " " + mk.detalhe : "")));
+  return h("div", { class: "card foco-col arq-card" },
+    h("h2", { class: "u-mt0" }, "Memória dos últimos 12 meses"),
+    h("p", { class: "mut" }, "Seus dias condensados mês a mês — os mesmos números que as áreas mostram."),
+    h("div", { class: "arq-timeline" }, ...tl.map(celMes)),
+    ...(temAlgo
+      ? [h("p", { class: "mut" }, "O mês destacado é o com mais frentes ativas — referência pessoal, sem comparação externa.")]
+      : [h("p", { class: "mut" }, "Ainda sem registros nesta janela — os meses vão aparecendo conforme você marca.")]),
+    h("h3", { class: "u-mt0" }, "Marcos pessoais"),
+    ...(marcos.length
+      ? [listaMarcos]
+      : [h("p", { class: "mut" }, "Os marcos nascem conforme os dados existem — nada é inventado.")]),
+    h("div", { class: "ck-botoes" },
+      h("button", {
+        type: "button", class: "btn peq",
+        onclick: () => {
+          const md = montarMarkdown(D.dados || {}, hojeBR());
+          baixarArquivo(new Blob([md], { type: "text/markdown;charset=utf-8" }), "meu-dia-memoria-" + hojeBR() + ".md", "text/markdown;charset=utf-8");
+        }
+      }, "Baixar memória (.md)")),
+    h("p", { class: "mut" }, "O arquivo sai com exatamente esta tabela e os marcos acima. Exportação completa (ZIP/CSV/JSON): página Dados.")
   );
 }
 
@@ -931,6 +1134,9 @@ function renderPainel(r) {
   cards.push(resumoBloco(r));
   // Trilha de Hoje: a fila única do dia, já com ações inline (Fases 6–7).
   cards.push(trilhaBloco(montarTrilha(D.dados, hojeBR()), acoesTrilha));
+  // Rituais da noite e memória (Marco D): logo após a fila do dia.
+  cards.push(checkinBloco());
+  cards.push(revisaoBloco());
   const risco = emRiscoCard(r);
   if (risco) cards.push(risco);
   // Em seguida, o que dá para fazer adiante: próximos passos planejados.
@@ -944,6 +1150,7 @@ function renderPainel(r) {
     listaItens("Pontos de atenção", r.atencao, "fl fl-atencoes")));
   cards.push(mapaAnoBloco()); // Fase 10 · mosaico anual de ritmo (filtro por área)
   cards.push(faixaTipicaBloco()); // Fase 11 · semana corrente contra o ritmo habitual
+  cards.push(arquivoBloco()); // Fase 14 · memória de 12 meses + exportação fiel à tela
   cards.push(detalheMemoria("foco-mais", "Números e sequências", [
     numerosCard(numerosPorArea(r.metricas)),
     streaksCard(r.sequencias, r.extras),

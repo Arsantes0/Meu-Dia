@@ -56,6 +56,54 @@ export function limpaConfig(c) {
   if (c.estudo != null) { const e = limpaEstudo(c.estudo, false); if (Object.keys(e).length) out.estudo = e; }
   if (c.pedal != null) { const ped = limpaPedal(c.pedal); if (Object.keys(ped).length) out.pedal = ped; }
   if (c.sugestoes != null) out.sugestoes = limpaSugestoes(c.sugestoes);
+  // Check-in noturno (Fase 12): { "AAAA-MM-DD": { e, c, nota } } — dias vazios não são salvos
+  if (c.checkins != null) { const ck = limpaCheckins(c.checkins); if (Object.keys(ck).length) out.checkins = ck; }
+  // Revisões semanais concluídas (Fase 13): { "AAAA-MM-DD (segunda)": { feitos, ajustes, frase, feitoEm } }
+  if (c.revisoesSemanais != null) { const rs = limpaRevisoesSemanais(c.revisoesSemanais); if (Object.keys(rs).length) out.revisoesSemanais = rs; }
+  return out;
+}
+
+// Check-ins diários (energia/clareza 1..5 + nota curta). Nunca cobra: ausência é um estado válido.
+export function limpaCheckins(v, estrito = true) {
+  const erro = (m) => { if (estrito) throw new HttpErr(400, m); };
+  if (v == null) return {};
+  if (typeof v !== "object" || Array.isArray(v)) { erro("Check-ins inválidos"); return {}; }
+  const out = {}; let total = 0;
+  for (const [d, reg] of Object.entries(v)) {
+    if (!dataOk(d) || d > hojeBR()) continue;                       // data inválida/futura: ignora
+    if (!reg || typeof reg !== "object" || Array.isArray(reg)) continue;
+    const e = num(reg.e), c = num(reg.c);
+    const okE = Number.isInteger(e) && e >= 1 && e <= 5;
+    const okC = Number.isInteger(c) && c >= 1 && c <= 5;
+    const nota = String(reg.nota ?? "").trim().slice(0, 500);
+    if (!okE && !okC && !nota) continue;                            // registro vazio: não salva
+    const clean = {};
+    if (okE) clean.e = e;
+    if (okC) clean.c = c;
+    if (nota) clean.nota = nota;
+    out[d] = clean; total++;
+  }
+  if (total > 400) erro("Muitos check-ins: exporte e arquive os antigos para liberar espaço.");
+  return out;
+}
+
+// Revisões semanais concluídas, indexadas pela segunda-feira da semana.
+export function limpaRevisoesSemanais(v, estrito = true) {
+  const erro = (m) => { if (estrito) throw new HttpErr(400, m); };
+  if (v == null) return {};
+  if (typeof v !== "object" || Array.isArray(v)) { erro("Revisões semanais inválidas"); return {}; }
+  const out = {}; let total = 0;
+  for (const [sem, reg] of Object.entries(v)) {
+    if (!dataOk(sem) || sem > hojeBR()) continue;                   // semana futura/inválida: ignora
+    if (!reg || typeof reg !== "object" || Array.isArray(reg)) continue;
+    const feitos = Array.isArray(reg.feitos) ? reg.feitos.map((x) => String(x ?? "").trim().slice(0, 2000)).filter(Boolean).slice(0, 20) : [];
+    const ajustes = String(reg.ajustes ?? "").trim().slice(0, 2000);
+    const frase = String(reg.frase ?? "").trim().slice(0, 2000);
+    const feitoEm = dataOk(String(reg.feitoEm ?? "")) ? String(reg.feitoEm) : hojeBR();
+    if (!feitos.length && !ajustes && !frase) continue;             // revisão vazia: não salva
+    out[sem] = { feitos, ajustes, frase, feitoEm }; total++;
+  }
+  if (total > 104) erro("Muitas revisões semanais: exporte e arquive as antigas.");
   return out;
 }
 
