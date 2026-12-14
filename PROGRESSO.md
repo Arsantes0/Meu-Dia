@@ -1,6 +1,6 @@
 # PROGRESSO — Projeto Foco (Plano de fases)
 
-Formato por fase, conforme o plano do Marco A. Estado atual: **Marco A em andamento**.
+Formato por fase, conforme o plano do Marco A. Estado atual: **Marco B concluído (Fases 5–8 · Console do dia)**.
 
 ---
 
@@ -48,3 +48,39 @@ Formato por fase, conforme o plano do Marco A. Estado atual: **Marco A em andame
 - Falta: nada.
 - Decisões tomadas (revisáveis pelo usuário): metas derivadas do sistema existente — páginas = meta diária de leitura × 7 (config.leitura.dia, fallback config.pag); tarefas = regra dos 70% do Impulso (placarDoDia); pedal = meta semanal própria (km) — a espelhada segue no bloco "Metas desta semana"; foco = SEM alvo absoluto (mantém apenas o delta). Se preferir outros alvos/nomes, é ajuste pontual em `metaSinal()`.
 - Ideias para depois: faixa típica (Fase 11) consumindo o mesmo `serieSinal`; comparar valores do pulso com a medição local da Fase 1.
+
+## Fase 5 · Faixa do Dia · concluída
+- Feito: novo módulo puro `public/js/foco/faixa.js` calcula a **presença no dia** — a linha enche hora a hora, na janela fixa de 07:00 às 22:00 (15 horas-alvo), a partir dos buckets horários locais de `lib/uso.js`. A fonte foi estendida para isso: cada ação agora também incrementa um contador por hora (`hr`) no registro diário, sem qualquer telemetria externa. Render em `faixaBloco()` (main.js): saudação temporal conforme a hora de SP, data amigável, porcentagem e a linha de segmentos; mensagem calibrada por nível (vazio/conhecendo/meio/quase/cheio). CSS próprio respeitando `prefers-reduced-motion`.
+- Arquivos alterados: `public/js/lib/uso.js`, `test/uso-local.test.mjs` (caso novo), `public/js/foco/faixa.js` (novo), `public/js/foco/main.js`, `public/foco.css`, `test/foco-faixa.test.mjs` (novo), além deste registro.
+- Testes: `node --test test/foco-faixa.test.mjs` → verde (dia vazio, parcial, cheio, níveis intermediários, entradas inválidas, saudação por hora, janela exposta); `test/uso-local.test.mjs` cobre os buckets horários e a leitura retrocompatível (entradas antigas, sem `hr`, devolvem vetor zerado sem quebrar); suíte completa verde exceto as 2 falhas pré-existentes do Node 18.
+- Não verificado: aparência real no navegador (validação por código/sintaxe e funções puras).
+- Falta: nada.
+- Decisões tomadas (aprovadas pelo dono): “100%” = presença no dia (opção A) — a linha conta horas com registro dentro da janela, não tarefas nem tempo produtivo; uma hora é ativa quando há ao menos UMA ação nela; fora da janela as ações existem mas não contam para a faixa.
+- Ideias para depois: ponderar marcar a hora corrente como “em curso” (diferenciação visual) numa próxima revisão da faixa.
+
+## Fase 6 · Trilha de Hoje (somente leitura) · concluída
+- Feito: novo módulo puro `public/js/foco/trilha.js` monta a **fila única** da página a partir das mesmas fontes do painel: Tarefas vencidas/de hoje (excluindo recorrentes), Rotinas atrasadas, Revisões aguardando e Livros parados. Regra de ordem documentada: grupos fixos [Tarefa → Rotina → Revisão → Leitura]; dentro deles pela urgência do calendário. Deduplicação garantida: recorrentes aparecem só em Rotinas; nenhum item duplicado entre grupos. As duas pendências que a Fase 3 deixava visíveis foram removidas sem perder informação — os livros parados migraram para a própria fila. Bloco renderizado substitui o antigo "Para resolver agora" e mantém o título humanizado ("Para resolver agora" agora é a trilha inteira, vazia ou cheia).
+- Arquivos alterados: `public/js/foco/trilha.js` (novo), `public/js/foco/analise.js` (export `rotinaAtrasada`), `public/js/foco/main.js` (bloco + remoção do `pendenciasCard`), `test/foco-trilha.test.mjs` (novo), além deste registro.
+- Testes: `node --test test/foco-trilha.test.mjs` → verde (ordem entre grupos, ordem interna, dedupe recorrentes × comuns, rotinas nunca executadas, revisões com vários formatos de nome, contagens e estado vazio, caso dos livros parados).
+- Não verificado: aparência/leitura em telas pequenas no navegador.
+- Falta: nada.
+- Decisões tomadas: o grupo de leitura entra como último da fila exatamente para reproduzir o conteúdo do painel anterior (zero perda); itens herdam cor/href das áreas correspondentes.
+- Ideias para depois: permitir reordenar manualmente a fila quando houver mais de um grupo aberto.
+
+## Fase 7 · Ações Concluir/Adiar na trilha · concluída
+- Feito: novo módulo `public/js/foco/acoes.js` (fábrica com dependências injetáveis) leva as ações para a fila: **Concluir** e **Adiar +1 dia** em tarefas/rotinas, **Revisar ✓** e **Adiar +1 dia** em revisões; itens de leitura seguem com link "Abrir ›". Toda gravação usa as rotas reais já existentes (`/api/tarefas/concluir|restaurar|editar`, `/api/estudo/assunto`) e passa pelos ganchos de sincronização do app. Dupla execução bloqueada por chave (`ocupado`); desfazer disponível via toast (conclusão restaura o estado anterior via `/restaurar`); animação curta de saída respeita reduced-motion. A página atualiza os dados em segundo plano logo após cada ação.
+- Arquivos alterados: `public/js/foco/acoes.js` (novo), `public/js/foco/main.js` (ligação com API/toasts/retrato), `test/foco-acoes.test.mjs` (novo), `public/sw.js` (assets + v157), além deste registro.
+- Testes: `node --test test/foco-acoes.test.mjs` → verde (7 cenários: conclusão otimista + confirmação + desfazer, erro de rede com rollback, adiar tarefa, rotina pular-amanhã com regra semanal, revisar nota boa, adiar revisão, guarda anti-duplo-toque); sintaxe geral OK; `sw:check` OK.
+- Não verificado: toques reais no navegador/toque duplo físico; leitores de tela.
+- Falta: nada.
+- Decisões tomadas (aprovadas pelo dono): escopo do adiar = tarefas pontuais + revisões (o que muda são apenas os prazos: +1 dia), mantendo a unidade "tarefa concluída"/"revisão feita"; o "adiar" toca exclusivamente datas — nunca status; a confirmação final vem de reload suave (não bloqueante) para não travar a interface.
+- Ideias para depois: celebrar quando a trilha esvaziar de vez (marco simbólico).
+
+## Fase 8 · Carregamento e offline · concluída
+- Feito: esqueleto de carregamento (puro CSS — na primeira abertura mostra um esboço do painel enquanto os dados chegam); **"último retrato válido"** gravado em localStorage a cada carga bem-sucedida (`foco_retrato_v1`: payload completo das 4 fontes); abertura off-line e queda de conexão restauram imediatamente o retrato com banner discreto ("Mostrando o último retrato") e aviso por leitor de tela; atualização continua rodando em segundo plano assim que a rede responde. Corrigido o cenário de sessão sem login/expirada durante ação da trilha (aviso apropriado).
+- Arquivos alterados: `public/js/foco/main.js`, `public/foco.css`, `public/sw.js` (cache v157), além deste registro.
+- Testes: suíte completa sem novas falhas; `checar-sintaxe` OK; `sw:check` OK (179 assets).
+- Não verificado: comportamento real de cache/offline no dispositivo (requer navegador).
+- Falta: nada.
+- Decisões tomadas: retrato guardado apenas das fontes principais (tempo/estudo/tarefas/pedal), sobrescrito a cada sucesso; sem limite artificial além de uma chave; banner não fecha sozinho durante toda a sessão com retrato.
+- Ideias para depois: mostrar "atualizado às HH:MM" também no modo online, se o dono quiser.

@@ -4,6 +4,10 @@
 
 import { analisar } from "./analise.js";
 import { pulsoSinais } from "./pulso.js";
+import { montarTrilha, contarGrupos } from "./trilha.js";
+import { faixaDoDia, saudacaoParaHora, horaSP, JANELA_INI, JANELA_FIM } from "./faixa.js";
+import { criarAcoesFoco } from "./acoes.js";
+import { horasDoDia, lerLog } from "../lib/uso.js";
 import { $, h } from "../lib/dom.js";
 import { hojeBR, dias, fmt, somaDias } from "../lib/datas.js";
 import { hm, km1 } from "../lib/formato.js";
@@ -65,6 +69,7 @@ async function carregar(opcoes) {
   const btn = $("recarregar");
   const rotulo = btn ? btn.textContent : "";
   if (btn) { btn.disabled = true; btn.textContent = "Atualizando…"; }
+  if (!D.dados && !usandoRetrato) mostrarEsqueleto(); // primeira abertura: esboço do painel enquanto carrega
   const res = await Promise.allSettled(fontes.map(([k, f]) => f().then((v) => { resultado[k] = v; })));
   if (btn) { btn.disabled = false; btn.textContent = rotulo; }
   // limpa apenas as entradas das fontes tentadas agora (as demais continuam visíveis)
@@ -80,12 +85,18 @@ async function carregar(opcoes) {
   if (!resultado.tempo && !resultado.tarefas && !resultado.estudo && !resultado.pedal) {
     S.temDados = false;
     if (precisaLogin) { mostrarLogin(""); return; }
-    $("app").replaceChildren(h("p", { class: "vazio" }, "Sem dados disponíveis no momento. Tente Atualizar em instantes."));
+    if (!usandoRetrato) {
+      $("app").replaceChildren(h("p", { class: "vazio" }, "Sem dados disponíveis no momento. Tente Atualizar em instantes."));
+    } else {
+      anunciar("Não foi possível atualizar agora — continuando com o retrato salvo.");
+    }
     return;
   }
   S.logado = true;
   S.temDados = true;
   D.dados = Object.assign({}, D.dados || {}, resultado);
+  usandoRetrato = false;          // a sessão já tem dados desta conversa
+  salvarRetrato();                // Fase 8: guarda para offline/abertura seguinte
   carimboAtualizacao();
   renderizar();
   const nomesFontes = { tempo: "Tempo", estudo: "Estudo", tarefas: "Tarefas e Casa", pedal: "Pedal" };
@@ -107,6 +118,218 @@ const AREA_CLASSE = {
   "Tempo": "area-tempo", "Leitura": "area-leitura", "Estudo": "area-estudo",
   "Tarefas e Casa": "area-tarefas", "Pedal": "area-pedal", "Geral": "area-geral",
 };
+
+// ------- Fase 5 · Faixa do Dia (presença hora a hora dentro da janela do dia) -------
+function faixaBloco() {
+  const hoje = hojeBR();
+  const horas = horasDoDia({ log: lerLog(), hoje });             // buckets locais de lib/uso.js
+  const f = faixaDoDia({ horas, agora: horaSP(Date.now()) });
+  const segs = [];
+  for (let hh = JANELA_INI; hh < JANELA_FIM; hh++) {
+    const ativa = f.ativaSet.has(hh);
+    const futura = !ativa && hh > f.agora;
+    segs.push(h("div", { class: "fd-seg" + (ativa ? " fd-on" : "") + (futura ? " fd-fut" : "") }, String(hh).padStart(2, "0") + "h"));
+  }
+  const dataLinda = new Date(hoje + "T12:00:00Z").toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" });
+  return h("section", { class: "faixa-dia", "aria-label": "Faixa do Dia" },
+    h("div", { class: "fd-topo" },
+      h("b", { class: "fd-saudacao" }, saudacaoParaHora(f.agora) + ","),
+      h("span", { class: "fd-data mut" }, dataLinda),
+      h("b", { class: "fd-pct" }, f.pct + "%")),
+    h("div", { class: "fd-linha", role: "img", "aria-label": `${f.ativas} das ${f.total} horas do dia com registro (${f.pct}%).` }, ...segs),
+    h("p", { class: "fd-legenda mut" }, f.texto));
+}
+
+// ------- Fases 6–7 · Trilha de Hoje (fila única + ações inline com desfazer) -------
+const TRL_META = {
+  tarefa: ["Tarefa", "area-tarefas"], rotina: ["Rotina", "area-casa"],
+  revisao: ["Revisão", "area-estudo"], livro: ["Leitura", "area-leitura"],
+};
+
+/** Marca visual rápida no item que está saindo da fila (respeita reduced-motion via CSS). */
+function marcarSaindo(item) {
+  const el = document.querySelector('[data-chave="' + item.tipo + ":" + item.id + '"]');
+  if (!el) return;
+  el.classList.add("saindo");
+  setTimeout(() => el.classList.remove("saindo"), 400);
+}
+
+function trilhaBloco(itens, acoes) {
+  itens = itens || [];
+  const n = itens.length;
+  const linhas = itens.map((it) => {
+    const meta = TRL_META[it.tipo] || ["Item", ""];
+    const cor = meta[1];
+    const chave = it.tipo + ":" + it.id;
+    const ocupado = acoes.estaOcupado(chave);
+    const btns = [];
+    if (it.tipo === "tarefa" || it.tipo === "rotina") {
+      btns.push(h("button", { type: "button", class: "btn peq trl-btn", "aria-label": "Concluir: " + it.nome, disabled: ocupado, onclick: (ev) => { ev.preventDefault(); marcarSaindo(it); acoes.concluir(it); } }, "Concluir"));
+      btns.push(h("button", { type: "button", class: "btn sec peq trl-btn", "aria-label": "Adiar por um dia: " + it.nome, disabled: ocupado, onclick: (ev) => { ev.preventDefault(); acoes.adiar(it); } }, "Adiar"));
+    } else if (it.tipo === "revisao") {
+      btns.push(h("button", { type: "button", class: "btn peq trl-btn", "aria-label": "Marcar revisão como feita: " + it.nome, disabled: ocupado, onclick: (ev) => { ev.preventDefault(); acoes.marcarRevisto(it); } }, "Revisar ✓"));
+      btns.push(h("button", { type: "button", class: "btn sec peq trl-btn", "aria-label": "Adiar revisão por um dia: " + it.nome, disabled: ocupado, onclick: (ev) => { ev.preventDefault(); acoes.adiarRevisao(it); } }, "Adiar"));
+    } else {
+      btns.push(h("a", { class: "btn sec peq trl-link", href: it.href }, "Abrir ›"));
+    }
+    return h("li", { class: "trl-item " + cor, "data-chave": chave },
+      h("span", { class: "trl-badge " + cor }, meta[0]),
+      h("span", { class: "trl-txt" }, h("b", {}, it.nome), " ", h("span", { class: "mut" }, "(" + it.det + ")")),
+      h("span", { class: "trl-acoes" }, ...btns));
+  });
+  const grupos = contarGrupos(itens);
+  const resumoGrupos = ["tarefa", "rotina", "revisao", "livro"]
+    .filter((k) => grupos[k] > 0).map((k) => grupos[k] + " " + ({ tarefa: "tarefa(s)", rotina: "rotina(s)", revisao: "revisão(ões)", livro: "leitura(s)" })[k]);
+  return h("div", { class: "card foco-col trilha-card" },
+    h("h2", { class: "u-mt0" }, "Para resolver agora"),
+    n
+      ? h("p", { class: "mut" }, resumoGrupos.join(" · ") + ". Um passo de cada vez.")
+      : h("p", { class: "mut" }, "Nada pendente na frente — você está em dia."),
+    n ? h("ul", { class: "trilha" }, ...linhas)
+      : h("div", { class: "card-links" },
+        h("a", { href: "/tarefas" }, "Abrir Tarefas"),
+        h("a", { href: "/casa" }, "Casa"),
+        h("a", { href: "/estudo" }, "Estudar"),
+        h("a", { href: "/leitura" }, "Ler"))
+  );
+}
+
+// ------- Toasts de ação (com Desfazer) -------
+function garantirToasts() {
+  let el = document.getElementById("foco-toasts");
+  if (!el) {
+    el = h("div", { id: "foco-toasts", class: "toasts", role: "status", "aria-live": "polite" });
+    document.body.append(el);
+  }
+  return el;
+}
+
+function mostrarToast(msg, acao) {
+  const fechar = () => {
+    box.classList.add("saindo");
+    clearTimeout(box._t);
+    setTimeout(() => { try { box.remove(); } catch {} }, 240);
+  };
+  const box = h("div", { class: "toast" }, h("span", {}, msg));
+  if (acao && typeof acao.onClick === "function") {
+    box.append(h("button", { type: "button", class: "toast-desfazer", onclick: () => { acao.onClick(); fechar(); } }, acao.texto || "Desfazer"));
+  }
+  box._t = setTimeout(fechar, 5600);
+  garantirToasts().append(box);
+}
+
+/** Esboço do painel para a primeira abertura (sem dados na memória): puro CSS, sem dados inventados. */
+function mostrarEsqueleto() {
+  const app = $("app");
+  if (!app || app.childElementCount) return;
+  const sk = (classe) => h("div", { class: "sk " + classe });
+  app.replaceChildren(
+    h("section", { class: "sk-faixa" }, sk("sk-ln")),
+    h("div", { class: "sk-card" }, sk("sk-tit"), sk("sk-ln"), sk("sk-ln")),
+    h("div", { class: "sk-card" }, sk("sk-tit"), sk("sk-ln"), sk("sk-ln"), sk("sk-ln"))
+  );
+}
+
+// ------- Fase 8 · último retrato válido (offline/fast-start) -------
+const K_RETRATO = "foco_retrato_v1";
+let usandoRetrato = false;
+
+function salvarRetrato() {
+  try {
+    const d = D.dados || {};
+    const payload = { ts: Date.now(), fontes: { tempo: d.tempo || null, estudo: d.estudo || null, tarefas: d.tarefas || null, pedal: d.pedal || null } };
+    localStorage.setItem(K_RETRATO, JSON.stringify(payload));
+  } catch { /* cota cheia: sem retrato desta vez */ }
+}
+
+function lerRetratoPayload() {
+  try {
+    const v = JSON.parse(localStorage.getItem(K_RETRATO) || "null");
+    return v && v.fontes ? v : null;
+  } catch { return null; }
+}
+
+function iniciarComRetrato() {
+  const p = lerRetratoPayload();
+  if (!p) return;
+  D.dados = Object.assign({}, D.dados || {}, p.fontes);
+  usandoRetrato = true;
+  S.logado = true;
+  S.temDados = true;
+  renderizar();                       // já mostra enquanto a rede responde
+}
+
+function bannerRetrato() {
+  if (!usandoRetrato) return null;
+  const p = lerRetratoPayload();
+  const t = p && p.ts ? new Date(p.ts).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "de antes";
+  return h("div", { class: "card aviso-card" },
+    h("h2", { class: "u-mt0" }, "Mostrando o último retrato"),
+    h("p", { class: "mut" }, "Salvo às " + t + " · os dados podem estar desatualizados até a atualização terminar."));
+}
+
+// ------- Ações da trilha: ligação com a API e atualização em segundo plano -------
+async function focoFetch(url, corpo, metodo) {
+  const ct = new AbortController();
+  const timer = setTimeout(() => ct.abort(), 9000);
+  let r;
+  try {
+    r = await fetch(url, {
+      method: metodo || (corpo ? "POST" : "GET"),
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: corpo ? JSON.stringify(corpo) : undefined,
+      signal: ct.signal,
+    });
+  } catch (e) {
+    avisaSync(e && e.name === "AbortError" ? "servidor" : "rede");
+    throw e;
+  } finally { clearTimeout(timer); }
+  if (r.status === 401 || r.status === 403) { precisaLogin = true; avisaSync("sessao"); throw new Error("Sessão expirada."); }
+  if (!r.ok) { avisaSync("servidor"); throw new Error("HTTP " + r.status); }
+  avisaSync("ok");
+  return r.json();
+}
+
+const chamarFoco = (caminho, corpo, metodo) =>
+  focoFetch(/^\/api\//.test(caminho) ? caminho : "/api/tarefas" + caminho, corpo, metodo);
+
+function patchTarefa(id, changes, pedirSnap) {
+  const lista = (D.dados && D.dados.tarefas && D.dados.tarefas.tarefas) || [];
+  const t = lista.find((x) => String(x.id) === String(id));
+  if (!t) return pedirSnap ? { antes: null } : undefined;
+  const antes = { status: t.status, ultima: t.ultima, venc: t.venc };
+  Object.assign(t, changes);
+  return pedirSnap ? { antes } : undefined;
+}
+
+function patchRevisao(id, changes, pedirSnap) {
+  const lista = (D.dados && D.dados.estudo && D.dados.estudo.assuntos) || [];
+  const a = lista.find((x) => String(x.id) === String(id));
+  if (!a) return pedirSnap ? { antes: null } : undefined;
+  const antes = { prox: a.prox };
+  Object.assign(a, changes);
+  return pedirSnap ? { antes } : undefined;
+}
+
+let _confTimer = null; // confirmação final em segundo plano (uma por vez)
+function agendarConfirmacao() {
+  if (_confTimer) clearTimeout(_confTimer);
+  _confTimer = setTimeout(() => {
+    _confTimer = null;
+    if (typeof document !== "undefined" && !document.hidden) carregar({ fresco: true });
+  }, 2500);
+}
+
+const acoesTrilha = criarAcoesFoco({
+  getHoje: () => hojeBR(),
+  chamar: chamarFoco,
+  patchTarefa,
+  patchRevisao,
+  obterTarefa: (id) => ((D.dados && D.dados.tarefas && D.dados.tarefas.tarefas) || []).find((t) => String(t.id) === String(id)) || null,
+  aposAcao: () => { renderizar(); agendarConfirmacao(); },
+  toast: mostrarToast,
+});
 
 // ------- composição dos cards (foco primeiro, evidências depois) -------
 function proxPassosCard(r) {
@@ -319,25 +542,6 @@ function piorAtrasoCard(p) {
     h("a", { class: "fp-link", href: p.href }, p.cta + " ›"));
 }
 
-function pendenciasCard(pd) {
-  pd = pd || {};
-  const grupos = [
-    { nome: "Tarefas e Casa", itens: pd.tarefas || [], cor: "area-tarefas" },
-    { nome: "Revisões de estudo", itens: pd.revisoes || [], cor: "area-estudo" },
-    { nome: "Rotinas fora do prazo", itens: pd.rotinas || [], cor: "area-casa" },
-    { nome: "Livros parados", itens: pd.livros || [], cor: "area-leitura" },
-  ];
-  const blocos = grupos.filter((g) => g.itens.length).map((g) => h("div", { class: "pend-grupo" },
-    h("h3", { class: "pend-titulo " + g.cor }, g.nome + " (" + g.itens.length + ")"),
-    h("ul", { class: "pend-lista" }, ...g.itens.map((it) =>
-      h("li", {}, h("a", { href: it.href }, it.nome), " ", h("span", { class: "mut pend-det" }, "(" + it.det + ")"))))));
-  if (!blocos.length) return null;
-  return h("div", { class: "card foco-col" },
-    h("h2", { class: "u-mt0" }, "Para resolver agora"),
-    h("p", { class: "mut" }, "Os itens concretos que estão esperando ação agora."),
-    ...blocos);
-}
-
 function barraMeta(pct) {
   if (pct === null || pct === undefined) return null;
   const p = Math.min(100, Math.max(0, Math.round(pct)));
@@ -455,7 +659,7 @@ function textoDiagnostico(r) {
     });
     L.push("");
   }
-  L.push("## Números por área", "");
+  L.push("## Cada área, em números", "");
   (numerosPorArea(r.metricas || {}) || []).forEach(([nome, txt]) => L.push("- " + nome + ": " + txt));
   L.push("", "---", "Dados brutos completos disponíveis na página Dados (exportação .zip/.md).");
   return L.join("\n");
@@ -576,17 +780,20 @@ function renderPainel(r) {
   const cards = [];
   const av = avisoCard();
   if (av) cards.push(av);
+  const rb = bannerRetrato();
+  if (rb) cards.push(rb);
+  // Console do dia: a Faixa abre o painel (Fase 5), seguida dos sinais vitais.
+  cards.push(faixaBloco());
   if (r.pior) cards.push(piorAtrasoCard(r.pior));
-  // Topo: o pulso do dia vem primeiro — KPIs, os 4 sinais vitais e o resumo em linguagem simples.
   cards.push(heroCard(r.visuais));
   cards.push(pulsoBloco(pulsoSinais(D.dados, hojeBR())));
   cards.push(resumoBloco(r));
+  // Trilha de Hoje: a fila única do dia, já com ações inline (Fases 6–7).
+  cards.push(trilhaBloco(montarTrilha(D.dados, hojeBR()), acoesTrilha));
   const risco = emRiscoCard(r);
   if (risco) cards.push(risco);
-  // Em seguida, o que dá para fazer agora: próximos passos e itens em aberto.
+  // Em seguida, o que dá para fazer adiante: próximos passos planejados.
   cards.push(proxPassosCard(r));
-  const pend = pendenciasCard(r.pendencias);
-  if (pend) cards.push(pend);
   // Ritmo e evidências: metas, comparação semanal e sinais.
   cards.push(metasCard(r.visuais, r.metricas, r.extras));
   const tend = tendenciaCard(r.serieSemanal);
@@ -640,4 +847,10 @@ setInterval(() => {
 
 // ===== Boot =====
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
-carregar({ fresco: true }); // primeira carga pede dados frescos ao servidor
+iniciarComRetrato();          // Fase 8: mostra o último retrato válido enquanto a rede responde
+carregar({ fresco: true });   // primeira carga pede dados frescos ao servidor
+window.addEventListener("offline", () => {
+  if (usandoRetrato || !lerRetratoPayload()) return;
+  iniciarComRetrato();
+  anunciar("Sem conexão — mostrando o último retrato salvo.");
+});

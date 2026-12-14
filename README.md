@@ -91,6 +91,10 @@ e ações sugeridas para hoje, esta semana e este mês. Cada área mostra seus n
 (`public/js/foco/analise.js`, com os cálculos do Pulso em `public/js/foco/pulso.js`) é conservador: só afirma o que os dados suportam e avisa quando faltam dados. Consome apenas os GETs
 existentes (`/api/tudo`, `/api/estudo`, `/api/tarefas/dados`, `/api/pedal`); nada é gravado daqui e nenhuma base nova é necessária.
 
+O topo da página é um **console do dia**: a **Faixa do Dia** mede a presença hora a hora (07h–22h, no próprio aparelho) e a **Trilha de Hoje**
+reúne numa fila única as tarefas, rotinas, revisões e leituras esperando ação — já com botões de concluir/adiar/revisar na própria linha
+(executados aqui mesmo, pelas mesmas rotas das páginas originais). As gravações ficam visíveis imediatamente.
+
 ## Sugestões (Tarefas → aba Sugestões)
 
 Uma aba para anotar **melhorias que você quer fazer no site** ("corrigir X", "adicionar Y"). Cada sugestão fica salva na sua conta, dentro da configuração geral (`__config__` no Notion), com status (ativa/concluída) e data. As **ativas** podem ser exportadas de uma vez em Markdown ou copiadas para colar direto na conversa com a IA. Limites confortáveis: ~2 mil caracteres por sugestão e até 300 itens — quando a lista crescer demais, exporte e apague as que já foram implementadas.
@@ -175,7 +179,8 @@ public/js/
 
 Cada página acrescenta o que é só dela: `estudo/revisao.js` (regra das revisões espaçadas, sem DOM), `leitura/plano.js`
 (plano de leitura), `tarefas/ordem.js` (ordem do Meu dia e trilha "Minha rotina"; colunas Número "Ordem do dia" e "Ordem da rotina" no Notion), `tempo/metas.js` (regras das metas e sequências),
-`tempo/comparacao.js` (semana × semana, mês × mês) e `tempo/cronometro.js`; `pedal/dados.js` (totais, semanas e sequências do Pedal); `foco/analise.js` (motor de sinais e sugestões do Foco) e `foco/pulso.js` (cálculos dos 4 sinais vitais do Pulso).
+`tempo/comparacao.js` (semana × semana, mês × mês) e `tempo/cronometro.js`; `pedal/dados.js` (totais, semanas e sequências do Pedal); `foco/analise.js` (motor de sinais e sugestões do Foco), `foco/pulso.js` (cálculos dos 4 sinais vitais do Pulso),
+`foco/faixa.js` (presença hora a hora da Faixa do Dia), `foco/trilha.js` (fila única da Trilha de Hoje) e `foco/acoes.js` (ações concluir/adiar/revisar na trilha).
 
 Regras que valem para todas: os módulos importam `D` e `S` e os alteram por propriedade (`S.aba = "livros"`), e quem precisa
 redesenhar chama `renderizar()` (de `estado.js`), que chama o `render()` registrado pelo `main.js`; assim as ações não importam a tela.

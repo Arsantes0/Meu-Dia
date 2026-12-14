@@ -3,7 +3,7 @@
 // os instantâneos usam offsets explícitos (-03:00 = horário de Brasília).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dataDe, hojeSP, registrarAcao, lerLog, ehDiaAtivo, minutosAtePrimeiraAcao, sequenciaAtiva, resumoUso } from "../public/js/lib/uso.js";
+import { dataDe, hojeSP, registrarAcao, lerLog, ehDiaAtivo, minutosAtePrimeiraAcao, sequenciaAtiva, resumoUso, horasDoDia } from "../public/js/lib/uso.js";
 import { somaDias } from "../public/js/lib/datas.js";
 
 // stub mínimo de localStorage (mesmo padrão usado em impulso.test.mjs)
@@ -128,4 +128,27 @@ test("resumoUso: contagens, percentual e mediana sobre a janela pedida", () => {
   assert.equal(vazio.registrados, 0);
   assert.equal(vazio.ativos, 0);
   assert.equal(vazio.medianaMinutosAtePrimeira, null);
+});
+
+test("buckets horários (hr): conta ações por hora de SP e alimenta a Faixa do Dia", () => {
+  limparLS();
+  const D0 = "2026-12-14"; // dia fixo para não depender do relógio
+  const mk = (hhmm) => new Date(D0 + "T" + hhmm + ":00-03:00").getTime();
+  registrarAcao(mk("08:10")); // hora 8 → 1
+  registrarAcao(mk("08:50")); // hora 8 → 2
+  registrarAcao(mk("10:05")); // hora 10 → 1
+  registrarAcao(mk("23:30")); // hora 23 → 1 (fora da janela-alvo da faixa, mas registrada)
+  const log = lerLog();
+  assert.equal(log[D0].n, 4);
+  assert.equal(log[D0].hr["8"], 2);
+  assert.equal(log[D0].hr["10"], 1);
+  assert.equal(log[D0].hr["23"], 1);
+  const hrs = horasDoDia({ log, hoje: D0 });
+  assert.equal(hrs[8], 2);
+  assert.equal(hrs[10], 1);
+  assert.equal(hrs[23], 1);
+  assert.equal(hrs[7], 0);
+  // entradas antigas, sem hr, devolvem vetor zerado silenciosamente
+  const legado = { "2026-12-13": { pri: "2026-12-13T08:00:00-03:00", ult: "2026-12-13T08:00:00-03:00", n: 1 } };
+  assert.deepEqual(horasDoDia({ log: legado, hoje: "2026-12-13" }), Array(24).fill(0));
 });

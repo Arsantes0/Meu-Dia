@@ -2,6 +2,16 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V130 · Projeto Foco — Marco B: Console do dia (14/12/2026)
+
+- **Fase 5 · Faixa do Dia:** a página abre com uma faixa de presença hora a hora (**07h às 22h**, 15 horas-alvo), calculada pela medição local do aparelho (`lib/uso.js`, que agora também conta ações por hora) — saudação temporal, data e porcentagem. “100%” = **presença no dia** (decisão do dono), sem telemetria externa. Testes em `test/foco-faixa.test.mjs` e novo caso em `test/uso-local.test.mjs`.
+- **Fase 6 · Trilha de Hoje (fila única):** novo `public/js/foco/trilha.js` monta a fila Tarefas → Rotinas → Revisões → Leitura, ordenada pela urgência do calendário, com deduplicação entre itens comuns e recorrentes. O painel antigo foi removido **sem perder informação**: os livros parados passaram a integrar a própria fila; título único "Para resolver agora".
+- **Fase 7 · Ações na trilha:** concluir/adiar (tarefas e rotinas) e revisar/adiar (revisões) direto na fila, pelas rotas reais das áreas, com guarda contra duplo toque, desfazer via aviso e animação curta respeitando `prefers-reduced-motion`; confirmação dos dados roda em segundo plano. Escopo aprovado pelo dono: adiar vale para tarefas + revisões de estudo (+1 dia no prazo). Novo módulo `public/js/foco/acoes.js` + testes `test/foco-acoes.test.mjs`.
+- **Fase 8 · Carregamento e offline:** esqueleto de carregamento na primeira abertura, **"último retrato válido"** salvo a cada atualização bem-sucedida e restaurado instantaneamente sem conexão (com banner discreto e aviso acessível); sessão expirada avisada durante ações da trilha.
+- Testes novos: `foco-faixa`, `foco-trilha`, `foco-acoes` (todos verdes) + caso horário em `uso-local`. Suíte completa neste ambiente: verde exceto as 2 falhas pré-existentes causadas pelo Node 18 da sessão (`ordem-core`, `v123`).
+- Arquivos alterados: `public/js/lib/uso.js`, `public/js/foco/faixa.js` (novo), `public/js/foco/trilha.js` (novo), `public/js/foco/acoes.js` (novo), `public/js/foco/analise.js`, `public/js/foco/main.js`, `public/foco.css`, `public/sw.js` (assets + cache **v157**), `test/foco-faixa.test.mjs` (novo), `test/foco-trilha.test.mjs` (novo), `test/foco-acoes.test.mjs` (novo), `test/uso-local.test.mjs`, `PROGRESSO.md`, `CHANGELOG.md`, `README.md`.
+- Service Worker **v157** (179 assets pré-cacheados).
+
 ### V129 · Projeto Foco — Marco A: base do Pulso (14/12/2026)
 
 - **Fase 0 — Mapa do código:** criados `MAPA.md` (de onde vem cada dado, como se conclui/adiar um item e o que reusar) e `PROGRESSO.md` (registro fase a fase), conforme o plano dos marcos.

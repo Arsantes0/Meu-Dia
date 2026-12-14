@@ -10,7 +10,7 @@ Sem build, sem dependências externas: páginas HTML + módulos ES (`public/js/<
 
 ## 2. De onde vem cada dado consumido pela Foco
 
-A página Foco **só lê** (`GET`s; nada grava além de chaves locais de preferência/diagnóstico). Fontes carregadas em `public/js/foco/main.js` → função `carregar()`:
+A página Foco **lê tudo** (`GET`s) e, desde o Marco B, também **grava pelas ações da Trilha de Hoje** (usando as rotas reais das páginas originais); preferências e diagnóstico ficam em chaves locais. Fontes carregadas em `public/js/foco/main.js` → função `carregar()`:
 
 | Área | Rota | Formato usado pelo motor |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Retorno completo de `analisar(dados, hoje)`: `{ hoje, forcas, atencao, focoDia, 
 
 1. `carregar({ fresco })` busca as 4 fontes → guarda em `D` (módulo) → `aplicarDados()`.
 2. `analisar(D..., hojeBR())` produz o resultado R.
-3. Composição dos cards **após o Marco A** (ordem vigente): avisos de fonte (`avisoCard`) → pior do dia (`piorAtrasoCard`) → KPIs do hero (`heroCard`) → **Pulso — 4 sinais vitais (`pulsoBloco`, dados de `pulsoSinais()`)** → resumo (`resumoBloco`) → sequências em risco (`emRiscoCard`) → próximos passos (`proxPassosCard`) → “Para resolver agora” (`pendenciasCard`) → “Metas desta semana” (`metasCard`) → tendência semanal (`tendenciaCard`) → pontos fortes/atenção → recolhível “Números e sequências” (`numerosCard` + `streaksCard`) → diagnóstico IA (`diagnosticoCard`).
+3. Composição dos cards **após o Marco B** (ordem vigente): avisos de fonte (`avisoCard`) → retrato offline (`bannerRetrato`) → **Faixa do Dia (`faixaBloco`)** → pior do dia (`piorAtrasoCard`) → KPIs do hero (`heroCard`) → **Pulso — 4 sinais vitais (`pulsoBloco`, dados de `pulsoSinais()`)** → resumo (`resumoBloco`) → **Trilha de Hoje (`trilhaBloco`, com concluir/adiar/revisar inline)** → sequências em risco (`emRiscoCard`) → próximos passos (`proxPassosCard`) → “Metas desta semana” (`metasCard`) → tendência semanal (`tendenciaCard`) → pontos fortes/atenção → recolhível “Números e sequências” (`numerosCard` + `streaksCard`) → diagnóstico IA (`diagnosticoCard`). O antigo `pendenciasCard` foi removido — seus itens migraram para a fila única da trilha.
 4. Atualizações: botão manual, volta da aba (`visibilitychange`), retomada de página (`pageshow`), intervalo de 60 s — sempre respeitando `_carregando` (sem sobreposição).
 5. Persistência local apenas de conveniência: `foco_ult_atualizacao` (carimbo), `foco_det_*` (detalhes colapsáveis). Nada de dado sensível.
 
@@ -109,10 +109,13 @@ Comando: `node --test test/*.mjs` — executado neste ambiente com Node 18.4 (li
 - **Fase 9:** folgas por sequência/período.
 - **Fase 12:** onde o check-in é guardado e se entra no backup.
 
-## 10. Módulos novos nesta entrega (Marco A)
+## 10. Módulos novos nesta entrega (Marco A · ampliada no Marco B)
 
 | Módulo | Papel | Onde pluga |
 | --- | --- | --- |
-| `public/js/lib/uso.js` | Medição LOCAL de uso (dias ativos até 22h, minutos até a 1ª ação, sequência atual, resumo de janela). localStorage fail-safe, retenção ~120d | Hooks em `lib/api.js` (gravações bem-sucedidas) e `lib/fila-sync.js` (fila offline). Nenhum uso na tela ainda |
+| `public/js/lib/uso.js` | Medição LOCAL de uso (dias ativos até 22h, minutos até a 1ª ação, sequência atual, resumo de janela; desde o Marco B também **buckets por hora**). localStorage fail-safe, retenção ~120d | Hooks em `lib/api.js` (gravações bem-sucedidas) e `lib/fila-sync.js` (fila offline). Alimenta a Faixa do Dia via `foco/faixa.js` |
 | `public/js/foco/pulso.js` | Motor puro dos 4 sinais vitais: `serieSinal`, `resumoSinal`, `metaSinal`, `pulsoSinais` | Importado por `foco/main.js` → bloco `pulsoBloco()` (abaixo do hero) |
+| `public/js/foco/faixa.js` (Marco B) | Motor puro da presença no dia: `faixaDoDia` (07h–22h, hora a hora), saudação e níveis | `foco/main.js` → `faixaBloco()` no topo do painel |
+| `public/js/foco/trilha.js` (Marco B) | Monta a fila única Tarefas → Rotinas → Revisões → Leitura (`montarTrilha`, `contarGrupos`) com deduplicação | `foco/main.js` → `trilhaBloco()` |
+| `public/js/foco/acoes.js` (Marco B) | Fábrica das ações da trilha: concluir/desfazer/adiar/revisar, com guarda anti-duplo-toque | `foco/main.js` passa API, toast e callbacks; gravam pelas rotas reais das áreas |
 | `graficos-mini.js` (estendido) | Sparkline aceita `opts.label/desc` → SVG acessível (`role="img"` + `<title>`/`<desc>`); `kpiLinha` ganhou `trendOpts` | Chamada pelo `pulsoBloco`; usos antigos seguem idênticos |

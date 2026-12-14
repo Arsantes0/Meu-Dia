@@ -51,6 +51,7 @@ function gravarLog(log) {
  * Marca uma ação do usuário (uma gravação bem-sucedida, por exemplo).
  * Idempotente por dia: mantém a PRIMEIRA ação (hora da abertura efetiva do dia),
  * atualiza a última e incrementa o contador de eventos. Devolve a entrada do dia.
+ * O bucket horário (`hr`) alimenta a Faixa do Dia (Fase 5) — presença hora a hora, local só.
  */
 export function registrarAcao(tsMs) {
   const ts = Number.isFinite(Number(tsMs)) ? Number(tsMs) : Date.now();
@@ -61,6 +62,9 @@ export function registrarAcao(tsMs) {
   if (!dia.pri) dia.pri = iso;                 // primeira ação do dia — o marcador que interessa
   dia.ult = iso;
   dia.n = (Number(dia.n) || 0) + 1;
+  const hr = Math.max(0, Math.min(23, new Date(ts + OFFSET_SP_MS).getUTCHours())); // hora em SP
+  dia.hr = Object.assign({}, dia.hr || {});
+  dia.hr[String(hr)] = (Number(dia.hr[String(hr)]) || 0) + 1;
   log[data] = dia;
   gravarLog(log);                              // inclui a poda automática do histórico antigo
   return log[data];
@@ -122,4 +126,18 @@ export function resumoUso({ log = {}, hoje = hojeSP(), janela = 14 } = {}) {
       ? (() => { const s = [...tempos].sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); })()
       : null,
   };
+}
+
+/** Contagem de ações POR HORA (relógio de SP) de um dia — vetor de 24 posições, índice = hora.
+ *  Alimentava a Faixa do Dia; tolerante a entradas antigas sem `hr` (devolve zeros). */
+export function horasDoDia({ log = {}, hoje = hojeSP() } = {}) {
+  const e = log[hoje];
+  const out = Array(24).fill(0);
+  if (e && e.hr && typeof e.hr === "object") {
+    for (const [h, c] of Object.entries(e.hr)) {
+      const hi = Number(h);
+      if (Number.isInteger(hi) && hi >= 0 && hi < 24 && Number.isFinite(c)) out[hi] = Number(c);
+    }
+  }
+  return out;
 }

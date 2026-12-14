@@ -110,7 +110,7 @@ function metricasEstudo(dados, hoje) {
 }
 
 // Atraso segue o vencimento (uma manutenção mensal feita há 10 dias está em dia); sem data, usa o ciclo
-const rotinaAtrasada = (t, hoje) => (t.venc ? t.venc < hoje : !t.ultima || dias(t.ultima, hoje) > (t.ciclo || 7));
+export const rotinaAtrasada = (t, hoje) => (t.venc ? t.venc < hoje : !t.ultima || dias(t.ultima, hoje) > (t.ciclo || 7));
 
 function metricasTarefas(dados) {
   const ta = (dados.tarefas && dados.tarefas.tarefas) || [];
