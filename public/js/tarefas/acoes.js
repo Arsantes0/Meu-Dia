@@ -7,7 +7,7 @@ import { fmt, somaDias } from "../lib/datas.js";
 import { proximaDe } from "../lib/repeticao.js";
 import { mostrarErro } from "../lib/erro.js";
 import { celebrar, desfazerRegistro, registrarConclusao } from "./abas/impulso.js";
-import { registrar } from "../lib/impulso.js";
+import { marcarExtra, registrar } from "../lib/impulso.js";
 
 export async function concluir(id) {
   const t = porId(id); if (!t || t.pend) return;
@@ -16,12 +16,14 @@ export async function concluir(id) {
   const baseRep = t.venc && t.venc > D.hoje ? t.venc : D.hoje; // por dia da semana: conta do vencimento se foi feita antes da hora
   const previsto = t.repete ? { ultima: D.hoje, venc: proximaDe(t, baseRep), status: "A fazer" }
     : t.ciclo > 0 ? { ultima: D.hoje, venc: somaDias(D.hoje, t.ciclo), status: "A fazer" } : { ultima: D.hoje, status: "Feito" };
+  const extra = !(t.venc && t.venc <= D.hoje); // adiantada ou sem data: não entra na meta dos 70%
+  marcarExtra(D.hoje, id, extra);
   inicioGravacao(); troca(id, { ...t, ...previsto, pend: true }); registrarConclusao(); renderizar(); celebrar();
   try {
     const r = await chamar(R + "/concluir", { id });
     anterior.set(id, r.anterior); troca(id, r.tarefa); window.registrarMarco?.("tarefas");
     anunciar(r.tarefa.status === "Feito" ? `Concluída: ${t.nome}` : `Concluída: ${t.nome} — volta ${r.tarefa.venc ? fmt(r.tarefa.venc) : "em breve"}`);
-  } catch (e) { troca(id, t); desfazerRegistro(); falhaGravacao(`concluir "${t.nome}"`, e); }
+  } catch (e) { troca(id, t); marcarExtra(D.hoje, id, false); desfazerRegistro(); falhaGravacao(`concluir "${t.nome}"`, e); }
   finally { fimGravacao(); }
 }
 export async function desfazer(id) {

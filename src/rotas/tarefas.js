@@ -3,6 +3,7 @@ import { PRIORIDADES, PT, STATUS_T } from "../colunas.js";
 import { comCache, dsDe, notion, paginaDe } from "../notion.js";
 import { cicloDeRegra, normalizaRegra, proximaDe } from "../../public/js/lib/repeticao.js";
 import { HttpErr, ID_RE, corpo, dataOk, hojeBR, json, limpa, semTracos, somaDias, txt } from "../util.js";
+import { PLX, gravarPlacar, lerPlacar } from "../placar.js";
 
 const dsTarefas = (env) => (env.DS_TAREFAS ? env.DS_TAREFAS : dsDe(env, env.DB_TAREFAS));
 
@@ -10,7 +11,8 @@ async function consultaTarefas(env) {
   const out = [], ds = await dsTarefas(env);
   let cursor;
   do {
-    const body = { page_size: 100 };
+    // A linha "__placar__" não é tarefa: fica fora da lista que alimenta o app
+    const body = { page_size: 100, filter: { property: PT.nome, title: { does_not_contain: PLX } } };
     if (cursor) body.start_cursor = cursor;
     const r = await notion(env, `/data_sources/${ds}/query`, "POST", body);
     out.push(...r.results);
@@ -94,6 +96,15 @@ export async function rotasTarefas(c) {
         colunas[nome] = v.type + (op ? " [" + op + "]" : "");
       }
       return json({ colunas });
+    }
+
+    // Placar diário (meta dos 70%): fica na linha especial "__placar__" desta base.
+    // GET devolve { placar: { v, desde, dias } | null }; POST grava o placar enviado pelo aparelho.
+    if (req.method === "GET" && sub === "/placar") {
+      return json({ placar: await lerPlacar(env) });
+    }
+    if (req.method === "POST" && sub === "/placar") {
+      return json(await gravarPlacar(env, await corpo(req)));
     }
 
     // Concluir: recorrente => Última conclusão = hoje e Vencimento = hoje + Ciclo; única => Feito

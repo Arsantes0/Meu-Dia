@@ -1,35 +1,28 @@
 // Painel de impulso (topo de Todas e Meu dia) e comemoração ao concluir.
 // Mostra o que move a ação: sequência (e o risco de perdê-la), quanto falta hoje e como a semana
 // está contra a semana passada. A conta fica em lib/impulso.js; aqui só o desenho.
-import { feitaHoje, noMeuDia } from "../dados.js";
-import { D, S } from "../estado.js";
+import { D } from "../estado.js";
 import { h } from "../../lib/dom.js";
+import { agendarEnvioPlacar } from "../sync.js";
 import {
-  desregistrar, fraseComparacao, gravarRecorde, lerLog, lerRecorde, melhorSequencia, mensagemConclusao,
+  META_PCT, anotarDia, desregistrar, estadoDias, faltamParaMeta, fraseComparacao, gravarRecorde, lerLog, lerRecorde, melhorSequencia, mensagemConclusao,
   mensagemPainel, minutosAteFimDoDia, porDia, registrar, rotuloRestante, semana, sequencia,
 } from "../../lib/impulso.js";
 
 const INICIAIS = ["S", "T", "Q", "Q", "S", "S", "D"];
 const NOMES = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
 
-// "Hoje" como a tela mostra: Meu dia (as do dia) ou Todas (vencem hoje + feitas hoje).
-function placar() {
-  if (S.aba === "dia") {
-    const doDia = D.tarefas.filter(noMeuDia);
-    return { feitas: doDia.filter((t) => feitaHoje(t) || t.status === "Feito").length, total: doDia.length };
-  }
-  const feitas = D.tarefas.filter(feitaHoje).length;
-  const hoje = D.tarefas.filter((t) => t.status !== "Feito" && !feitaHoje(t) && t.venc === D.hoje).length;
-  return { feitas, total: hoje + feitas };
-}
-
 function contexto() {
   const m = porDia(D.tarefas, lerLog());
-  const seq = sequencia(m, D.hoje);
-  const melhor = Math.max(lerRecorde(), melhorSequencia(m));
+  const { dias, desde, feitas, total } = anotarDia(D.tarefas, D.hoje);
+  const estados = estadoDias(m, dias, desde, D.hoje);
+  const seq = sequencia(estados, D.hoje);
+  const melhor = Math.max(lerRecorde(), melhorSequencia(estados));
   if (melhor > lerRecorde()) gravarRecorde(melhor);
-  return { m, seq, melhor, sem: semana(m, D.hoje), ...placar() };
+  return { seq, melhor, sem: semana(m, D.hoje), feitas, total };
 }
+// Chamado a cada redesenho (em qualquer aba) para o placar do dia nunca ficar desatualizado.
+export const atualizarPlacar = () => { anotarDia(D.tarefas, D.hoje); agendarEnvioPlacar(); };
 
 function barrasSemana(sem) {
   const topo = Math.max(1, ...sem.dias.map((d) => Math.max(d.n, d.ant)));
@@ -47,10 +40,11 @@ export function painelImpulso() {
   const { seq, sem } = c;
   const restante = rotuloRestante(minutosAteFimDoDia());
   const estado = seq.feitoHoje ? "ok" : seq.emRisco ? "risco" : "zero";
-  const chip = seq.feitoHoje ? "✓ Garantida hoje" : seq.emRisco ? `Em risco · faltam ${restante}` : "Comece hoje";
+  const chip = seq.feitoHoje ? "✓ Garantida hoje" : c.total === 0 ? "Dia livre" : seq.emRisco ? `Em risco · faltam ${restante}` : "Comece hoje";
+  const faltam = faltamParaMeta(c.feitas, c.total);
   const tendencia = sem.delta > 0 ? "sobe" : sem.delta < 0 ? "desce" : "igual";
   const deltaTxt = sem.delta > 0 ? "+" + sem.delta : sem.delta < 0 ? "−" + Math.abs(sem.delta) : "=";
-  const pct = c.total > 0 ? Math.min(100, Math.round((c.feitas / c.total) * 100)) : 0;
+  const pct = c.total > 0 ? Math.min(100, Math.floor((c.feitas / c.total) * 100)) : 0;
   return h("section", { class: "imp cnt imp-" + estado, "aria-label": "Seu impulso" },
     h("div", { class: "imp-topo" },
       h("div", { class: "imp-seq" },
@@ -60,8 +54,8 @@ export function painelImpulso() {
       h("span", { class: "imp-chip" }, chip)),
     h("p", { class: "imp-msg" }, mensagemPainel({ seq, feitas: c.feitas, total: c.total, restante })),
     c.total > 0 ? h("div", { class: "imp-hoje" },
-      h("div", { class: "imp-hoje-txt" }, h("b", {}, `${c.feitas} de ${c.total}`), " hoje"),
-      h("div", { class: "imp-regua", role: "img", "aria-label": `${c.feitas} de ${c.total} tarefas de hoje` }, h("i", { "data-w": String(pct) }))) : null,
+      h("div", { class: "imp-hoje-txt" }, h("b", {}, `${c.feitas} de ${c.total}`), ` vencem hoje ou atrasadas · ${pct}% (meta ${META_PCT}%${faltam ? `, faltam ${faltam}` : " batida"})`),
+      h("div", { class: "imp-regua", role: "img", "aria-label": `${c.feitas} de ${c.total} tarefas que vencem hoje ou atrasadas` }, h("i", { "data-w": String(pct) }))) : null,
     h("div", { class: "imp-sem" },
       h("div", { class: "imp-sem-topo" },
         h("span", {}, h("b", {}, String(sem.atual)), " esta semana · ", String(sem.anteriorAteAqui), " na anterior"),

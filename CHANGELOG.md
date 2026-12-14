@@ -2,6 +2,27 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V128 · Placar diário sincronizado pelo Notion (14/12/2026)
+
+- **Placar na nuvem:** o placar diário (`impulso_dias`, base da meta dos 70%) agora é salvo numa linha especial **"__placar__"** na própria base de Tarefas do Notion — sem criar base nova nem variável de ambiente nova. Ao carregar, o aparelho busca o placar da nuvem e **funde** com o local (máximos de feitas/totais, união das tarefas "extra", início mais antigo); toda mudança local volta a ser enviada (com *debounce*). A linha fica fora das listas de tarefas.
+- Novas rotas no Worker: `GET` e `POST /api/tarefas/placar` (novo `src/placar.js`). Usa o `DB_TAREFAS` já configurado; para quem usa `DS_TAREFAS`, idem.
+- **Sequência corrigida:** esquecer de abrir o app num dia (ou concluir tudo em outro aparelho) não derruba mais a corrente — dias passados **sem nenhum registro** contam como “dia livre” (não somam, não quebram). Dias registrados abaixo da meta seguem quebrando normalmente.
+- Testes novos em `test/impulso.test.mjs`: fusão nuvem × aparelho e preenchimento de lacunas.
+- Arquivos alterados: `public/js/lib/impulso.js`, `public/js/tarefas/abas/impulso.js`, `public/js/tarefas/placar-sync.js` (novo), `public/js/tarefas/sync.js`, `src/placar.js` (novo), `src/configuracao.js`, `src/rotas/tarefas.js`, `test/impulso.test.mjs`, `public/sw.js`.
+- Service Worker **v155**.
+
+### V127 · Sequência de tarefas com meta de 70% (14/12/2026)
+
+- **Tarefas › sequência:** o dia só conta como concluído com **70% ou mais** das tarefas que **vencem hoje + atrasadas** (antes bastava 1). O arredondamento é para cima (23 tarefas → 17).
+- Tarefas **adiantadas** ou **sem data** concluídas neste aparelho não entram na conta.
+- **Painel:** em **Meu dia** e **Todas** mostra o mesmo placar (vencem hoje + atrasadas), a porcentagem e quantas faltam para a meta. As mensagens e a comemoração seguem a nova regra.
+- **Dia sem nada vencendo nem atrasado:** não soma nem quebra a sequência.
+- **Histórico preservado:** os dias anteriores a esta versão continuam valendo pela regra antiga; o recorde é mantido.
+- O placar de cada dia fica **guardado neste aparelho** (`impulso_dias`). Um dia em que o app não for aberto neste aparelho não conta.
+- A **sequência doméstica** da página Casa não mudou.
+- Arquivos alterados: `public/js/lib/impulso.js`, `public/js/tarefas/abas/impulso.js`, `public/js/tarefas/acoes.js`, `public/js/tarefas/main.js`, `public/sw.js`, `test/impulso.test.mjs`, `CHANGELOG.md`.
+- Service Worker **v154**.
+
 ### V126 · 3 sugestões do usuário e progressão de metas (14/12/2026)
 
 Aplicadas as sugestões exportadas do app (**Tarefas › Sugestões**, pacote de 14/12) e ajustes pedidos em seguida:

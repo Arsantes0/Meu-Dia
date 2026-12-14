@@ -3,6 +3,7 @@ import { telaAnalises } from "./abas/analises.js";
 import { telaSugestoes, carregarSugestoes, aplicarRotuloSug } from "./abas/sugestoes.js";
 import { caixaDia, opcoesDia, tDia, telaDia } from "./abas/dia.js";
 import { telaHoje } from "./abas/hoje.js";
+import { atualizarPlacar } from "./abas/impulso.js";
 import { atualizaFormManut, caixaManut, telaManutencao } from "./abas/manutencao.js";
 import { lerCache } from "./cache.js";
 import { MIN_MANUT, REPETE } from "./config.js";
@@ -91,6 +92,7 @@ function sincronizarURL() {
 }
 function render() {
   if (!S.logado || !S.temDados || S.arrastando) return;
+  atualizarPlacar();
   atualizaContadoresAbas();
   sincronizarURL();
   const dia = S.aba === "dia";
