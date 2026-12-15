@@ -1,6 +1,6 @@
 // Tempo: registros de tempo, visão geral (/api/tudo) e configurações.
 import { CATEGORIAS, P, PL, PFX } from "../colunas.js";
-import { enviaImagemNotion, gravaConfig, idConfig, lerConfig, limpaConfig, limpaEstudo, limpaLeitura, limpaPedal, limpaPeriodo, limpaSugestoes, limpaSemanas } from "../configuracao.js";
+import { enviaImagemNotion, gravaConfig, idConfig, lerConfig, limpaConfig, limpaEstudo, limpaLeitura, limpaPedal, limpaPeriodo, limpaSugestoes, limpaSemanas, limpaCheckins, limpaRevisoesSemanais } from "../configuracao.js";
 import { comCache, dsDe, dsId, notion, paginaDe } from "../notion.js";
 import { HttpErr, ID_RE, corpo, dataOk, hojeBR, json, limpa, num, semTracos, somaDias, txt } from "../util.js";
 import { ajustaStatus, dadosLeituraCache, livroDe, minPorPagina, registrosDeLeitura, sessaoDe } from "./leitura.js";

@@ -2,6 +2,12 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V136 · Correção — erro 500 ao salvar a configuração (14/12/2026)
+
+- **Causa:** `src/rotas/tempo.js` usava `limpaCheckins` e `limpaRevisoesSemanais` sem importar. Todo `PUT /api/config` sem esses blocos (como o das sugestões) falhava quando já havia configuração salva.
+- **Correção:** as duas funções passaram a ser importadas.
+- Arquivos alterados: `src/rotas/tempo.js`, `CHANGELOG.md`.
+
 ### V135 · Diagnóstico — motivo da falha na faixa de status (14/12/2026)
 
 - **Problema relatado:** o aviso “alteração aguardando o servidor” continuava, sem dizer o motivo.
