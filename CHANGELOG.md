@@ -2,6 +2,12 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V138 · Correção — item de leitura continuava em “hoje” depois de ler (14/12/2026)
+
+- **Causa:** “Avançar os livros em leitura” aparecia sempre que havia livro em leitura, sem olhar se já existiam páginas registradas no dia.
+- **Correção:** com qualquer página registrada hoje, os lembretes diários de leitura deixam de aparecer.
+- Arquivos alterados: `public/js/foco/analise.js`, `public/sw.js` (cache **v164**), `CHANGELOG.md`.
+
 ### V137 · Correção — check-in preso em “Salvando…” (14/12/2026)
 
 - **Causa:** o card era redesenhado antes de o salvamento ser marcado como terminado; o aviso e os botões travados ficavam na tela mesmo com o dado já salvo. A conclusão da revisão semanal tinha o mesmo padrão.

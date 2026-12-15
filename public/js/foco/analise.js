@@ -388,8 +388,8 @@ export function analisar(dadosRaw, hoje) {
   if (L.lendo > 0 && pagHoje === 0 && livroAtual) {
     const falPag = L.metaDia ? Math.ceil(L.metaDia - pagHoje) : 10;
     focoDia.push({ t: `Retome “${livroAtual.titulo}”: ${falPag} página(s) hoje já recolocam você na média.`, href: "/leitura" });
-  } else if (L.lendo > 3) focoDia.push({ t: "Priorizar terminar um dos livros em leitura antes de começar outro.", href: "/leitura" });
-  else if (L.lendo > 0) focoDia.push({ t: "Avançar os livros em leitura (paginação rápida vale como progresso).", href: "/leitura" });
+  } else if (pagHoje === 0 && L.lendo > 3) focoDia.push({ t: "Priorizar terminar um dos livros em leitura antes de começar outro.", href: "/leitura" });
+  else if (pagHoje === 0 && L.lendo > 0) focoDia.push({ t: "Avançar os livros em leitura (paginação rápida vale como progresso).", href: "/leitura" });
   if (L.pag30 === 0) atencao.push("Sem páginas registradas nos últimos 30 dias — retomar com 10 páginas por dia.");
   focoSemana.push(L.metaDia
     ? { t: `Semana de leitura: ${Math.round(L.pag7)} páginas nos últimos 7 dias contra meta de ~${Math.ceil(L.metaDia * 7)}.`, href: "/leitura" }
