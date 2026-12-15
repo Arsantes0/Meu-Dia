@@ -127,12 +127,12 @@ document.addEventListener("click", (e) => {
   aplica();
 
   /* --- status de sincronização: alimentado por js/lib/api.js (window.statusSync) --- */
-  const est = { gravando: 0, offline: typeof navigator !== "undefined" && navigator.onLine === false, falhou: false, ultima: 0, pend: 0 };
+  const est = { gravando: 0, offline: typeof navigator !== "undefined" && navigator.onLine === false, falhou: false, ultima: 0, pend: 0, erro: "" };
   let elSync = null, elTxt = null, timer = null, filaTimer = null;
   const hora = (t) => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   function texto() {
     if (est.gravando > 0) return ["salvando", est.gravando === 1 ? "Salvando…" : "Salvando " + est.gravando + " alterações…"];
-    if (est.pend > 0 && !est.offline && navigator.onLine !== false) return ["pendente", est.pend === 1 ? "1 alteração aguardando o servidor · tentaremos de novo" : est.pend + " alterações aguardando o servidor · tentaremos de novo"];
+    if (est.pend > 0 && !est.offline && navigator.onLine !== false) return ["pendente", est.pend === 1 ? "1 alteração aguardando o servidor · tentaremos de novo" : est.pend + " alterações aguardando o servidor · tentaremos de novo"].map((t, i) => (i && est.erro ? t + " (" + est.erro + ")" : t));
     if (est.pend > 0) return ["pendente", est.pend === 1 ? "1 alteração pronta para enviar quando houver conexão" : est.pend + " alterações prontas para enviar quando houver conexão"];
     if (est.falhou) return ["falhou", "Não foi possível salvar a última alteração. Confira antes de tentar de novo."];
     if (est.offline) return ["offline", "Sem conexão · mostrando a cópia deste aparelho"];
@@ -164,7 +164,7 @@ document.addEventListener("click", (e) => {
   window.addEventListener("online", () => { est.offline = false; mostra(); });
   // Fila de reenvio (js/lib/fila-sync.js): mostra o contador de pendências e dá
   // uma confirmação suave quando alguma alteração finalmente sobe.
-  window.addEventListener("fila:delta", (e) => { est.pend = (e.detail && e.detail.pendentes) || 0; mostra(); });
+  window.addEventListener("fila:delta", (e) => { est.pend = (e.detail && e.detail.pendentes) || 0; est.erro = (e.detail && e.detail.erro) || ""; mostra(); });
   window.addEventListener("fila:sincronizada", () => piscaConfirmacao("Alterações sincronizadas ✅"));
   window.addEventListener("fila:sem-sessao", () => piscaConfirmacao("Entre de novo para enviar o que ficou pendente"));
   function piscaConfirmacao(textoTmp) {

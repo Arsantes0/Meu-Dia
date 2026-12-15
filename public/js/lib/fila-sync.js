@@ -23,6 +23,7 @@ let rodando = false;         // evita duas execuções simultâneas
 let pausaAteSessao = false;  // parou num 401: aguarda nova sessão/online
 let timerProxima = null;
 let forcar = false;          // próxima execução ignora a espera entre tentativas
+let ultimoErro = "";         // motivo da última falha, mostrado na faixa de status
 let repetir = false;         // pediram uma execução enquanto outra rodava
 let ultimaForcada = 0;
 
@@ -57,7 +58,7 @@ function gerarChave() {
 
 function emitirDelta() {
   if (typeof window === "undefined") return;
-  try { window.dispatchEvent(new CustomEvent("fila:delta", { detail: { pendentes: contando } })); } catch {}
+  try { window.dispatchEvent(new CustomEvent("fila:delta", { detail: { pendentes: contando, erro: ultimoErro } })); } catch {}
 }
 
 /** Espera exponencial com suavização + jitter leve (evita "todos juntos" ao voltar a luz). */
@@ -119,7 +120,9 @@ function listar(db) {
 
 /** Contagem real do banco (reenfileirar a mesma chave não soma duas vezes). */
 async function recontar(db) {
-  contando = (await listar(db)).length;
+  const regs = await listar(db);
+  contando = regs.length;
+  ultimoErro = regs.map((x) => x.ultimoErro).filter(Boolean).pop() || "";
   emitirDelta();
 }
 
@@ -163,11 +166,17 @@ async function tentarEnviar(reg) {
   } catch (e) {
     // rede caiu de novo: adia e tenta outra hora
     reg.tentativas++;
+    reg.ultimoErro = e?.name === "TimeoutError" ? "o servidor não respondeu em 20 s" : "falha de rede";
     return { tipo: "rede" };
   }
   if (r.status === 401 || r.status === 403) return { tipo: "sessao" };
   if (r.ok) return { tipo: "ok" };
-  if (r.status >= 500) { reg.tentativas++; return { tipo: "servidor" }; }
+  if (r.status >= 500) {
+    reg.tentativas++;
+    const d = await r.json?.().catch(() => null);
+    reg.ultimoErro = "erro " + r.status + (d?.erro ? ": " + String(d.erro).slice(0, 200) : "");
+    return { tipo: "servidor" };
+  }
   // 4xx: o pedido não vai passar sozinho tentando de novo; abandona.
   return { tipo: "rejeitado" };
 }
@@ -216,6 +225,7 @@ async function executarLoop() {
       const tx = db.transaction(LOJA, "readwrite");
       tx.objectStore(LOJA).put(reg);
       await new Promise((res2) => { tx.oncomplete = res2; tx.onerror = res2; });
+      await recontar(db); // leva o motivo da falha até a faixa de status
       break; // um por ciclo; o próximo dispara no tempo do menor próximoEm
     }
     // agenda o próximo despertar conforme o menor "proximoEm" pendente

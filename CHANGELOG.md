@@ -2,6 +2,12 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V135 · Diagnóstico — motivo da falha na faixa de status (14/12/2026)
+
+- **Problema relatado:** o aviso “alteração aguardando o servidor” continuava, sem dizer o motivo.
+- A faixa agora mostra entre parênteses o código e a mensagem da última falha. A causa no servidor ainda não foi corrigida.
+- Arquivos alterados: `public/js/lib/fila-sync.js`, `public/comum.js`, `public/sw.js` (cache **v162**), `CHANGELOG.md`.
+
 ### V134 · Correção — alterações presas na fila mesmo com internet (14/12/2026)
 
 - **Problema relatado:** ao adicionar uma sugestão aparecia “2 alterações prontas para enviar quando houver conexão”, apesar de haver internet.
