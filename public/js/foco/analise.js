@@ -375,7 +375,7 @@ export function analisar(dadosRaw, hoje) {
   focoSemana.push(T.delta !== null && T.delta < 0
     ? { t: `Reverter a queda: iguale ou supere os ${T.prodPrev} min da semana passada (você está em ${T.prod7} min).`, href: "/tempo" }
     : { t: `Manter a cadência: some mais que os ${T.prod7} min registrados nos últimos 7 dias.`, href: "/tempo" });
-  focoMes.push({ t: `Constância: busque registro produtivo em ao menos 5 dias por semana — nesta semana foram ${T.ativos7} dia(s).`, href: "/tempo" });
+  if (T.ativos7 < 5) focoMes.push({ t: `Constância: busque registro produtivo em ao menos 5 dias por semana — nesta semana foram ${T.ativos7} dia(s).`, href: "/tempo" });
 
   // Leitura
   if (L.metaDia) {
@@ -391,12 +391,14 @@ export function analisar(dadosRaw, hoje) {
   } else if (pagHoje === 0 && L.lendo > 3) focoDia.push({ t: "Priorizar terminar um dos livros em leitura antes de começar outro.", href: "/leitura" });
   else if (pagHoje === 0 && L.lendo > 0) focoDia.push({ t: "Avançar os livros em leitura (paginação rápida vale como progresso).", href: "/leitura" });
   if (L.pag30 === 0) atencao.push("Sem páginas registradas nos últimos 30 dias — retomar com 10 páginas por dia.");
-  focoSemana.push(L.metaDia
-    ? { t: `Semana de leitura: ${Math.round(L.pag7)} páginas nos últimos 7 dias contra meta de ~${Math.ceil(L.metaDia * 7)}.`, href: "/leitura" }
-    : { t: "Definir uma meta diária de páginas para medir o ritmo da semana.", href: "/leitura" });
-  focoMes.push(L.metaDia
-    ? { t: `Fechar o mês perto de ${Math.ceil(L.metaDia * 30)} páginas (média diária × 30).`, href: "/leitura" }
-    : { t: "Definir uma meta diária de páginas para permitir medir o ritmo.", href: "/leitura" });
+  if (!L.metaDia) focoSemana.push({ t: "Definir uma meta diária de páginas para medir o ritmo da semana.", href: "/leitura" });
+  else if (L.pag7 < L.metaDia * 7) focoSemana.push({ t: `Semana de leitura: ${Math.round(L.pag7)} páginas nos últimos 7 dias contra meta de ~${Math.ceil(L.metaDia * 7)}.`, href: "/leitura" });
+  // Mês: usa a meta mensal da página Leitura (sem ela, diária × dias do mês) e o que já foi lido no mês, com hoje
+  const diasMes = new Date(Date.UTC(Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7)), 0)).getUTCDate();
+  const metaMes = Number(dados.tempo?.config?.leitura?.mes) || (L.metaDia ? Math.ceil(L.metaDia * diasMes) : 0);
+  const pagMes = sesLei.filter((s) => s.data >= hoje.slice(0, 8) + "01" && s.data <= hoje).reduce((t, s) => t + num(s.paginas), 0);
+  if (!metaMes) focoMes.push({ t: "Definir uma meta diária de páginas para permitir medir o ritmo.", href: "/leitura" });
+  else if (pagMes < metaMes) focoMes.push({ t: `Fechar o mês de leitura: faltam ${Math.ceil(metaMes - pagMes)} páginas para a meta de ${metaMes}.`, href: "/leitura" });
 
   // Estudo
   if (E.pend > 0) {
@@ -433,7 +435,7 @@ export function analisar(dadosRaw, hoje) {
   else if (P.meta > 0) {
     const falta = Math.max(0, P.meta - P.kmCal);
     if (falta > P.meta * 0.5 && P.restam <= 4) atencao.push("Esta semana está em " + Math.round(P.kmCal) + " km — falta mais da metade da meta (" + Math.round(falta) + " km).");
-    else focoDia.push({ t: `Faltam ${Math.round(falta)} km para a meta semanal de pedal — cabe num trecho curto hoje.`, href: "/pedal" });
+    else if (pedHoje === 0) focoDia.push({ t: `Faltam ${Math.round(falta)} km para a meta semanal de pedal — cabe num trecho curto hoje.`, href: "/pedal" });
   }
   if (P.semana === 0) atencao.push("Sem saída registrada nos últimos 7 dias — um passeio leve de 30–40 min reabre a série.");
   focoSemana.push(P.bateu

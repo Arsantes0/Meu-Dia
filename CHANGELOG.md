@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V139 · Revisão dos “próximos passos” (14/12/2026)
+
+- **Pedal (hoje):** o lembrete dos km que faltam some quando já há saída registrada no dia.
+- **Leitura (semana):** some quando os últimos 7 dias fechados já alcançaram a meta.
+- **Leitura (mês):** passa a usar a meta mensal e as páginas lidas no mês (antes, só diária × 30); some quando a meta é batida.
+- **Tempo (mês):** o item de constância some com 5 ou mais dias com registro nos últimos 7.
+- Arquivos alterados: `public/js/foco/analise.js`, `public/sw.js` (cache **v165**), `CHANGELOG.md`.
+
 ### V138 · Correção — item de leitura continuava em “hoje” depois de ler (14/12/2026)
 
 - **Causa:** “Avançar os livros em leitura” aparecia sempre que havia livro em leitura, sem olhar se já existiam páginas registradas no dia.
