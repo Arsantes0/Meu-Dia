@@ -86,56 +86,57 @@ export function criarCheckin(deps) {
     }
   }
 
-  /** Salva (ou atualiza) o registro do dia; grava de novo a config inteira preservada. */
-  async function salvar(reg, dataDia) {
-    if (salvando) return false;
-    const d = dataDia || getHoje();
-    const norm = normalizarRegistro(reg);
-    if (!norm) return false;
+  let pendente = null; // { d, reg } escolhido na tela e ainda não confirmado (reg null = limpar)
+  let falhou = false;
+
+  // Envia sempre a escolha mais recente: toques feitos durante o envio entram na volta seguinte.
+  async function gravar(d, reg) {
+    pendente = { d, reg };
+    falhou = false;
+    if (salvando) { aoMudar(); return true; }
     salvando = true;
+    aoMudar(); // a escolha aparece na hora, sem esperar a rede
     try {
-      const cfg = await lerConfigFresh();
-      const chk = registrosValidos(cfg.checkins);
-      chk[d] = norm;
-      // teto defensivo: mantém apenas os últimos DIAS_MAX dias (reduz custo de armazenamento)
-      const chaves = Object.keys(chk).sort();
-      while (chaves.length > DIAS_MAX) delete chk[chaves.shift()];
-      cfg.checkins = chk;
-      await chamar("/api/config", cfg, "PUT");
-      registros = chk;
-      aoMudar();
+      while (pendente) {
+        const alvo = pendente;
+        const cfg = await lerConfigFresh();
+        const chk = registrosValidos(cfg.checkins);
+        if (alvo.reg) chk[alvo.d] = alvo.reg; else delete chk[alvo.d];
+        // teto defensivo: mantém apenas os últimos DIAS_MAX dias (reduz custo de armazenamento)
+        const chaves = Object.keys(chk).sort();
+        while (chaves.length > DIAS_MAX) delete chk[chaves.shift()];
+        cfg.checkins = chk;
+        await chamar("/api/config", cfg, "PUT");
+        registros = chk;
+        if (pendente === alvo) pendente = null;
+      }
       return true;
     } catch {
+      falhou = true;
+      if (pendente && !pendente.reg) pendente = null; // não limpou: volta a mostrar o registro
       return false;
     } finally {
       salvando = false;
+      aoMudar(); // depois de liberar, para o "Salvando…" sumir da tela
     }
+  }
+
+  async function salvar(reg, dataDia) {
+    const norm = normalizarRegistro(reg);
+    if (!norm) return false;
+    return gravar(dataDia || getHoje(), norm);
   }
 
   /** Remove o registro do dia (a ausência é um estado legítimo — nunca cobra). */
   async function remover(dataDia) {
-    if (salvando) return false;
-    const d = dataDia || getHoje();
-    salvando = true;
-    try {
-      const cfg = await lerConfigFresh();
-      const chk = registrosValidos(cfg.checkins);
-      delete chk[d];
-      cfg.checkins = chk;
-      await chamar("/api/config", cfg, "PUT");
-      registros = chk;
-      aoMudar();
-      return true;
-    } catch {
-      return false;
-    } finally {
-      salvando = false;
-    }
+    return gravar(dataDia || getHoje(), null);
   }
 
   return {
     registros: () => registros,
-    deHoje: () => registros[getHoje()] || null,
+    deHoje: () => (pendente && pendente.d === getHoje() ? pendente.reg : registros[getHoje()]) || null,
+    salvando: () => salvando,
+    falhou: () => falhou,
     carregado: () => !carregando,
     ocupado: () => carregando || salvando,
     carregar, salvar, remover,

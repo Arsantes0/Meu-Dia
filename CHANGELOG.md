@@ -2,6 +2,13 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V137 · Correção — check-in preso em “Salvando…” (14/12/2026)
+
+- **Causa:** o card era redesenhado antes de o salvamento ser marcado como terminado; o aviso e os botões travados ficavam na tela mesmo com o dado já salvo. A conclusão da revisão semanal tinha o mesmo padrão.
+- **Resposta imediata:** a nota tocada aparece na hora e os botões continuam ativos; vale sempre a última escolha.
+- **Falha visível:** se não salvar, o card avisa.
+- Arquivos alterados: `public/js/foco/checkin.js`, `public/js/foco/revisao.js`, `public/js/foco/main.js`, `public/sw.js` (cache **v163**), `CHANGELOG.md`.
+
 ### V136 · Correção — erro 500 ao salvar a configuração (14/12/2026)
 
 - **Causa:** `src/rotas/tempo.js` usava `limpaCheckins` e `limpaRevisoesSemanais` sem importar. Todo `PUT /api/config` sem esses blocos (como o das sugestões) falhava quando já havia configuração salva.

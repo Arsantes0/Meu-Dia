@@ -591,21 +591,22 @@ function faixaTipicaBloco() {
 // ------- Fases 12–14 · Rituais e memória (Marco D) -------
 
 /** Check-in noturno (Fase 12): energia/clareza opcionais + nota curta. Pulável, nunca cobra. */
+let ckNotaDigitada = null; // frase ainda não guardada (sobrevive aos redesenhos)
 function checkinBloco() {
-  const oc = checkinStore.ocupado();
   const pronto = checkinStore.carregado();
   const r = checkinStore.deHoje();
   const notaInput = h("input", {
     type: "text", class: "ck-nota", maxlength: "500",
     placeholder: "Uma frase rápida sobre o dia (opcional)",
-    "aria-label": "Nota do check-in de hoje", value: r && r.nota ? r.nota : "",
+    "aria-label": "Nota do check-in de hoje", value: ckNotaDigitada ?? (r && r.nota) ?? "",
+    oninput: (e) => { ckNotaDigitada = e.target.value; },
   });
   const linha = (campo, rotulo) => h("div", { class: "ck-linha" },
     h("span", { class: "ck-rot" }, rotulo),
     ...[1, 2, 3, 4, 5].map((n) => h("button", {
       type: "button",
       class: "ck-btn" + (r && r[campo] === n ? " ck-on" : ""),
-      disabled: oc || !pronto,
+      disabled: !pronto,
       title: rotulo + ": " + n + " de 5",
       "aria-label": rotulo + ": " + n + " de 5",
       onclick: async () => {
@@ -613,14 +614,15 @@ function checkinBloco() {
         const prox = Object.assign({}, atual, { [campo]: n });
         const nd = String(notaInput.value || "").trim();
         if (nd) prox.nota = nd; else delete prox.nota;
+        ckNotaDigitada = null;
         await checkinStore.salvar(prox);
       },
     }, String(n)))
   );
   const limpar = r ? h("button", {
-    type: "button", class: "btn sec peq", disabled: oc || !pronto,
+    type: "button", class: "btn sec peq", disabled: !pronto,
     title: "Remove o registro de hoje — ausência também é uma resposta válida.",
-    onclick: async () => { await checkinStore.remover(); },
+    onclick: async () => { ckNotaDigitada = null; await checkinStore.remover(); },
   }, "Limpar") : null;
   return h("div", { class: "card foco-col ck-card" },
     h("h2", { class: "u-mt0" }, "Check-in da noite"),
@@ -630,7 +632,7 @@ function checkinBloco() {
     notaInput,
     h("div", { class: "ck-botoes" },
       h("button", {
-        type: "button", class: "btn peq", disabled: oc || !pronto,
+        type: "button", class: "btn peq", disabled: !pronto,
         onclick: async () => {
           const atual = checkinStore.deHoje() || {};
           const nd = String(notaInput.value || "").trim();
@@ -640,11 +642,13 @@ function checkinBloco() {
             mostrarToast("Toque numa nota ou escreva uma frase primeiro.");
             return;
           }
+          ckNotaDigitada = null;
           await checkinStore.salvar(prox);
         },
       }, "Guardar"),
       ...(limpar ? [limpar] : [])),
-    ...(oc ? [h("p", { class: "mut" }, "Salvando na sua conta…")] : []),
+    ...(checkinStore.salvando() ? [h("p", { class: "mut" }, "Salvando na sua conta…")] : []),
+    ...(checkinStore.falhou() ? [h("p", { class: "mut", role: "alert" }, "Não consegui salvar na sua conta. Tente de novo.")] : []),
     ...(pronto ? [] : [h("p", { class: "mut" }, "Carregando seu check-in…")])
   );
 }

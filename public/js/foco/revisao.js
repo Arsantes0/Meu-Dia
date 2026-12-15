@@ -124,13 +124,13 @@ export function criarRevisao(deps) {
       rascunho = novoRascunho(semanaInicio(getHoje())); // semana seguinte começará do zero
       gravarLocal(null);
       erroUltimo = null;
-      aoMudar();
       return { ok: true };
     } catch (e) {
       erroUltimo = "Salvamos o seu progresso aqui neste aparelho; falta subir para a conta.";
       return { ok: false, motivo: "rede" };
     } finally {
       ocupado = false;
+      aoMudar(); // depois de liberar, para os botões não ficarem travados
     }
   }
 
