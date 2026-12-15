@@ -132,6 +132,7 @@ document.addEventListener("click", (e) => {
   const hora = (t) => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   function texto() {
     if (est.gravando > 0) return ["salvando", est.gravando === 1 ? "Salvando…" : "Salvando " + est.gravando + " alterações…"];
+    if (est.pend > 0 && !est.offline && navigator.onLine !== false) return ["pendente", est.pend === 1 ? "1 alteração aguardando o servidor · tentaremos de novo" : est.pend + " alterações aguardando o servidor · tentaremos de novo"];
     if (est.pend > 0) return ["pendente", est.pend === 1 ? "1 alteração pronta para enviar quando houver conexão" : est.pend + " alterações prontas para enviar quando houver conexão"];
     if (est.falhou) return ["falhou", "Não foi possível salvar a última alteração. Confira antes de tentar de novo."];
     if (est.offline) return ["offline", "Sem conexão · mostrando a cópia deste aparelho"];

@@ -304,4 +304,13 @@ export async function gravaConfig(env, cfg) {
 // O Notion limita cada trecho de texto a 2000 caracteres: dividimos o JSON em vários trechos do título.
 const TRECHO = 1900, MAX_CFG = 18000;
 
-export const titulosDe = (str) => { const t = []; for (let i = 0; i < str.length; i += TRECHO) t.push({ text: { content: str.slice(i, i + TRECHO) } }); return t; };
+export const titulosDe = (str) => {
+  const t = [];
+  for (let i = 0, fim; i < str.length; i = fim) {
+    fim = i + TRECHO;
+    const c = str.charCodeAt(fim - 1);
+    if (c >= 0xd800 && c <= 0xdbff) fim--; // não corta um emoji ao meio
+    t.push({ text: { content: str.slice(i, fim) } });
+  }
+  return t;
+};

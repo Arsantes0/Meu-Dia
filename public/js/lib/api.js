@@ -7,7 +7,7 @@
 // pedido carrega uma chave de idempotência calculada a partir da URL + corpo, e o
 // Worker memoriza a primeira resposta daquela chave (src/idempotencia.js).
 import { MSG_DEMORA, MSG_SEM_REDE, humanizaErro } from "./erro-humano.js";
-import { adicionar } from "./fila-sync.js";
+import { adicionar, conexaoConfirmada } from "./fila-sync.js";
 import { ls } from "./ls.js";
 import { registrarAcao } from "./uso.js";
 
@@ -36,6 +36,7 @@ export function criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp = 
     const grava = metodo !== "GET";
     const idemKey = grava ? await chaveDoPedido(caminho, corpo) : null;
     if (grava) { marcaGravacao(); avisa("inicio", true); }
+    const iniciadaEm = Date.now();
     let r;
     try {
       r = await fetch(caminho, {
@@ -68,6 +69,7 @@ export function criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp = 
       throw new Error(humanizaErro(r.status, d.erro) || mensagemHttp(r.status));
     }
     avisa("fim", grava, "ok");
+    await conexaoConfirmada({ url: caminho, metodo, iniciadaEm }).catch(() => {});
     if (grava) { try { registrarAcao(); } catch {} } // medição local de uso (Fase 1 · Projeto Foco): só ações reais contam
     return d;
   }

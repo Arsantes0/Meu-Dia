@@ -2,6 +2,16 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V134 · Correção — alterações presas na fila mesmo com internet (14/12/2026)
+
+- **Problema relatado:** ao adicionar uma sugestão aparecia “2 alterações prontas para enviar quando houver conexão”, apesar de haver internet.
+- **Espera longa:** depois de uma falha do servidor, a fila podia esperar até 4 horas, mesmo com a conexão normal. Agora tenta de novo ao abrir a página, quando a internet volta e quando qualquer requisição dá certo (no máximo uma vez por minuto). Um item novo também não fica mais esperando o intervalo de um item antigo.
+- **Risco de perda de dados:** uma gravação antiga da configuração (`PUT /api/config`) podia ser reenviada por cima de uma mais nova. Agora só a mais nova fica na fila, e ela é descartada se uma gravação posterior já tiver dado certo.
+- **Contador:** passa a refletir o que realmente está na fila.
+- **Mensagem:** com internet, o aviso agora diz que a alteração está aguardando o servidor.
+- **Prevenção:** a divisão do texto enviado ao Notion não corta mais um emoji ao meio.
+- Arquivos alterados: `public/js/lib/fila-sync.js`, `public/js/lib/api.js`, `public/comum.js`, `src/configuracao.js`, `public/sw.js` (cache **v161**), `CHANGELOG.md`.
+
 ### V133 · Polimento — Mapa do Ano recolhível e compacto (14/12/2026)
 
 - **Feedback do dono:** o Mapa do Ano ocupava muita tela vertical (cada semana era uma linha alta, do tamanho da largura da coluna) e tornava o deslize maçante.
