@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V140 · Próximos passos guiados pelas metas (14/12/2026)
+
+- **Pedido do dono:** o Foco deve ser uma central que reflita metas e objetivos, sempre atualizada.
+- **Novo motor** `public/js/foco/passos.js`: itens de hoje, semana, mês e **ano** calculados das metas de Tempo, Leitura (inclusive por livro), Estudo por matéria, roteiro do mestrado, Pedal e das pendências de tarefas e revisões. Item cumprido some; os lembretes genéricos foram removidos.
+- Cada meta mostra quanto falta, quanto fazer por dia e o atraso em relação ao ritmo.
+- O roteiro do mestrado foi movido para `public/js/lib/roteiro.js`, usado pelo Estudo e pelo Foco.
+- Arquivos alterados: `public/js/foco/passos.js` (novo), `public/js/lib/roteiro.js` (novo), `public/js/foco/analise.js`, `public/js/foco/main.js`, `public/js/estudo/mestrado.js`, `public/foco.css`, `public/sw.js` (cache **v166**), `CHANGELOG.md`.
+
 ### V139 · Revisão dos “próximos passos” (14/12/2026)
 
 - **Pedal (hoje):** o lembrete dos km que faltam some quando já há saída registrada no dia.

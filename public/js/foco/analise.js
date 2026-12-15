@@ -4,6 +4,7 @@
 
 import { dias, fmt, somaDias, DIAS_CURTO } from "../lib/datas.js";
 import { corridaComFolga, corridaSemanalComFolga } from "./cadencia.js";
+import { montarPassos } from "./passos.js";
 
 const num = (x) => Number(x) || 0;
 
@@ -356,9 +357,6 @@ export function analisar(dadosRaw, hoje) {
 
   const forcas = [];
   const atencao = [];
-  const focoDia = [];
-  const focoSemana = [];
-  const focoMes = [];
 
   // Tempo
   if (T.prod7 >= 60 && (T.delta === null || T.delta >= 10)) {
@@ -370,12 +368,6 @@ export function analisar(dadosRaw, hoje) {
   else if (T.ativos7 >= 5) forcas.push("Constância boa: " + T.ativos7 + " dias com registro nos últimos 7.");
   if (T.topCat) forcas.push(T.topCat + " concentra seus minutos registrados nesta semana (" + T.topMin + " min).");
   if (T.worstCat && T.worstCat !== T.topCat) atencao.push(T.worstCat + " é a categoria com menos minutos registrados — bom candidato a recuperar espaço.");
-  const regHoje = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data === hoje && r.categoria !== "Tela");
-  if (!regHoje.length) focoDia.push({ t: "Destrave o dia com um bloco único de 25–45 min — pouco pesa, mas muda o tom da semana.", href: "/tempo" });
-  focoSemana.push(T.delta !== null && T.delta < 0
-    ? { t: `Reverter a queda: iguale ou supere os ${T.prodPrev} min da semana passada (você está em ${T.prod7} min).`, href: "/tempo" }
-    : { t: `Manter a cadência: some mais que os ${T.prod7} min registrados nos últimos 7 dias.`, href: "/tempo" });
-  if (T.ativos7 < 5) focoMes.push({ t: `Constância: busque registro produtivo em ao menos 5 dias por semana — nesta semana foram ${T.ativos7} dia(s).`, href: "/tempo" });
 
   // Leitura
   if (L.metaDia) {
@@ -384,66 +376,31 @@ export function analisar(dadosRaw, hoje) {
     else if (pct < 50) atencao.push("Ritmo atual de " + Math.round(L.taxa) + " pág/dia ativo está em " + pct + "% da meta diária de " + L.metaDia + ".");
   }
   if (L.seq >= 3) forcas.push("Sequência de " + L.seq + " dias seguidos com leitura — mantenha viva.");
-  const livroAtual = ((dados.tempo && dados.tempo.livros) || []).find((l) => l.status === "Lendo");
-  if (L.lendo > 0 && pagHoje === 0 && livroAtual) {
-    const falPag = L.metaDia ? Math.ceil(L.metaDia - pagHoje) : 10;
-    focoDia.push({ t: `Retome “${livroAtual.titulo}”: ${falPag} página(s) hoje já recolocam você na média.`, href: "/leitura" });
-  } else if (pagHoje === 0 && L.lendo > 3) focoDia.push({ t: "Priorizar terminar um dos livros em leitura antes de começar outro.", href: "/leitura" });
-  else if (pagHoje === 0 && L.lendo > 0) focoDia.push({ t: "Avançar os livros em leitura (paginação rápida vale como progresso).", href: "/leitura" });
   if (L.pag30 === 0) atencao.push("Sem páginas registradas nos últimos 30 dias — retomar com 10 páginas por dia.");
-  if (!L.metaDia) focoSemana.push({ t: "Definir uma meta diária de páginas para medir o ritmo da semana.", href: "/leitura" });
-  else if (L.pag7 < L.metaDia * 7) focoSemana.push({ t: `Semana de leitura: ${Math.round(L.pag7)} páginas nos últimos 7 dias contra meta de ~${Math.ceil(L.metaDia * 7)}.`, href: "/leitura" });
-  // Mês: usa a meta mensal da página Leitura (sem ela, diária × dias do mês) e o que já foi lido no mês, com hoje
-  const diasMes = new Date(Date.UTC(Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7)), 0)).getUTCDate();
-  const metaMes = Number(dados.tempo?.config?.leitura?.mes) || (L.metaDia ? Math.ceil(L.metaDia * diasMes) : 0);
-  const pagMes = sesLei.filter((s) => s.data >= hoje.slice(0, 8) + "01" && s.data <= hoje).reduce((t, s) => t + num(s.paginas), 0);
-  if (!metaMes) focoMes.push({ t: "Definir uma meta diária de páginas para permitir medir o ritmo.", href: "/leitura" });
-  else if (pagMes < metaMes) focoMes.push({ t: `Fechar o mês de leitura: faltam ${Math.ceil(metaMes - pagMes)} páginas para a meta de ${metaMes}.`, href: "/leitura" });
 
   // Estudo
-  if (E.pend > 0) {
-    atencao.push(E.pend + " revisão(ões) aguardando hoje — a fila cresce enquanto estiver parada.");
-    focoDia.push({ t: `Liquidar as ${E.pend} revisão(ões) em espera — comece pela menor e zere a fila hoje.`, href: "/estudo" });
-  }
+  if (E.pend > 0) atencao.push(E.pend + " revisão(ões) aguardando hoje — a fila cresce enquanto estiver parada.");
   if (E.fe7 >= 3) forcas.push(E.fe7 + " sessões de estudo/revisão nos últimos 7 dias — ritmo constante.");
   else if (E.fe7 === 0 && E.totalAss > 0) atencao.push("Sem sessões de estudo nos últimos 7 dias — recomece pela menor revisão.");
   if (E.topMat) forcas.push(E.topMat + " lidera os minutos estudados neste mês.");
-  focoSemana.push(E.pend > 0 ? { t: "Deixar a fila de revisões zerada até domingo.", href: "/estudo" } : { t: "Adiantar uma revisão futura para ganhar folga na agenda.", href: "/estudo" });
-  focoMes.push({ t: "Ampliar matérias em estado Dominado: cada uma libera espaço no ciclo de revisões.", href: "/estudo" });
 
   // Tarefas
   if (R.feitaSem >= 5) forcas.push(R.feitaSem + " tarefas concluídas nesta semana — ritmo forte.");
   else if (R.feitaSem <= 1) atencao.push("Quase nenhuma tarefa concluída nos últimos 7 dias — escolher 3 pequenas e destravar.");
-  if (R.atrasadas > 0) {
-    atencao.push(R.atrasadas + " tarefa(s) vencidas esperando ação.");
-    const primeiraTarefa = PD.tarefas[0];
-    focoDia.push(primeiraTarefa
-      ? { t: `Comece por “${primeiraTarefa.nome}” (${primeiraTarefa.det}) — as vencidas vêm primeiro.`, href: primeiraTarefa.href }
-      : { t: "Resolver as tarefas vencidas primeiro (começar pelas curtas).", href: "/tarefas" });
-  }
+  if (R.atrasadas > 0) atencao.push(R.atrasadas + " tarefa(s) vencidas esperando ação.");
   if (R.meuDiaPend > 3) atencao.push(R.meuDiaPend + " itens ainda pendentes no Meu dia — reduzir a lista alivia o planejamento.");
   if (R.rotinaTotal > 0 && R.rotinaEmDia < R.rotinaTotal) atencao.push((R.rotinaTotal - R.rotinaEmDia) + " rotina(s) fora do prazo — reincorporá-las antes de adicionar novas.");
-  const rotinaFora = PD.rotinas[0];
-  focoSemana.push(R.atrasadas > 0
-    ? { t: "Fechar todas as vencidas e reavaliar prazos que ficaram apertados demais.", href: "/tarefas" }
-    : { t: "Proteger as rotinas: cumpri-las todos os dias programados.", href: "/casa" });
-  if (rotinaFora) focoSemana.push({ t: `Coloque “${rotinaFora.nome}” de volta no trilho — ${rotinaFora.det.toLowerCase()}.`, href: rotinaFora.href });
-  focoMes.push({ t: "Terminar o mês com zero tarefas vencidas e as rotinas todas em dia.", href: "/tarefas" });
 
   // Pedal
   if (P.bateu) forcas.push("Meta semanal de pedal batida: " + Math.round(P.kmCal) + " km (alvo " + P.meta + ").");
   else if (P.meta > 0) {
     const falta = Math.max(0, P.meta - P.kmCal);
     if (falta > P.meta * 0.5 && P.restam <= 4) atencao.push("Esta semana está em " + Math.round(P.kmCal) + " km — falta mais da metade da meta (" + Math.round(falta) + " km).");
-    else if (pedHoje === 0) focoDia.push({ t: `Faltam ${Math.round(falta)} km para a meta semanal de pedal — cabe num trecho curto hoje.`, href: "/pedal" });
   }
   if (P.semana === 0) atencao.push("Sem saída registrada nos últimos 7 dias — um passeio leve de 30–40 min reabre a série.");
-  focoSemana.push(P.bateu
-    ? { t: "Manter a sequência: repetir o volume que funcionou nesta semana.", href: "/pedal" }
-    : { t: P.meta > 0
-        ? `Fechar a semana: faltam ${Math.max(0, Math.round(P.meta - P.kmCal))} km (leve, se for preciso).`
-        : "Fechar a semana com alguns quilômetros (leve, se for preciso).", href: "/pedal" });
-  focoMes.push(P.bateu ? { t: "Progressão: aumentar a meta semanal em 5–10% e sustentar por 4 semanas.", href: "/pedal" } : { t: "Construir regularidade: meta semanal cumprida em pelo menos 3 das últimas 4 semanas.", href: "/pedal" });
+
+  // Próximos passos: calculados a partir das metas configuradas (foco/passos.js)
+  const passos = montarPassos(dados, hoje, { tarefas: PD.tarefas, rotinas: PD.rotinas });
 
   // ----- sequências atuais — com a regra de folga aprovada (opção A · Fase 9) -----
   const seqTempoF = corridaComFolga({ datas: regsProd.map((r) => r.data), hoje });
@@ -463,7 +420,7 @@ export function analisar(dadosRaw, hoje) {
   return {
     hoje,
     forcas, atencao,
-    focoDia, focoSemana, focoMes,
+    focoDia: passos.dia, focoSemana: passos.semana, focoMes: passos.mes, focoAno: passos.ano,
     resumo: { dia: resumoDia, semana: resumoSemana },
     sequencias: { leitura: seqLeituraF.corr, tempo: seqTempoF.corr, estudo: seqEstudoF.corr, pedal: seqPedalF.corr },
     metricas: { tempo: T, leitura: L, estudo: E, tarefas: R, pedal: P },

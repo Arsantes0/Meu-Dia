@@ -52,6 +52,7 @@
 .selo--hoje{background:color-mix(in srgb,var(--primary) 16%,transparent);color:var(--ink)}
 .selo--semana{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn-ink)}
 .selo--mes{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.selo--ano{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ink)}
 .grade-dupla{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:var(--e3);margin-bottom:var(--e4)}
 .card-links{display:flex;flex-wrap:wrap;gap:var(--e1);margin-top:var(--e3)}
 .card-links a{font-size:.8rem;padding:4px 10px;border-radius:999px;background:var(--subtle);border:1px solid var(--line);text-decoration:none;color:var(--ink)}

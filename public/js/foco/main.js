@@ -356,6 +356,7 @@ function proxPassosCard(r) {
     { chave: "hoje", rotulo: "hoje", itens: r.focoDia },
     { chave: "semana", rotulo: "semana", itens: r.focoSemana },
     { chave: "mes", rotulo: "mês", itens: r.focoMes },
+    { chave: "ano", rotulo: "ano", itens: r.focoAno || [] },
   ];
   const itens = grupos.flatMap(({ chave, rotulo, itens: lst }) =>
     lst.map((it) => {
@@ -1004,6 +1005,7 @@ function textoDiagnostico(r) {
   sec("Foco para hoje", r.focoDia);
   sec("Foco para a semana", r.focoSemana);
   sec("Foco para o mês", r.focoMes);
+  sec("Foco para o ano", r.focoAno);
   const pd = r.pendencias || {};
   L.push("## Pendências aguardando ação (" + (pd.total || 0) + ")");
   if (pd.total) {
@@ -1185,7 +1187,7 @@ function renderizar() {
   const app = $("app");
   if (!app) return;
   app.replaceChildren(...renderPainel(R));
-  const focoTotal = R.focoDia.length + R.focoSemana.length + R.focoMes.length;
+  const focoTotal = R.focoDia.length + R.focoSemana.length + R.focoMes.length + R.focoAno.length;
   const nf = R.forcas.length, na = R.atencao.length;
   let frase;
   if (!focoTotal && !na) frase = nf ? `Tudo em ordem — ${nf} coisa${nf > 1 ? "s" : ""} boa${nf > 1 ? "s" : ""} acontecendo.` : "Tudo em ordem por aqui.";
