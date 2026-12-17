@@ -2,6 +2,16 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V148 · Fase 6 (blocos B e C) — cortes e mesclas (17/12/2026)
+
+- **B1:** a média por dia da semana ficou só no Tempo (saiu de Leitura e Estudo).
+- **B2:** saiu "Próximos 7 dias por dia da semana" (Tarefas).
+- **B3:** saíram o mapa de calor de 20 semanas (Tempo, com o "Copiar link do dia"; links `#dia=` antigos continuam abrindo) e "Páginas por mês neste ano" (Leitura). Fica o Mapa do ano no Foco, com seletor de área.
+- **B4:** "Marcos pessoais" só no Foco, agora com os do Pedal; a lista mostra todos.
+- **C1:** "Recorrência e cadência" virou "Tarefas fora do ciclo" (só aparece se houver atraso).
+- **C2:** "Tempo por tipo de sessão" só com 3 ou mais tipos.
+- Nenhum dado salvo foi apagado. Service Worker **v174**.
+
 ### V147 · Fase 6 (bloco A) — cortes de blocos redundantes (17/12/2026)
 
 - **Foco:** saiu o "Resumo do dia e da semana" em texto (repetia o Pulso) e o cartão "Cada área, em números" (repetia Pulso e Metas). O bloco recolhível "Números e sequências" passou a se chamar "Sequências".

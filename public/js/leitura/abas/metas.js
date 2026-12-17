@@ -70,19 +70,6 @@ function resumoEstante() {
     linha("Páginas da estante", [h("b", {}, lidas), ` de ${tot} (${pP}%)`]), regua(pP))];
 }
 
-function historicoMensal(pd) {
-  const ano = D.hoje.slice(0, 4), mAtual = Number(D.hoje.slice(5, 7)), meta = D.metas.mes;
-  const linhas = [];
-  for (let m = mAtual; m >= 1; m--) {
-    const ini = `${ano}-${String(m).padStart(2, "0")}-01`, fim = ultimoDiaDoMes(Number(ano), m), lidas = lidasEntre(pd, ini, fim);
-    linhas.push(h("div", { class: "mes-linha" + (m === mAtual ? " atual" : "") },
-      h("span", {}, MESES[m - 1].slice(0, 3)),
-      meta ? h("div", { class: "regua", style: "margin:0" }, h("i", { style: `width:${Math.min(100, (lidas / meta) * 100)}%;background:${lidas >= meta ? "var(--ok)" : "var(--primary)"}` })) : h("span", {}),
-      h("span", {}, meta ? `${lidas} / ${meta}${lidas >= meta ? " ✓" : ""}` : `${lidas}`)));
-  }
-  return linhas;
-}
-
 function formDeMetas() {
   if (!S.formMetas) {
     const campoN = (rot, nome, ph) => h("label", {}, rot, h("input", { name: nome, type: "number", min: 1, max: 1000000, inputmode: "numeric", placeholder: ph, oninput: () => { S.formMetas.dataset.sujo = "1"; } }));
@@ -183,7 +170,6 @@ export function telaMetas() {
     ] : []),
     ...graficoDias(pd),
     ...resumoEstante(),
-    detalhes("hist", "Páginas por mês neste ano", historicoMensal(pd)),
     blocoSugestao(pd),
     detalhes("metas", "Definir metas", [formDeMetas()], !D.metas.mes || !D.metas.ano),
     detalhes("regs", "Registros de leitura (editar ou apagar)", listaSessoes(), !!S.editSessao),

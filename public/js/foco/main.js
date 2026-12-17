@@ -791,7 +791,7 @@ function arquivoBloco() {
   }
   mostrarMes();
   const listaMarcos = h("ul", { class: "arq-marcos" },
-    ...marcos.slice(0, 8).map((mk) => h("li", {},
+    ...marcos.map((mk) => h("li", {},
       mk.icone + " ", h("b", {}, mk.titulo), " — ",
       String(typeof mk.valor === "number" && mk.valor % 1 !== 0 ? (Math.round(mk.valor * 10) / 10) : mk.valor),
       mk.detalhe ? " " + mk.detalhe : "")));

@@ -5,6 +5,7 @@
 
 import { hojeBR, somaDias, fmt } from "../lib/datas.js";
 import { sequenciasExtras } from "./analise.js";
+import { maiorSaida, streakSemanas } from "../pedal/dados.js";
 
 const num = (x) => Number(x) || 0;
 const MESES_LABEL = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -112,6 +113,21 @@ export function marcosPessoais(dados, hoje) {
   add("🚴", "Total do ano (Pedal)", Math.round(somaAno(saidasAno, "distancia") * 10) / 10, "km pedalados");
   const concluidasAno = ((dados.tarefas && dados.tarefas.tarefas) || []).filter((t) => t.ultima && t.ultima.startsWith(anos)).length;
   add("✅", "Total do ano (Tarefas)", concluidasAno, "tarefas concluídas");
+  // Marcos do Pedal (antes ficavam também na página Pedal)
+  const saidas = (dados.pedal && dados.pedal.saidas) || [];
+  const dec = (n, c) => String(Math.round(n * 10 ** c) / 10 ** c).replace(".", ",");
+  const mel = maiorSaida(saidas, "0000-01-01", hoje);
+  if (mel && num(mel.distancia) > 0) add("🏆", "Maior saída (Pedal)", `${dec(num(mel.distancia), 1)} km`, `em ${fmt(mel.data)}`);
+  let vel = null;
+  for (const s of saidas) {
+    const d = num(s.distancia), m = num(s.duracao);
+    if (d >= 10 && m > 0 && (!vel || d / (m / 60) > vel.v)) vel = { v: d / (m / 60), s };
+  }
+  if (vel) add("⚡", "Melhor velocidade média (Pedal)", `${dec(vel.v, 2)} km/h`, `em ${fmt(vel.s.data)}`);
+  const st = streakSemanas(saidas, num(dados.pedal?.meta?.semanaKm), hoje);
+  if (st >= 2) add("🔥", "Sequência atual (Pedal)", st, "semanas batendo a meta");
+  const pPedal = primeira(saidas);
+  if (pPedal) add("🎯", "Primeira saída de pedal", fmt(pPedal), "");
   return marcos;
 }
 

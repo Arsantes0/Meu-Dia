@@ -80,21 +80,10 @@ function cardTipo(ctx) {
   const { ss, total } = ctx, m = {};
   for (const s of ss) if (s.minutos > 0) m[s.tipo] = (m[s.tipo] || 0) + s.minutos;
   const lista = Object.entries(m).sort((x, y) => y[1] - x[1]);
-  if (lista.length < 2) return null; // com um tipo só, não há o que comparar
+  if (lista.length < 3) return null; // só compara com 3 ou mais tipos em uso
   const mx = lista[0][1];
   return h("div", { class: "painel" }, h("h2", { class: "e-h2" }, "Tempo por tipo de sessão"),
     lista.map(([k, v]) => h("div", { class: "mat-lin" }, h("span", { class: "mat-n" }, k), regua((v / mx) * 100, "var(--primary)"), h("b", { class: "mat-v" }, `${hm(v)} · ${Math.round((v / total) * 100)}%`))));
-}
-
-// Média por dia da semana
-function cardDow(ctx) {
-  const { nDias, ini, porDia } = ctx;
-  const somaD = Array(7).fill(0), cntD = Array(7).fill(0);
-  for (let k = 0; k < nDias; k++) { const d = somaDias(ini, k), w = new Date(d + "T12:00:00Z").getUTCDay(); somaD[w] += porDia[d] || 0; cntD[w]++; }
-  const med = somaD.map((v, i) => (cntD[i] ? v / cntD[i] : 0)), mxD = Math.max(1, ...med), iMelhor = med.indexOf(Math.max(...med));
-  return h("div", { class: "painel" }, h("h2", { class: "e-h2" }, "Média por dia da semana"),
-    med.map((m, i) => h("div", { class: "e-lin dow" }, h("span", { class: "e-rot" }, DSEM[i]), regua(m > 0 ? Math.max(3, (m / mxD) * 100) : 0, i === iMelhor && m > 0 ? "var(--ok)" : "var(--primary)"), h("span", { class: "e-val" }, m ? hm(m) : "–"))),
-    sub(Math.max(...med) > 0 ? `Dia mais forte: ${DSEM[iMelhor]} (${hm(med[iMelhor])}). Dias sem estudo contam como 0.` : "Sem sessões nesta janela."));
 }
 
 // Assuntos: status, mais estudados e parados
@@ -158,7 +147,7 @@ export function telaAnalises() {
     h("div", { style: "flex:1 1 100%;margin-top:6px" }, h("button", { type: "button", class: "btn sec peq", onclick: baixarCSV }, "⬇ Exportar dados do recorte (CSV)"))];
   if (!todas.length) return [...seletor, h("p", { class: "vazio" }, "Registre sessões de estudo para ver as análises.")];
 
-  return [...seletor, caixaResumo(frasesEstudo(ctx)), cardRitmo(ctx), cardDes(ctx), cardSemanas(ctx), cardMat(ctx), cardTipo(ctx), cardDow(ctx), cardAss(ctx)].filter(Boolean);
+  return [...seletor, caixaResumo(frasesEstudo(ctx)), cardRitmo(ctx), cardDes(ctx), cardSemanas(ctx), cardMat(ctx), cardTipo(ctx), cardAss(ctx)].filter(Boolean);
 }
 
 // Resumo em palavras da janela escolhida (o que os números querem dizer, sem cobrança)

@@ -74,15 +74,6 @@ details.saldo summary{margin:0;font-size:.9rem}
 .det{margin-top:var(--e2);padding:var(--e2) 10px;border:1px solid var(--line);border-radius:var(--r-ctl);font-size:.875rem}
 [data-det]{cursor:pointer}
 [data-det]:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
-/* mapa de calor: 4 degraus discretos + marcas de forma (ponto = Em dia, tracejado = Folga) */
-.hm{stroke:none}
-.hm-0{fill:var(--track)} .hm-n{fill:none}
-.hm-1{fill:color-mix(in srgb,var(--hc) 45%,var(--card))}
-.hm-2{fill:color-mix(in srgb,var(--hc) 66%,var(--card))}
-.hm-3{fill:color-mix(in srgb,var(--hc) 85%,var(--card))}
-.hm-4{fill:var(--hc)}
-.hm-f{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:2.5 2}
-.hm-pt{fill:var(--card);pointer-events:none}
 .sw{display:inline-block;position:relative;width:14px;height:14px;border-radius:3px}
 .sw0{background:var(--track)}
 .sw1{background:color-mix(in srgb,var(--hc) 45%,var(--card))}
@@ -233,8 +224,8 @@ details.saldo summary{margin:0;font-size:.9rem}
   table{font-size:.8rem}
 }
 
-/* Mapa de calor e gráficos respondem sem rolagem horizontal */
-#heat svg,.card canvas,.card svg{max-width:100%;height:auto;display:block}
+/* Gráficos respondem sem rolagem horizontal */
+.card canvas,.card svg{max-width:100%;height:auto;display:block}
 
 /* ===== Rodada B — metas guiadas, legenda fixa e tabelas empilhadas no celular ===== */
 .meta-guia{border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--track);margin-bottom:var(--e2)}
@@ -252,9 +243,6 @@ details.saldo summary{margin:0;font-size:.9rem}
 .pg-tempo .chip-n{width:auto;min-height:40px;padding:5px 12px;border-radius:999px;border:1px solid var(--field);background:var(--card);color:var(--ink);font-weight:600;font-size:.875rem;cursor:pointer}
 .chip-n[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
 .guia-prev{font-size:.9375rem;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border:1px dashed color-mix(in srgb,var(--accent) 45%,transparent);border-radius:var(--r-ctl);padding:var(--e2);text-align:center;font-variant-numeric:tabular-nums}
-.hm-leg{display:flex;flex-wrap:wrap;align-items:center;gap:5px 14px;margin-top:var(--e2);padding:var(--e2);background:var(--subtle);border:1px solid var(--line);border-radius:var(--r-ctl);font-size:.8125rem;color:var(--mute)}
-.hm-leg>span{display:inline-flex;align-items:center;gap:6px}
-.hm-leg .sws{display:inline-flex;gap:2px;align-items:center}
 
 /* Ajustes finos dos guias de meta (celular): uma coluna e resumo quebra linha */
 .meta-guia summary{flex-wrap:wrap}

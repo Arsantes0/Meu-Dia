@@ -186,7 +186,6 @@ export async function telaAnalises() {
       h("div", { class: "mut linha-info" }, "Cada barra é uma semana seg–dom. Linha tracejada = meta semanal."),
     ),
     cardMapaCalor(),
-    cardMarcos(),
     cardProgressoSemana(),
     cardPeriodos(),
     metaExclusivaCard,
@@ -285,30 +284,3 @@ function cardMapaCalor() {
   );
 }
 
-// ----- Marcos pessoais: recordes e marcas que valem celebrar. -----
-function cardMarcos() {
-  const mel = maiorSaida(D.saidas, "0000-01-01", D.hoje);
-  let melhorVel = null;
-  for (const s of D.saidas) {
-    const d = Number(s.distancia) || 0, m = Number(s.duracao) || 0;
-    if (d >= 10 && m > 0) { const v = d / (m / 60); if (!melhorVel || v > melhorVel.v) melhorVel = { v, s }; }
-  }
-  const primeira = [...D.saidas].sort((a, b) => String(a.data).localeCompare(String(b.data)))[0];
-  const meta = Number(D.meta?.semanaKm) || 0;
-  const st = meta > 0 ? streakSemanas(D.saidas, meta, D.hoje) : 0;
-  const linhas = [];
-  if (mel) linhas.push(["🏆", "Maior saída", `${km1(mel.distancia)} km`, rot(mel.data)]);
-  if (melhorVel) linhas.push(["⚡", "Melhor velocidade média", `${km2(melhorVel.v)} km/h`, `${melhorVel.s.titulo || km1(melhorVel.s.distancia) + " km"} · ${rot(melhorVel.s.data)}`]);
-  if (st >= 2) linhas.push(["🔥", "Sequência atual", `${st} semanas batendo a meta`, ""]);
-  if (primeira) linhas.push(["🎯", "Primeira saída registrada", rot(primeira.data), `${km1(primeira.distancia)} km`]);
-  if (!linhas.length) return null;
-  return h("div", { class: "card" },
-    h("h2", { class: "u-mt0" }, "Marcos pessoais"),
-    ...linhas.map(([ic, tit, val, sub]) => h("div", { class: "marco-linha", style: "display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0" },
-      h("span", { class: "marco-ic" }, ic),
-      h("span", { class: "marco-tit", style: "font-weight:600" }, tit),
-      h("b", {}, val),
-      sub ? h("small", { class: "mut" }, " · " + sub) : null,
-    )),
-  );
-}

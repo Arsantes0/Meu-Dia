@@ -35,7 +35,6 @@ export function iniciar() {
   const ultCat = ls.get("tempo_ultcat", CATS[0]);
   if (CATS.includes(ultCat)) $("f-cat").value = ultCat;
   $("f-data").value = hojeStr();
-  $("heat-cat").innerHTML = `<option value="tot">Total (Estudo + Leitura + Atividade)</option>` + CATS.map((c) => `<option>${c}</option>`).join("");
   mostrarAba();
   montarAjustes();
   $("c-cat").innerHTML = CATS.map((c) => `<option>${c}</option>`).join("");

@@ -5,8 +5,7 @@ import { abrirEdicao } from "../edicao.js";
 import { concluir } from "../acoes.js";
 import { D, S, renderizar } from "../estado.js";
 import { cardHistorico } from "../historico.js";
-import { dias, fmt, somaDias } from "../../lib/datas.js";
-import { proximaDe } from "../../lib/repeticao.js";
+import { dias, fmt } from "../../lib/datas.js";
 import { $, h } from "../../lib/dom.js";
 import { plural } from "../../lib/formato.js";
 import { caixaResumo, pendenteHa } from "../../lib/resumo.js";
@@ -92,49 +91,16 @@ export function telaAnalises() {
       h("span", {}, h("i", { class: "dot an-s-none" }), `Sem data (${semData.length})`)),
     h("div", { class: "an-sub" }, `Concluídas hoje: ${feitasHoje.length} · No Meu dia hoje: ${noDia.length} · Nunca concluídas (em aberto): ${nunca.length}`));
 
-  // Recorrência e ciclos
+  // Ciclos fora do prazo: só o que pede ação (o cartão some quando está tudo em dia)
   const ciclos = new Map();
-  for (const t of base) if (t.ciclo > 0) {
+  for (const t of base) if (t.ciclo > 0 && atrasada(t)) {
     const rot = rotuloRepete(t);
-    const cur = ciclos.get(rot) || { nome: rot, total: 0, atrasadas: 0 };
-    cur.total++; if (atrasada(t)) cur.atrasadas++;
-    ciclos.set(rot, cur);
+    ciclos.set(rot, [...(ciclos.get(rot) || []), t.nome]);
   }
-  const pontCount = base.filter((t) => !t.ciclo).length;
-  const rotCount = base.filter(ehRotina).length;
-  const manCount = base.filter(ehManut).length;
-  const cardCiclos = h("div", { class: "card" },
-    h("h2", { class: "u-mt0" }, "Recorrência e cadência"),
-    h("div", { class: "an-tags" },
-      h("span", { class: "an-tag" }, `Uma vez só: ${pontCount}`),
-      h("span", { class: "an-tag" }, `Rotina (1–6d): ${rotCount}`),
-      h("span", { class: "an-tag" }, `Manutenção (7d+): ${manCount}`)),
-    ciclos.size ? h("div", { class: "an-bloco" },
-      h("div", { class: "an-topo" }, h("b", {}, "Distribuição por ciclo"), h("span", { class: "mut" }, "total · pendentes")),
-      h("div", { class: "an-tags" }, [...ciclos.values()].sort((a, b) => b.total - a.total).map((c) =>
-        h("span", { class: "an-tag" }, `${c.nome}: ${c.total}${c.atrasadas ? ` (${c.atrasadas} pend.)` : ""}`))))
-      : h("div", { class: "an-sub" }, "Nenhuma tarefa recorrente neste recorte."));
-
-  // Planejamento da semana: onde caem os próximos vencimentos (7 dias), dia por dia
-  const fim = somaDias(D.hoje, 6); // 7 dias contando hoje
-  const nomesDia = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
-  const contagem = new Array(7).fill(0);
-  let totalSemana = 0;
-  for (const t of abertas) {
-    const vistos = [];
-    // começa no vencimento agendado; regra semanal atrasada ou sem data parte de hoje
-    let cur = t.venc && t.venc >= D.hoje ? t.venc : t.repete ? proximaDe(t, somaDias(D.hoje, -1)) : null;
-    const repetida = Boolean(t.repete) || t.ciclo > 0;
-    for (let i = 0; i < 40 && cur && cur <= fim; i++) { vistos.push(cur); cur = repetida ? proximaDe(t, cur) : null; }
-    for (const d of vistos) { contagem[new Date(d + "T00:00:00Z").getUTCDay()]++; totalSemana++; }
-  }
-  const cardSemana = h("div", { class: "card" },
-    h("h2", { class: "u-mt0" }, "Próximos 7 dias por dia da semana"),
-    totalSemana
-      ? h("div", { class: "an-grade" }, contagem.map((n, i) => h("div", { class: "an-st" },
-          h("b", {}, String(n)), h("span", {}, nomesDia[i]))))
-      : h("div", { class: "an-sub" }, "Nenhum vencimento previsto para os próximos 7 dias neste recorte."),
-    totalSemana ? h("div", { class: "an-sub mut" }, `${plural(totalSemana, "vencimento", "vencimentos")} previsto(s) entre ${fmt(D.hoje)} e ${fmt(fim)} · tarefas repetidas contam cada nova execução.`) : null);
+  const cardCiclos = ciclos.size ? h("div", { class: "card" },
+    h("h2", { class: "u-mt0" }, "Tarefas fora do ciclo"),
+    [...ciclos].sort((a, b) => b[1].length - a[1].length).map(([rot, nomes]) =>
+      h("div", { class: "an-sub" }, h("b", {}, `${rot}: `), nomes.join(", ")))) : null;
 
   // Quebra por Tipo e Cômodo
   const agrega = (lista, chaveFn) => {
@@ -192,6 +158,6 @@ export function telaAnalises() {
     atras.length ? `${plural(atras.length, "tarefa está", "tarefas estão")} com a data já passada. Vale reagendar ou escolher uma para fazer hoje.` : "Nenhuma tarefa está com a data passada. O que está aberto cabe no calendário.",
     feitasHoje.length ? `Hoje você já concluiu ${plural(feitasHoje.length, "tarefa", "tarefas")}.` : hojeVenc.length ? `${plural(hojeVenc.length, "tarefa vence", "tarefas vencem")} hoje.` : "Nada vence hoje.",
   ];
-  return [...seletor, caixaResumo(frases), cardResumo, cardCiclos, cardSemana, ...cardsGrupos, cardGargalos, cardHistorico()].filter(Boolean);
+  return [...seletor, caixaResumo(frases), cardResumo, cardCiclos, ...cardsGrupos, cardGargalos, cardHistorico()].filter(Boolean);
 }
 const emDiaOrFeitasCount = (abertas, feitas) => abertas.filter((t) => t.venc && t.venc > D.hoje).length + feitas.length;

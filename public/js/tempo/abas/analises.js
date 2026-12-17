@@ -1,4 +1,4 @@
-// Aba Análises: resumo em palavras, janelas, gráfico de 14 dias, mapa de calor, recordes, consistência, lacunas e Tela.
+// Aba Análises: resumo em palavras, janelas, gráfico de 14 dias, recordes, consistência, lacunas e Tela.
 import { COR, DIAS_BUSCA, ESTADO, JAN_DISP, JAN_LAC, JAN_TELA, MIN_CORR, NOMES_SEM, PROD } from "../config.js";
 import { paginasPorDia, soma, totalDia, totalDiaD } from "../dados.js";
 import { addDias, dsem, inicioSemana, maxD, nDias, rotulo } from "../datas.js";
@@ -53,53 +53,6 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
     + `<span><svg width="16" height="8" aria-hidden="true"><line x1="1" x2="15" y1="4" y2="4" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>Meta do dia (soma das categorias com meta por dia)</span>`;
   $("leg-estados").innerHTML = [["ok", "Em dia (bateu a meta)"], ["atrasada", "Abaixo da meta"], ["folga", "Folga (sem meta)"], ["andamento", "Em andamento (hoje ou semana em curso)"]]
     .map(([k, n]) => `<span><b class="gl ${k}" aria-hidden="true">${ESTADO[k].g}</b>${n}</span>`).join("");
-
-  // Mapa de calor (20 semanas): degraus discretos; ponto = Em dia, tracejado = Folga
-  const hc = $("heat-cat").value || "tot", NS = 20, iniH = addDias(iniAtual, -7 * (NS - 1));
-  // Medida na largura real do contêiner: os quadrados cabem sempre na tela (sem zoom nem rolagem horizontal)
-  const larguraBox = Math.max(280, ($("heat").parentElement?.clientWidth || 350) - 8);
-  const PAS = Math.max(11, Math.min(17, Math.floor((larguraBox - 18) / NS)));
-  const X0 = 16, lado = Math.max(9, PAS - 2), ALTURA = 7 * PAS + 12;
-  const refDia = (d) => (hc === "tot" ? metaDoDia(d) : ehSem(hc) ? S.metas[hc] : metaDia(hc, d)); // categoria semanal: "vez" = dia com o mínimo
-  $("heat").style.setProperty("--hc", hc === "tot" ? "var(--primary)" : COR[hc]);
-  // Sem nenhuma meta diária (as 3 categorias são semanais), o total não tem referência por dia: pinta pela quantidade de minutos
-  // Semana livre (total de minutos na semana, sem dia certo) não tem meta por dia: sem isso todo dia virava "Folga".
-  // Nela, e no total quando TODAS as categorias são semanais (N× ou livre), os quadrados são pintados pelos minutos do dia.
-  const modoMin = hc === "tot" ? PROD.every(ehSemanal) : ehLivre(hc);
-  $("heat").dataset.modo = modoMin ? "min" : "";
-  let maxV = 1;
-  const minDia = (d) => (hc === "tot" ? totalDia(mp, d) : (mp[d]?.[hc] || 0));
-  if (modoMin) for (let i = 0; i < NS * 7; i++) { const d = addDias(iniH, i); if (d <= hoje) maxV = Math.max(maxV, minDia(d)); }
-  let hm = `<svg class="graf" viewBox="0 0 ${X0 + NS * PAS} ${ALTURA}" role="group" aria-label="Mapa de calor">`;
-  "STQQSSD".split("").forEach((l, r) => { hm += `<text class="u-fs105 dia" x="1" y="${r * PAS + lado / 2 + 4}" >${l}</text>`; });
-  for (let w = 0; w < NS; w++) for (let r = 0; r < 7; r++) {
-    const d = addDias(iniH, w * 7 + r); if (d > hoje) continue;
-    const v = hc === "tot" ? totalDia(mp, d) : (mp[d]?.[hc] || 0), vk = hc === "tot" ? totalDiaD(mp, d) : v, ref = refDia(d), k = estadoDia(vk, ref, d, hoje);
-    const cl = modoMin ? (v <= 0 ? "hm-0" : "hm-" + (v / maxV < 0.34 ? 1 : v / maxV < 0.67 ? 2 : 3)) : k === "folga" ? (v > 0 ? "hm-3 hm-f" : "hm-n hm-f") : k === "ok" ? "hm-4" : vk <= 0 ? "hm-0" : "hm-" + (vk / ref < 0.34 ? 1 : vk / ref < 0.67 ? 2 : 3);
-    const nk = ehSem(hc) ? (k === "ok" ? "Vez cumprida" : k === "atrasada" ? "Sem vez" : ESTADO[k].t) : ESTADO[k].t;
-    const texto = modoMin ? `${rotulo(d)}: ${v} min` : `${rotulo(d)} · ${nk}: ${v} min${ref > 0 ? ` (${ehSem(hc) ? "mínimo" : "meta"} ${ref})` : ""}`, cx = X0 + w * PAS, cy = r * PAS;
-    hm += `<rect class="hm ${cl}" x="${cx}" y="${cy}" width="${lado}" height="${lado}" rx="3" tabindex="${d === hoje ? 0 : -1}" role="button" aria-pressed="false" aria-label="${texto}" data-k="${d}" data-det="${texto}"><title>${texto}</title></rect>`;
-    if (!modoMin && k === "ok") hm += `<circle class="hm-pt" cx="${cx + lado / 2}" cy="${cy + lado / 2}" r="${(lado / 6).toFixed(1)}"/>`;
-  }
-  $("heat").innerHTML = hm + `</svg><div class="hm-leg"><span><i class="sw sw0"></i>Sem registro</span>${modoMin ? `<span><span class="sws"><i class="sw sw1"></i><i class="sw sw2"></i><i class="sw sw3"></i></span>Minutos no dia — quanto mais escuro, mais minutos (em relação ao melhor dia)</span>` : `<span><span class="sws"><i class="sw sw1"></i><i class="sw sw2"></i><i class="sw sw3"></i></span>Abaixo da meta — quanto mais escuro, mais perto de bater</span><span><i class="sw sw4"></i>Em dia</span><span><i class="sw swf"></i>Folga</span>`}</div><div class="u-mt6 mut" >${modoMin ? "" + (hc === "tot" ? "Todas as categorias têm meta semanal, então o total é mostrado por minutos no dia" : "Esta categoria tem meta de semana livre (total de minutos na semana, em qualquer dia), então cada dia é mostrado pelos minutos feitos") + " (melhor dia = " + maxV + " min). Toque num quadrado para ver o dia." : "Toque num quadrado para ver o dia, o estado e a meta."}${modoMin ? "" : PROD.some(ehSemanal) ? (hc === "tot" ? " No total, o estado do dia considera só as categorias com meta por dia." : ehSem(hc) ? " Meta semanal: cada quadrado em dia é uma vez (dia com o mínimo)." : "") : ""}</div>`;
-
-  const tabCal = (() => {
-    let s = `<details class="tab-det"><summary>Ver calendário em tabela</summary><div class="tab-wrap"><table class="tab-simples tab-cal"><thead><tr><th>Semana</th>` +
-      ["S", "T", "Q", "Q", "S", "S", "D"].map((l, i) => `<th title="${["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"][i]}">${l}</th>`).join("") +
-      `</tr></thead><tbody>`;
-    for (let w = 0; w < NS; w++) {
-      s += `<tr><td>${rotulo(addDias(iniH, w * 7))}</td>`;
-      for (let r = 0; r < 7; r++) {
-        const d = addDias(iniH, w * 7 + r);
-        if (d > hoje) { s += `<td></td>`; continue; }
-        const v = hc === "tot" ? totalDia(mp, d) : (mp[d]?.[hc] || 0), vk = hc === "tot" ? totalDiaD(mp, d) : v, ref = refDia(d), k = estadoDia(vk, ref, d, hoje);
-        s += modoMin ? (v > 0 ? `<td>${v}</td>` : `<td class="mut">·</td>`) : k === "folga" ? `<td class="mut" title="Folga">–</td>` : k === "ok" ? `<td class="up" title="Em dia">✓ ${v}</td>` : v > 0 ? `<td>${v}</td>` : `<td class="mut">·</td>`;
-      }
-      s += `</tr>`;
-    }
-    return s + `</tbody></table><div class="u-mt6 mut">Números em minutos · <span class="up">✓</span> dia em dia com a meta · – folga · traço = sem registro.</div></div></details>`;
-  })();
-  $("heat").insertAdjacentHTML("beforeend", tabCal);
 
   // Média por dia da semana
   const cnt = Array(7).fill(0), sm = Array.from({ length: 7 }, () => ({}));

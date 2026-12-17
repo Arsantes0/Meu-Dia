@@ -43,8 +43,6 @@ const mpEquivalente = mpJanela != null ? Math.round((60 / mpJanela) * 10) / 10 :
   for (const s of sessJan) { const k = String(s.data).slice(0, 10); pagPorDiaMap[k] = (pagPorDiaMap[k] || 0) + s.paginas; }
   const medPagArr = Object.values(pagPorDiaMap);
   const infSess = sessJan.filter((s) => s.minutos > 0).length;
-  const capDow = Math.min(diasJan, 84);
-  const baseDow = S.janAnalise > 0 ? `os ${capDow} dias mais recentes do recorte` : "até 84 dias recentes";
 
   // Comparação com o período imediatamente anterior (mesma duração), quando a janela é limitada
   const iniAnt = S.janAnalise > 0 ? somaDias(iniJan, -diasJan) : "";
@@ -125,14 +123,6 @@ const mpEquivalente = mpJanela != null ? Math.round((60 / mpJanela) * 10) / 10 :
   }
   const medSem = somaSem.map((v, i) => (cntSem[i] ? v / cntSem[i] : 0));
   const mxSem = Math.max(1, ...medSem);
-  const cardSem = h("div", { class: "card" },
-    h("h2", { class: "u-mt0" }, "Média diária por dia da semana"),
-    medSem.map((m, i) => h("div", { class: "l-sem-lin" },
-      h("span", {}, nomesDia[i]),
-      h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(m > 0 ? Math.max(3, Math.round((m / mxSem) * 100)) : 0), "data-bg": "var(--primary)" })),
-      h("span", { class: "mut" }, `${n1(m)} p/d`))),
-    h("div", { class: "l-sub" }, `Calculado sobre ${baseDow}; dias sem registro contam como 0.`));
-
   // Retrospectiva do mês atual, comparada ao mês anterior (páginas, constância e tempo estimado)
   const rHoje = new Date(hoje + "T12:00:00Z");
   const iniMes = hoje.slice(0, 8) + "01";
@@ -223,6 +213,6 @@ const mpEquivalente = mpJanela != null ? Math.round((60 / mpJanela) * 10) / 10 :
   const grupo = (titulo) => h("p", { class: "l-grupo-tit" }, titulo);
   return [...seletor, caixaResumo(frases),
     grupo("Ritmo"), cardRitmo,
-    grupo("Constância"), cardSemanas, cardSem, cardRetrospec,
+    grupo("Constância"), cardSemanas, cardRetrospec,
     grupo("Previsões"), cardLivros, cardPrevisao].filter(Boolean);
 }
