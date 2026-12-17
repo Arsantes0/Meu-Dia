@@ -10,6 +10,7 @@ import { dias, fmt, somaDias } from "../../lib/datas.js";
 import { $, abertos, detalhes, h } from "../../lib/dom.js";
 import { mostrarErro } from "../../lib/erro.js";
 import { n1, plural } from "../../lib/formato.js";
+import { travaAtiva, textoTrava } from "../../lib/trava-meta.js";
 
 function painelPeriodo(titulo, sub, ini, fim, meta, pd) {
   if (!meta) return h("div", { class: "painel neutro" }, h("div", { class: "topo" }, h("span", { class: "tit" }, titulo)),
@@ -113,7 +114,8 @@ function calcSugestao(pd) {
   const diasMes = Number(ultimoDiaDoMes(ano, mes).slice(8)), diasAno = dias(`${ano}-01-01`, `${ano}-12-31`) + 1;
   const sems = [];
   for (let i = Math.floor(nd / 7) - 1; i >= 0; i--) { const f = somaDias(fim, -7 * i), a = somaDias(f, -6); sems.push(lidasEntre(pd, a, f)); }
-  return { nd, total, media, diasLidos, dia, mes: Math.round((dia * diasMes) / 10) * 10 || dia * diasMes, ano: Math.round((dia * diasAno) / 10) * 10, sems, diasMes, ini, fim };
+  const trava = travaAtiva(total, (D.metas.dia || 0) * nd); // 100–110% da meta atual: não sugere aumento
+  return { trava, nd, total, media, diasLidos, dia, mes: Math.round((dia * diasMes) / 10) * 10 || dia * diasMes, ano: Math.round((dia * diasAno) / 10) * 10, sems, diasMes, ini, fim };
 }
 
 function aplicarSugestao(sg) {
@@ -130,6 +132,9 @@ function blocoSugestao(pd) {
   const sg = calcSugestao(pd);
   if (!sg) return detalhes("sug", "Sugestão de meta (últimas 4 semanas)", [h("div", { class: "painel neutro" }, h("div", { class: "linha-info mut" }, "Ainda não há leituras suficientes para sugerir uma meta. Registre algumas leituras e volte aqui."))]);
   if (sg.poucos) return detalhes("sug", "Sugestão de meta (últimas 4 semanas)", [h("div", { class: "painel neutro" }, h("div", { class: "linha-info mut" }, `Só ${plural(sg.nd, "dia completo", "dias completos")} de histórico — preciso de pelo menos ${MIN_DIAS_SUG} para sugerir uma meta confiável.`))]);
+  if (sg.trava) return detalhes("sug", `Sugestão de meta: manter ${D.metas.dia} págs/dia`, [h("div", { class: "painel neutro" },
+    h("div", { class: "numeros" }, numero(n1(sg.media), "média por dia"), numero(sg.diasLidos + "/" + sg.nd, "dias com leitura"), numero(sg.total, "páginas no período")),
+    h("div", { class: "linha-info" }, textoTrava(sg.trava.pct, sg.nd >= JAN_SUG ? "nas últimas 4 semanas" : `nos últimos ${sg.nd} dias`)))]);
   const igual = D.metas.dia === sg.dia && D.metas.mes === sg.mes && D.metas.ano === sg.ano;
   return detalhes("sug", `Sugestão de meta: ${sg.dia} págs/dia`, [h("div", { class: "painel neutro" },
     h("div", { class: "numeros" }, numero(n1(sg.media), "média por dia"), numero(sg.diasLidos + "/" + sg.nd, "dias com leitura"), numero(sg.total, "páginas no período"), numero(sg.dia, "sugestão/dia", "bom")),

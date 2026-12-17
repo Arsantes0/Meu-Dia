@@ -70,22 +70,41 @@ export function placarDoDia(tarefas, hoje, extras = []) {
   return { feitas, total: feitas + pendentes };
 }
 
-/** Grava o placar de hoje e completa dias anteriores com o que foi concluído depois (outro aparelho, Casa, Notion). */
-export function anotarDia(tarefas, hoje) {
-  const dias = lerDias(), corte = somaDias(hoje, -MANTER_PLACAR);
-  let desde = ls.get(K_DESDE, null);
-  if (!desde) { desde = hoje; ls.set(K_DESDE, desde); }
+/** Cálculo puro do placar: devolve os dias com hoje atualizado e os anteriores completados com o que foi concluído depois. Não grava nada. */
+export function calcularDias(tarefas, hoje, diasAntes) {
+  const dias = {}, corte = somaDias(hoje, -MANTER_PLACAR);
+  for (const [d, r] of Object.entries(diasAntes || {})) if (d >= corte) dias[d] = { ...r };
   for (const [d, r] of Object.entries(dias)) {
-    if (d < corte) delete dias[d];
-    else if (d < hoje) {
+    if (d < hoje) {
       const n = (tarefas || []).filter((t) => t.ultima === d && !(r.x || []).includes(t.id)).length;
       r.f = Math.max(r.f, Math.min(n, r.t));
     }
   }
   const { feitas, total } = placarDoDia(tarefas, hoje, dias[hoje]?.x);
   dias[hoje] = { ...dias[hoje], f: feitas, t: total };
+  return { dias, feitas, total };
+}
+
+/** Grava o placar de hoje e completa dias anteriores com o que foi concluído depois (outro aparelho, Casa, Notion). */
+export function anotarDia(tarefas, hoje) {
+  let desde = ls.get(K_DESDE, null);
+  if (!desde) { desde = hoje; ls.set(K_DESDE, desde); }
+  const { dias, feitas, total } = calcularDias(tarefas, hoje, lerDias());
   ls.set(K_DIAS, dias);
   return { dias, desde, feitas, total };
+}
+
+/**
+ * Sequência de tarefas para outras páginas (Foco): mesma regra da página Tarefas (70% do que vence hoje + atrasadas),
+ * mas SOMENTE LEITURA — não grava o placar, para uma lista incompleta nunca sobrescrever o que já foi anotado.
+ * Devolve null quando este aparelho ainda não começou a anotar o placar (a página Tarefas nunca foi aberta).
+ */
+export function sequenciaDeTarefas(tarefas, hoje, { dias = lerDias(), log = lerLog(), desde = ls.get(K_DESDE, null) } = {}) {
+  if (!desde || !Array.isArray(tarefas)) return null;
+  const calc = calcularDias(tarefas, hoje, dias);
+  const estados = estadoDias(porDia(tarefas, log), calc.dias, desde, hoje);
+  const seq = sequencia(estados, hoje);
+  return { ...seq, feitas: calc.feitas, total: calc.total, faltam: faltamParaMeta(calc.feitas, calc.total) };
 }
 
 /**

@@ -7,6 +7,7 @@ import { esc, $, h } from "../../lib/dom.js";
 import { ls } from "../../lib/ls.js";
 import { cardProgressoSemana, cardPeriodos } from "../semana-progresso.js";
 import { hm } from "../../lib/formato.js";
+import { travaAtiva, textoTrava } from "../../lib/trava-meta.js";
 import { graficoBarras } from "../../lib/graficos-mini.js";
 import { somaDias } from "../../lib/datas.js";
 import { baixarArquivo } from "../../lib/exportar.js";
@@ -113,6 +114,7 @@ export async function telaAnalises() {
   // Sugestão de alvo exclusivo: média das últimas 4 semanas fechadas (múltiplos de 5 km, mínimo 5).
   const fechado4 = semanasFechadas(D.saidas, hoje, 8).slice(-4);
   const media4Km = fechado4.length ? fechado4.reduce((a, w) => a + w.km, 0) / fechado4.length : 0;
+  const trava = metaExcl > 0 ? travaAtiva(fechado4.reduce((a, w) => a + w.km, 0), metaExcl * fechado4.length) : null; // 100–110%: não sugere aumento
   const sugestaoKm = media4Km > 0 ? Math.max(5, Math.round(media4Km / 5) * 5) : 0;
   const ajustaMetaKmLocal = (delta) => {
     const inp = $("f-meta-km"); if (!inp) return;
@@ -142,7 +144,8 @@ export async function telaAnalises() {
         h("button", { type: "button", class: "btn sec peq", "aria-label": "Aumentar 5 km", onclick: () => ajustaMetaKmLocal(5) }, "+5"),
       ),
     ) : null,
-    mostrarEditor && sugestaoKm > 0 ? h("div", { class: "mut", style: "margin-top:10px;padding:8px 10px;background:var(--subtle);border-radius:var(--r-ctl,12px);font-size:.9rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap" },
+    mostrarEditor && trava ? h("div", { class: "mut", style: "margin-top:10px;padding:8px 10px;background:var(--subtle);border-radius:var(--r-ctl,12px);font-size:.9rem" }, textoTrava(trava.pct, `nas últimas ${fechado4.length} semanas fechadas`)) : null,
+    mostrarEditor && !trava && sugestaoKm > 0 ? h("div", { class: "mut", style: "margin-top:10px;padding:8px 10px;background:var(--subtle);border-radius:var(--r-ctl,12px);font-size:.9rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap" },
       h("span", {}, `Sugestão: ${km1(sugestaoKm)} km/semana (média das últimas ${fechado4.length} semanas fechadas)`),
       h("button", { type: "button", class: "btn sec peq", onclick: usaSugestaoLocal }, "Usar sugestão"),
     ) : null,

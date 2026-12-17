@@ -30,6 +30,13 @@ function falta(meta, feito, p, hoje, f) {
   return `faltam ${f(meta - feito)} de ${f(meta)} · ${f(Math.ceil((meta - feito) / restam))}/dia até ${fmt(p.fim)}` + (atraso > 0 ? ` · ${f(atraso)} atrás do ritmo` : "");
 }
 
+/** Igual a falta(), mas devolve também o % já cumprido (para a barra do cartão). */
+function faltaP(meta, feito, p, hoje, f) {
+  const t = falta(meta, feito, p, hoje, f);
+  return t ? { t, p: Math.max(0, Math.min(100, Math.round((feito / meta) * 100))) } : null;
+}
+const pct = (feito, meta) => (meta > 0 ? Math.max(0, Math.min(100, Math.round((feito / meta) * 100))) : undefined);
+
 const paginas = (n) => `${Math.ceil(n)} págs`;
 const km = (n) => `${Math.round(n * 10) / 10} km`;
 const NOME = { semana: "da semana", mes: "do mês", ano: "do ano" };
@@ -52,20 +59,20 @@ function tempo(dados, hoje, P, out) {
     };
     if (!livre && !vezes) {
       const meta = metaDe(hoje), feito = somaEntre(doCat, "minutos", hoje, hoje);
-      if (feito < meta) out.dia.push({ t: `Tempo de ${c}: faltam ${hm(meta - feito)} para a meta de hoje (${hm(meta)}).`, href: "/tempo" });
+      if (feito < meta) out.dia.push({ t: `Tempo de ${c}: faltam ${hm(meta - feito)} para a meta de hoje (${hm(meta)}).`, href: "/tempo", p: pct(feito, meta) });
     }
     if (vezes) {
       let feitas = 0;
       for (let d = P.semana.ini; d <= hoje; d = somaDias(d, 1)) if (somaEntre(doCat, "minutos", d, d) >= base) feitas++;
-      if (feitas < vezes) out.semana.push({ t: `Tempo de ${c}: faltam ${vezes - feitas} vez(es) de ${hm(base)} nesta semana (${feitas} de ${vezes}).`, href: "/tempo" });
+      if (feitas < vezes) out.semana.push({ t: `Tempo de ${c}: faltam ${vezes - feitas} vez(es) de ${hm(base)} nesta semana (${feitas} de ${vezes}).`, href: "/tempo", p: pct(feitas, vezes) });
     } else {
-      const txt = falta(derivada(P.semana), somaEntre(doCat, "minutos", P.semana.ini, hoje), P.semana, hoje, hm);
-      if (txt) out.semana.push({ t: `Tempo de ${c}: ${txt}.`, href: "/tempo" });
+      const f = faltaP(derivada(P.semana), somaEntre(doCat, "minutos", P.semana.ini, hoje), P.semana, hoje, hm);
+      if (f) out.semana.push({ t: `Tempo de ${c}: ${f.t}.`, href: "/tempo", p: f.p });
     }
     for (const k of ["mes", "ano"]) {
       const meta = num(cfg.periodo?.[c]?.[k]) || derivada(P[k]);
-      const txt = falta(meta, somaEntre(doCat, "minutos", P[k].ini, hoje), P[k], hoje, hm);
-      if (txt) out[k].push({ t: `Tempo de ${c} (${NOME[k]}): ${txt}.`, href: "/tempo" });
+      const f = faltaP(meta, somaEntre(doCat, "minutos", P[k].ini, hoje), P[k], hoje, hm);
+      if (f) out[k].push({ t: `Tempo de ${c} (${NOME[k]}): ${f.t}.`, href: "/tempo", p: f.p });
     }
   }
 }
@@ -79,12 +86,12 @@ function leitura(dados, hoje, P, out) {
   const pagHoje = somaEntre(ses, "paginas", hoje, hoje);
   if (pagHoje < metaDia) {
     const livro = lendo[0] ? ` Continue “${lendo[0].titulo}”.` : "";
-    out.dia.push({ t: `Leitura: faltam ${paginas(metaDia - pagHoje)} para a meta de hoje (${metaDia}).${livro}`, href: "/leitura" });
+    out.dia.push({ t: `Leitura: faltam ${paginas(metaDia - pagHoje)} para a meta de hoje (${metaDia}).${livro}`, href: "/leitura", p: pct(pagHoje, metaDia) });
   }
   const metas = { semana: metaDia * 7, mes: num(lei.mes), ano: num(lei.ano) };
   for (const k of ["semana", "mes", "ano"]) {
-    const txt = falta(metas[k], somaEntre(ses, "paginas", P[k].ini, hoje), P[k], hoje, paginas);
-    if (txt) out[k].push({ t: `Leitura (páginas ${NOME[k]}): ${txt}.`, href: "/leitura" });
+    const f = faltaP(metas[k], somaEntre(ses, "paginas", P[k].ini, hoje), P[k], hoje, paginas);
+    if (f) out[k].push({ t: `Leitura (páginas ${NOME[k]}): ${f.t}.`, href: "/leitura", p: f.p });
   }
   // prazos definidos por livro
   for (const l of lendo) {
@@ -109,8 +116,8 @@ function estudo(dados, hoje, P, out) {
   const materia = Object.fromEntries(assuntos.map((a) => [a.id, a.materia]));
   for (const [m, meta] of Object.entries(dados.tempo?.config?.estudo?.semana || {})) {
     const feito = somaEntre(ses.filter((s) => materia[s.assunto] === m), "minutos", P.semana.ini, hoje);
-    const txt = falta(num(meta), feito, P.semana, hoje, hm);
-    if (txt) out.semana.push({ t: `${m}: ${txt}.`, href: "/estudo" });
+    const f = faltaP(num(meta), feito, P.semana, hoje, hm);
+    if (f) out.semana.push({ t: `${m}: ${f.t}.`, href: "/estudo", p: f.p });
   }
 
   // roteiro do mestrado: fase em andamento (no mês) ou a próxima (no ano)
@@ -131,8 +138,8 @@ function pedal(dados, hoje, P, out) {
   const meta = dados.pedal?.meta || {}, saidas = dados.pedal?.saidas || [];
   const metas = { semana: num(meta.semanaKm), mes: num(meta.mesKm), ano: num(meta.anoKm) };
   for (const k of ["semana", "mes", "ano"]) {
-    const txt = falta(metas[k], somaEntre(saidas, "distancia", P[k].ini, hoje), P[k], hoje, km);
-    if (txt) out[k].push({ t: `Pedal (${NOME[k]}): ${txt}.`, href: "/pedal" });
+    const f = faltaP(metas[k], somaEntre(saidas, "distancia", P[k].ini, hoje), P[k], hoje, km);
+    if (f) out[k].push({ t: `Pedal (${NOME[k]}): ${f.t}.`, href: "/pedal", p: f.p });
   }
 }
 

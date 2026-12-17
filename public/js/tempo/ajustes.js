@@ -5,7 +5,8 @@ import { CATS, COR, METAS_PADRAO, NOMES_DIA, PROD } from "./config.js";
 import { S, renderizar } from "./estado.js";
 import { fmt } from "./formato.js";
 import { ls } from "../lib/ls.js";
-import { cfgPayload } from "./metas.js";
+import { cfgPayload, ehLivre, ehSem, metaDia, minLivre } from "./metas.js";
+import { travaAtiva, textoTrava } from "../lib/trava-meta.js";
 import { $ } from "../lib/dom.js";
 import { porDia, soma } from "./dados.js";
 import { addDias, hojeStr, rotulo } from "./datas.js";
@@ -224,6 +225,13 @@ function passosTela(sg) {
   if (!passos.length) passos.push(atual);
   return { media, base: atual, passos };
 }
+// Meta semanal em vigor (minutos) × realizado nas 4 semanas: dentro de 100–110% a sugestão não sobe.
+function travaTempo(c, total) {
+  const semanal = ehLivre(c) ? minLivre(c)
+    : ehSem(c) ? (S.freq[c] || 0) * (S.metas[c] || 0)
+    : Array.from({ length: 7 }, (_, k) => metaDia(c, addDias(hojeStr(), k))).reduce((a, b) => a + b, 0);
+  return travaAtiva(total, semanal * (DESEMPENHO_DIAS / 7));
+}
 function sugestaoBlocoHtml(i) {
   const c = CATS[i]; if (!c) return "";
   const sg = desempenho4Sem(c);
@@ -246,6 +254,8 @@ function sugestaoBlocoHtml(i) {
   const sem = Math.round(sg.mediaDia * 7);
   const hoje = hojeStr(), de = addDias(hoje, -(DESEMPENHO_DIAS - 1));
   const base = `${fmt(sg.total)} registrados em <b>${sg.diasCom} de ${DESEMPENHO_DIAS} dias</b> (${rotulo(de)}–${rotulo(hoje)}) — média de ~${Math.round(sg.mediaDia)} min/dia.`;
+  const trava = travaTempo(c, sg.total);
+  if (trava) return `<div class="guia-passo sg-bloco" data-sg="${i}"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">${base}</div><div class="mut">${textoTrava(trava.pct)}</div></div>`;
   const salvo = lerPlanos()[c];
   const plano = salvo?.passos?.length ? salvo.passos.map(String) : planoProgressao(sem);
   const feitas = salvo?.passos?.length ? Math.min(salvo.etapa || 0, plano.length) : 0;
@@ -265,6 +275,7 @@ function sugestaoBlocoHtml(i) {
 export function usarSugestaoMeta(i) {
   const c = PROD[i]; if (!c) return;
   const sg = desempenho4Sem(c); if (!sg.ok) return;
+  if (travaTempo(c, sg.total)) return; // cumprindo no limite: não aplica aumento
   const freq = S.freq?.[c] || 0;
   const livre = modoLivre(i);
   const mult5 = (x) => Math.max(5, Math.round(x / 5) * 5);

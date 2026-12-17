@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V146 · Fase 4 (2b e 3) e Fase 5 (13) — metas, sequência de tarefas e próximos passos (17/12/2026)
+
+- **2b · Trava gentil nas sugestões de meta:** quando, nas últimas 4 semanas, o realizado ficou entre 100% e 110% da meta atual, a sugestão deixa de propor aumento e diz "Você está cumprindo no limite… manter esta meta é uma boa escolha". Acima de 110% (folga) a sugestão volta; abaixo de 100% a trava não age. Vale para Tempo (categorias de acúmulo; o limite de Tela não muda), Leitura (meta diária) e Pedal (meta exclusiva em km). Em Tempo, o botão de aplicar sugestão também fica bloqueado nesse caso.
+- **3 · Sequência de tarefas** em "Sequências em jogo hoje" (Foco): usa a meta que já vale na página Tarefas (dia garantido com 70% do que vence hoje + atrasadas; dia sem nada vencendo não conta nem quebra). Aparece quando há sequência e hoje ainda falta bater os 70%, com quantas tarefas faltam. Somente leitura: o Foco não grava nem sobrescreve o placar. Depende do placar anotado neste aparelho (a página Tarefas precisa ter sido aberta ao menos uma vez).
+- **13 · Próximos passos em abas** Hoje · Semana · Mês · Ano, com contador por aba e cartões compactos: ícone e cor da área, barra de progresso (metas) e botão de ação direta (Registrar, Estudar, Ver tarefas…). Abre na primeira aba que tem itens.
+- Refatoração sem mudança de comportamento: `anotarDia` passou a usar `calcularDias` (cálculo puro).
+- Arquivos alterados: `public/js/lib/trava-meta.js` (novo), `public/js/lib/impulso.js`, `public/js/tempo/ajustes.js`, `public/js/leitura/abas/metas.js`, `public/js/pedal/abas/analises.js`, `public/js/foco/main.js`, `public/js/foco/passos.js`, `public/foco.css`, `public/sw.js`, `test/fase4-metas-sequencia.test.mjs` (novo), `CHANGELOG.md`.
+- Service Worker **v172**.
+
 ### V145 · Fase 5 (parte) — deslizar para trocar de página (17/12/2026)
 
 - **Deslizar para o lado** troca de página na ordem do menu (Foco, Tarefas, Casa, Tempo, Leitura, Estudo, Pedal). Dedo para a esquerda vai para a próxima; para a direita, a anterior. Nas pontas não dá a volta.

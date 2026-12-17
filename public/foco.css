@@ -241,3 +241,19 @@ button.arq-mes{font:inherit;color:inherit;text-align:left;cursor:pointer;justify
 @media (max-width:430px){
   .arq-timeline{grid-template-columns:repeat(4,minmax(0,1fr))}
   .ck-btn{width:31px;height:31px}
+
+/* Próximos passos por horizonte (V146): abas Hoje · Semana · Mês · Ano e cartões compactos */
+.pa-abas{display:flex;gap:var(--e1);margin:0 0 var(--e3);padding:3px;background:var(--subtle);border:1px solid var(--line);border-radius:999px}
+.pa-aba{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border:0;border-radius:999px;background:none;color:var(--mute);font:inherit;font-size:.875rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.pa-aba[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm)}
+.pa-n{min-width:20px;padding:0 6px;border-radius:999px;background:color-mix(in srgb,var(--ink) 10%,transparent);font-size:.72rem;font-weight:800;line-height:20px;font-variant-numeric:tabular-nums}
+.pa-lista{list-style:none;margin:0;padding:0;display:grid;gap:var(--e2)}
+@media (min-width:640px){.pa-lista{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pa-card{display:flex;flex-direction:column;gap:var(--e2);padding:var(--e3);border:1px solid var(--line);border-left:5px solid var(--area-cor,var(--accent));border-radius:var(--r-card);background:var(--card)}
+.pa-topo{display:flex;align-items:center;gap:6px}
+.pa-ico{font-size:1.05rem;line-height:1}
+.pa-area{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--area-cor,var(--accent))}
+.pa-pct{margin-left:auto;font-size:.8rem;font-weight:800;font-variant-numeric:tabular-nums}
+.pa-txt{margin:0;font-size:.92rem;line-height:1.4}
+.pa-card .barra-fina{margin-top:0}
+.pa-acao{align-self:flex-start;text-decoration:none}
