@@ -128,7 +128,7 @@ export function renderAnalises(mp, hoje, d0, iniAtual, datas) {
     const stat = (rot, val, sub) => `<div class="rec-st"><div class="mut rec-r">${rot}</div><div class="rec-v">${val}</div><div class="mut rec-s">${sub || "&nbsp;"}</div></div>`;
     return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</span><span class="cmp-v">${tx.n ? `${tx.pct}% <span class="mut">${tx.ok}/${tx.n}</span>` : "—"}</span></div>
       <div class="bar" aria-hidden="true"><i data-w="${tx.n ? tx.pct : 0}" data-bg="${COR[c]}"></i></div>
-      <div class="mut rec-leg">${ehLivre(c) ? `Consistência: semanas com o alvo de ${fmt(minLivre(c))} min` : sem_ ? `Consistência: vezes cumpridas (${S.freq[c]}× por semana, mín. ${fmt(S.metas[c])})` : "Consistência: dias com meta batida"}</div>
+      <div class="mut rec-leg">${ehLivre(c) ? `Consistência: semanas com o alvo de ${fmt(minLivre(c))}` : sem_ ? `Consistência: vezes cumpridas (${S.freq[c]}× por semana, mín. ${fmt(S.metas[c])})` : "Consistência: dias com meta batida"}</div>
       <div class="rec-grade">${stat("Melhor dia", bd ? fmt(bd) : "—", bdd ? rotulo(bdd) : "")}${stat("Melhor semana", bw3 ? fmt(bw3) : "—", bwk ? "a partir de " + rotulo(bwk) : "")}${sem_ ? stat("Maior sequência", sq + " sem", sq === 1 ? "semana seguida" : "semanas seguidas") : stat("Maior sequência", sq + " d", sq === 1 ? "dia seguido" : "dias seguidos")}</div></div>`;
   }).join("");
   const pg = paginasPorDia(), dp = Object.keys(pg).filter((d) => d <= hoje).sort();
@@ -169,7 +169,7 @@ function dispSem(c, mp, hoje, d0, iniAtual, nome) {
   const st = (r, v) => `<div class="rec-st"><div class="mut rec-r">${r}</div><div class="rec-v">${v}</div><div class="mut rec-s">&nbsp;</div></div>`;
   // Semana corrente (em andamento): sempre aparece, mesmo com pouco histórico
   const curVezes = vezesSem(mp, c, iniAtual, hoje), curMin = soma(mp, iniAtual, hoje, c);
-  const cor = `<div class="rec-leg mut">Esta semana (em andamento): <b>${curVezes} de ${n}</b> vez(es) · ${fmt(curMin)} min registrados</div>`;
+  const cor = `<div class="rec-leg mut">Esta semana (em andamento): <b>${curVezes} de ${n}</b> vez(es) · ${fmt(curMin)} registrados</div>`;
   const rodape = sem.length
     ? `<div class="rec-leg mut">Semanas cumpridas: <b>${ok}/${sem.length}</b> · mín. ${fmt(S.metas[c])} por vez</div>
       <div class="rec-grade g2">${st("Méd. vezes/sem", sem.length ? f1(media(sem.map((x) => x.v))) : "—")}${st("Méd. minutos/sem", sem.length ? fmt(media(sem.map((x) => x.min))) : "—")}</div></div>`
@@ -188,10 +188,10 @@ function dispLivre(c, mp, hoje, d0, iniAtual, nome) {
   const cur = minSemana(mp, c, iniAtual, hoje);
   const mS = media(sem), cvS = sem.length >= 3 && mS > 0 ? desvio(sem) / mS : null;
   const rodape = sem.length
-    ? `<div class="rec-leg mut">Semanas com o alvo: <b>${ok}/${sem.length}</b> · alvo de ${fmt(T)} min na semana</div>
+    ? `<div class="rec-leg mut">Semanas com o alvo: <b>${ok}/${sem.length}</b> · alvo de ${fmt(T)} na semana</div>
       <div class="rec-grade g2">${st("Méd. minutos/sem", fmt(mS))}${st("Mediana min/sem", fmt(mediana(sem)))}${st("Desv. pad. semanal", fmt(desvio(sem)))}${st("CV semanal", cvS == null ? "—" : f2(cvS))}</div></div>`
     : `<div class="rec-leg mut">Histórico curto: as primeiras semanas completas entram nesta conta daqui a pouco.</div></div>`;
-  return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">${nome}</span><span class="dchip neu">semana livre · ${fmt(T)} min</span></div>
+  return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">${nome}</span><span class="dchip neu">semana livre · ${fmt(T)}</span></div>
     <div class="bar" aria-hidden="true"><i data-w="${sem.length ? Math.round((ok / sem.length) * 100) : 0}" data-bg="${COR[c]}"></i></div>
     <div class="rec-leg mut">Esta semana (em andamento): <b>${fmt(cur)} de ${fmt(T)}</b> min (${Math.min(100, Math.round((cur / T) * 100))}%)</div>${rodape}`;
 }
@@ -209,7 +209,7 @@ function lacLivre(c, mp, hoje, d0, iniL, nome) {
   const quebras = quebrasSeq(mp, c, d0, hoje).slice(-3).reverse();
   return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">${nome}</span><span class="dchip ${pct == null ? "neu" : pct >= 75 ? "up" : pct >= 50 ? "warn" : "down"}">${pct == null ? "—" : pct + "% das semanas"}</span></div>
     <div class="pips strip" aria-hidden="true">${tira}</div>
-    <div class="rec-leg mut">Cada quadrado é uma semana (seg–dom; tracejado = em andamento) · ${ok} de ${fechadas.length} com ${fmt(T)} min ou mais</div>
+    <div class="rec-leg mut">Cada quadrado é uma semana (seg–dom; tracejado = em andamento) · ${ok} de ${fechadas.length} com ${fmt(T)} ou mais</div>
     <div class="lac-sub mut">Pausas na sequência</div>
     ${quebras.length ? quebras.map(linhaQuebra).join("") : `<span class="mut">nenhuma no histórico</span>`}</div>`;
 }

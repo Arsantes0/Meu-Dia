@@ -4,7 +4,7 @@ import { ehTmp, semNome, soma } from "../dados.js";
 import { addDias, dsem, maxD, rotulo } from "../datas.js";
 import { S, renderizar } from "../estado.js";
 import { fmt } from "../formato.js";
-import { ehLivre, ehSem, estadoDia, metaDia, minLivre, saldoTela, seqInfo, vezesSem, vz } from "../metas.js";
+import { ehLivre, ehSem, estadoDia, metaDia, minLivre, naoCabeNaSemana, saldoTela, seqInfo, vezesSem, vz } from "../metas.js";
 import { curto, pilula, pilulaTela } from "../ui.js";
 import { esc, $ } from "../../lib/dom.js";
 import { contarRepetidos } from "../registros.js";
@@ -28,8 +28,7 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
     if (ehLivre(c)) { // semana livre: total de minutos na semana, distribuído como quiser
       const alvo = minLivre(c), feitoSem = soma(mp, iniAtual, hoje, c), bateu = feitoSem >= alvo;
       const faltam = Math.max(0, alvo - feitoSem);
-      const resto = 6 - dsem(hoje) + (bateu ? 0 : 1);
-      return { c, v, m: 0, k: bateu ? "ok" : faltam > resto ? "atrasada" : "andamento", seq, livre: { alvo, feitoSem, faltam, bateu, resto } };
+      return { c, v, m: 0, k: bateu ? "ok" : naoCabeNaSemana(faltam, hoje) ? "atrasada" : "andamento", seq, livre: { alvo, feitoSem, faltam, bateu } };
     }
     if (ehSem(c)) { // meta semanal: quantas vezes já foram (seg–dom) e se ainda cabe cumprir
       const n = S.freq[c], mn = S.metas[c], bateu = v >= mn, cnt = vezesSem(mp, c, iniAtual, hoje), faltam = Math.max(0, n - cnt);
@@ -69,9 +68,9 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
   const linhaLivre = (x) => {
     const l = x.livre;
     const pill = x.k === "ok" ? pilula("ok", "Total da semana atingido")
-      : x.k === "atrasada" ? pilula("atrasada", `Não dá mais: faltam ${fmt(l.faltam)} min`)
-      : pilula("andamento", `Faltam ${fmt(l.faltam)} min`);
-    return linhaCat(x.c, Math.min(100, (l.feitoSem / l.alvo) * 100), COR[x.c], `${fmt(l.feitoSem)} de ${fmt(l.alvo)} <span class="mut">min na semana · distribuição livre</span>`, pill);
+      : x.k === "atrasada" ? pilula("atrasada", `Não dá mais: faltam ${fmt(l.faltam)}`)
+      : pilula("andamento", `Faltam ${fmt(l.faltam)}`);
+    return linhaCat(x.c, Math.min(100, (l.feitoSem / l.alvo) * 100), COR[x.c], `${fmt(l.feitoSem)} de ${fmt(l.alvo)} <span class="mut">na semana · distribuição livre</span>`, pill);
   };
   const linhas = cats.map((x) => x.sem ? linhaSemanal(x) : x.livre ? linhaLivre(x) : linhaCat(x.c, x.m ? Math.min(100, (x.v / x.m) * 100) : 0, COR[x.c],
     x.k === "folga" ? `${fmt(x.v)} <span class="mut">· sem meta hoje</span>` : `${fmt(x.v)} <span class="mut">de ${fmt(x.m)}</span>`,
@@ -85,8 +84,8 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
       const x = cats.find((y) => y.c === c), l = x.livre;
       const restDiasL = Math.max(1, 7 - dsem(hoje)); // dias até domingo, contando hoje
       const ritmoLivre = !l.bateu && restDiasL > 0 ? Math.ceil(l.faltam / restDiasL) : 0;
-      const txt = x.k === "ok" ? `${fmt(l.feitoSem)} de ${fmt(l.alvo)} min (atingido)` : x.k === "atrasada" ? `Faltam ${fmt(l.faltam)} min · não cabe mais` : ritmoLivre ? `Recupera ≈ ${fmt(ritmoLivre)}/dia até domingo · ${fmt(l.feitoSem)} de ${fmt(l.alvo)} min` : `Em andamento · ${fmt(l.feitoSem)} de ${fmt(l.alvo)} min`;
-      return `<div class="row"><span><i class="dot" data-bg="${COR[c]}"></i>${c} <span class="mut">· semana livre: ${fmt(l.alvo)} min no total</span></span>${pilula(x.k, txt)}</div>`;
+      const txt = x.k === "ok" ? `${fmt(l.feitoSem)} de ${fmt(l.alvo)} (atingido)` : x.k === "atrasada" ? `Faltam ${fmt(l.faltam)} · não cabe mais` : ritmoLivre ? `Recupera ≈ ${fmt(ritmoLivre)}/dia até domingo · ${fmt(l.feitoSem)} de ${fmt(l.alvo)}` : `Em andamento · ${fmt(l.feitoSem)} de ${fmt(l.alvo)}`;
+      return `<div class="row"><span><i class="dot" data-bg="${COR[c]}"></i>${c} <span class="mut">· semana livre: ${fmt(l.alvo)} no total</span></span>${pilula(x.k, txt)}</div>`;
     }
     if (ehSem(c)) {
       const x = cats.find((y) => y.c === c), s = x.sem;

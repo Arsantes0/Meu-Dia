@@ -189,7 +189,7 @@ details.mais-foco summary{cursor:pointer;font-weight:700}
 .ft-nome{font-weight:800;font-size:.92rem;color:var(--area-cor,var(--ink))}
 .ft-status{font-size:.76rem;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap;line-height:1.2}
 .ft-dentro{background:var(--ok-bg);color:var(--ok-ink)}
-.ft-acima{background:var(--card);background:color-mix(in srgb,var(--primary) 14%,transparent);color:var(--primary-ink);border:1px solid color-mix(in srgb,var(--primary) 30%,transparent)}
+.ft-acima{background:var(--ok-bg);color:var(--ok-ink);border:1px solid var(--ok)}
 .ft-abaixo{background:var(--warn-bg);color:var(--warn-ink)}
 .ft-track{position:relative;height:18px;margin-top:7px;background:var(--line);border-radius:999px;overflow:hidden}
 .ft-band{position:absolute;top:0;bottom:0;border-radius:inherit;background:var(--card);background:color-mix(in srgb,var(--area-cor) 30%,transparent);opacity:.85}

@@ -10,6 +10,8 @@ export const ehSem = (c) => (S.freq[c] || 0) > 0;
 export const ehLivre = (c) => (S.semanas?.[c] || 0) > 0;
 export const ehSemanal = (c) => ehSem(c) || ehLivre(c);
 export const minLivre = (c) => Number(S.semanas?.[c]) || 0;
+// "Não cabe mais" na semana livre: só quando os minutos que faltam passam dos minutos que restam de hoje até domingo.
+export const naoCabeNaSemana = (faltam, hoje) => faltam > (7 - dsem(hoje)) * 1440;
 export const metaDia = (c, d) => { if (ehSemanal(c)) return 0; const v = S.diasMeta[c]?.[dow(d)]; return v == null ? (S.metas[c] || 1) : v; }; // 0 = folga
 
 // Uma "vez" = um dia com pelo menos metas[c] minutos na categoria. Conta de s (segunda) até o domingo, ou até hoje.

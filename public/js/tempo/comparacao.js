@@ -45,7 +45,7 @@ function blocoBarra(nome, cor, a, b, nA, nB, max, inv) {
 function linhaPips(t, c, prev) {
   if (t.livre && t.n) {
     const w = Math.max(t.feito ? 2 : 0, Math.min(100, Math.round(((t.feito || 0) / (t.alvo || 1)) * 100)));
-    return `<div class="cmp-lin${prev ? " prev" : ""}">${per(prev)}<div class="bar cmp-b" aria-hidden="true"><i data-w="${w}" data-bg="${COR[c]}"></i></div><span class="cmp-v">${fmt(t.feito)}/${fmt(t.alvo)} min <span class="mut">${t.n > 1 ? `· ${t.ok}/${t.n} semanas` : t.ok ? "· meta batida" : `· ${t.pct}%`}${t.andamento ? " · em andamento" : ""}</span></span></div>`;
+    return `<div class="cmp-lin${prev ? " prev" : ""}">${per(prev)}<div class="bar cmp-b" aria-hidden="true"><i data-w="${w}" data-bg="${COR[c]}"></i></div><span class="cmp-v">${fmt(t.feito)}/${fmt(t.alvo)} <span class="mut">${t.n > 1 ? `· ${t.ok}/${t.n} semanas` : t.ok ? "· meta batida" : `· ${t.pct}%`}${t.andamento ? " · em andamento" : ""}</span></span></div>`;
   }
   if (!t.n) return `<div class="cmp-lin${prev ? " prev" : ""}">${per(prev)}<div class="pips pips-vazio" aria-hidden="true"></div><span class="cmp-v mut">sem meta</span></div>`;
   const pips = Array.from({ length: t.n }, (_, i) => (i < t.ok ? `<i data-bg="${COR[c]}"></i>` : "<i></i>")).join("");

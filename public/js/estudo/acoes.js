@@ -50,7 +50,16 @@ export const registrarSessao = (assunto, minutos, data, tipo, nota) => op(async 
   if (r.aviso) setTimeout(() => mostrarErro(r.aviso), 0); // depois do fim da gravação, que limpa avisos antigos
 });
 // avaliação da revisão: grava uma sessão de Revisão com a nota; o servidor calcula a data da próxima
-export const avaliarRevisao = (a, nota, min) => { S.avalId = null; return registrarSessao(a.id, Math.max(0, Math.round(min || 0)), D.hoje, "Revisão", nota); };
+// Fecha o painel e marca o assunto como "salvando" na hora: toques repetidos não geram outra sessão.
+const revisando = new Set();
+export const estaRevisando = (id) => revisando.has(id);
+export const avaliarRevisao = (a, nota, min) => {
+  if (revisando.has(a.id)) return false;
+  revisando.add(a.id); S.avalId = null;
+  const gravacao = registrarSessao(a.id, Math.max(0, Math.round(min || 0)), D.hoje, "Revisão", nota).finally(() => { revisando.delete(a.id); renderizar(); });
+  renderizar();
+  return gravacao;
+};
 export const apagarSessao = (id) => op(async () => {
   const idx = D.sessoes.findIndex((s) => s.id === id);
   const reg = idx >= 0 ? { ...D.sessoes[idx] } : null;

@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V141 · Fase 1 das sugestões — correções (17/12/2026)
+
+- **“Não dá mais / não cabe mais” (semana livre):** o cálculo comparava minutos com dias. Agora só avisa quando os minutos que faltam passam dos minutos restantes até domingo.
+- **“min min” repetido** nos textos do Tempo.
+- **Revisão duplicada:** o painel de notas fecha no primeiro toque e o botão mostra “Salvando…” até terminar.
+- **Gráfico semanal da Leitura:** datas semana sim, semana não; semana sem leitura aparece como um traço.
+- **Selo “Acima da faixa”:** tinha texto escuro em fundo escuro; agora é verde com borda.
+- Service Worker **v167**.
+
 ### V140 · Próximos passos guiados pelas metas (14/12/2026)
 
 - **Pedido do dono:** o Foco deve ser uma central que reflita metas e objetivos, sempre atualizada.

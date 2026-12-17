@@ -107,9 +107,10 @@ const mpEquivalente = mpJanela != null ? Math.round((60 / mpJanela) * 10) / 10 :
   const cardSemanas = semanas.length ? h("div", { class: "card" },
     h("h2", { class: "u-mt0" }, "Evolução semanal"),
     h("div", { class: "barras", role: "group", "aria-label": "Páginas lidas por semana" },
-      semanas.map((s) => h("div", { class: "coluna", title: s.rot + ": " + s.pagas + " págs." },
-        h("div", { class: "topo-barra" }, h("i", { style: `height:${Math.max(4, Math.round((s.pagas / mxW) * 100))}%` })),
-        h("span", {}, s.rot)))),
+      semanas.map((s, i) => h("div", { class: "coluna", title: s.rot + ": " + s.pagas + " págs." },
+        h("div", { class: "topo-barra" }, h("i", s.pagas ? { style: `height:${Math.max(4, Math.round((s.pagas / mxW) * 100))}%` } : { class: "vazia" })),
+        // rótulo semana sim, semana não (sempre com o da mais recente), para não sobrepor no celular
+        h("span", { class: (semanas.length - 1 - i) % 2 ? "rot oculto" : "rot" }, s.rot)))),
     h("div", { class: "l-sub" }, `Últimas ${semanas.length} semanas do recorte · barras proporcionais à semana de maior leitura.`)) : null;
 
   // Distribuição por dia da semana

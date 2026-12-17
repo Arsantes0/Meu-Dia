@@ -1,5 +1,5 @@
 // Aba Assuntos: lista por matéria, edição e cadastro.
-import { apagarAssunto, avaliarRevisao, contarItem, duplicarAssunto, mudarAssunto, novoAssunto } from "../acoes.js";
+import { apagarAssunto, avaliarRevisao, contarItem, duplicarAssunto, estaRevisando, mudarAssunto, novoAssunto } from "../acoes.js";
 import { COR_STATUS, STATUS } from "../config.js";
 import { corMateria, estadoPrazo, estadoRev } from "../dados.js";
 import { D, IDX, S, renderizar } from "../estado.js";
@@ -36,7 +36,7 @@ function cartaoAssunto(a) {
   const min = IDX.assunto[a.id] || 0, rev = estadoRev(a), pz = estadoPrazo(a);
   const btnRev = a.status === "Dominado" ? null
     : !a.prox ? h("button", { class: "btn sec peq", onclick: () => mudarAssunto(a.id, { acao: "agendar" }) }, "Agendar revisão")
-    : h("button", { class: "btn peq" + (a.prox <= D.hoje ? "" : " sec"), "aria-expanded": String(S.avalId === a.id), onclick: () => alternaAval(a.id) }, "Revisei");
+    : h("button", { class: "btn peq" + (a.prox <= D.hoje ? "" : " sec"), disabled: estaRevisando(a.id), "aria-expanded": String(S.avalId === a.id), onclick: () => alternaAval(a.id) }, estaRevisando(a.id) ? "Salvando…" : "Revisei");
   const extras = [a.revs ? tag("neu", `🔁 ${plural(a.revs, "revisão", "revisões")}`) : null, rev ? tag(rev[0], rev[1]) : null, pz ? tag(pz[0], pz[1]) : null,
     a.status !== "Dominado" && a.prox && a.intervalo ? tag("neu", `⏳ intervalo ${fmtIv(a.intervalo)}`, "Intervalo atual entre revisões") : null,
     a.facil && a.facil < 1.8 ? tag("warn", "⚠️ difícil", "Você tem errado ou achado difícil; as revisões ficam mais frequentes") : null].filter(Boolean);

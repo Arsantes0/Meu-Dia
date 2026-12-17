@@ -1,5 +1,5 @@
 // Aba Plano: revisões pendentes, calendário de 14 dias e prazos.
-import { avaliarRevisao } from "../acoes.js";
+import { avaliarRevisao, estaRevisando } from "../acoes.js";
 import { DSEM } from "../config.js";
 import { corMateria, estadoPrazo, nomeDia, pendentesRev } from "../dados.js";
 import { D, IDX, S } from "../estado.js";
@@ -17,7 +17,7 @@ export function telaPlano() {
     pend.length ? pend.map((a) => { const atraso = dias(a.prox, D.hoje);
       return h("div", { class: "rev-lin" }, h("i", { class: "faixa", style: `background:${corMateria(a.materia)}` }),
         h("div", { class: "corpo" }, h("div", { class: "nome" }, a.titulo), h("div", { class: "meta" }, `${a.materia || "Sem matéria"} · ${atraso ? `pendente há ${plural(atraso, "dia", "dias")}` : "hoje"}`)),
-        h("button", { class: "btn peq", "aria-expanded": String(S.avalId === a.id), onclick: () => alternaAval(a.id) }, "Revisei"),
+        h("button", { class: "btn peq", disabled: estaRevisando(a.id), "aria-expanded": String(S.avalId === a.id), onclick: () => alternaAval(a.id) }, estaRevisando(a.id) ? "Salvando…" : "Revisei"),
         S.avalId === a.id ? painelNota(a, (n, m) => avaliarRevisao(a, n, m), true) : null); })
       : h("p", { class: "vazio" }, "✅ Nenhuma revisão pendente."));
   // calendário dos próximos 14 dias: revisões e prazos
