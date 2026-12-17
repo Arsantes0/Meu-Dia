@@ -5,6 +5,7 @@ import { cicloDeRegra, normalizaRegra, proximaDe } from "../../public/js/lib/rep
 import { HttpErr, ID_RE, corpo, dataOk, hojeBR, json, limpa, semTracos, somaDias, txt } from "../util.js";
 import { PLX, gravarPlacar, lerPlacar } from "../placar.js";
 import { USX, gravarUso, lerUso } from "../uso.js";
+import { HSX, classificaEdicao, lerHistorico, registrarEvento } from "../historico.js";
 
 const dsTarefas = (env) => (env.DS_TAREFAS ? env.DS_TAREFAS : dsDe(env, env.DB_TAREFAS));
 
@@ -12,8 +13,8 @@ async function consultaTarefas(env) {
   const out = [], ds = await dsTarefas(env);
   let cursor;
   do {
-    // As linhas "__placar__" e "__uso__" não são tarefas: ficam fora da lista que alimenta o app
-    const body = { page_size: 100, filter: { and: [PLX, USX].map((x) => ({ property: PT.nome, title: { does_not_contain: x } })) } };
+    // As linhas "__placar__", "__uso__" e "__hist__" não são tarefas: ficam fora da lista que alimenta o app
+    const body = { page_size: 100, filter: { and: [PLX, USX, HSX].map((x) => ({ property: PT.nome, title: { does_not_contain: x } })) } };
     if (cursor) body.start_cursor = cursor;
     const r = await notion(env, `/data_sources/${ds}/query`, "POST", body);
     out.push(...r.results);
@@ -78,8 +79,8 @@ async function garantirColuna(env, ds, nome, tipo = "Número") { // ds = ID do d
 }
 
 // Rotas das Tarefas: /api/tarefas/*
-export async function rotasTarefas(c) {
-  const { req, env, url, rota, fresco } = c;
+export async function rotasTarefas(c_) {
+  const { req, env, url, rota, fresco } = c_;
   // ----- Tarefas (site em /tarefas) -----
   if (rota.startsWith("/api/tarefas/")) {
     if (!(env.DB_TAREFAS || env.DS_TAREFAS)) throw new HttpErr(400, "Configure DB_TAREFAS no Worker.");
@@ -112,6 +113,9 @@ export async function rotasTarefas(c) {
     if (req.method === "GET" && sub === "/uso") return json(await lerUso(env));
     if (req.method === "POST" && sub === "/uso") return json(await gravarUso(env, await corpo(req)));
 
+    // Histórico de eventos (criação, conclusão, reabertura, edição e exclusão)
+    if (req.method === "GET" && sub === "/historico") return json(await lerHistorico(env));
+
     // Concluir: recorrente => Última conclusão = hoje e Vencimento = hoje + Ciclo; única => Feito
     if (req.method === "POST" && sub === "/concluir") {
       const c = await corpo(req);
@@ -124,6 +128,7 @@ export async function rotasTarefas(c) {
         ? { ultima: hoje, venc: somaDias(hoje, antes.ciclo), status: "A fazer" }
         : { ultima: hoje, status: "Feito" };
       const pg = await notion(env, `/pages/${c.id}`, "PATCH", { properties: propsTarefa(novo) });
+      await registrarEvento(c_, "concluida", antes);
       return json({ tarefa: lerTarefa(pg), anterior: { ultima: antes.ultima, venc: antes.venc, status: antes.status } });
     }
 
@@ -132,8 +137,9 @@ export async function rotasTarefas(c) {
       const c = await corpo(req);
       const ok = (d) => d === null || dataOk(d);
       if (!STATUS_T.includes(c.status) || !ok(c.ultima) || !ok(c.venc)) throw new HttpErr(400, "Dados inválidos");
-      await tarefaDe(env, c.id);
+      const antes = lerTarefa(await tarefaDe(env, c.id));
       await notion(env, `/pages/${c.id}`, "PATCH", { properties: propsTarefa({ ultima: c.ultima, venc: c.venc, status: c.status }) });
+      await registrarEvento(c_, "reaberta", antes);
       return json({ ok: true });
     }
 
@@ -162,6 +168,7 @@ export async function rotasTarefas(c) {
         parent: { type: "data_source_id", data_source_id: await dsTarefas(env) },
         properties: propsTarefa({ nome, tipo: c.tipo, comodos, prioridade: c.prioridade, ciclo, repete, venc: c.venc || undefined, ultima: c.ultima || undefined, status: c.status === "Feito" ? "Feito" : "A fazer", meuDia: c.meuDia === true ? hojeBR() : undefined }),
       });
+      await registrarEvento(c_, "criada", lerTarefa(pg));
       return json({ tarefa: lerTarefa(pg) });
     }
 
@@ -239,6 +246,7 @@ export async function rotasTarefas(c) {
       const base = antes.venc && antes.venc > hoje ? antes.venc : hoje;
       const novo = { venc: proximaDe(antes, base), status: "A fazer", meuDia: antes.meuDia === undefined ? undefined : null };
       const pg = await notion(env, `/pages/${c.id}`, "PATCH", { properties: propsTarefa(novo) });
+      await registrarEvento(c_, "editada", antes, ["pulada"]);
       return json({ tarefa: lerTarefa(pg) });
     }
 
@@ -276,14 +284,17 @@ export async function rotasTarefas(c) {
       if (c.status !== undefined) { if (!STATUS_T.includes(c.status)) throw new HttpErr(400, "Status inválido"); novo.status = c.status; }
       if (!Object.keys(novo).length) throw new HttpErr(400, "Nada para atualizar");
       const pg = await notion(env, `/pages/${c.id}`, "PATCH", { properties: propsTarefa(novo) });
+      const mud = classificaEdicao(antes, novo);
+      if (mud) await registrarEvento(c_, mud.acao, lerTarefa(pg), mud.campos);
       return json({ tarefa: lerTarefa(pg) });
     }
 
     // Excluir: arquiva a página (dá para restaurar pela lixeira do Notion)
     if (req.method === "POST" && sub === "/excluir") {
       const c = await corpo(req);
-      await tarefaDe(env, c.id);
+      const antes = lerTarefa(await tarefaDe(env, c.id));
       await notion(env, `/pages/${c.id}`, "PATCH", { archived: true });
+      await registrarEvento(c_, "excluida", antes);
       return json({ ok: true });
     }
 

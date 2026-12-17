@@ -4,6 +4,7 @@ import { ehManut, ehRotina, feitaHoje, rotuloRepete, situacao } from "../dados.j
 import { abrirEdicao } from "../edicao.js";
 import { concluir } from "../acoes.js";
 import { D, S, renderizar } from "../estado.js";
+import { cardHistorico } from "../historico.js";
 import { dias, fmt, somaDias } from "../../lib/datas.js";
 import { proximaDe } from "../../lib/repeticao.js";
 import { $, h } from "../../lib/dom.js";
@@ -184,13 +185,13 @@ export function telaAnalises() {
           h("button", { type: "button", class: "btn sec peq", onclick: () => { S.aba = "hoje"; abrirEdicao(t.id); } }, "Abrir"),
         ].filter(Boolean)));
     }) : h("p", { class: "vazio" }, "Nenhuma tarefa pendente ou à espera da primeira conclusão neste recorte."),
-    h("div", { class: "an-aviso" }, "Nota metodológica: a base de tarefas guarda a última conclusão e o vencimento atual, sem histórico de conclusões anteriores nem tempo por tarefa."));
+    h("div", { class: "an-aviso" }, "Nota metodológica: a base de tarefas guarda a última conclusão e o vencimento atual, e os números acima não usam o histórico de eventos nem têm tempo por tarefa."));
 
   // Resumo em palavras: o que os números querem dizer, sem cobrança
   const frases = [
     atras.length ? `${plural(atras.length, "tarefa está", "tarefas estão")} com a data já passada. Vale reagendar ou escolher uma para fazer hoje.` : "Nenhuma tarefa está com a data passada. O que está aberto cabe no calendário.",
     feitasHoje.length ? `Hoje você já concluiu ${plural(feitasHoje.length, "tarefa", "tarefas")}.` : hojeVenc.length ? `${plural(hojeVenc.length, "tarefa vence", "tarefas vencem")} hoje.` : "Nada vence hoje.",
   ];
-  return [...seletor, caixaResumo(frases), cardResumo, cardCiclos, cardSemana, ...cardsGrupos, cardGargalos].filter(Boolean);
+  return [...seletor, caixaResumo(frases), cardResumo, cardCiclos, cardSemana, ...cardsGrupos, cardGargalos, cardHistorico()].filter(Boolean);
 }
 const emDiaOrFeitasCount = (abertas, feitas) => abertas.filter((t) => t.venc && t.venc > D.hoje).length + feitas.length;

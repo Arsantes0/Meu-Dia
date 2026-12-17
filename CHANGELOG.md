@@ -2,6 +2,16 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V144 · Fase 4 das sugestões — histórico de eventos (17/12/2026)
+
+- **Histórico das tarefas** (inclui Casa): criação, conclusão, reabertura, edição (com os campos alterados) e exclusão, com data e hora. “Pular” entra como edição.
+- **Onde ver:** Tarefas › Análises › “Histórico de eventos” (os 300 mais recentes).
+- **Sincronização:** gravado pelo Worker no Notion, uma página por mês (`__hist__AAAA-MM`) na base de tarefas. Cada evento é acrescentado, sem reescrever os anteriores.
+- **Sem passado inventado:** o registro começa nesta versão. Alterações feitas direto no Notion não entram. Uma ação feita sem conexão leva a hora em que chegou ao servidor.
+- **Pendentes de aprovação:** travas nas sugestões de meta (2b) e sequência de tarefas (3).
+- Arquivos alterados: `src/historico.js` (novo), `src/rotas/tarefas.js`, `src/worker.js`, `public/js/tarefas/historico.js` (novo), `public/js/tarefas/abas/analises.js`, `public/sw.js`, `test/fase4-historico.test.mjs` (novo), `CHANGELOG.md`.
+- Service Worker **v170**.
+
 ### V143 · Fase 3 das sugestões — dados e sincronização (17/12/2026)
 
 - **Pedal conta como Atividade física:** o tempo da saída entra no Tempo e no Foco sem criar cópia. Editar ou apagar o pedal atualiza os dois. No Tempo aparece como “do Pedal”.

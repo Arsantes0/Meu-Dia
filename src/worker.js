@@ -43,7 +43,7 @@ const SEG = {
 const ROTAS = [rotasTempo, rotasLeitura, rotasEstudo, rotasTarefas, rotasPedal, rotasObservabilidade];
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: HEADERS_BASE });
 
     const url = new URL(req.url);
@@ -96,7 +96,7 @@ export default {
 
       if (grava) limpaCache(); // antes de gravar (e de novo no fim, no "finally")
 
-      const c = { req, env, url, rota, fresco, grava };
+      const c = { req, env, url, rota, fresco, grava, ctx };
       for (const tratar of ROTAS) {
         const resposta = await tratar(c);
         if (resposta) {
