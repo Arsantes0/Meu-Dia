@@ -138,7 +138,7 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
   const todos = filtrados.slice(0, 30), rec = S.listaCompleta ? todos : todos.slice(0, 6);
   $("lista").innerHTML = (rec.length ? rec.map((r) => {
     const rot = esc(semNome(r) ? r.categoria : r.nome);
-    const acoes = r.externo ? `<span class="mut">da Leitura</span>` : ehTmp(r) || r.salvando ? `<span class="mut">salvando…</span>`
+    const acoes = r.externo ? `<span class="mut">${r.origem === "pedal" ? "do Pedal" : "da Leitura"}</span>` : ehTmp(r) || r.salvando ? `<span class="mut">salvando…</span>`
       : `<span class="btns"><button class="sec" aria-label="Editar registro de ${rot}" data-ac="editar" data-a="${r.id}">editar</button><button class="sec" aria-label="Apagar registro de ${rot}" data-ac="apagar" data-a="${r.id}">apagar</button></span>`;
     const quando = r.data === hoje ? "Hoje" : r.data === addDias(hoje, -1) ? "Ontem" : rotulo(r.data);
     return `<div class="reg${r.id === S.editId ? " editando" : ""}"><i class="reg-faixa" data-bg="${COR[r.categoria] || "var(--mute)"}"></i><div class="reg-corpo"><div class="reg-nome">${rot}</div>

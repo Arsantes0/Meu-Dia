@@ -68,10 +68,10 @@ export function montar(dados, opc) {
   // ================= TEMPO =================
   if (areas.tempo && tudo) {
     const regs = (tudo.registros || []).filter((r) => noPeriodo(r.data));
-    const linhas = regs.map((r) => [r.data, NOMES3[dow(r.data)], r.categoria, r.minutos || 0, String(r.nome || "").replace(/^📚\s*/, ""), r.externo ? "leitura_diario" : "tempo", r.estimado ? "sim" : "não"]).sort(porData);
+    const linhas = regs.map((r) => [r.data, NOMES3[dow(r.data)], r.categoria, r.minutos || 0, String(r.nome || "").replace(/^(📚|🚴)\s*/u, ""), r.origem === "pedal" ? "pedal" : r.externo ? "leitura_diario" : "tempo", r.estimado ? "sim" : "não"]).sort(porData);
     tabelas.push(tab("tempo_registros", "Registros de tempo", "Um registro por linha, exatamente como foram lançados.",
       ["data", "dia_semana", "categoria", "minutos", "nome", "origem", "estimado"], linhas, {
-        origem: "\"tempo\" = lançado na página Tempo; \"leitura_diario\" = sessão do diário de leitura convertida em minutos de Leitura (o app soma os dois nos totais)",
+        origem: "\"tempo\" = lançado na página Tempo; \"leitura_diario\" = sessão do diário de leitura convertida em minutos de Leitura (o app soma os dois nos totais); \"pedal\" = minutos de uma saída da página Pedal contados como Atividade física",
         estimado: "\"sim\" quando a sessão de leitura só tinha páginas e os minutos foram estimados pelo ritmo médio (min/página)",
       }));
 

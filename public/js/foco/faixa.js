@@ -1,7 +1,7 @@
 // Faixa do Dia (Fase 5 · Projeto Foco) — cálculo PURO da linha de presença do dia.
 // Decisão aprovada pelo dono: "presença no dia" — a linha enche hora a hora conforme as
 // ações registradas ao longo do dia útil, numa janela fixa de 07:00 às 22:00 (15 horas-alvo).
-// A fonte são os buckets horários LOCAIS de lib/uso.js (nada sai do aparelho).
+// A fonte são os buckets horários de lib/uso.js, sincronizados entre aparelhos (lib/uso-sync.js).
 // Regra: uma hora conta como ativa quando há pelo menos UMA ação registrada nela.
 
 export const JANELA_INI = 7;                 // 07h

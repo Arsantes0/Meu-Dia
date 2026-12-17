@@ -1,8 +1,8 @@
 // Medição LOCAL de uso do app (instrumentação da Fase 1 · Projeto Foco).
-// Registra, no próprio aparelho, dois números por dia:
+// Registra, no aparelho (e sincroniza pelo lib/uso-sync.js), dois números por dia:
 //   1. dias ativos — houve pelo menos uma ação até as 22h (critério north-star);
 //   2. tempo até a primeira ação — minutos decorridos desde a meia-noite local.
-// Privacidade total: nada sai do aparelho (sem telemetria externa, sem tela de estatísticas).
+// Sem telemetria externa: a única cópia fora do aparelho vai para a base do próprio dono no Notion.
 // Funções de cálculo são puras (recebem dados, devolvem números); só a leitura/gravação toca o localStorage.
 import { ls } from "./ls.js";
 import { somaDias } from "./datas.js";
@@ -41,7 +41,7 @@ export function lerLog() {
   return v && typeof v === "object" && !Array.isArray(v) ? v : {};
 }
 
-function gravarLog(log) {
+export function gravarLog(log) {
   const corte = somaDias(hojeSP(), -MANTER_DIAS);
   for (const d of Object.keys(log)) if (d < corte) delete log[d];
   ls.set(K_DIAS, log);
@@ -51,7 +51,7 @@ function gravarLog(log) {
  * Marca uma ação do usuário (uma gravação bem-sucedida, por exemplo).
  * Idempotente por dia: mantém a PRIMEIRA ação (hora da abertura efetiva do dia),
  * atualiza a última e incrementa o contador de eventos. Devolve a entrada do dia.
- * O bucket horário (`hr`) alimenta a Faixa do Dia (Fase 5) — presença hora a hora, local só.
+ * O bucket horário (`hr`) alimenta a Faixa do Dia (Fase 5) — presença hora a hora.
  */
 export function registrarAcao(tsMs) {
   const ts = Number.isFinite(Number(tsMs)) ? Number(tsMs) : Date.now();

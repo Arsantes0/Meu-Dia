@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V143 · Fase 3 das sugestões — dados e sincronização (17/12/2026)
+
+- **Pedal conta como Atividade física:** o tempo da saída entra no Tempo e no Foco sem criar cópia. Editar ou apagar o pedal atualiza os dois. No Tempo aparece como “do Pedal”.
+- **Sem contagem dupla no histórico:** até 17/12/2026, cada dia vale o maior entre o lançado à mão e o pedal; a partir de 18/12/2026, os dois somam. Nenhum lançamento antigo é alterado. A data está em `SOMAR_A_PARTIR` (`src/rotas/pedal.js`).
+- **Exportação e importação:** os minutos do pedal saem com origem `pedal` e são ignorados na importação.
+- **Registro por hora sincronizado:** a Faixa do Dia passa a ser guardada também no Notion (linha `__uso__` da base de tarefas, mesmo esquema do `__placar__`). Os aparelhos são fundidos, sem sobrescrever.
+- Arquivos alterados: `src/uso.js` (novo), `src/rotas/tarefas.js`, `src/rotas/tempo.js`, `src/rotas/pedal.js`, `public/js/lib/uso-merge.js` (novo), `public/js/lib/uso-sync.js` (novo), `public/js/lib/uso.js`, `public/js/lib/api.js`, `public/js/foco/main.js`, `public/js/foco/faixa.js`, `public/js/tempo/abas/hoje.js`, `public/js/dados/montar.js`, `public/js/dados/importar.js`, `public/sw.js`, `test/fase3-dados.test.mjs` (novo), `CHANGELOG.md`.
+- Service Worker **v169**.
+
 ### V142 · Fase 2 das sugestões — ajustes (17/12/2026)
 
 - **Prioridade** removida de Tarefas, Casa, análises, busca e Sugestões. A coluna no Notion, a exportação e a importação continuam como estavam.

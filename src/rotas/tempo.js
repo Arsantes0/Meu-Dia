@@ -3,6 +3,7 @@ import { CATEGORIAS, P, PL, PFX } from "../colunas.js";
 import { enviaImagemNotion, gravaConfig, idConfig, lerConfig, limpaConfig, limpaEstudo, limpaLeitura, limpaPedal, limpaPeriodo, limpaSugestoes, limpaSemanas, limpaCheckins, limpaRevisoesSemanais } from "../configuracao.js";
 import { comCache, dsDe, dsId, notion, paginaDe } from "../notion.js";
 import { HttpErr, ID_RE, corpo, dataOk, hojeBR, json, limpa, num, semTracos, somaDias, txt } from "../util.js";
+import { dadosPedalCache, registrosDePedal } from "./pedal.js";
 import { ajustaStatus, dadosLeituraCache, livroDe, minPorPagina, registrosDeLeitura, sessaoDe } from "./leitura.js";
 
 function validaRegistro(b) {
@@ -167,10 +168,11 @@ export async function rotasTempo(c) {
     const desde = url.searchParams.get("desde");
     if (desde && !dataOk(desde)) throw new HttpErr(400, "Parâmetro 'desde' inválido");
     const temL = !!(env.DB_LEITURA_SESSOES && env.DB_LEITURA_LIVROS);
-    const [registros, config, lei] = await Promise.all([
+    const [registros, config, lei, pedal] = await Promise.all([
       listaCache(env, desde, fresco),
       lerConfig(env).catch(() => null),
       env.DB_LEITURA_SESSOES ? dadosLeituraCache(env, fresco).then((d) => ({ d })).catch((e) => ({ erro: e.message })) : Promise.resolve({ erro: "Configure DB_LEITURA_SESSOES e DB_LEITURA_LIVROS no Worker." }),
+      env.DB_PEDAL ? dadosPedalCache(env, fresco).catch(() => null) : null,
     ]);
     const out = { registros, config, minPorPagina: minPorPagina(env) };
     if (lei.erro) out.leitura = { erro: lei.erro };
@@ -179,6 +181,7 @@ export async function rotasTempo(c) {
       if (temL) { out.livros = lei.d.livros.map(livroDe); out.sessoes = lei.d.sess.map(sessaoDe).filter((x) => x.data && x.livro); }
       else out.leitura = { erro: "Configure DB_LEITURA_SESSOES e DB_LEITURA_LIVROS no Worker." };
     }
+    registros.push(...registrosDePedal(pedal, desde, registros));
     return json(out);
   }
 
@@ -189,6 +192,7 @@ export async function rotasTempo(c) {
     const registros = await listaCache(env, desde, fresco);
     let erro;
     try { registros.push(...registrosDeLeitura(env, await dadosLeituraCache(env, fresco), desde, registros)); } catch (e) { erro = e.message; }
+    if (env.DB_PEDAL) registros.push(...registrosDePedal(await dadosPedalCache(env, fresco).catch(() => null), desde, registros));
     return json({ registros, leitura: erro ? { erro } : undefined });
   }
 

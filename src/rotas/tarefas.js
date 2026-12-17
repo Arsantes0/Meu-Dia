@@ -4,6 +4,7 @@ import { comCache, dsDe, notion, paginaDe } from "../notion.js";
 import { cicloDeRegra, normalizaRegra, proximaDe } from "../../public/js/lib/repeticao.js";
 import { HttpErr, ID_RE, corpo, dataOk, hojeBR, json, limpa, semTracos, somaDias, txt } from "../util.js";
 import { PLX, gravarPlacar, lerPlacar } from "../placar.js";
+import { USX, gravarUso, lerUso } from "../uso.js";
 
 const dsTarefas = (env) => (env.DS_TAREFAS ? env.DS_TAREFAS : dsDe(env, env.DB_TAREFAS));
 
@@ -11,8 +12,8 @@ async function consultaTarefas(env) {
   const out = [], ds = await dsTarefas(env);
   let cursor;
   do {
-    // A linha "__placar__" não é tarefa: fica fora da lista que alimenta o app
-    const body = { page_size: 100, filter: { property: PT.nome, title: { does_not_contain: PLX } } };
+    // As linhas "__placar__" e "__uso__" não são tarefas: ficam fora da lista que alimenta o app
+    const body = { page_size: 100, filter: { and: [PLX, USX].map((x) => ({ property: PT.nome, title: { does_not_contain: x } })) } };
     if (cursor) body.start_cursor = cursor;
     const r = await notion(env, `/data_sources/${ds}/query`, "POST", body);
     out.push(...r.results);
@@ -106,6 +107,10 @@ export async function rotasTarefas(c) {
     if (req.method === "POST" && sub === "/placar") {
       return json(await gravarPlacar(env, await corpo(req)));
     }
+
+    // Registro por hora (Faixa do Dia), sincronizado entre aparelhos
+    if (req.method === "GET" && sub === "/uso") return json(await lerUso(env));
+    if (req.method === "POST" && sub === "/uso") return json(await gravarUso(env, await corpo(req)));
 
     // Concluir: recorrente => Última conclusão = hoje e Vencimento = hoje + Ciclo; única => Feito
     if (req.method === "POST" && sub === "/concluir") {

@@ -10,6 +10,7 @@ import { MSG_DEMORA, MSG_SEM_REDE, humanizaErro } from "./erro-humano.js";
 import { adicionar, conexaoConfirmada } from "./fila-sync.js";
 import { ls } from "./ls.js";
 import { registrarAcao } from "./uso.js";
+import { agendarSyncUso } from "./uso-sync.js";
 
 const avisa = (...a) => { try { if (typeof window.statusSync === "function") window.statusSync(...a); } catch {} };
 
@@ -31,6 +32,7 @@ async function chaveDoPedido(caminho, corpo) {
 export function criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp = () => "Não foi possível concluir agora. Tente de novo em instantes." }) {
   const marcaGravacao = () => ls.set(chaveUltimaGravacao, Date.now());
   const gravouHaPouco = () => Date.now() - ls.get(chaveUltimaGravacao, 0) < 60000;
+  agendarSyncUso(); // ao abrir a página: traz o que foi registrado em outros aparelhos
   async function chamar(caminho, corpo, metodo) {
     if (!metodo) metodo = corpo ? "POST" : "GET"; // com corpo e sem método informado é POST (GET com corpo o navegador recusa)
     const grava = metodo !== "GET";
@@ -70,7 +72,7 @@ export function criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp = 
     }
     avisa("fim", grava, "ok");
     await conexaoConfirmada({ url: caminho, metodo, iniciadaEm }).catch(() => {});
-    if (grava) { try { registrarAcao(); } catch {} } // medição local de uso (Fase 1 · Projeto Foco): só ações reais contam
+    if (grava) { try { registrarAcao(); agendarSyncUso(); } catch {} } // medição local de uso (Fase 1 · Projeto Foco): só ações reais contam
     return d;
   }
   return { chamar, marcaGravacao, gravouHaPouco };

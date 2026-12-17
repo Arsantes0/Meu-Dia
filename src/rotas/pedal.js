@@ -20,9 +20,36 @@ const saidaDe = (p) => ({
   notas: txt(p.properties[PD.notas]?.rich_text),
 });
 
-const dadosPedalCache = (env, fresco) => comCache("pedal", fresco, async () => {
+export const dadosPedalCache = (env, fresco) => comCache("pedal", fresco, async () => {
   return consultaDb(env, env.DB_PEDAL); // histórico inteiro: recordes e janela "Tudo"
 });
+
+// ----- Pedal conta como Atividade física no Tempo -----
+// Os registros são CALCULADOS a cada leitura (nada é gravado), então editar ou apagar o pedal reflete nas duas áreas.
+// Até SOMAR_A_PARTIR (exclusive) muita gente lançava o pedal nas duas páginas: nesses dias o total é o MAIOR
+// entre o lançado à mão e o pedal. A partir dele, os dois somam.
+export const SOMAR_A_PARTIR = "2026-12-18";
+const AF = "Atividade física";
+
+export function registrosDePedal(paginas, desde, registros = []) {
+  const jaLancado = {}; // minutos à mão de Atividade física por dia antigo, ainda não descontados
+  for (const r of registros) {
+    if (r.categoria === AF && !r.externo && r.data < SOMAR_A_PARTIR) jaLancado[r.data] = (jaLancado[r.data] || 0) + (r.minutos || 0);
+  }
+  const out = [];
+  for (const s of (paginas || []).map(saidaDe)) {
+    if (!s.data || !(s.duracao > 0) || (desde && s.data < desde)) continue;
+    const desconto = Math.min(jaLancado[s.data] || 0, s.duracao);
+    if (desconto) jaLancado[s.data] -= desconto;
+    if (s.duracao === desconto) continue;
+    out.push({
+      id: "pedal:" + s.id, externo: true, origem: "pedal", categoria: AF, data: s.data,
+      minutos: s.duracao - desconto,
+      nome: "🚴 Pedal" + (s.distancia ? ` · ${String(s.distancia).replace(".", ",")} km` : ""),
+    });
+  }
+  return out;
+}
 
 async function saidaExistente(env, id) {
   return paginaDe(env, id, await dsDe(env, env.DB_PEDAL), env.DB_PEDAL);

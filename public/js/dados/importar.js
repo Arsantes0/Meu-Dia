@@ -60,6 +60,7 @@ export function analisar(texto) {
     if (!dataOk(row.data) || !str(row.categoria)) continue;
     const origem = str(row.origem).toLowerCase();
     if (origem === "leitura_diario") { avisoSet.push(`${avisoCount(avisoSet, "sessao_leitura")} sessão(ões) de Leitura foram ignoradas aqui (elas voltam pela área de Leitura).`); continue; }
+    if (origem === "pedal") continue; // calculado a partir do Pedal: importar criaria cópia e contaria em dobro
     R.tempo.push({ data: row.data, categoria: str(row.categoria), minutos: num(row.minutos) || 0, nome: str(row.nome) });
   }
   for (const row of linhasObj.tarefas || []) {

@@ -15,6 +15,7 @@ import { criarRevisao, ETAPAS } from "./revisao.js";
 import { linhaDoTempo, marcosPessoais, montarMarkdown } from "./arquivo.js";
 import { baixarArquivo } from "../lib/exportar.js";
 import { horasDoDia, lerLog } from "../lib/uso.js";
+import { sincronizarUso } from "../lib/uso-sync.js";
 import { $, h } from "../lib/dom.js";
 import { hojeBR, dias, fmt, somaDias } from "../lib/datas.js";
 import { hm, km1 } from "../lib/formato.js";
@@ -61,6 +62,7 @@ async function getJSON(url, ms = 9000) {
 async function carregar(opcoes) {
   if (_carregando) return;
   _carregando = true;
+  sincronizarUso(); // registro por hora feito em outros aparelhos (redesenha quando chega)
   const FRESCA = Boolean(opcoes && opcoes.fresco);
   const comFresco = (u) => (FRESCA && !u.includes("fresco=")) ? u + (u.includes("?") ? "&" : "?") + "fresco=1" : u;
   const todas = [
@@ -1216,6 +1218,7 @@ function renderizar() {
 }
 
 // ===== Eventos =====
+window.addEventListener("uso-sincronizado", () => renderizar());
 $("recarregar")?.addEventListener("click", () => { if (S.logado) carregar({ fresco: true }); });
 $("sair")?.addEventListener("click", () => sair());
 // Revalida ao voltar para a aba, em navegação de volta (bfcache) e mantém vivo enquanto aberto
