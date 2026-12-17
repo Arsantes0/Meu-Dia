@@ -5,7 +5,7 @@ import { atrasada, ehManut, emBreve, feitaHoje, rotuloRepete, situacao, troca, t
 import { btnEditar, chipsComodos, formEditar, listaComodos } from "../edicao.js";
 import { D, S, anunciar, renderizar } from "../estado.js";
 import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "../sync.js";
-import { btnDia, btnPular, btnPrioridade, campo, campoDataRapida } from "../ui.js";
+import { btnDia, btnPular, campo, campoDataRapida } from "../ui.js";
 import { dias, somaDias } from "../../lib/datas.js";
 import { $, botaoLimpar, h } from "../../lib/dom.js";
 import { mostrarErro } from "../../lib/erro.js";
@@ -96,7 +96,7 @@ export function telaManutencao() {
     return h("div", { class: "item " + s.cls + (t.pend ? " pend" : "") },
       h("div", { class: "corpo" },
         h("div", { class: "nome" }, t.nome),
-        h("div", { class: "meta" }, [t.tipo, ...t.comodos].filter(Boolean).join(" · "), " ", btnPrioridade(t)),
+        h("div", { class: "meta" }, [t.tipo, ...t.comodos].filter(Boolean).join(" · ")),
         h("div", { class: "meta" }, campoDataRapida(t), " · ", h("span", { class: "sit" }, s.texto), " · ", detalhe, " · ", venc, t.pend ? " · salvando…" : null),
         h("div", { class: "regua", "aria-hidden": "true" }, h("i", { "data-w": s.pct }))),
       h("div", { class: "acoes" },
@@ -125,7 +125,6 @@ const formManut = h("form", { class: "item editar" },
   h("div", { class: "linha" }, campo("Tipo", mTipo), campo("Cômodos (separe por vírgula)", mComodos)),
   mChips,
   h("div", { class: "linha" },
-    campo("Prioridade", h("select", { name: "prioridade" }, ["Média", "Alta", "Baixa"].map((p) => h("option", { value: p }, p)))),
     campo("Repete a cada (dias)", mCiclo)),
   h("div", { class: "chips mini", role: "group", "aria-label": "Períodos comuns" },
     PERIODOS.map((p) => h("button", { type: "button", class: "chip", onclick: () => { mCiclo.value = p[1]; } }, p[0]))),
@@ -163,8 +162,8 @@ async function criarManut(ev) {
   const tipo = v.tipo;
   const comodos = [...new Set(listaComodos(v.comodos))];
   const venc = v.venc || (v.ultima ? somaDias(v.ultima, ciclo) : null);
-  const envio = { nome, tipo, comodos, prioridade: v.prioridade, ciclo, venc: venc || undefined, ultima: v.ultima || undefined };
-  const tmp = { id: "tmp:" + ++S.seqTmp, nome, tipo, comodos, prioridade: v.prioridade, ciclo, ultima: v.ultima || null, venc: venc || null, status: "A fazer", pend: true };
+  const envio = { nome, tipo, comodos, ciclo, venc: venc || undefined, ultima: v.ultima || undefined };
+  const tmp = { id: "tmp:" + ++S.seqTmp, nome, tipo, comodos, ciclo, ultima: v.ultima || null, venc: venc || null, status: "A fazer", pend: true };
   inicioGravacao(); D.tarefas.push(tmp);
   S.tipoFiltro = "Todas"; S.sitFiltro = "Todas"; // para a tarefa nova não ficar escondida
   formManut.reset(); mTipo.value = "Doméstica"; renderizar();

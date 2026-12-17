@@ -84,8 +84,7 @@ export function telaDia() {
   if (!S.modoEscolhido) S.modoOrdem = "rotina"; // aparelho novo: o padrão é sempre "Minha rotina"
   if (S.modoOrdem === "rotina") sincronizaRotina(doDia.map((t) => t.id));
   const feita = (t) => feitaHoje(t) || t.status === "Feito";
-  const ordem = { Alta: 0, "Média": 1, Baixa: 2 };
-  doDia.sort(comparador(feita, ordem));
+  doDia.sort(comparador(feita));
   S.ultimaIds = doDia.filter((t) => !feita(t)).map((t) => t.id);
   const n = doDia.filter(feita).length;
   const abertaPrimeira = doDia.find((t) => !feita(t));

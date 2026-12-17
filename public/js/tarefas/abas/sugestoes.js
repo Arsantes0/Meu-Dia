@@ -287,24 +287,8 @@ function achouParecida(novoTexto) {
   return null;
 }
 
-// Prioridades: alta > média > baixa > sem prioridade. Ordenação estável dentro do mesmo nível.
-const ORDEM_PRIO = { alta: 0, media: 1, baixa: 2 };
-const pesoPrio = (x) => (x.prioridade != null && ORDEM_PRIO[x.prioridade] !== undefined ? ORDEM_PRIO[x.prioridade] : 3);
-const PRIO_ROTULO = { alta: "alta", media: "média", baixa: "baixa" };
-const ordenaComPrioridade = (arr) => [...arr].sort((a, b) => {
-  const d = pesoPrio(a) - pesoPrio(b);
-  if (d !== 0) return d;
-  return String(b.criado || "").localeCompare(String(a.criado || "")); // mais recentes primeiro
-});
-
-function setPrio(id, valor) {
-  const x = ach(id);
-  if (!x) return;
-  x.prioridade = valor || undefined;         // sem prioridade não ocupa espaço no JSON
-  if (!x.prioridade) delete x.prioridade;
-  renderizar();
-  persistir().catch(() => {});               // salva silencioso
-}
+// Sugestões mais recentes primeiro.
+const ordenaPorData = (arr) => [...arr].sort((a, b) => String(b.criado || "").localeCompare(String(a.criado || "")));
 
 // ===== Exportação =====
 // caminhos: { idDaImagem: "imagens/sug1-1.jpg" } (só no .zip); sem ele, o texto apenas avisa quantas imagens existem.
@@ -330,8 +314,7 @@ function gerarMarkdown(itens, hoje, caminhos = null) {
     } else if (imgs.length) {
       linhas.push(`   *(${imgs.length} imagem(ns) anexada(s) no app — use “Exportar com imagens (.zip)” para levá-las)*`);
     }
-    const pr = x.prioridade && PRIO_ROTULO[x.prioridade] ? ` · prioridade ${PRIO_ROTULO[x.prioridade]}` : "";
-    linhas.push(`   *(criada em ${dataBR(x.criado)}${pr})*`);
+    linhas.push(`   *(criada em ${dataBR(x.criado)})*`);
     return linhas.join("\n");
   }).join("\n\n");
   return cabecalho.join("\n") + corpo + "\n\n_Fim das sugestões ativas._\n";
@@ -394,8 +377,8 @@ async function copiarAtivas() {
 // ===== Renderização =====
 export function telaSugestoes() {
   if (!carregada && !carregando) carregarSugestoes();
-  const ativos = ordenaComPrioridade(lista.filter((x) => x.estado !== "concluida"));
-  const feitos = ordenaComPrioridade(lista.filter((x) => x.estado === "concluida"));
+  const ativos = ordenaPorData(lista.filter((x) => x.estado !== "concluida"));
+  const feitos = ordenaPorData(lista.filter((x) => x.estado === "concluida"));
   const blocos = [];
 
   blocos.push(h("div", { class: "card sug" },
@@ -456,16 +439,6 @@ export function telaSugestoes() {
   return blocos;
 }
 
-// Controle de prioridade da sugestão (define a ordem na lista e o rótulo na exportação)
-function campoPrioridade(x) {
-  const sel = h("select", { "aria-label": "Prioridade da sugestão", onchange: (e) => setPrio(x.id, e.target.value) },
-    h("option", { value: "" }, "Sem prioridade"),
-    h("option", { value: "alta" }, "Alta"),
-    h("option", { value: "media" }, "Média"),
-    h("option", { value: "baixa" }, "Baixa"));
-  sel.value = x.prioridade || "";   // seleciona o valor atual (atributo value não marca a opção)
-  return h("label", { class: "sug-prio" }, "Prioridade ", sel);
-}
 
 function itemBloco(x, concluida = false) {
   const editando = editandoId === x.id;
@@ -482,7 +455,6 @@ function itemBloco(x, concluida = false) {
       h("button", { class: "sug-img-x", type: "button", "aria-label": `Remover print ${j + 1}`, onclick: (e) => confirmar(e.currentTarget, () => tirarImagem(x.id, id), "?") }, "✕")))) : null,
     h("div", { class: "sug-rodape" },
       h("span", {}, `criada em ${dataBR(x.criado)}`),
-      campoPrioridade(x),
       h("span", { class: "sug-acoes" },
         ...(editando
           ? [h("button", { class: "btn peq", type: "button", onclick: () => salvarEdicao(x.id, $("sug-edit-" + x.id)?.value ?? x.texto) }, "Salvar"),

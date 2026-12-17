@@ -1,6 +1,6 @@
 // Edição de uma tarefa: formulário reaproveitado entre redesenhos.
 import { excluir } from "./acoes.js";
-import { PRIORIDADES, R, STATUS } from "./config.js";
+import { R, STATUS } from "./config.js";
 import { troca, tiposFormulario } from "./dados.js";
 import { D, S, anterior, anunciar, fecharEdicao, renderizar } from "./estado.js";
 import { chamar, fimGravacao, inicioGravacao } from "./sync.js";
@@ -17,7 +17,7 @@ function valoresDo(f) {
   const v = new FormData(f);
   return {
     nome: v.get("nome").trim(), tipo: v.get("tipo").trim(), comodos: listaComodos(v.get("comodos")),
-    prioridade: v.get("prioridade"), status: v.get("status"),
+    status: v.get("status"),
     ...repeteDoForm(v), venc: v.get("venc") || null, ultima: v.get("ultima") || null,
   };
 }
@@ -40,7 +40,6 @@ export function formEditar(t) {
     chipsComodos(comodos),
     h("datalist", { id: "lista-tipos" }, tipos.map((x) => h("option", { value: x }))),
     h("div", { class: "linha" },
-      campo("Prioridade", h("select", { name: "prioridade" }, opc(PRIORIDADES, t.prioridade, "—"))),
       campo("Status", h("select", { name: "status" }, opc(STATUS, t.status).concat(STATUS.includes(t.status) ? [] : [h("option", { value: t.status, selected: "" }, `${t.status} (descontinuado — escolha outro)`)]))),
       ),
     campoRepete(t),

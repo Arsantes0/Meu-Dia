@@ -1,7 +1,7 @@
 // Testes das regras puras de ordenação (node:test). Como rodar: node --test test/   (requer Node 22+)
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { critNome, critPosicao, critPrioridade, critTipo, critVencimento, criteriosPara, deltaOps, mesclarOrdem, montarComparador } from "../public/js/tarefas/ordem-core.js";
+import { critNome, critPosicao, critTipo, critVencimento, criteriosPara, deltaOps, mesclarOrdem, montarComparador } from "../public/js/tarefas/ordem-core.js";
 
 describe("mesclarOrdem", () => {
   it("reposiciona as visíveis nos lugares que já tinham e mantém as demais", () => {
@@ -36,13 +36,6 @@ describe("deltaOps", () => {
 });
 
 describe("critérios", () => {
-  const ordem = { Alta: 0, Média: 1, Baixa: 2 };
-  it("prioridade segue a ordem configurada; desconhecida vai para o fim", () => {
-    const cmp = critPrioridade(ordem);
-    assert.ok(cmp({ prioridade: "Alta" }, { prioridade: "Baixa" }) < 0);
-    assert.ok(cmp({ prioridade: "Baixa" }, { prioridade: "Alta" }) > 0);
-    assert.strictEqual(cmp({ prioridade: "Nova" }, { prioridade: "Alta" }), 3 - 0);
-  });
   it("vencimento: datas mais cedo primeiro, sem data por último", () => {
     const cmp = critVencimento();
     assert.ok(cmp({ venc: "2026-01-01" }, { venc: "2026-01-05" }) < 0);
@@ -78,11 +71,11 @@ describe("montarComparador", () => {
 
 describe("criteriosPara", () => {
   it("cada modo monta a sequência certa de critérios", () => {
-    assert.equal(criteriosPara("manual", {}).length, 4);
-    assert.equal(criteriosPara("rotina", {}).length, 4);
-    assert.equal(criteriosPara("tipo", {}).length, 4);
-    assert.equal(criteriosPara("venc", {}).length, 3);
+    assert.equal(criteriosPara("manual", {}).length, 3);
+    assert.equal(criteriosPara("rotina", {}).length, 3);
+    assert.equal(criteriosPara("tipo", {}).length, 3);
+    assert.equal(criteriosPara("venc", {}).length, 2);
     assert.equal(criteriosPara("nome", {}).length, 1);
-    assert.equal(criteriosPara("prioridade", {}).length, 3);
+    assert.equal(criteriosPara("prioridade", {}).length, 2);
   });
 });

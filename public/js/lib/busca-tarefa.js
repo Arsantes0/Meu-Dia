@@ -7,7 +7,7 @@ export const normaliza = (s) => String(s || "").toLocaleLowerCase("pt-BR").trim(
 export const passaBusca = (t, q) => {
   const termo = normaliza(q);
   if (!termo) return true;
-  const alvo = [t.nome, t.tipo, t.prioridade, ...(Array.isArray(t.comodos) ? t.comodos : [])]
+  const alvo = [t.nome, t.tipo, ...(Array.isArray(t.comodos) ? t.comodos : [])]
     .filter(Boolean).join(" ");
   return normaliza(alvo).includes(termo);
 };

@@ -63,7 +63,7 @@ export const avaliarRevisao = (a, nota, min) => {
 export const apagarSessao = (id) => op(async () => {
   const idx = D.sessoes.findIndex((s) => s.id === id);
   const reg = idx >= 0 ? { ...D.sessoes[idx] } : null;
-  avisa(await chamar(R + "/sessao?id=" + id, null, "DELETE"));
+  const r = await chamar(R + "/sessao?id=" + id, null, "DELETE"); trocaAssunto(r.assunto); avisa(r);
   D.sessoes = D.sessoes.filter((s) => s.id !== id); S.recarregar = true;
   if (reg) oferecerDesfazer(`Sessão apagada (${hm(reg.minutos)}).`, async () => {
     try {
@@ -73,6 +73,11 @@ export const apagarSessao = (id) => op(async () => {
       anunciar(`Sessão restaurada (${hm(reg.minutos)}).`);
     } catch (e) { if (!e.login) mostrarErro(e); }
   });
+});
+export const editarSessao = (id, campos) => op(async () => {
+  const r = await chamar(R + "/sessao?id=" + id, { ...campos, tentativaId: novaTentativa() }, "PATCH");
+  D.sessoes = D.sessoes.map((s) => (s.id === id ? { ...s, ...campos } : s));
+  trocaAssunto(r.assunto); S.recarregar = true; avisa(r); anunciar("Sessão atualizada.");
 });
 const avisa = (r) => { if (r.aviso) setTimeout(() => mostrarErro(r.aviso), 0); }; // depois do fim da gravação, que limpa avisos antigos
 // Duplica um assunto (mesma matéria/meta/prazo) para quem quer manter histórico separado por fase ou versão.

@@ -135,7 +135,7 @@ export function telaAnalises() {
       : h("div", { class: "an-sub" }, "Nenhum vencimento previsto para os próximos 7 dias neste recorte."),
     totalSemana ? h("div", { class: "an-sub mut" }, `${plural(totalSemana, "vencimento", "vencimentos")} previsto(s) entre ${fmt(D.hoje)} e ${fmt(fim)} · tarefas repetidas contam cada nova execução.`) : null);
 
-  // Quebra por Prioridade, Tipo e Cômodo
+  // Quebra por Tipo e Cômodo
   const agrega = (lista, chaveFn) => {
     const mp = new Map();
     for (const t of lista) {
@@ -149,14 +149,12 @@ export function telaAnalises() {
     }
     return [...mp.values()].sort((a, b) => b.atrasadas - a.atrasadas || b.abertas - a.abertas || a.nome.localeCompare(b.nome, "pt-BR"));
   };
-  const prioRows = agrega(base, (t) => [t.prioridade || "Sem prioridade"]);
   const tipoRows = agrega(base, (t) => [t.tipo || "Sem tipo"]);
   const comodoRows = agrega(base, (t) => (t.comodos && t.comodos.length ? t.comodos : ["Sem cômodo"]));
 
   // Um cartão para cada recorte (antes eram três blocos dentro de um só cartão)
   const cartaoGrupo = (titulo, rows) => h("div", { class: "card" }, h("h2", { class: "u-mt0" }, titulo), blocoGrupoAn("Abertas e pendentes", rows));
   const cardsGrupos = [
-    cartaoGrupo("Carga por prioridade", prioRows),
     cartaoGrupo("Carga por tipo", tipoRows),
     cartaoGrupo("Carga por cômodo (tarefa com vários cômodos conta em cada um)", comodoRows),
   ];

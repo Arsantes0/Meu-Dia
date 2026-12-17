@@ -1,5 +1,5 @@
 // Aba Estudar: meta do dia, cronômetro, últimos 7 dias e registro manual.
-import { ajustarMetaDia, apagarSessao, registrarSessao } from "../acoes.js";
+import { ajustarMetaDia, apagarSessao, editarSessao, registrarSessao } from "../acoes.js";
 import { AREAS, DSEM, TIPOS } from "../config.js";
 import { cronometro } from "../cronometro.js";
 import { assuntoPor, areaDoAssunto, corMateria, dia10, nomeDia, sequencia } from "../dados.js";
@@ -110,12 +110,33 @@ function formManual() {
     h("select", { name: "nota", "aria-label": "Como foi a revisão", hidden: "" }, h("option", { value: "" }, "Como foi a revisão?"), NOTAS.map(([n, ic, nome]) => h("option", { value: n }, `${ic} ${nome}`))),
     h("button", { class: "btn" }, "Registrar"));
 }
+let editando = null, formSessao = null, todas = false; // o formulário é reaproveitado entre redesenhos
+function fecharEdicaoSessao() { editando = null; formSessao = null; renderizar(); }
+function formEditarSessao(s, titulo) {
+  if (formSessao && editando === s.id) return formSessao;
+  const data = h("input", { type: "date", value: s.data, max: D.hoje, required: true, "aria-label": "Data" });
+  const min = h("input", { type: "number", value: String(s.minutos), min: s.tipo === "Revisão" ? 0 : 1, max: 1440, inputmode: "numeric", required: true, "aria-label": "Minutos" });
+  const nota = s.tipo === "Revisão" ? h("select", { "aria-label": "Nota da revisão" }, NOTAS.map(([n, ic, nome]) => h("option", { value: n, selected: n === s.nota ? "" : false }, `${ic} ${nome}`))) : null;
+  formSessao = h("form", { class: "item editar form-a", onsubmit: (e) => {
+    e.preventDefault();
+    const campos = { data: data.value, minutos: Number(min.value), ...(nota ? { nota: Number(nota.value) } : {}) };
+    fecharEdicaoSessao(); editarSessao(s.id, campos);
+  } }, h("div", { class: "nome" }, titulo), data, min, nota,
+    h("button", { class: "btn peq" }, "Salvar"),
+    h("button", { type: "button", class: "btn sec peq", onclick: fecharEdicaoSessao }, "Cancelar"));
+  return formSessao;
+}
 function listaSessoes() {
-  const ss = [...D.sessoes].sort((a, b) => String(b.data).localeCompare(String(a.data))).slice(0, 12);
+  const ordem = [...D.sessoes].sort((a, b) => String(b.data).localeCompare(String(a.data)));
+  const ss = todas ? ordem : ordem.slice(0, 12);
   if (!ss.length) return [h("p", { class: "vazio" }, "Nenhuma sessão ainda.")];
-  return ss.map((s) => { const a = assuntoPor(s.assunto);
+  const itens = ss.map((s) => { const a = assuntoPor(s.assunto);
+    if (editando === s.id) return formEditarSessao(s, a ? a.titulo : "Assunto removido");
     return h("div", { class: "item" }, h("i", { class: "faixa", style: `background:${corMateria(a && a.materia)}` }),
       h("div", { class: "corpo" }, h("div", { class: "nome" }, a ? a.titulo : "Assunto removido"), h("div", { class: "meta" }, `${nomeDia(s.data)}${a && a.materia ? " · " + a.materia : ""} · ${s.tipo}${s.nota ? " · " + nomeNota(s.nota) : ""}`)),
       h("b", { class: "sess-min" }, s.minutos ? hm(s.minutos) : "—"),
+      String(s.id).startsWith("tmp:") ? null : h("button", { class: "btn sec peq", "aria-label": "Editar sessão", onclick: () => { editando = s.id; formSessao = null; renderizar(); } }, "Editar"),
       String(s.id).startsWith("tmp:") ? null : h("button", { class: "btn sec peq", "aria-label": "Apagar sessão", onclick: (e) => confirmar(e.currentTarget, () => apagarSessao(s.id)) }, "Apagar")); });
+  if (ordem.length > 12) itens.push(h("button", { type: "button", class: "btn sec peq", onclick: () => { todas = !todas; renderizar(); } }, todas ? "Mostrar só as recentes" : `Ver todas (${ordem.length})`));
+  return itens;
 }

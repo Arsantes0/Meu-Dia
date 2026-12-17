@@ -19,7 +19,7 @@ test("busca de tarefas bate em qualquer campo textual", () => {
   const t = { nome: "Lavar banheiro", tipo: "Doméstica", comodos: ["Banheiro"], prioridade: "Alta" };
   assert.ok(passaBusca(t, "banheiro"));
   assert.ok(passaBusca(t, "domés"));
-  assert.ok(passaBusca(t, "alta"));
+  assert.ok(!passaBusca(t, "alta"), "prioridade saiu da busca");
   assert.ok(passaBusca(t, "lavar"));
   assert.ok(!passaBusca(t, "quintal"));
   assert.ok(passaBusca(t, ""), "busca vazia aceita tudo");

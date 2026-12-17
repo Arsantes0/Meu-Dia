@@ -44,9 +44,10 @@ tr.clk{cursor:pointer} tr.sel td{background:var(--track)}
 .cat{margin-top:var(--e3);padding-top:var(--e3);border-top:1px solid var(--line)}
 .cat-topo{display:flex;align-items:center;justify-content:space-between;gap:var(--e2)}
 .cat-nome{display:inline-flex;align-items:center;font-weight:600}
-.cat-pe{display:flex;align-items:center;justify-content:space-between;gap:var(--e2);margin-top:var(--e2)}
+.cat-pe{display:flex;flex-direction:column;align-items:stretch;gap:var(--e2);margin-top:var(--e2)}
 .cat-valor{font-variant-numeric:tabular-nums}
-.cat-pe .quick{margin:0}
+.cat-pe .quick{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.pg-tempo .cat-pe .quick button{width:100%}
 details.saldo{margin-top:var(--e3);padding-top:var(--e3);border-top:1px solid var(--line)}
 details.saldo summary{margin:0;font-size:.9rem}
 .saldo-bloco{margin-top:var(--e3)}

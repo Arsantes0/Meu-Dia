@@ -29,7 +29,7 @@ export const S = {                            // estado da tela e do carregament
   assinaturaComodos: null,                    // lista de cômodos que gerou os chips do formulário de manutenção
   listaAberta: false,                         // "Escolher das existentes" aberto no Meu dia
   // ordenação do Meu dia
-  modoOrdem: (() => { try { const v = localStorage.getItem(LS_ORD); return MODOS_ORDEM.some((m) => m[0] === v) ? v : "rotina"; } catch { return "rotina"; } })(),
+  modoOrdem: (() => { try { const salvo = localStorage.getItem(LS_ORD), v = salvo === "prioridade" ? "venc" : salvo; return MODOS_ORDEM.some((m) => m[0] === v) ? v : "rotina"; } catch { return "rotina"; } })(),
   modoEscolhido: (() => { try { return localStorage.getItem(LS_ORD) !== null; } catch { return false; } })(),
   ultimaIds: [],                              // tarefas em aberto do Meu dia, na ordem exibida
   ordemFila: null, ordemEnviando: false, arrastando: false,

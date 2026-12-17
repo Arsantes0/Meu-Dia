@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V142 · Fase 2 das sugestões — ajustes (17/12/2026)
+
+- **Prioridade** removida de Tarefas, Casa, análises, busca e Sugestões. A coluna no Notion, a exportação e a importação continuam como estavam.
+- **Estudo:** sessões e revisões podem ser editadas (data, minutos, nota); a lista tem “Ver todas”. Editar ou apagar uma revisão recalcula a próxima data do assunto.
+- **Tempo:** botões +15, +30 e +60 em uma linha, abaixo do texto.
+- **Mapa do Ano** recolhido por padrão.
+- **Memória de 12 meses:** tocar no mês mostra todos os números.
+- Service Worker **v168**.
+
 ### V141 · Fase 1 das sugestões — correções (17/12/2026)
 
 - **“Não dá mais / não cabe mais” (semana livre):** o cálculo comparava minutos com dias. Agora só avisa quando os minutos que faltam passam dos minutos restantes até domingo.

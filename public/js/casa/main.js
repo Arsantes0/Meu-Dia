@@ -23,7 +23,6 @@ import { porDia as impulsoPorDia, sequencia as impulsoSequencia, minutosAteFimDo
 const R = "/api/tarefas", CACHE = "casa_cache", ULT = "casa_ult_gravacao";
 const TIPO = "Doméstica"; // valor da coluna Tipo no Notion que esta página gerencia
 const ATRASO_LEVE = 7; // até 7 dias com a data passada = tom neutro; acima = âmbar (nunca vermelho: pendência é informação)
-const PRIORIDADES = ["Alta", "Média", "Baixa"], ORDEM_PRIO = { Alta: 0, "Média": 1, Baixa: 2 };
 const REPETE = [["Única", ""], ["Diária", "1"], ["Semanal", "7"], ["Quinzenal", "15"], ["Mensal", "30"], ["Trimestral", "90"], ["Semestral", "180"], ["Anual", "365"]];
 const NOMES_CICLO = { 1: "diária", 7: "semanal", 15: "quinzenal", 30: "mensal", 90: "trimestral", 180: "semestral", 365: "anual" };
 const SUGESTOES = ["Cozinha", "Sala", "Quarto", "Banheiro", "Lavanderia", "Quintal", "Garagem", "Varanda"];
@@ -155,17 +154,16 @@ const nomeCiclo = nomeCicloM;
 const rotuloRepete = rotuloRepeteM;
 const urgencia = (a, b) => urgenciaM(a, b, D.hoje);
 const andamento = (t) => (t.status === "Fazendo" ? 0 : 1);
-const porPrio = (a, b) => andamento(a) - andamento(b) || (ORDEM_PRIO[a.prioridade] ?? 3) - (ORDEM_PRIO[b.prioridade] ?? 3) || pt(a.nome, b.nome);
+const porNome = (a, b) => andamento(a) - andamento(b) || pt(a.nome, b.nome);
 // ordenações disponíveis na aba "Todas" (a padrão é a urgência, igual às outras telas)
 const ORDENS_TODAS = {
   urg: (a, b) => urgencia(a, b),
   venc: (a, b) => String(a.venc || "9999-99-99").localeCompare(String(b.venc || "9999-99-99")) || urgencia(a, b),
-  prio: (a, b) => (ORDEM_PRIO[a.prioridade] ?? 3) - (ORDEM_PRIO[b.prioridade] ?? 3) || urgencia(a, b),
   nome: (a, b) => pt(a.nome, b.nome),
   comodo: (a, b) => pt(primeiroComodo(a), primeiroComodo(b)) || urgencia(a, b),
   ult: (a, b) => String(b.ultima || "").localeCompare(String(a.ultima || "")) || pt(a.nome, b.nome),
 };
-const ORDEM_LABELS = [["urg", "Urgência"], ["venc", "Vence antes"], ["prio", "Prioridade"], ["nome", "Nome"], ["comodo", "Cômodo"], ["ult", "Última conclusão"]];
+const ORDEM_LABELS = [["urg", "Urgência"], ["venc", "Vence antes"], ["nome", "Nome"], ["comodo", "Cômodo"], ["ult", "Última conclusão"]];
 const temFiltroCasa = () => S.filtroComodo !== "Todos" || S.filtroSit !== "Todas" || Boolean(S.busca);
 function limparFiltrosCasa() {
   S.filtroComodo = "Todos"; S.filtroSit = "Todas"; S.busca = "";
@@ -226,14 +224,14 @@ async function criar(ev) {
   let venc = { hoje: D.hoje, amanha: somaDias(D.hoje, 1), sem: "", data: v.data }[v.quando];
   if (!venc && rep.repete) venc = primeiraData(rep.repete, D.hoje); // "sem data" + dias da semana: vence na primeira ocorrência
   const ciclo = rep.ciclo, comodos = [...new Set(listaComodos(v.comodos))];
-  const tmp = { id: "tmp:" + ++S.seq, nome, tipo: TIPO, comodos, prioridade: v.prioridade, ciclo, repete: rep.repete, ultima: null, venc: venc || null, status: "A fazer", pend: true };
+  const tmp = { id: "tmp:" + ++S.seq, nome, tipo: TIPO, comodos, ciclo, repete: rep.repete, ultima: null, venc: venc || null, status: "A fazer", pend: true };
   D.tarefas.push(tmp);
   form.elements.nome.value = "";
   await gravar(`criar "${nome}"`, () => {
     D.tarefas = D.tarefas.filter((t) => t.id !== tmp.id);
     if (!form.elements.nome.value) form.elements.nome.value = nome;
   }, async () => {
-    const r = await post("/criar", { nome, tipo: TIPO, comodos, prioridade: v.prioridade, ...(rep.repete ? { repete: rep.repete } : { ciclo: ciclo || undefined }), venc: venc || undefined });
+    const r = await post("/criar", { nome, tipo: TIPO, comodos, ...(rep.repete ? { repete: rep.repete } : { ciclo: ciclo || undefined }), venc: venc || undefined });
     troca(tmp.id, r.tarefa);
     anunciar(`Criada: ${nome}`);
   });
@@ -251,7 +249,7 @@ const abrirEdicao = (id) => { fecharEdicao(); S.editId = id; render(); };
 const campo = (rot, el) => h("label", {}, rot, el);
 const valoresDo = (f) => {
   const v = new FormData(f);
-  return { nome: v.get("nome").trim(), comodos: listaComodos(v.get("comodos")), prioridade: v.get("prioridade"), ...repeteDoForm(v), venc: v.get("venc") || null, ultima: v.get("ultima") || null };
+  return { nome: v.get("nome").trim(), comodos: listaComodos(v.get("comodos")), ...repeteDoForm(v), venc: v.get("venc") || null, ultima: v.get("ultima") || null };
 };
 // Sugestões de cômodos: tocar liga ou desliga o nome no campo de texto
 function chipsComodos(input, caixa) {
@@ -264,9 +262,6 @@ function formEditar(t) {
     h("div", { class: "linha" }, campo("Tarefa", h("input", { name: "nome", value: t.nome, required: true, maxlength: 200 }))),
     h("div", { class: "linha" }, campo("Cômodos", comodos)),
     chipsComodos(comodos),
-    h("div", { class: "linha" },
-      campo("Prioridade", h("select", { name: "prioridade" }, [h("option", { value: "" }, "—"), ...PRIORIDADES.map((p) => h("option", { value: p, selected: p === t.prioridade ? "" : false }, p))])),
-      ),
     campoRepete(t),
     h("div", { class: "linha" },
       campo("Vencimento", campoDataLimpavel({ name: "venc", value: t.venc || "" })),
@@ -310,7 +305,6 @@ function prazoTxt(t) {
 function item(t, { regua = false, mostraComodos = true } = {}) {
   if (S.editId === t.id) return formEditar(t);
   const feito = concluida(t), antiga = t.status === "Feito" && !feitaHoje(t), fazendo = !feito && t.status === "Fazendo", s = situacao(t);
-  const cls = { Alta: "alta", "Média": "media", Baixa: "baixa" }[t.prioridade];
   const detalhe = [];
   const prazo = prazoTxt(t);
   if (prazo) detalhe.push(prazo);
@@ -326,7 +320,6 @@ function item(t, { regua = false, mostraComodos = true } = {}) {
       h("div", { class: "meta" },
         fazendo ? [h("span", { class: "pill andamento" }, "Em andamento"), " "] : null,
         h("span", { class: "pill tipo" }, t.ciclo ? "↻ " + rotuloRepete(t) : "Uma vez só"), " ",
-        t.prioridade ? h("span", { class: "pill " + cls }, t.prioridade) : null,
         regua && !feito ? [" ", h("span", { class: "sit" }, s.texto)] : null),
       linhaDetalhe.length ? h("div", { class: "meta" }, linhaDetalhe) : null,
       regua && t.ciclo && !feito ? h("div", { class: "regua", "aria-hidden": "true" }, h("i", { "data-w": s.pct })) : null),
@@ -356,14 +349,14 @@ function faixaCasa(atrasadasN, feitosN) {
 // ===== Telas =====
 function telaHoje() {
   const abertas = baseTarefas().filter((t) => !concluida(t));
-  const porVenc = (a, b) => a.venc.localeCompare(b.venc) || porPrio(a, b);
+  const porVenc = (a, b) => a.venc.localeCompare(b.venc) || porNome(a, b);
   const atrasadas = abertas.filter((t) => t.venc && t.venc < D.hoje).sort(porVenc);
-  const hoje = abertas.filter((t) => t.venc === D.hoje).sort(porPrio);
+  const hoje = abertas.filter((t) => t.venc === D.hoje).sort(porNome);
   const feitas = baseTarefas().filter(feitaHoje).sort((a, b) => pt(a.nome, b.nome));
   const em7 = somaDias(D.hoje, 7);
   const semana = abertas.filter((t) => t.venc && t.venc > D.hoje && t.venc <= em7).sort(porVenc);
   const depois = abertas.filter((t) => t.venc && t.venc > em7).sort(porVenc);
-  const semData = abertas.filter((t) => !t.venc).sort(porPrio);
+  const semData = abertas.filter((t) => !t.venc).sort(porNome);
   const total = hoje.length + feitas.length;
   $("resumo").textContent = (total ? `${feitas.length} de ${total} tarefas de hoje concluídas` : "Nenhuma tarefa doméstica para hoje.") + (atrasadas.length ? ` · ${plural(atrasadas.length, "pendente", "pendentes")}` : "");
 

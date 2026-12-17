@@ -1,5 +1,5 @@
 // Estudo: assuntos, sessões de estudo e agendamento das revisões (a regra fica em public/js/estudo/revisao.js).
-import { INTERVALOS, NOTAS_VALIDAS, agendaRevisao, proxRevisao } from "../../public/js/estudo/revisao.js";
+import { INTERVALOS, NOTAS_VALIDAS, agendaRevisao, proxRevisao, refazAgenda } from "../../public/js/estudo/revisao.js";
 import { PE, STATUS_ESTUDO, TIPOS_ESTUDO } from "../colunas.js";
 import { gravaConfig, lerConfig, limpaConfig, limpaEstudo } from "../configuracao.js";
 import { comCache, consultaDb, dsDe, notion, paginaDe } from "../notion.js";
@@ -74,6 +74,20 @@ async function gravaOpc(props, opc, enviar) {
 }
 
 const lerNota = (v) => { if (v == null || v === "") return null; const n = Math.round(num(v)); if (!NOTAS_VALIDAS.includes(n)) throw new HttpErr(400, "Desempenho inválido (1 a 4)"); return n; };
+
+// Depois de editar ou apagar uma revisão, recalcula contagem e próxima data do assunto.
+// "mudada" é a sessão como ficou (null = apagada).
+async function refazAssunto(env, antes, mudada) {
+  try {
+    const atual = assuntoDe(await assuntoValido(env, antes.assunto));
+    const outras = (await consultaDb(env, env.DB_ESTUDO_SESSOES)).map(sessEstudoDe).filter((s) => s.assunto === antes.assunto && s.id !== antes.id && s.data);
+    const ag = refazAgenda(mudada ? [...outras, mudada] : outras);
+    const props = { [PE.revs]: { number: ag ? ag.revs : 0 }, [PE.intervalo]: { number: ag ? ag.intervalo : 1 }, [PE.facil]: { number: ag ? ag.facil : null } };
+    if (atual.status !== "Dominado") props[PE.prox] = { date: { start: ag ? ag.prox : antes.data } };
+    const g = await gravaOpc(props, OPC_ASSUNTO, (pr) => notion(env, `/pages/${atual.id}`, "PATCH", { properties: pr }));
+    return { assunto: assuntoDe(g.r) };
+  } catch (e) { return { aviso: "A sessão foi alterada, mas a próxima revisão do assunto não foi recalculada (" + e.message + ")." }; }
+}
 
 async function assuntoValido(env, id) {
   return paginaDe(env, id, await dsDe(env, env.DB_ESTUDO_ASSUNTOS), env.DB_ESTUDO_ASSUNTOS);
@@ -201,15 +215,22 @@ export async function rotasEstudo(c) {
     const antes = sessEstudoDe(p);
     if (req.method === "DELETE") {
       await notion(env, `/pages/${p.id}`, "PATCH", { archived: true });
-      const aviso = antes.espelhada ? await ajustaTempo(env, [[antes.data, -antes.minutos]]) : null;
-      return json({ ok: true, ...(aviso ? { aviso } : {}) });
+      const tempo = antes.espelhada ? await ajustaTempo(env, [[antes.data, -antes.minutos]]) : null;
+      const ref = antes.tipo === "Revisão" ? await refazAssunto(env, antes, null) : {};
+      const aviso = [tempo, ref.aviso].filter(Boolean).join(" ");
+      return json({ ok: true, ...(ref.assunto ? { assunto: ref.assunto } : {}), ...(aviso ? { aviso } : {}) });
     }
     const b = await corpo(req), minutos = num(b.minutos);
-    if (!Number.isFinite(minutos) || minutos <= 0 || minutos > 1440) throw new HttpErr(400, "Minutos deve ser um número entre 1 e 1440");
+    const nota = antes.tipo === "Revisão" ? (lerNota(b.nota) ?? antes.nota) : null;
+    if (!Number.isFinite(minutos) || minutos > 1440 || (minutos <= 0 && !(nota !== null && minutos === 0))) throw new HttpErr(400, "Minutos deve ser um número entre 1 e 1440");
     if (!dataOk(b.data)) throw new HttpErr(400, "Data inválida (use AAAA-MM-DD)");
-    await notion(env, `/pages/${p.id}`, "PATCH", { properties: { [PE.sMin]: { number: Math.round(minutos) }, [PE.sData]: { date: { start: b.data } } } });
-    const aviso = antes.espelhada ? await ajustaTempo(env, [[antes.data, -antes.minutos], [b.data, Math.round(minutos)]]) : null;
-    return json({ ok: true, ...(aviso ? { aviso } : {}) });
+    const props = { [PE.sMin]: { number: Math.round(minutos) }, [PE.sData]: { date: { start: b.data } }, ...(nota !== null ? { [PE.sNota]: { number: nota } } : {}) };
+    const g = await gravaOpc(props, OPC_SESSAO, (pr) => notion(env, `/pages/${p.id}`, "PATCH", { properties: pr }));
+    const tempo = antes.espelhada ? await ajustaTempo(env, [[antes.data, -antes.minutos], [b.data, Math.round(minutos)]]) : null;
+    const mudouAgenda = antes.tipo === "Revisão" && (b.data !== antes.data || nota !== antes.nota);
+    const ref = mudouAgenda ? await refazAssunto(env, antes, { ...antes, data: b.data, nota }) : {};
+    const aviso = [g.perdeu ? AVISO_PROPS : null, tempo, ref.aviso].filter(Boolean).join(" ");
+    return json({ ok: true, ...(ref.assunto ? { assunto: ref.assunto } : {}), ...(aviso ? { aviso } : {}) });
   }
   return null;
 }

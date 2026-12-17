@@ -5,7 +5,7 @@ import { btnEditar, formEditar } from "../edicao.js";
 import { D, S, renderizar } from "../estado.js";
 import { comparador } from "../ordem.js";
 import { LS_ORD } from "../config.js";
-import { btnDia, btnPular, btnPrioridade, campoDataRapida } from "../ui.js";
+import { btnDia, btnPular, campoDataRapida } from "../ui.js";
 import { dias, fmt } from "../../lib/datas.js";
 import { $, abertos, h } from "../../lib/dom.js";
 import { plural } from "../../lib/formato.js";
@@ -16,7 +16,6 @@ import { painelClassificarSemTipo, semTipo } from "./manutencao.js";
 import { painelImpulso } from "./impulso.js";
 import { faixaDivida } from "../../lib/faixa-divida.js";
 
-const prioridadeOrdena = () => S.modoOrdem !== "rotina" && S.modoOrdem !== "manual";
 const baseTarefas = () => (S.busca ? D.tarefas.filter((t) => passaBusca(t, S.busca)) : D.tarefas);
 
 export function itemHoje(t) {
@@ -24,7 +23,6 @@ export function itemHoje(t) {
   const feito = feitaHoje(t) || t.status === "Feito";
   const antiga = t.status === "Feito" && !feitaHoje(t);
   const fazendo = !feito && t.status === "Fazendo";
-  const cls = { Alta: "alta", "Média": "media", Baixa: "baixa" }[t.prioridade];
   let prazo = null;
   if (!feito && t.venc) {
     const r = dias(D.hoje, t.venc);
@@ -40,10 +38,7 @@ export function itemHoje(t) {
       h("div", { class: "nome" }, t.nome),
       h("div", { class: "meta" },
         fazendo ? [h("span", { class: "pill andamento" }, "Em andamento"), " "] : null,
-        h("span", { class: "pill tipo" }, t.ciclo ? "↻ " + rotuloRepete(t) : "Uma vez só"), " ",
-        // Prioridade só aparece onde ela de fato ordena a lista (modos Prioridade, Vencimento e Tipo).
-        // Em "Minha rotina" e "Manual" a ordem é a sua, então o rótulo seria só ruído (continua editável em Editar).
-        !prioridadeOrdena() ? null : feito ? (t.prioridade ? h("span", { class: "pill " + cls }, t.prioridade) : null) : btnPrioridade(t)),
+        h("span", { class: "pill tipo" }, t.ciclo ? "↻ " + rotuloRepete(t) : "Uma vez só")),
       h("div", { class: "meta" },
         !feito ? [campoDataRapida(t), " "] : (prazo ? [prazo, " "] : null),
         resto || t.pend ? [resto, t.pend ? " · salvando…" : null] : null)),
@@ -76,8 +71,7 @@ function tiraEmDiaPendentes() {
 }
 
 export function telaHoje() {
-  const ordem = { Alta: 0, "Média": 1, Baixa: 2 };
-  const cmp = comparador(() => 0, ordem);
+  const cmp = comparador(() => 0);
   const abertas = baseTarefas().filter((t) => t.status !== "Feito" && !feitaHoje(t));
   const atrasadas = abertas.filter((t) => t.venc && t.venc < D.hoje).sort(cmp);
   const pontuais = atrasadas.filter((t) => !t.ciclo), rotina = atrasadas.filter(ehRotina), manut = atrasadas.filter(ehManut);
@@ -96,7 +90,7 @@ export function telaHoje() {
     ? `${feitas.length} de ${total} tarefas de hoje concluídas` + (txtAtraso ? ` · ${txtAtraso}` : "")
     : txtAtraso || "Nenhuma tarefa para hoje.";
 
-  const ORDENS_HOJE = [["prioridade", "Prioridade"], ["venc", "Vencimento"]];
+  const ORDENS_HOJE = [["rotina", "Minha rotina"], ["venc", "Vencimento"]];
   const ordensChips = abertas.length >= 2 ? h("div", {},
     h("div", { class: "filtro" }, "Ordenar por"),
     h("div", { class: "chips", role: "group", "aria-label": "Ordenar listas" },

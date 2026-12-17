@@ -20,22 +20,21 @@ export function deltaOps(tarefas, ids, campo) {
 }
 
 // ----- critérios de comparação (puros) -----
-export const critPrioridade = (ordem) => (a, b) => (ordem[a.prioridade] ?? 3) - (ordem[b.prioridade] ?? 3);
 export const critVencimento = () => (a, b) => (a.venc || "9999-99-99").localeCompare(b.venc || "9999-99-99"); // atrasadas primeiro; sem data por último
 export const critNome = () => (a, b) => a.nome.localeCompare(b.nome, "pt-BR");
 export const critTipo = () => (a, b) => (a.tipo ? 0 : 1) - (b.tipo ? 0 : 1) || a.tipo.localeCompare(b.tipo, "pt-BR"); // sem tipo por último
 export const critPosicao = (getPos) => (a, b) => getPos(a) - getPos(b);
 
-// Critérios de cada modo de ordenação (ctx: { ordem, posManual, posRotina })
+// Critérios de cada modo de ordenação (ctx: { posManual, posRotina })
 export function criteriosPara(modo, ctx) {
-  const { ordem, posManual, posRotina } = ctx || {};
+  const { posManual, posRotina } = ctx || {};
   switch (modo) {
-    case "venc": return [critVencimento(), critPrioridade(ordem), critNome()];
-    case "tipo": return [critTipo(), critPrioridade(ordem), critVencimento(), critNome()];
+    case "venc": return [critVencimento(), critNome()];
+    case "tipo": return [critTipo(), critVencimento(), critNome()];
     case "nome": return [critNome()];
-    case "manual": return [critPosicao(posManual), critPrioridade(ordem), critVencimento(), critNome()];
-    case "rotina": return [critPosicao(posRotina), critPrioridade(ordem), critVencimento(), critNome()];
-    default: return [critPrioridade(ordem), critVencimento(), critNome()];
+    case "manual": return [critPosicao(posManual), critVencimento(), critNome()];
+    case "rotina": return [critPosicao(posRotina), critVencimento(), critNome()];
+    default: return [critVencimento(), critNome()];
   }
 }
 

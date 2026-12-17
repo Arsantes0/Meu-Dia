@@ -22,14 +22,7 @@ export function btnDia(t) {
     onclick: () => marcarDia(t.id, !dentro) }, dentro ? "✓ No meu dia" : "＋ Meu dia");
 }
 
-// Controles de edição rápida nas listas: prioridade com um toque e data inline.
-export function btnPrioridade(t) {
-  const prox = { Alta: "Média", "Média": "Baixa", Baixa: "Alta" };
-  return h("button", { type: "button", class: "pill pill-prio " + ({ Alta: "alta", "Média": "media", Baixa: "baixa" }[t.prioridade] || ""),
-    disabled: t.pend ? "" : false, title: "Toque para mudar a prioridade",
-    "aria-label": "Prioridade: " + (t.prioridade || "sem prioridade") + " — toque para alterar",
-    onclick: () => ajustar(t.id, "prioridade", prox[t.prioridade] || "Alta") }, t.prioridade || "Sem prioridade");
-}
+// Controle de edição rápida nas listas: data inline.
 export const campoDataRapida = (t) => {
   const inp = h("input", { type: "date", class: "prazo-data", value: t.venc || "",
     disabled: t.pend ? "" : false, "aria-label": "Data de vencimento de " + t.nome, title: "Toque para escolher; deixe em branco para sem data",

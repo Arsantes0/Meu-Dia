@@ -30,3 +30,16 @@ export function agendaRevisao(a, hoje, nota) {
   d = Math.min(INTERVALO_MAX, Math.max(1, d));
   return { intervalo: d, facil: f, prox: somaDias(hoje, d) };
 }
+
+// Refaz a agenda de um assunto a partir do histórico (usada ao editar ou apagar uma revisão).
+// Várias revisões no mesmo dia contam como uma só (a última). Devolve null se não sobrar revisão.
+export function refazAgenda(sessoes) {
+  const ordem = [...sessoes].sort((a, b) => a.data.localeCompare(b.data));
+  const porDia = new Map(ordem.filter((s) => s.tipo === "Revisão").map((s) => [s.data, s]));
+  if (!porDia.size) return null;
+  const primeira = porDia.keys().next().value;
+  const estudo = ordem.find((s) => s.tipo !== "Revisão" && s.data < primeira);
+  let a = { prox: estudo ? proxRevisao(estudo.data, 0) : null, revs: 0, intervalo: estudo ? 1 : null, facil: null };
+  for (const [data, s] of porDia) a = { ...agendaRevisao(a, data, s.nota ?? 3), revs: a.revs + 1 };
+  return a;
+}

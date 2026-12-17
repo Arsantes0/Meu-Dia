@@ -27,6 +27,5 @@ const NOME_CICLO = { 1: "diária", 7: "semanal", 15: "quinzenal", 30: "mensal", 
 export const nomeCiclo = (c) => NOME_CICLO[c] || `a cada ${c} dias`;
 export const rotuloRepete = (t) => rotuloRepeteBase(t, nomeCiclo);
 
-export const ORDEM_PRIO = { Alta: 0, Média: 1, Baixa: 2 };
-// Ordenação canônica: quem vence antes primeiro; empate pela prioridade.
-export const urgencia = (a, b, hoje) => ((situacao(a, hoje).restantes ?? 1e9) - (situacao(b, hoje).restantes ?? 1e9)) || ((ORDEM_PRIO[a.prioridade] ?? 3) - (ORDEM_PRIO[b.prioridade] ?? 3));
+// Ordenação canônica: quem vence antes primeiro; empate mantém a ordem recebida.
+export const urgencia = (a, b, hoje) => ((situacao(a, hoje).restantes ?? 1e9) - (situacao(b, hoje).restantes ?? 1e9));

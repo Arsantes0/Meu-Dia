@@ -19,8 +19,8 @@ export async function criar(ev) {
   if (v.ciclo === "sem" && !rep.repete) return mostrarErro("Marque ao menos um dia da semana.");
   let venc = { hoje: D.hoje, amanha: somaDias(D.hoje, 1), sem: "", data: v.data }[v.quando];
   if (!venc && rep.repete) venc = primeiraData(rep.repete, D.hoje); // "sem data" + dias da semana: vence na primeira ocorrência
-  const envio = { nome, tipo: v.tipo || undefined, prioridade: v.prioridade, ...(rep.repete ? { repete: rep.repete } : { ciclo: rep.ciclo || undefined }), venc: venc || undefined };
-  const tmp = { id: "tmp:" + ++S.seqTmp, nome, tipo: v.tipo, comodos: [], prioridade: v.prioridade, ciclo: rep.ciclo, repete: rep.repete, ultima: null, venc: venc || null, status: "A fazer", pend: true };
+  const envio = { nome, tipo: v.tipo || undefined, ...(rep.repete ? { repete: rep.repete } : { ciclo: rep.ciclo || undefined }), venc: venc || undefined };
+  const tmp = { id: "tmp:" + ++S.seqTmp, nome, tipo: v.tipo, comodos: [], ciclo: rep.ciclo, repete: rep.repete, ultima: null, venc: venc || null, status: "A fazer", pend: true };
   inicioGravacao(); D.tarefas.push(tmp);
   form.elements.nome.value = ""; renderizar();
   try {

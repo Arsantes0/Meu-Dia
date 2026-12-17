@@ -82,10 +82,10 @@ function gravaOrdem(ids) {
 }
 
 // concluídas sempre por último; depois o critério escolhido, com desempates
-export function comparador(feita, ordem) {
+export function comparador(feita) {
   const man = ordemSalva(), pos = (t) => { const i = man.indexOf(t.id); return i < 0 ? 1e9 : i; };
   const rot = rotinaSalva(), posR = (t) => { const i = rot.indexOf(t.id); return i < 0 ? 1e9 : i; };
-  return montarComparador(feita, criteriosPara(S.modoOrdem, { ordem, posManual: pos, posRotina: posR }));
+  return montarComparador(feita, criteriosPara(S.modoOrdem, { posManual: pos, posRotina: posR }));
 }
 function escolheOrdem(v) {
   if (v === "manual" && !ordemSalva().length) gravaOrdem(S.ultimaIds); // primeira vez: parte da ordem que está na tela

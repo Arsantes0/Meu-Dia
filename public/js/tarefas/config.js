@@ -4,7 +4,7 @@ export const ATRASO_LEVE = 7; // até 7 dias de atraso = amarelo; acima = vermel
 export const EM_BREVE = 3; // "vencendo em breve" = de hoje até daqui a 3 dias
 export const REPETE = [["Única", ""], ["Diária", "1"], ["Semanal", "7"], ["Mensal", "30"]];
 export const CACHE = "tarefas_cache", ULT = "tarefas_ult_gravacao";
-export const STATUS = ["A fazer", "Feito"], PRIORIDADES = ["Alta", "Média", "Baixa"];
+export const STATUS = ["A fazer", "Feito"];
 
 // Tipos sugeridos que sempre aparecem na categorização.
 export const TIPOS_SUGERIDOS = ["Doméstica", "Outros"];
@@ -16,5 +16,5 @@ export const ESCOPOS_AN = [["todas", "Todas"], ["pontuais", "Uma vez só"], ["ro
 
 export const PERIODOS = [["Semanal", 7], ["Quinzenal", 15], ["Mensal", 30], ["Trimestral", 90], ["Semestral", 180], ["Anual", 365]];
 
-export const MODOS_ORDEM = [["prioridade", "Prioridade"], ["venc", "Vencimento"], ["rotina", "Minha rotina"], ["manual", "Manual"]];
+export const MODOS_ORDEM = [["venc", "Vencimento"], ["rotina", "Minha rotina"], ["manual", "Manual"]];
 export const LS_ORD = "tarefas_ordem_modo", LS_MAN = "tarefas_ordem_manual", LS_ROT = "tarefas_rotina_ordem";
