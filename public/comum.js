@@ -455,3 +455,9 @@ document.addEventListener("visibilitychange", async () => {
     timer = setTimeout(function () { tip.classList.remove("vis"); }, 2600);
   });
 })();
+
+/* ===== deslizar para o lado troca de página (ordem do menu) e mantém a aba ativa visível na barra ===== */
+(function () {
+  const iniciar = function () { import("/js/lib/deslizar.js").then(function (m) { m.ativarDeslizar(); }).catch(function () {}); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
+})();

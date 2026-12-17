@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V145 · Fase 5 (parte) — deslizar para trocar de página (17/12/2026)
+
+- **Deslizar para o lado** troca de página na ordem do menu (Foco, Tarefas, Casa, Tempo, Leitura, Estudo, Pedal). Dedo para a esquerda vai para a próxima; para a direita, a anterior. Nas pontas não dá a volta.
+- **Aba ativa visível:** no celular, a barra rola sozinha até a página atual ao abrir.
+- **Não dispara** em rolagem vertical, gesto curto ou lento, bordas da tela (gesto "voltar" do sistema), gráficos, áreas com rolagem horizontal, campos de texto, alça de arrastar tarefas, janelas abertas, texto selecionado ou toque com mais de um dedo. A página Dados (fora do menu) não troca.
+- **Pendentes de decisão:** 2b (travas das metas), 3 (sequência de tarefas) e 13 (Próximos passos visual).
+- Arquivos alterados: `public/js/lib/deslizar.js` (novo), `public/comum.js`, `public/sw.js`, `test/fase5-deslizar.test.mjs` (novo), `CHANGELOG.md`.
+- Service Worker **v171**.
+
 ### V144 · Fase 4 das sugestões — histórico de eventos (17/12/2026)
 
 - **Histórico das tarefas** (inclui Casa): criação, conclusão, reabertura, edição (com os campos alterados) e exclusão, com data e hora. “Pular” entra como edição.
