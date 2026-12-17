@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V147 · Fase 6 (bloco A) — cortes de blocos redundantes (17/12/2026)
+
+- **Foco:** saiu o "Resumo do dia e da semana" em texto (repetia o Pulso) e o cartão "Cada área, em números" (repetia Pulso e Metas). O bloco recolhível "Números e sequências" passou a se chamar "Sequências".
+- **Leitura (Análises):** saiu "Tempo de leitura por livro" (misturava minutos informados com minutos estimados pelas páginas). O tempo estimado por livro continua na lista "Desempenho e prazos por livro".
+- **Nada foi apagado dos dados:** o diagnóstico exportado do Foco continua trazendo o resumo e os números por área.
+- **Não feito:** A3 (tirar o "Diagnóstico para IA" do Foco). A página Dados exporta as tabelas brutas, não este resumo; os dois não são duplicados. Fica para decisão.
+- Arquivos alterados: `public/js/foco/main.js`, `public/foco.css`, `public/js/leitura/abas/analises.js`, `public/leitura.css`, `public/sw.js`, `CHANGELOG.md`.
+- Service Worker **v173**.
+
 ### V146 · Fase 4 (2b e 3) e Fase 5 (13) — metas, sequência de tarefas e próximos passos (17/12/2026)
 
 - **2b · Trava gentil nas sugestões de meta:** quando, nas últimas 4 semanas, o realizado ficou entre 100% e 110% da meta atual, a sugestão deixa de propor aumento e diz "Você está cumprindo no limite… manter esta meta é uma boa escolha". Acima de 110% (folga) a sugestão volta; abaixo de 100% a trava não age. Vale para Tempo (categorias de acúmulo; o limite de Tela não muda), Leitura (meta diária) e Pedal (meta exclusiva em km). Em Tempo, o botão de aplicar sugestão também fica bloqueado nesse caso.

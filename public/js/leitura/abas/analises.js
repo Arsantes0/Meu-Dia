@@ -188,17 +188,6 @@ const mpEquivalente = mpJanela != null ? Math.round((60 / mpJanela) * 10) / 10 :
           " ", h("button", { type: "button", class: "btn sec peq", onclick: () => { S.aba = "livros"; S.destacarLivro = x.l.id; renderizar(); } }, "Ver na estante")));
     }) : h("p", { class: "vazio" }, "Nenhum livro cadastrado na estante."));
 
-  // Tempo de leitura por livro (top 8 do recorte, pelo tempo total)
-  const tempoTop = [...livrosOrd].filter((x) => x.minLiv > 0).sort((a, b) => b.minLiv - a.minLiv).slice(0, 8);
-  const cardTempoLivros = tempoTop.length ? h("div", { class: "card" },
-    h("h2", { class: "u-mt0" }, "Tempo de leitura por livro"),
-    tempoTop.map((x) => h("div", { class: "l-tmp-lin" },
-      h("span", {}, x.l.titulo),
-      h("div", { class: "bar", "aria-hidden": "true" }, h("i", { "data-w": String(Math.max(3, Math.round((x.minLiv / tempoTop[0].minLiv) * 100))), "data-bg": "var(--primary)" })),
-      h("span", { class: "mut" }, hm(x.minLiv)))),
-    h("div", { class: "l-sub" }, "Minutos informados + estimados pelas páginas, considerando o ritmo de leitura."),
-  ) : null;
-
   // Previsão de conclusão dos livros em leitura, pelo ritmo dos últimos 30 dias
   const prev = D.livros.filter((l) => l.status === "Lendo").map((l) => {
     const lidas = Math.min(l.paginas, lidasDoLivro(l));
@@ -233,7 +222,7 @@ const mpEquivalente = mpJanela != null ? Math.round((60 / mpJanela) * 10) / 10 :
   if (diasJan >= 7 && diasAtivos > 0) frases.push(`Presença: leu em ${Math.round((diasAtivos / diasJan) * 100)}% dos dias do recorte (${diasAtivos} de ${diasJan}).`);
   const grupo = (titulo) => h("p", { class: "l-grupo-tit" }, titulo);
   return [...seletor, caixaResumo(frases),
-    grupo("Ritmo"), cardRitmo, cardTempoLivros,
+    grupo("Ritmo"), cardRitmo,
     grupo("Constância"), cardSemanas, cardSem, cardRetrospec,
     grupo("Previsões"), cardLivros, cardPrevisao].filter(Boolean);
 }

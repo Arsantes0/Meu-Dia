@@ -435,16 +435,6 @@ function listaItens(titulo, itens, classe) {
   );
 }
 
-function resumoBloco(r) {
-  const d = (r.resumo && r.resumo.dia) || "";
-  const s = (r.resumo && r.resumo.semana) || "";
-  return h("div", { class: "card" },
-    h("h2", { class: "u-mt0" }, "Resumo do dia e da semana"),
-    h("p", { class: "mut" }, h("b", {}, "Hoje ▸ "), d || "Sem dados suficientes ainda."),
-    h("p", { class: "mut" }, h("b", {}, "Esta semana ▸ "), s || "Sem dados suficientes ainda.")
-  );
-}
-
 function streaksCard(s, extras) {
   s = s || {}; extras = extras || {};
   const fmtAgo = (iso) => {
@@ -931,13 +921,6 @@ function numerosPorArea(m) {
   return linhas;
 }
 
-function numerosCard(linhas) {
-  const itens = linhas.map(([nome, txt]) =>
-    h("li", {}, h("b", {}, nome + ":"), " ", h("span", { class: "mut" }, txt))
-  );
-  return h("div", { class: "card" }, h("h2", { class: "u-mt0" }, "Cada área, em números"), h("ul", { class: "numeros-por-area" }, ...itens));
-}
-
 // ------- v105 · novos blocos da página Foco (itens 1–10 das sugestões) -------
 function elFromHtml(html) {
   const d = document.createElement("div");
@@ -1204,7 +1187,6 @@ function renderPainel(r) {
   if (r.pior) cards.push(piorAtrasoCard(r.pior));
   cards.push(heroCard(r.visuais));
   cards.push(pulsoBloco(pulsoSinais(D.dados, hojeBR())));
-  cards.push(resumoBloco(r));
   // Trilha de Hoje: a fila única do dia, já com ações inline (Fases 6–7).
   cards.push(trilhaBloco(montarTrilha(D.dados, hojeBR()), acoesTrilha));
   // Rituais da noite e memória (Marco D): logo após a fila do dia.
@@ -1224,8 +1206,7 @@ function renderPainel(r) {
   cards.push(mapaAnoBloco()); // Fase 10 · mosaico anual de ritmo (filtro por área)
   cards.push(faixaTipicaBloco()); // Fase 11 · semana corrente contra o ritmo habitual
   cards.push(arquivoBloco()); // Fase 14 · memória de 12 meses + exportação fiel à tela
-  cards.push(detalheMemoria("foco-mais", "Números e sequências", [
-    numerosCard(numerosPorArea(r.metricas)),
+  cards.push(detalheMemoria("foco-mais", "Sequências", [
     streaksCard(r.sequencias, r.extras),
   ], false));
   cards.push(diagnosticoCard());
