@@ -238,6 +238,7 @@ button.arq-mes{font:inherit;color:inherit;text-align:left;cursor:pointer;justify
 @media (max-width:430px){
   .arq-timeline{grid-template-columns:repeat(4,minmax(0,1fr))}
   .ck-btn{width:31px;height:31px}
+}
 
 /* Próximos passos por horizonte (V146): abas Hoje · Semana · Mês · Ano e cartões compactos */
 .pa-abas{display:flex;gap:var(--e1);margin:0 0 var(--e3);padding:3px;background:var(--subtle);border:1px solid var(--line);border-radius:999px}

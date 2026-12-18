@@ -9,7 +9,7 @@ import { fmt } from "./formato.js";
 import { $ } from "../lib/dom.js";
 
 // Plano de um período: mesma regra do plano de leitura (meta distribuída igualmente pelos dias do período).
-function planoPeriodo(ini, fim, meta, feito, hoje, feitoHoje) {
+function planoPeriodo(ini, fim, meta, feito, hoje) {
   const total = nDias(ini, fim);
   const passou = hoje > fim, futuro = hoje < ini;
   const d = passou ? total : futuro ? 0 : nDias(ini, hoje);
@@ -22,7 +22,7 @@ function planoPeriodo(ini, fim, meta, feito, hoje, feitoHoje) {
   return {
     meta, feito, total, d, passou, diasRest, q, atrasado, acima, falta,
     hojeFalta: !atrasado && !acima && feito < e1 ? Math.ceil(e1 - feito - eps) : 0,
-    porDia: diasRest ? Math.ceil(Math.max(0, meta - (feito - feitoHoje)) / diasRest) : null, // por dia, contando hoje
+    porDia: diasRest ? Math.ceil(falta / diasRest) : null, // o que falta, dividido pelos dias que restam (contando hoje)
     proj: d > 0 && !passou ? Math.round((feito / d) * total) : null,
   };
 }
@@ -50,7 +50,7 @@ function metaDerivada(c, ini, fim) {
 function painel(c, titulo, sub, ini, fim, meta, mp, hoje) {
   const cabeca = `<div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</span><span class="dabs">${titulo} · ${sub}</span></div>`;
   if (!meta) return `<div class="cmp-cat">${cabeca}<div class="mut">Sem meta neste período (folga ou meta zerada) — veja Ajustes › Metas.</div></div>`;
-  const feito = soma(mp, ini, fim, c), p = planoPeriodo(ini, fim, meta, feito, hoje, mp[hoje]?.[c] || 0), est = estadoPeriodo(p);
+  const feito = soma(mp, ini, fim, c), p = planoPeriodo(ini, fim, meta, feito, hoje), est = estadoPeriodo(p);
   const pct = Math.min(100, Math.round((feito / meta) * 100));
   const linhas = [`${fmt(feito)} de ${fmt(meta)} (${pct}%)`];
   if (feito < meta && !p.passou) {

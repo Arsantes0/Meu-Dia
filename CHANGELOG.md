@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V149 · Aplicação das sugestões do "Meu dia" (18/12/2026)
+
+- **Sugestão 1 · Tempo (metas de mês e ano):** o "precisa de X por dia" estava errado (ex.: faltavam 15 min em 14 dias e mostrava 7 min/dia). A conta somava o que já tinha sido feito hoje ao que faltava. Agora é simplesmente o que falta dividido pelos dias restantes (contando hoje), arredondado para cima: 15 min em 14 dias = 2 min por dia.
+- **Sugestão 2 · Tarefas (painel de impulso):** saiu a comparação com a semana anterior ("26 esta semana · 9 na anterior", o +17, o traço da semana passada e a frase "à frente da semana passada"). Tarefas rotineiras não ficam registradas como feitas, então o histórico da semana anterior sempre ficava menor. Fica só "N concluídas esta semana" e as barras por dia. A conta `semana()` em `lib/impulso.js` não mudou.
+- **Sugestão 3 · Foco (Próximos passos) no computador:** faltava um `}` no `foco.css`; o `@media (max-width:430px)` ficava aberto e os estilos das abas e cartões de Próximos passos só valiam em tela de celular. Chave fechada: agora o visual é o mesmo no computador e no celular.
+- Novo teste `test/css-balanceado.test.mjs`: falha se algum `.css` de `public/` ficar com chave aberta.
+- Arquivos alterados: `public/foco.css`, `public/js/tempo/periodo.js`, `public/js/tarefas/abas/impulso.js`, `public/sw.js`, `test/css-balanceado.test.mjs` (novo), `CHANGELOG.md`.
+- Service Worker **v175**.
+
 ### V148 · Fase 6 (blocos B e C) — cortes e mesclas (17/12/2026)
 
 - **B1:** a média por dia da semana ficou só no Tempo (saiu de Leitura e Estudo).
