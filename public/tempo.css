@@ -286,3 +286,9 @@ details.saldo summary{margin:0;font-size:.9rem}
 .saldo-bloco .row,.saldo .row{flex-wrap:wrap}
 .saldo-bloco .row>span,.saldo .row>span{min-width:0}
 .saldo-bloco .pill,.saldo .pill{max-width:100%;white-space:normal;line-height:1.25}
+
+/* Sugestão de meta (aba Ajustes): mesmo painel de números da Leitura */
+.pg-tempo .sg-bloco .painel{margin-bottom:0;display:grid;gap:var(--e2)}
+.pg-tempo .sg-bloco .numeros{margin-bottom:0}
+.pg-tempo .sg-bloco .numeros.num3{grid-template-columns:repeat(3,1fr)}
+.pg-tempo .sg-bloco .numeros>div{background:var(--track);border-radius:var(--r-ctl);padding:var(--e2) var(--e1)}

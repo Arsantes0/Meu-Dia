@@ -6,7 +6,7 @@ import { S, renderizar } from "./estado.js";
 import { fmt } from "./formato.js";
 import { ls } from "../lib/ls.js";
 import { cfgPayload, ehLivre, ehSem, metaDia, minLivre } from "./metas.js";
-import { travaAtiva, textoTrava } from "../lib/trava-meta.js";
+import { FOLGA_MAX, textoTrava } from "../lib/trava-meta.js";
 import { $ } from "../lib/dom.js";
 import { porDia, soma } from "./dados.js";
 import { addDias, hojeStr, rotulo } from "./datas.js";
@@ -225,12 +225,22 @@ function passosTela(sg) {
   if (!passos.length) passos.push(atual);
   return { media, base: atual, passos };
 }
-// Meta semanal em vigor (minutos) × realizado nas 4 semanas: dentro de 100–110% a sugestão não sobe.
-function travaTempo(c, total) {
+// Meta semanal em vigor (minutos) × média realizada nas últimas 4 semanas.
+// Decide se a sugestão pode subir a meta: só com folga (acima de 110% da meta). Entre 100% e 110% mantém;
+// abaixo de 100% a meta ainda não está sendo cumprida, então também não sobe.
+function avaliacaoTempo(c, total) {
   const semanal = ehLivre(c) ? minLivre(c)
     : ehSem(c) ? (S.freq[c] || 0) * (S.metas[c] || 0)
     : Array.from({ length: 7 }, (_, k) => metaDia(c, addDias(hojeStr(), k))).reduce((a, b) => a + b, 0);
-  return travaAtiva(total, semanal * (DESEMPENHO_DIAS / 7));
+  const alvo = semanal * (DESEMPENHO_DIAS / 7);
+  if (!(alvo > 0)) return { semanal, pct: null, sobe: true, noLimite: false };
+  const pct = Math.round((total / alvo) * 1e4) / 1e2;
+  return { semanal, pct, sobe: pct > FOLGA_MAX, noLimite: pct >= 100 && pct <= FOLGA_MAX };
+}
+// Mesmo painel de números da aba Metas da Leitura: média por dia, dias com registro e total no período.
+function numerosHtml(sg) {
+  const n = (v, r) => `<div><b>${v}</b><span>${r}</span></div>`;
+  return `<div class="numeros num3">${n(`${Math.round(sg.mediaDia)} min`, "média por dia")}${n(`${sg.diasCom}/${DESEMPENHO_DIAS}`, "dias com registro")}${n(fmt(sg.total), "no período")}</div>`;
 }
 function sugestaoBlocoHtml(i) {
   const c = CATS[i]; if (!c) return "";
@@ -253,9 +263,17 @@ function sugestaoBlocoHtml(i) {
   }
   const sem = Math.round(sg.mediaDia * 7);
   const hoje = hojeStr(), de = addDias(hoje, -(DESEMPENHO_DIAS - 1));
-  const base = `${fmt(sg.total)} registrados em <b>${sg.diasCom} de ${DESEMPENHO_DIAS} dias</b> (${rotulo(de)}–${rotulo(hoje)}) — média de ~${Math.round(sg.mediaDia)} min/dia.`;
-  const trava = travaTempo(c, sg.total);
-  if (trava) return `<div class="guia-passo sg-bloco" data-sg="${i}"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">${base}</div><div class="mut">${textoTrava(trava.pct)}</div></div>`;
+  const periodo = `${rotulo(de)}–${rotulo(hoje)}`;
+  const av = avaliacaoTempo(c, sg.total);
+  const cab = `<span class="guia-q">Sugestão das últimas 4 semanas</span>`;
+  const salvoAtual = lerPlanos()[c];
+  const reiniciarBtn = salvoAtual?.etapa ? `<div class="quick"><button type="button" class="sec" data-ac="planoReiniciar" data-a="${i}">Recalcular com a média atual</button></div>` : "";
+  if (!av.sobe) {
+    const msg = av.noLimite ? textoTrava(av.pct)
+      : `Sua média das últimas 4 semanas está em ${Math.round(av.pct)}% da meta atual (≈ ${fmt(sem)} de ${fmt(av.semanal)} por semana). Ainda não há folga: manter esta meta é uma boa escolha; a sugestão de aumento volta quando sobrar folga (acima de ${FOLGA_MAX}%).`;
+    return `<div class="guia-passo sg-bloco" data-sg="${i}">${cab}<div class="painel neutro">${numerosHtml(sg)}<div class="mut">${msg}</div><div class="mut">Base: ${periodo} (28 dias).</div></div>${reiniciarBtn}</div>`;
+  }
+  const base = `Sua média das últimas 4 semanas está ${av.pct == null ? "calculada" : `em ${Math.round(av.pct)}% da meta atual`} — há folga para subir.`;
   const salvo = lerPlanos()[c];
   const plano = salvo?.passos?.length ? salvo.passos.map(String) : planoProgressao(sem);
   const feitas = salvo?.passos?.length ? Math.min(salvo.etapa || 0, plano.length) : 0;
@@ -269,13 +287,13 @@ function sugestaoBlocoHtml(i) {
     : feitas === 0 ? `Começar a progressão (${plano[0]} min/sem)`
     : `Avançar para a etapa ${feitas + 1} de ${plano.length} (${plano[feitas]} min/sem)`;
   const reiniciar = feitas ? `<button type="button" class="sec" data-ac="planoReiniciar" data-a="${i}">Recalcular com a média atual</button>` : "";
-  return `<div class="guia-passo sg-bloco" data-sg="${i}"><span class="guia-q">Sugestão das últimas 4 semanas</span><div class="mut">${base}</div><div class="mut">No ritmo atual: ≈ <b>${fmt(sem)}</b> por semana.${planoTxt}</div><div class="quick"><button type="button" class="sec" data-ac="usarSug" data-a="${i}">${rotuloBotao}</button>${reiniciar}</div></div>`;
+  return `<div class="guia-passo sg-bloco" data-sg="${i}">${cab}<div class="painel neutro">${numerosHtml(sg)}<div class="mut">${base}</div><div class="mut">No ritmo atual: ≈ <b>${fmt(sem)}</b> por semana.${planoTxt}</div><div class="mut">Base: ${periodo} (28 dias).</div></div><div class="quick"><button type="button" class="sec" data-ac="usarSug" data-a="${i}">${rotuloBotao}</button>${reiniciar}</div></div>`;
 }
 
 export function usarSugestaoMeta(i) {
   const c = PROD[i]; if (!c) return;
   const sg = desempenho4Sem(c); if (!sg.ok) return;
-  if (travaTempo(c, sg.total)) return; // cumprindo no limite: não aplica aumento
+  if (!avaliacaoTempo(c, sg.total).sobe) return; // sem folga (≤110% da meta): não aplica aumento
   const freq = S.freq?.[c] || 0;
   const livre = modoLivre(i);
   const mult5 = (x) => Math.max(5, Math.round(x / 5) * 5);
