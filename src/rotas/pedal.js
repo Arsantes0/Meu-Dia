@@ -28,7 +28,7 @@ export const dadosPedalCache = (env, fresco) => comCache("pedal", fresco, async 
 // Os registros são CALCULADOS a cada leitura (nada é gravado), então editar ou apagar o pedal reflete nas duas áreas.
 // Até SOMAR_A_PARTIR (exclusive) muita gente lançava o pedal nas duas páginas: nesses dias o total é o MAIOR
 // entre o lançado à mão e o pedal. A partir dele, os dois somam.
-export const SOMAR_A_PARTIR = "2026-12-18";
+const SOMAR_A_PARTIR = "2026-12-18";
 const AF = "Atividade física";
 
 export function registrosDePedal(paginas, desde, registros = []) {

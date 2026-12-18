@@ -21,7 +21,7 @@ export function saudacaoParaHora(hora) {
 }
 
 /** Nível qualitativo do preenchimento — controla cor/mensagem sem inventar juízos. */
-export function nivelFaixa(pct) {
+function nivelFaixa(pct) {
   if (pct >= 100) return "cheio";
   if (pct >= 90) return "quase";
   if (pct >= 50) return "meio";

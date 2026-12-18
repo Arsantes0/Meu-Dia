@@ -256,7 +256,7 @@ export function limpaSugestoes(lst, estrito = true) {
   return out;
 }
 
-export const MAX_IMGS_SUG = 4;
+const MAX_IMGS_SUG = 4;
 
 // Id da página de configuração (cria a linha se ainda não existir)
 export async function idConfig(env) {

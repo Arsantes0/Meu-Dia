@@ -2,10 +2,10 @@
 // Só vale com um dedo, em gesto claramente horizontal; nunca dispara em rolagem vertical, gráficos,
 // áreas com rolagem horizontal, campos de texto, alça de arrastar tarefas ou com janela aberta.
 
-export const MIN_DX = 72;      // distância mínima na horizontal (px)
-export const RAZAO = 2;        // |dx| precisa ser ao menos 2x |dy|
-export const MAX_MS = 800;     // gestos lentos são arrasto/leitura, não troca de página
-export const BORDA = 24;       // faixa junto às bordas, reservada ao gesto "voltar" do sistema
+const MIN_DX = 72;      // distância mínima na horizontal (px)
+const RAZAO = 2;        // |dx| precisa ser ao menos 2x |dy|
+const MAX_MS = 800;     // gestos lentos são arrasto/leitura, não troca de página
+const BORDA = 24;       // faixa junto às bordas, reservada ao gesto "voltar" do sistema
 
 // Decisão pura (testável): devolve -1 (página anterior), 1 (próxima) ou 0 (ignorar).
 export function decidirGesto({ dx, dy, ms, x0, largura }) {
@@ -36,7 +36,7 @@ const janelaAberta = () => !!document.querySelector('dialog[open], [aria-modal="
 const selecionando = () => { try { return String(getSelection()).length > 0; } catch { return false; } };
 
 // Deixa a aba ativa visível na barra (a barra rola no celular).
-export function mostrarAbaAtiva() {
+function mostrarAbaAtiva() {
   const nav = document.querySelector(".produtos");
   const a = nav && nav.querySelector('a[aria-current="page"]');
   if (!a || nav.scrollWidth <= nav.clientWidth) return;

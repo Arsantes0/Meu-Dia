@@ -15,7 +15,6 @@ table{width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric
 th,td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left}
 tr.clk{cursor:pointer} tr.sel td{background:var(--track)}
-.rolar{overflow-x:auto}
 #rec table,#disp table,#telaAn table{font-size:.75rem}
 .card.falhou{border-color:var(--bad)}
 #msg{background:var(--bad-bg);color:var(--bad-ink)}
@@ -75,14 +74,6 @@ details.saldo summary{margin:0;font-size:.9rem}
 [data-det]{cursor:pointer}
 [data-det]:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .sw{display:inline-block;position:relative;width:14px;height:14px;border-radius:3px}
-.sw0{background:var(--track)}
-.sw1{background:color-mix(in srgb,var(--hc) 45%,var(--card))}
-.sw2{background:color-mix(in srgb,var(--hc) 66%,var(--card))}
-.sw3{background:color-mix(in srgb,var(--hc) 85%,var(--card))}
-.sw4{background:var(--hc)}
-.sw4::after{content:"";position:absolute;inset:4.5px;border-radius:50%;background:var(--card)}
-.swf{border:1.5px dashed var(--mute)}
-.leg .sws{display:inline-flex;gap:2px}
 #f-sug{display:flex;align-items:center;gap:var(--e2);flex-wrap:wrap}
 .pg-tempo #f-sug button{padding:4px 12px;min-height:40px;border-radius:999px;border-color:var(--field)}
 .card.editando{border-color:var(--ink)}
@@ -187,7 +178,6 @@ details.saldo summary{margin:0;font-size:.9rem}
 .reg-lado{display:flex;flex-direction:column;align-items:flex-end;gap:var(--e1)}
 .reg-dur{font-size:1.0625rem;font-weight:600;font-variant-numeric:tabular-nums}
 
-
 /* ---- Ajustes ---- */
 /* Metas: uma categoria por linha (duas colunas deixavam cartões abertos e fechados com alturas desencontradas) */
 #metas.grid{grid-template-columns:1fr;gap:var(--e2);align-items:start}
@@ -255,13 +245,13 @@ details.saldo summary{margin:0;font-size:.9rem}
   #metas.grid{grid-template-columns:1fr}
 }
 @media (max-width:640px){
-  .pg-tempo .tab-simples:not(.tab-cal) thead{display:none}
-  .pg-tempo .tab-simples:not(.tab-cal) tbody tr{display:block;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--card);margin-bottom:var(--e2);padding:var(--e2)}
-  .pg-tempo .tab-simples:not(.tab-cal) td{display:flex;justify-content:space-between;align-items:baseline;gap:var(--e2);border:0;padding:3px 0;font-size:.85rem}
-  .pg-tempo .tab-simples:not(.tab-cal) td::before{content:attr(data-label);color:var(--mute);font-weight:600;white-space:nowrap}
-  .pg-tempo .tab-simples:not(.tab-cal) td.num{text-align:left}
-  .pg-tempo .tab-simples:not(.tab-cal) td:first-child{display:block;font-weight:700;margin-bottom:2px}
-  .pg-tempo .tab-simples:not(.tab-cal) td:first-child::before{content:none}
+  .pg-tempo .tab-simples thead{display:none}
+  .pg-tempo .tab-simples tbody tr{display:block;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--card);margin-bottom:var(--e2);padding:var(--e2)}
+  .pg-tempo .tab-simples td{display:flex;justify-content:space-between;align-items:baseline;gap:var(--e2);border:0;padding:3px 0;font-size:.85rem}
+  .pg-tempo .tab-simples td::before{content:attr(data-label);color:var(--mute);font-weight:600;white-space:nowrap}
+  .pg-tempo .tab-simples td.num{text-align:left}
+  .pg-tempo .tab-simples td:first-child{display:block;font-weight:700;margin-bottom:2px}
+  .pg-tempo .tab-simples td:first-child::before{content:none}
 }
 
 /* ===== v106 · interruptor do Modo Pomodoro (visual consistente com o app) ===== */

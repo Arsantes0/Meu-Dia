@@ -252,16 +252,11 @@ main:has(#cfg:not([hidden])) #msg:not(:empty),main:has(#app input[type=password]
 .u-lh155{line-height:1.55 !important}
 .u-m0{margin:0 !important}
 .u-mb6{margin-bottom:6px !important}
-.u-mb8{margin-bottom:8px !important}
-.u-ml6{margin-left:6px !important}
 .u-mt0{margin-top:0 !important}
 .u-mt10{margin-top:10px !important}
 .u-mt12{margin-top:12px !important}
 .u-mt6{margin-top:6px !important}
 .u-mt8{margin-top:8px !important}
-.u-nowrap{white-space:nowrap !important}
-.u-ox{overflow-x:auto !important}
-.u-tal{text-align:left !important}
 .u-w100{width:100% !important}
 
 /* campos de data com botão para esvaziar (listas e formulários) */
@@ -271,21 +266,6 @@ main:has(#cfg:not([hidden])) #msg:not(:empty),main:has(#app input[type=password]
 .btn-limpar-campo:hover{color:var(--ink);border-color:var(--line)}
 
 /* ---------- Capturas: botão universal “+ Capturar”, painel rápido e avisos ---------- */
-.fab-capturas{position:fixed;right:var(--e4);bottom:calc(20px + env(safe-area-inset-bottom));z-index:60;display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 20px;border-radius:var(--r-pill);background:var(--primary);color:var(--primary-ink);border:0;font:inherit;font-weight:var(--fw-semibold);letter-spacing:-.01em;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.38);transition:transform var(--tr-fast),opacity var(--tr-fast)}
-.fab-capturas:hover:not(:disabled){opacity:.94}
-.fab-capturas:active{transform:scale(.96)}
-.fab-capturas .fab-i{font-size:1rem;font-weight:700}
-.fab-capturas .fab-n{font-variant-numeric:tabular-nums;font-size:.85rem;opacity:.8}
-.fab-capturas.tem-pend::after{content:"";position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:var(--warn);border:2px solid var(--bg)}
-.dialogo-captura{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5);padding:var(--e3)}
-.dialogo-captura[hidden]{display:none} /* garante o escondido mesmo com a regra acima */
-@media (min-width:640px){.dialogo-captura{align-items:center}}
-.dialogo-captura .caixa{width:100%;max-width:480px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--e4);display:flex;flex-direction:column;gap:var(--e3)}
-.dialogo-captura .titulo-lg{font-weight:var(--fw-semibold)}
-.campo-captura{width:100%;min-height:96px;font:inherit;font-size:1rem;line-height:1.5;color:var(--ink);background:var(--subtle);border:1px solid var(--field);border-radius:var(--r-ctl);padding:12px 14px;resize:vertical;transition:border-color var(--tr-fast),background var(--tr-fast)}
-.campo-captura:focus-visible{outline:2px solid var(--primary);outline-offset:1px;background:var(--card);border-color:var(--primary)}
-.row-bt{display:flex;gap:var(--e2);justify-content:flex-end;flex-wrap:wrap}
-.aviso-rapido{position:fixed;left:var(--e4);right:var(--e4);bottom:calc(86px + env(safe-area-inset-bottom));z-index:80;background:var(--bad-bg);color:var(--bad-ink);border-radius:var(--r-ctl);padding:12px 14px;font-size:.9rem;box-shadow:var(--shadow-md);max-width:640px;margin:0 auto}
 
 /* ===== acessibilidade: quem prefere menos movimento não vê animação nem transição ===== */
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
@@ -325,8 +305,7 @@ main:has(#cfg:not([hidden])) .calma,main:has(#app input[type=password]) .calma{d
    Para esconder mais alguma coisa, é só acrescentar o seletor nesta lista. */
 html.essencial p.resumo,html.essencial .numeros,html.essencial .grafico,html.essencial .regua,html.essencial .bar,
 html.essencial .comp,html.essencial .seq,html.essencial details.saldo,html.essencial .leg,html.essencial .hoje-box .anel,
-html.essencial .l-grade,html.essencial .e-grade,html.essencial .an-grade,html.essencial .rec-grade,
-html.essencial .exporta-card,html.essencial .rodape a[href="/dados"],
+html.essencial .l-grade,html.essencial .e-grade,html.essencial .an-grade,html.essencial .rec-grade,html.essencial .rodape a[href="/dados"],
 html.essencial #t-manut,html.essencial #t-analises,html.essencial #t-comodos,html.essencial #t-todas,
 html.essencial #tabs button[data-a=semanas],html.essencial #tabs button[data-a=meses],html.essencial #tabs button[data-a=analises]{display:none!important}
 /* "Ocultar contagens": pendências em número, sequências de dias e o resumo do topo.

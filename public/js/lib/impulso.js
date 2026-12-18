@@ -248,15 +248,6 @@ export function mensagemPainel({ seq, feitas, total, restante }) {
   return `Sequência garantida hoje. Faltam ${tarefas_(total - feitas)} para fechar o dia.`;
 }
 
-/** Frase curta da comparação com a semana passada (no mesmo ponto da semana). */
-export function fraseComparacao(sem) {
-  const d = sem.delta;
-  if (sem.anteriorTotal === 0) return "Esta é sua primeira semana com registro. A partir da próxima, você compete com você mesmo.";
-  if (d > 0) return `${tarefas_(d)} à frente da semana passada. Mantenha o ritmo.`;
-  if (d < 0) return `${tarefas_(-d)} atrás da semana passada, mas ainda dá para virar.`;
-  return "Empatado com a semana passada neste ponto da semana.";
-}
-
 const POOL = ["Mais uma.", "Boa, assim mesmo.", "Ritmo bom.", "Um passo de cada vez.", "Você está construindo algo.", "Isso aí."];
 
 /** Mensagem de comemoração logo após concluir uma tarefa. */

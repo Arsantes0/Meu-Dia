@@ -9,7 +9,7 @@ import { somaDias } from "./datas.js";
 
 const K_DIAS = "uso_dias";        // { "AAAA-MM-DD": { pri: ISO|null, ult: ISO|null, n: number } }
 const MANTER_DIAS = 120;          // retenção do histórico local (~4 meses)
-export const LIMITE_ATIVO_HORA = 22;   // dia ativo = primeira ação até as 22h (inclusive)
+const LIMITE_ATIVO_HORA = 22;   // dia ativo = primeira ação até as 22h (inclusive)
 
 // Fuso fixo de São Paulo, igual ao resto do app (hojeBR, janelas de análise).
 // O Brasil não tem horário de verão desde 2019, então o deslocamento é constante: −3h.

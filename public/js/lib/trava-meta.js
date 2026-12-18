@@ -1,7 +1,7 @@
 // Trava gentil das sugestões de meta (Fase 4 · item 2b).
 // "Cumprindo com esforço" = nas últimas 4 semanas, o realizado ficou entre 100% e 110% da meta atual.
 // Acima de 110% é folga (a sugestão pode subir); abaixo de 100% a meta não está sendo cumprida (a trava não age).
-export const FOLGA_MAX = 110; // % da meta
+const FOLGA_MAX = 110; // % da meta
 
 /** Compara o realizado do período com a meta do mesmo período. Devolve null sem base de comparação. */
 export function avaliarMeta(realizado, meta) {

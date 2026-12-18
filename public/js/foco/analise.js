@@ -247,7 +247,7 @@ export function seriesSemanais(dados, hoje, n = 8) {
 }
 
 // O maior aperto do dia entre todas as áreas — alimenta a faixa única do topo da página Foco.
-export function piorAtraso(dados, m) {
+function piorAtraso(dados, m) {
   m = m || {};
   const e = m.estudo || {}, r = m.tarefas || {}, p = m.pedal || {}, l = m.leitura || {}, t = m.tempo || {};
   const cands = [];

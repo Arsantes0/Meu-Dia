@@ -2,6 +2,17 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V151 · Lote A2 — higiene: exports, órfão e CSS morto (18/12/2026)
+
+- **Sem mudança de comportamento.** Backup datado do estado anterior feito antes de aplicar.
+- **12 `export`s retirados** (símbolos usados só no próprio arquivo e sem teste que os importe): `piorAtraso` (`foco/analise.js`), `nivelFaixa` (`foco/faixa.js`), `MIN_DX`, `RAZAO`, `MAX_MS`, `BORDA` e `mostrarAbaAtiva` (`lib/deslizar.js`), `FOLGA_MAX` (`lib/trava-meta.js`), `LIMITE_ATIVO_HORA` (`lib/uso.js`), `COOKIE` (`src/auth.js`; `SESSAO_SEG`, `JANELA_MS` e `MAX_FALHAS` seguem exportados), `MAX_IMGS_SUG` (`src/configuracao.js`) e `SOMAR_A_PARTIR` (`src/rotas/pedal.js`). Os 41 que os testes importam ficaram como estão.
+- **Símbolo órfão removido:** `fraseComparacao` (`lib/impulso.js`), sobra da comparação semanal retirada na V149. Os órfãos que só os testes usam (`rotuloNivel`, `resumoRegistro`, `resumoUso`) foram mantidos.
+- **CSS morto removido** (classes que nenhum HTML/JS usa): `comum.css` (21 regras), `foco.css` (29), `leitura.css` (8), `pedal.css` (6), `tarefas.css` (13), `tempo.css` (9). Entre elas: utilitários `.u-*` sem uso, resto do recurso de captura (`.fab-*`, `.dialogo-captura`…), selos e blocos de pendências do Foco, `.imp-*` do painel de impulso antigo e a legenda do mapa de calor do Tempo (`.sw0`–`.sw4`, `.swf`, `.sws`).
+- **Mantidas de propósito:** classes montadas por concatenação (`.md-l1`–`.md-l4`, `.ft-dentro/acima/abaixo`, `.n2`–`.n4`) e `.area-dados`.
+- **Simplificação:** `:not(.tab-cal)` saiu dos 7 seletores da tabela do Tempo em tela estreita (a classe nunca era aplicada, então a condição era sempre verdadeira). Nenhuma outra regra concorre com esses seletores.
+- Arquivos alterados: `public/js/foco/analise.js`, `public/js/foco/faixa.js`, `public/js/lib/deslizar.js`, `public/js/lib/trava-meta.js`, `public/js/lib/uso.js`, `public/js/lib/impulso.js`, `src/auth.js`, `src/configuracao.js`, `src/rotas/pedal.js`, `public/comum.css`, `public/foco.css`, `public/leitura.css`, `public/pedal.css`, `public/tarefas.css`, `public/tempo.css`, `public/sw.js`, `test/fixtures/linha-de-base.json`, `CHANGELOG.md`.
+- Service Worker **v176**.
+
 ### V150 · Lote A1 — andaime de testes de invariantes (18/12/2026)
 
 - **Só adição, nenhum arquivo funcional alterado** (nada em `public/` nem em `src/`; Service Worker continua **v175**).

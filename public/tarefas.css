@@ -1,7 +1,7 @@
 /* estilos compartilhados: ver comum.css */
 
 /* Meu dia + gráfico em dia x atrasadas (antes era injetado pelo JS) */
-.grafico{margin-top:22px}.grafico h2{margin:0 0 4px}.g-linha{margin-top:12px}.g-rotulo{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:.88rem;margin-bottom:4px}.g-barra{display:flex;gap:2px;height:16px}.g-barra i{display:block;min-width:4px}.g-barra i:first-child{border-radius:5px 0 0 5px}.g-barra i:last-child{border-radius:0 5px 5px 0}.g-barra i:only-child{border-radius:5px}.g-ok{background:var(--ok)} .g-bad{background:repeating-linear-gradient(135deg,var(--pend) 0 5px,color-mix(in srgb,var(--pend) 60%,var(--card)) 5px 10px)}.g-chave{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}.dia-acoes{display:flex;flex-direction:column;gap:6px;flex:none}.dia-op{justify-content:space-between}
+.grafico{margin-top:22px}.grafico h2{margin:0 0 4px}.g-linha{margin-top:12px}.g-rotulo{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:.88rem;margin-bottom:4px}.g-barra{display:flex;gap:2px;height:16px}.g-barra i{display:block;min-width:4px}.g-barra i:first-child{border-radius:5px 0 0 5px}.g-barra i:last-child{border-radius:0 5px 5px 0}.g-barra i:only-child{border-radius:5px}.g-ok{background:var(--ok)} .g-bad{background:repeating-linear-gradient(135deg,var(--pend) 0 5px,color-mix(in srgb,var(--pend) 60%,var(--card)) 5px 10px)}.g-chave{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}.dia-op{justify-content:space-between}
 
 /* botões de mover (antes era injetado pelo JS) */
 .mover{display:flex;flex-direction:column;gap:4px;flex:none}.mover .btn{min-height:0;padding:2px 9px;line-height:1.3}
@@ -35,8 +35,6 @@ body.arrastando .item.arrastado[data-arr]{transition:none}
 .an-s-warn{background:var(--warn)}
 .an-s-bad{background:var(--pend)}
 .an-s-none{background:var(--none)}
-.an-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--e2)}
-.an-tag{padding:4px 10px;border-radius:999px;background:var(--track);font-size:.8125rem;font-variant-numeric:tabular-nums}
 .an-lista-item{display:flex;align-items:center;justify-content:space-between;gap:var(--e2);padding:8px 0;border-top:1px solid var(--line);font-size:.875rem}
 .an-lista-item:first-child{border-top:0;padding-top:0}
 .an-lista-nome{font-weight:600;min-width:0;overflow-wrap:anywhere}
@@ -80,7 +78,6 @@ input.prazo-data:focus{outline:2px solid var(--primary);outline-offset:1px}
 details.sug{margin-top:var(--e2)}
 @media (max-width:640px){ .sug .sug-rodape{justify-content:flex-start} }
 
-
 /* Rodada F: tira "Em dia x pendentes" */
 .tira-emdia{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
 .tira-emdia .td-lado{display:flex;flex-direction:column;line-height:1.05;min-width:44px}
@@ -100,16 +97,12 @@ details.sug{margin-top:var(--e2)}
 
 /* ---- Impulso: sequência, risco de perdê-la e semana × semana passada (topo de Todas e Meu dia) ---- */
 .imp{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--e4);margin:var(--e3) 0 var(--e4);display:grid;gap:var(--e3)}
-.imp-risco{border-color:color-mix(in srgb,var(--warn) 55%,var(--line))}
 .imp-topo{display:flex;align-items:center;justify-content:space-between;gap:var(--e3);flex-wrap:wrap}
 .imp-seq{display:flex;align-items:baseline;gap:var(--e2);flex-wrap:wrap}
 .imp-seq b{font-size:2.25rem;font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.03em}
-.imp-ok .imp-seq b{color:var(--ok-ink)}
 .imp-seq span{color:var(--mute);font-size:var(--fs-md)}
 .imp-seq small{color:var(--mute);font-size:var(--fs-xs);border:1px solid var(--line);border-radius:var(--r-pill);padding:1px 8px}
 .imp-chip{font-size:var(--fs-sm);font-weight:var(--fw-medium);border-radius:var(--r-pill);padding:4px 12px;border:1px solid var(--line);color:var(--none-ink);background:var(--none-bg)}
-.imp-ok .imp-chip{color:var(--ok-ink);background:var(--ok-bg);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
-.imp-risco .imp-chip{color:var(--warn-ink);background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 50%,transparent)}
 .imp-msg{margin:0;font-size:var(--fs-md);line-height:var(--lh-normal)}
 .imp-hoje{display:grid;gap:6px}
 .imp-hoje-txt{font-size:var(--fs-sm);color:var(--mute)}
@@ -120,9 +113,6 @@ details.sug{margin-top:var(--e2)}
 .imp-sem{display:grid;gap:var(--e2);padding-top:var(--e3);border-top:1px solid var(--line)}
 .imp-sem-topo{display:flex;justify-content:space-between;align-items:baseline;gap:var(--e2);font-size:var(--fs-sm);color:var(--mute)}
 .imp-sem-topo b{color:var(--ink);font-size:var(--fs-lg);font-variant-numeric:tabular-nums}
-.imp-delta{font-weight:var(--fw-semibold);font-size:var(--fs-md);font-variant-numeric:tabular-nums}
-.imp-delta.sobe{color:var(--ok-ink)}
-.imp-delta.desce{color:var(--warn-ink)}
 .imp-barras{display:grid;grid-template-columns:repeat(7,1fr);gap:var(--e2)}
 .imp-col{display:flex;flex-direction:column;align-items:center;gap:4px}
 .imp-col>span{font-size:var(--fs-xs);color:var(--mute)}
@@ -131,9 +121,6 @@ details.sug{margin-top:var(--e2)}
 .imp-trilho{position:relative;width:100%;max-width:34px;height:48px;border-radius:6px;background:var(--track);overflow:hidden}
 .imp-col.hoje .imp-trilho{outline:1px solid var(--accent);outline-offset:1px}
 .imp-bar{position:absolute;left:0;right:0;bottom:0;background:var(--ok);border-radius:4px 4px 0 0}
-.imp-ant{position:absolute;left:0;right:0;height:2px;background:var(--mute);z-index:1}
-.imp-comp{margin:0;font-size:var(--fs-sm)}
-.imp-leg{margin:0;font-size:var(--fs-xs);color:var(--mute)}
 
 /* visualizador de prints das sugestões (lightbox nativo com <dialog>) */
 dialog.sug-luz{width:min(92vw,880px);max-height:92dvh;padding:0;border:0;border-radius:var(--r-card,16px);background:transparent;color:var(--ink);overflow:visible}

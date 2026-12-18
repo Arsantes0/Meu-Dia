@@ -1,6 +1,7 @@
 // Autenticação: senha → cookie de sessão assinado (HMAC) e limite de tentativas de login.
 // ----- autenticação: senha -> cookie de sessão assinado (HMAC), HttpOnly -----
-export const COOKIE = "tempo_sessao", SESSAO_SEG = 30 * 24 * 3600, JANELA_MS = 6e5, MAX_FALHAS = 5;
+const COOKIE = "tempo_sessao";
+export const SESSAO_SEG = 30 * 24 * 3600, JANELA_MS = 6e5, MAX_FALHAS = 5;
 const enc = new TextEncoder();
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const de64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));

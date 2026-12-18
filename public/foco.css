@@ -1,9 +1,6 @@
 /* Página Foco — estilos próprios */
 .foco-col{margin-bottom:var(--e4)}
 .foco-col:last-child{margin-bottom:0}
-.foco-ul{list-style:none;margin:var(--e2) 0 0;padding:0;display:grid;gap:var(--e2)}
-.foco-ul li{padding-left:20px;position:relative;font-size:.94rem;line-height:1.45}
-.foco-ul li::before{content:"→";position:absolute;left:0;top:0;color:var(--accent);font-weight:700}
 .fl{list-style:none;margin:var(--e2) 0 0;padding:0;display:grid;gap:var(--e2)}
 .fl li{padding-left:22px;position:relative;font-size:.94rem;line-height:1.45}
 .fl-forcas li::before{content:"✓";position:absolute;left:0;top:0;color:var(--ok);font-weight:800}
@@ -29,13 +26,6 @@
 .area-geral{--area-cor:var(--primary)}
 .area-casa{--area-cor:var(--c-casa)}
 .area-dados{--area-cor:var(--c-dados)}
-.mini-lista{display:grid;gap:var(--e1);margin-top:var(--e2)}
-.mini-lin{display:flex;align-items:center;gap:var(--e2);padding:var(--e1) 0}
-.mini-lin .d{width:34px;font-size:.78rem;font-weight:700;color:var(--mute);text-transform:uppercase;flex:none}
-.mini-lin .bar{flex:1;margin-top:0}
-.mini-lin .bar>i{background:var(--accent)}
-.mini-lin .v{min-width:52px;text-align:right;font-size:.8rem;font-variant-numeric:tabular-nums;color:var(--mute);flex:none}
-.mini-lin.hoje .d,.mini-lin.hoje .v{color:var(--ink);font-weight:800}
 .streak-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--e3);margin-top:var(--e2)}
 .streak{border:1px solid var(--line);border-radius:var(--r-item);padding:var(--e3) var(--e2);text-align:center;background:var(--subtle)}
 .streak>b{display:block;font-size:var(--fs-xl);font-weight:800;color:var(--area-cor);font-variant-numeric:tabular-nums;line-height:1.1}
@@ -43,13 +33,7 @@
 @media (prefers-reduced-motion:no-preference){.barra-fina>i{transition:width var(--tr-slow)}}
 
 /* ---- v96 · Fase 1: próximos passos unificados, grade dupla e recolhível Ver mais ---- */
-.fl-proxi li{padding-left:0;display:flex;align-items:flex-start;gap:8px}
-.fl-proxi li::before{content:none}
-.selo{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:2px 8px;border-radius:999px;line-height:1.4;white-space:nowrap;flex:none;margin-top:1px}
-.selo--hoje{background:color-mix(in srgb,var(--primary) 16%,transparent);color:var(--ink)}
-.selo--semana{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn-ink)}
-.selo--mes{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
-.selo--ano{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ink)}
+
 .grade-dupla{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:var(--e3);margin-bottom:var(--e4)}
 .card-links{display:flex;flex-wrap:wrap;gap:var(--e1);margin-top:var(--e3)}
 .card-links a{font-size:.8rem;padding:4px 10px;border-radius:999px;background:var(--subtle);border:1px solid var(--line);text-decoration:none;color:var(--ink)}
@@ -59,17 +43,9 @@ details.mais-foco>summary::-webkit-details-marker{display:none}
 details.mais-foco>summary::before{content:"▸";transition:transform var(--tr-fast)}
 details.mais-foco[open]>summary::before{transform:rotate(90deg)}
 
-
 /* ---- v105 · novos blocos da Foco (pendências, metas, tendência, prioridade, diagnóstico) ---- */
-.prio-card{background:linear-gradient(135deg,var(--card),var(--subtle));border-color:var(--accent)}
-.prio-card .prio-texto{font-size:.96rem}
+
 .acoes{display:flex;gap:var(--e2);flex-wrap:wrap;margin-top:var(--e2);align-items:center}
-.pend-grupo{margin-top:var(--e3)}
-.pend-titulo{font-size:.86rem;font-weight:800;margin:0 0 var(--e1);text-transform:uppercase;letter-spacing:.04em;color:var(--area-cor)}
-.pend-lista{list-style:none;margin:0;padding:0;display:grid;gap:var(--e1)}
-.pend-lista li{font-size:.92rem;line-height:1.4;padding-left:14px;position:relative}
-.pend-lista li::before{content:"•";position:absolute;left:0;top:0;color:var(--area-cor);font-weight:800}
-.pend-det{font-size:.8rem}
 .meta-linha{padding:var(--e2) 0;border-bottom:1px dashed var(--line)}
 .meta-linha:last-child{border-bottom:0}
 .meta-top{display:flex;justify-content:space-between;gap:var(--e2);font-size:.9rem;align-items:baseline}
@@ -90,9 +66,7 @@ details.mais-foco summary{cursor:pointer;font-weight:700}
 .risco-n{color:var(--warn-ink);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
 
 /* Próximos passos (v132): cada item pode trazer a sua ação (link discreto à direita) */
-.fl-proxi li .paso-txt{flex:1 1 auto;min-width:0}
-.fl-proxi li .passo-link{flex:none;margin-left:auto;font-size:.78rem;font-weight:700;color:var(--primary);text-decoration:none;white-space:nowrap}
-.fl-proxi li .passo-link:hover{text-decoration:underline}
+
 /* ---- Faixa única do topo: o pior aperto do dia entre as áreas ---- */
 .faixa-pior{display:flex;align-items:center;gap:12px;background:var(--bad-bg);border:1px solid var(--bad);border-radius:var(--r-card);padding:12px 14px;margin-bottom:var(--e4);box-shadow:var(--shadow-sm)}
 .faixa-pior .fp-tag{flex:none;font-weight:700;font-size:.8rem;color:var(--primary-ink);background:var(--bad);border-radius:999px;padding:4px 10px;white-space:nowrap}
@@ -207,7 +181,6 @@ details.mais-foco summary{cursor:pointer;font-weight:700}
 .ck-on,.ck-on:hover{background:var(--primary);border-color:var(--primary);color:#fff}
 .ck-nota{width:100%;margin:var(--e2) 0;font-size:.9rem;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);box-sizing:border-box}
 .ck-botoes{display:flex;gap:var(--e2);flex-wrap:wrap;margin-top:var(--e1)}
-.ck-hint{font-size:.76rem}
 /* Revisão semanal */
 .rv-topo{display:flex;align-items:baseline;gap:var(--e2);flex-wrap:wrap}
 .rv-status{font-size:.78rem}

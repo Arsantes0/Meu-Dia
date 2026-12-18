@@ -5,15 +5,8 @@
 .stat span{font-size:.8rem;color:var(--mute)}
 .flex2{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e3)}
 .flex2 label{font-size:.9rem;font-weight:var(--fw-semibold)}
-.l-tmp-lista{display:grid;gap:var(--e2)}
-.l-tmp-lin{display:grid;grid-template-columns:minmax(80px,1fr) minmax(60px,2fr) auto;gap:var(--e3);align-items:center;font-size:.9rem}
-.l-tmp-lin .bar{margin:0}
 .u-overflow-x{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .graf{width:100%;height:auto;display:block;min-width:0}
-@media (max-width:480px){
-  .l-tmp-lin{grid-template-columns:1fr;gap:var(--e1)}
-  .l-tmp-lin .mut{font-size:.8rem}
-}
 
 /* Formulário de registro — grade organizada (escopada à página Pedal) */
 .pg-pedal form.novo{display:block}
