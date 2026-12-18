@@ -7,24 +7,11 @@ import { S } from "./estado.js";
 import { ehLivre, ehSem, minLivre, metaDia } from "./metas.js";
 import { fmt } from "./formato.js";
 import { $ } from "../lib/dom.js";
+import { planoDePeriodo } from "../lib/meta-core.js";
 
-// Plano de um período: mesma regra do plano de leitura (meta distribuída igualmente pelos dias do período).
+// Plano de um período: meta distribuída igualmente pelos dias — cálculo único do núcleo compartilhado (Lote B1).
 function planoPeriodo(ini, fim, meta, feito, hoje) {
-  const total = nDias(ini, fim);
-  const passou = hoje > fim, futuro = hoje < ini;
-  const d = passou ? total : futuro ? 0 : nDias(ini, hoje);
-  const diasRest = passou ? 0 : futuro ? total : total - d + 1; // inclui hoje
-  const q = meta / total, eps = 1e-6;
-  const e1 = passou ? meta : q * d, e0 = passou ? meta : q * Math.max(0, d - 1);
-  const atrasado = Math.max(0, Math.ceil(e0 - feito - eps));   // minutos a recuperar para o ritmo do plano
-  const acima = Math.max(0, Math.floor(feito - e1 + eps));     // minutos além do ritmo do plano
-  const falta = Math.max(0, meta - feito);
-  return {
-    meta, feito, total, d, passou, diasRest, q, atrasado, acima, falta,
-    hojeFalta: !atrasado && !acima && feito < e1 ? Math.ceil(e1 - feito - eps) : 0,
-    porDia: diasRest ? Math.ceil(falta / diasRest) : null, // o que falta, dividido pelos dias que restam (contando hoje)
-    proj: d > 0 && !passou ? Math.round((feito / d) * total) : null,
-  };
+  return planoDePeriodo({ ini, fim, meta, feito, hoje });
 }
 
 function estadoPeriodo(p) {

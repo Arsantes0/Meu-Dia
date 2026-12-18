@@ -1,22 +1,17 @@
 // Plano de leitura de um período (ou de um livro): quanto falta, atraso e ritmo necessário.
+// O cálculo central vem do núcleo compartilhado de metas (Lote B1); aqui ficam só os aliases de vocabulário da Leitura.
 import { pag } from "./ui.js";
-import { dias, fmt } from "../lib/datas.js";
+import { fmt } from "../lib/datas.js";
+import { planoDePeriodo } from "../lib/meta-core.js";
 
 export function plano(ini, fim, meta, lidas, hoje, lidasHoje) {
-  const total = dias(ini, fim) + 1;
-  const passou = hoje > fim, futuro = hoje < ini;
-  const d = passou ? total : futuro ? 0 : dias(ini, hoje) + 1;
-  const diasRest = passou ? 0 : futuro ? total : total - d + 1;
-  const q = meta / total;
-  const e1 = passou ? meta : q * d, e0 = passou ? meta : q * Math.max(0, d - 1), eps = 1e-6;
-  const atrasadas = Math.max(0, Math.ceil(e0 - lidas - eps));
-  const acima = Math.max(0, Math.floor(lidas - e1 + eps));
-  const falta = Math.max(0, meta - lidas);
+  const b = planoDePeriodo({ ini, fim, meta, feito: lidas, hoje });
   return {
-    ini, fim, meta, lidas, lidasHoje, total, d, passou, futuro, diasRest, q, e0, e1, atrasadas, acima, falta,
-    hojeFalta: !atrasadas && !acima && lidas < e1 ? Math.ceil(e1 - lidas - eps) : 0,
-    ritmoNec: diasRest ? Math.max(0, meta - (lidas - lidasHoje)) / diasRest : null,
-    ritmoAtual: d > 0 ? lidas / d : 0,
+    ini, fim, meta, lidas, lidasHoje, total: b.total, d: b.d, passou: b.passou, futuro: b.futuro,
+    diasRest: b.diasRest, q: b.q, e0: b.e0, e1: b.e1,
+    atrasadas: b.atrasado, acima: b.acima, falta: b.falta, hojeFalta: b.hojeFalta,
+    ritmoNec: b.diasRest ? Math.max(0, meta - (lidas - lidasHoje)) / b.diasRest : null,
+    ritmoAtual: b.d > 0 ? lidas / b.d : 0,
   };
 }
 export function estadoPlano(p) {

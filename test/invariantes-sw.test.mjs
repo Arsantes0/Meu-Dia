@@ -9,7 +9,7 @@ import { PUBLIC, RAIZ, listar, ler, rel } from "./_util/varredura.mjs";
 const sw = ler(resolve(PUBLIC, "sw.js"));
 const bloco = /\/\/ >>> \[sw-assets\][\s\S]*?const ASSETS = \[([\s\S]*?)\];/.exec(sw)[1];
 const ASSETS = [...bloco.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-const PAGINAS_LIMPAS = new Set(["/tarefas", "/casa", "/tempo", "/leitura", "/estudo", "/dados"]);
+const PAGINAS_LIMPAS = new Set(["/foco", "/tarefas", "/casa", "/tempo", "/leitura", "/estudo", "/pedal", "/dados"]);
 
 test("sw: o bloco ASSETS está em dia com o gerador (npm run sw:check)", () => {
   const r = spawnSync(process.execPath, [resolve(RAIZ, "scripts/gerar-sw-assets.mjs"), "--check"], { encoding: "utf8" });
@@ -47,9 +47,8 @@ test("sw: a versão V existe e tem o formato vNN", () => {
   assert.match(sw, /^const V = "v\d+";$/m);
 });
 
-// Desvio conhecido, registrado como TODO (não derruba a suíte): /foco é o start_url do manifest e /pedal está
-// no menu, mas a função pagina() do SW só reconhece 6 rotas — offline, /foco e /pedal caem na página /tarefas.
-test("sw: pagina() reconhece todas as páginas do menu (foco e pedal incluídos)", { todo: "desvio conhecido: pagina() não conhece /foco nem /pedal — tratar no B2 (shell comum)" }, () => {
+// Consertado no Lote B2: /foco (start_url do manifest) e /pedal entraram no mapa de rotas do SW.
+test("sw: pagina() reconhece todas as páginas do menu (foco e pedal incluídos)", () => {
   const canon = /const canon = \{([^}]*)\}/.exec(sw)[1];
   for (const rota of ["/foco", "/pedal"]) assert.ok(canon.includes('"' + rota + '"'), rota + " fora de canon");
 });

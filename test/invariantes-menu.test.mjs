@@ -1,33 +1,47 @@
-// A1 · Invariante: o menu de aplicativos é o mesmo nos 8 HTMLs (muda só o aria-current).
+// B2 · Invariante: o menu de aplicativos vem de UMA fonte (public/menu.js) e as 8 páginas usam o mesmo marcador.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { PUBLIC, listar, ler, rel, menuDe } from "./_util/varredura.mjs";
+import { PUBLIC, listar, ler, rel } from "./_util/varredura.mjs";
 
-const paginas = listar(PUBLIC, ".html").map((f) => ({ f, nome: rel(f).replace("public/", "").replace(".html", ""), menu: menuDe(ler(f)) }));
+const ESPERADO = [
+  ["/foco", "Foco"], ["/tarefas", "Tarefas"], ["/casa", "Casa"], ["/tempo", "Tempo"],
+  ["/leitura", "Leitura"], ["/estudo", "Estudo"], ["/pedal", "Pedal"],
+];
+const MARCADOR = '<nav class="produtos" aria-label="Aplicativos">\n    <script src="/menu.js"></script>\n  </nav>';
 
-test("menu: existem as 8 páginas e todas têm <nav class=\"produtos\">", () => {
+const paginas = listar(PUBLIC, ".html").map((f) => ({ f, nome: rel(f).replace("public/", "").replace(".html", "") }));
+
+test("todas as 8 páginas estão presentes", () => {
   assert.deepEqual(paginas.map((p) => p.nome).sort(), ["casa", "dados", "estudo", "foco", "leitura", "pedal", "tarefas", "tempo"]);
-  for (const p of paginas) assert.ok(p.menu, p.nome + ": sem menu de aplicativos");
 });
 
-test("menu: mesmos links, mesma ordem, mesmos textos e mesmo aria-label em todas as páginas", () => {
-  const ref = JSON.stringify({ aria: paginas[0].menu.aria, l: paginas[0].menu.links.map(({ href, texto }) => [href, texto]) });
+test("cada página tem exatamente o mesmo marcador de menu (sem links à mão em HTML)", () => {
   for (const p of paginas) {
-    const atual = JSON.stringify({ aria: p.menu.aria, l: p.menu.links.map(({ href, texto }) => [href, texto]) });
-    assert.equal(atual, ref, p.nome + ": menu diferente das demais páginas");
+    const m = /<nav class="produtos"[^>]*>[\s\S]*?<\/nav>/.exec(ler(p.f));
+    assert.ok(m, p.nome + ": sem nav.produtos");
+    assert.equal(m[0], MARCADOR, p.nome + ": marcador de menu diferente das demais páginas");
   }
 });
 
-test("menu: cada link aponta para uma página que existe", () => {
-  for (const l of paginas[0].menu.links) assert.ok(existsSync(resolve(PUBLIC, l.href.slice(1) + ".html")), l.href + " não tem .html");
+test("menu.js declara a lista de páginas na ordem correta", () => {
+  const t = ler(resolve(PUBLIC, "menu.js"));
+  const pares = [...t.matchAll(/\[\s*"(\/[^"]+)"\s*,\s*"([^"]*)"?\s*\]/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(pares, ESPERADO);
 });
 
-test("menu: aria-current=\"page\" só no link da própria página (Dados, fora do menu, não marca nenhum)", () => {
+test("todo item do menu aponta para uma página que existe", () => {
+  for (const [href] of ESPERADO)
+    assert.ok(existsSync(resolve(PUBLIC, href.slice(1) + ".html")), href + " não tem .html");
+});
+
+test("o destaque do item atual é decidido pela rota no próprio menu.js", () => {
+  const t = ler(resolve(PUBLIC, "menu.js"));
+  assert.ok(t.includes('setAttribute("aria-current"'), "menu.js precisa marcar o item atual");
+  assert.ok(t.includes('/" + atual'), "menu.js precisa comparar a rota atual com o link");
   for (const p of paginas) {
-    const marcados = p.menu.links.filter((l) => l.atual).map((l) => l.href);
-    if (p.menu.links.some((l) => l.href === "/" + p.nome)) assert.deepEqual(marcados, ["/" + p.nome], p.nome);
-    else assert.deepEqual(marcados, [], p.nome + ": página fora do menu não deveria marcar item");
+    const m = /<nav class="produtos"[^>]*>[\s\S]*?<\/nav>/.exec(ler(p.f));
+    assert.ok(!m[0].includes("aria-current"), p.nome + ": aria-current não deve ficar escrito no HTML");
   }
 });

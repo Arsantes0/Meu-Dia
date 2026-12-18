@@ -1,14 +1,16 @@
 // Service Worker do Meu Dia: pré-cache das páginas e arquivos + agenda de avisos.
 // v73: a lista ASSETS passou a ser gerada no build (scripts/gerar-sw-assets.mjs) e
 // entraram os timers persistentes de lembretes/cronômetros vindos do app.
-const V = "v176";
+const V = "v177";
 // >>> [sw-assets] bloco gerado por scripts/gerar-sw-assets.mjs — não editar à mão >>>
 const ASSETS = [
+  "/foco",
   "/tarefas",
   "/casa",
   "/tempo",
   "/leitura",
   "/estudo",
+  "/pedal",
   "/dados",
   "/manifest.json",
   "/icon-192.png",
@@ -109,6 +111,7 @@ const ASSETS = [
   "/js/lib/indicadores.js",
   "/js/lib/login.js",
   "/js/lib/ls.js",
+  "/js/lib/meta-core.js",
   "/js/lib/regressiva.js",
   "/js/lib/repeticao-ui.js",
   "/js/lib/repeticao.js",
@@ -190,6 +193,7 @@ const ASSETS = [
   "/js/tempo/ui.js",
   "/leitura.css",
   "/leitura.html",
+  "/menu.js",
   "/pedal.css",
   "/pedal.html",
   "/tarefas.css",
@@ -201,7 +205,7 @@ const ASSETS = [
 
 const pagina = (p) => {
   const k = String(p || "").replace(/\/+$/, "") || "/";
-  const canon = { "/tarefas": "/tarefas", "/casa": "/casa", "/tempo": "/tempo", "/leitura": "/leitura", "/estudo": "/estudo", "/dados": "/dados" };
+  const canon = { "/": "/foco", "/foco": "/foco", "/tarefas": "/tarefas", "/casa": "/casa", "/tempo": "/tempo", "/leitura": "/leitura", "/estudo": "/estudo", "/pedal": "/pedal", "/dados": "/dados" };
   return canon[k] || "/tarefas";
 };
 self.addEventListener("install", (e) => {

@@ -24,7 +24,8 @@ const paginas = listar(PUBLIC, ".html").map((f) => rel(f).replace("public/", "")
 writeFileSync(resolve(fix, "linha-de-base.json"), JSON.stringify({
   totais: { jsPublic: por("public/", ".js"), cssPublic: por("public/", ".css"), htmlPublic: por("public/", ".html"), jsServidor: por("src/", ".js"), arquivosJs: Object.keys(linhas).filter((k) => k.endsWith(".js")).length },
   paginas,
-  menu: menuDe(ler(resolve(PUBLIC, "foco.html")))?.links.map((l) => l.href),
+  // B2: o menu agora vive em public/menu.js (fonte única), não mais copiado nos HTMLs.
+  menu: [...ler(resolve(PUBLIC, "menu.js")).matchAll(/\[\s*"(\/[^"]+)"\s*,\s*"([^"]+)"\s*\]/g)].map((m) => m[1]),
   endpointsDoFront: [...ends.keys()].sort(),
   rotasDoServidor: { exatas: [...rotas.exatas].sort(), prefixos: [...rotas.prefixos].sort() },
   linhasPorArquivo: linhas,

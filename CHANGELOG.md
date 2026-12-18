@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V152 · Lote B — motor único de metas + shell comum (18/12/2026)
+
+- **B1 · Motor de metas:** novo `public/js/lib/meta-core.js` concentra o cálculo de “quanto falta” e do “ritmo por dia” de um período — a regra canônica da sugestão corrigida na V149 (faltando ÷ dias restantes contando hoje, sempre arredondado para cima). Tempo (`periodo.js`) e Leitura (`plano.js`) passaram a consultar o núcleo: os dois lados eram o MESMO algoritmo reimplementado (~60 linhas duplicadas). Nenhum resultado mudou; novos testes em `test/meta-core.test.mjs` cobrem a regressão exata do bug, período encerrado/futuro, fevereiro bissexto e guarda contra meta zerada.
+- **B2 · Shell comum:** o menu de aplicativos agora vive só em `public/menu.js`; os 8 HTMLs ficaram com um marcador idêntico (`<nav class="produtos">` + `<script src="/menu.js">`). Trocar página ou a ordem do menu passou de 8 edições para 1; o destaque (`aria-current`) passou a ser decidido pela rota atual, no próprio script. Os 8 menus saíram iguais por construção, então o teste de invariantes virou uma conferência do marcador + da lista declarada no `menu.js`.
+- **Desvio conhecido fechado (registrado no Lote A):** `sw.js` agora reconhece "/", "/foco" e "/pedal" na função `pagina()` (offline abre a própria página em vez de cair em `/tarefas`); o gerador pré-cacheia as duas rotas; o teste do SW saiu do modo TODO e valida as páginas do menu. Lista de assets regenerada (198 entradas).
+- **Sem mudança de dados:** nenhuma chave nova de localStorage (registro congelado segue com 77 chaves), nenhum endpoint alterado, nada removido do Notion.
+- Arquivos alterados: `public/js/lib/meta-core.js` (novo), `public/menu.js` (novo), `test/meta-core.test.mjs` (novo), `public/js/tempo/periodo.js`, `public/js/leitura/plano.js`, `public/sw.js`, `scripts/gerar-sw-assets.mjs`, `scripts/catalogar.mjs`, `test/invariantes-menu.test.mjs`, `test/invariantes-sw.test.mjs`, `test/fixtures/linha-de-base.json`, `public/*.html` (×8), `CHANGELOG.md`.
+- Service Worker **v177**.
+
 ### V151 · Lote A2 — higiene: exports, órfão e CSS morto (18/12/2026)
 
 - **Sem mudança de comportamento.** Backup datado do estado anterior feito antes de aplicar.
