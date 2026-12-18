@@ -9,10 +9,11 @@ import { fmtT } from "../lib/formato.js";
 import { OPCOES_ALVO, alvoMs, estadoRegressiva, legendaTempo, rotuloAlvo, textoTempo } from "../lib/regressiva.js";
 import { agendarFimCronometro, limparProdutor } from "../lib/agenda.js";
 import { ligarWakeLock, soltarWakeLock } from "../lib/wake-lock.js";
+import { msDecorrido, alternarPausa } from "../lib/cron-core.js";
 
 // cron = { cat, nome, data, t0 (início do trecho atual), acc (ms já acumulados), pausado, alvo (ms da contagem regressiva; 0 = contar para cima) }
 const TITULO = document.title;
-const decorrido = () => (S.cron.acc || 0) + (S.cron.pausado ? 0 : Date.now() - S.cron.t0);
+const decorrido = () => msDecorrido(S.cron);
 const guardaCron = () => { ls.set("tempo_cron", S.cron); if (window.cronBarra) window.cronBarra(); };
 function restauraExtrasCron() {
   const sel = $("c-livro");
@@ -105,8 +106,7 @@ export function cronCat() { ls.set("tempo_ultcat", $("c-cat").value); }
 export function cronNome() { if (S.cron) { S.cron.nome = $("c-nome").value; guardaCron(); } }
 export function cronPausar() {
   if (!S.cron) return;
-  if (S.cron.pausado) { S.cron.t0 = Date.now(); S.cron.pausado = false; }
-  else { S.cron.acc = decorrido(); S.cron.pausado = true; }
+  S.cron = alternarPausa(S.cron);
   guardaCron(); cronUI();
   agendaFimDoCronometro(); // reprograma (ou cancela) o aviso conforme pausa/retomada
 }

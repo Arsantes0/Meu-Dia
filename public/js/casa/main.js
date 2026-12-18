@@ -18,6 +18,7 @@ import { legendaTaxonomia } from "../lib/taxonomia.js";
 import { anel } from "../lib/indicadores.js";
 import { faixaDivida } from "../lib/faixa-divida.js";
 import { porDia as impulsoPorDia, sequencia as impulsoSequencia, minutosAteFimDoDia, rotuloRestante } from "../lib/impulso.js";
+import { aposConclusao } from "../lib/concluir-tarefa.js";
 
 // ===== Configuração =====
 const R = "/api/tarefas", CACHE = "casa_cache", ULT = "casa_ult_gravacao";
@@ -181,10 +182,8 @@ const todosComodos = () => [...new Set([...SUGESTOES, ...D.tarefas.flatMap((t) =
 // ===== Ações =====
 async function concluir(id) {
   const t = porId(id); if (!t || t.pend) return;
-  // mesma regra do servidor, aplicada na hora
-  const baseRep = t.venc && t.venc > D.hoje ? t.venc : D.hoje;
-  const previsto = t.repete ? { ultima: D.hoje, venc: proximaDe(t, baseRep), status: "A fazer" }
-    : t.ciclo > 0 ? { ultima: D.hoje, venc: somaDias(D.hoje, t.ciclo), status: "A fazer" } : { ultima: D.hoje, status: "Feito" };
+  // mesma regra do servidor, aplicada na hora (planejamento compartilhado em lib/concluir-tarefa.js)
+  const previsto = aposConclusao(t, D.hoje);
   troca(id, { ...t, ...previsto, pend: true });
   await gravar(`concluir "${t.nome}"`, () => troca(id, t), async () => {
     const r = await post("/concluir", { id });

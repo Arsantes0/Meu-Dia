@@ -12,13 +12,14 @@ import { alvoMs, estadoRegressiva, legendaTempo, mmss, rotuloAlvo, textoTempo } 
 import { agendarFimCronometro, limparProdutor } from "../lib/agenda.js";
 import { ligarWakeLock, soltarWakeLock } from "../lib/wake-lock.js";
 import { oferecerDesfazer } from "../lib/desfazer.js";
+import { msDecorrido, alternarPausa } from "../lib/cron-core.js";
 
 const cronLer = () => { const c = ls.get(CRON, null); return c && c.assunto && c.t0 ? c : null; };
 const cronSalvar = (c) => {
   if (c) ls.set(CRON, c); else ls.del(CRON);
   sincronizaAgendaEstudo(); // toda mudança de estado refaz (ou apaga) a programação do aviso
 };
-const cronMs = (c) => (c.acc || 0) + (c.pausado ? 0 : Date.now() - c.t0);
+const cronMs = (c) => msDecorrido(c);
 const ALVO_K = "estudo_ultalvo";
 const alvoPref = () => { try { return Number(localStorage.getItem(ALVO_K)) || 0; } catch { return 0; } };
 // contagem escolhida agora; sem escolha, vale a sugerida para o tipo (Prática oral = 10 min, Simulado = 3 h) ou a última usada
@@ -45,7 +46,7 @@ export function cronIniciar() {
   if (alvo) ligarWakeLock("estudo").catch(() => {});
   renderizar();
 }
-function cronPausa() { const c = cronLer(); if (!c) return; if (c.pausado) { c.pausado = false; c.t0 = Date.now(); } else { c.acc = cronMs(c); c.pausado = true; } cronSalvar(c); renderizar(); }
+function cronPausa() { const c = cronLer(); if (!c) return; cronSalvar(alternarPausa(c)); renderizar(); }
 // Descarta a contagem atual, mas permite recuperá-la por alguns segundos (toque em Desfazer).
 function descartarCronometro() {
   const c = cronLer();

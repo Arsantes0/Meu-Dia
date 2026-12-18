@@ -3,19 +3,18 @@ import { R } from "./config.js";
 import { porId, troca } from "./dados.js";
 import { D, S, anterior, anunciar, fecharEdicao, renderizar } from "./estado.js";
 import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "./sync.js";
-import { fmt, somaDias } from "../lib/datas.js";
+import { fmt } from "../lib/datas.js";
 import { proximaDe } from "../lib/repeticao.js";
 import { mostrarErro } from "../lib/erro.js";
 import { celebrar, desfazerRegistro, registrarConclusao } from "./abas/impulso.js";
 import { marcarExtra, registrar } from "../lib/impulso.js";
+import { aposConclusao } from "../lib/concluir-tarefa.js";
 
 export async function concluir(id) {
   const t = porId(id); if (!t || t.pend) return;
   const antes = { ultima: t.ultima, venc: t.venc, status: t.status };
-  // mesma regra do servidor, aplicada na hora
-  const baseRep = t.venc && t.venc > D.hoje ? t.venc : D.hoje; // por dia da semana: conta do vencimento se foi feita antes da hora
-  const previsto = t.repete ? { ultima: D.hoje, venc: proximaDe(t, baseRep), status: "A fazer" }
-    : t.ciclo > 0 ? { ultima: D.hoje, venc: somaDias(D.hoje, t.ciclo), status: "A fazer" } : { ultima: D.hoje, status: "Feito" };
+  // mesma regra do servidor, aplicada na hora (planejamento compartilhado em lib/concluir-tarefa.js)
+  const previsto = aposConclusao(t, D.hoje);
   const extra = !(t.venc && t.venc <= D.hoje); // adiantada ou sem data: não entra na meta dos 70%
   marcarExtra(D.hoje, id, extra);
   inicioGravacao(); troca(id, { ...t, ...previsto, pend: true }); registrarConclusao(); renderizar(); celebrar();

@@ -1,6 +1,26 @@
 # Changelog — Meu Dia
 
-[trecho de editar_arquivo truncado por ser antigo — este campo é um marcador, NÃO o conteúdo. Original de 1415 chars em /workspace/_escrita_editar_arquivo_call_ayXbQdRlvOYhqGcW.txt (leia com code_exec se precisar do todo).]
+Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
+
+### V155 · Lote E — consolidação: conclusão compartilhada (Casa/Tarefas) + núcleo dos cronômetros (Tempo/Estudo) (18/12/2026)
+
+**E1 · um só planejamento pós-conclusão.** A regra espelhada do servidor (“concluiu → recorrente pega a próxima ocorrência; ciclo soma dias; única fica Feito”) vivia copiada, linha a linha, na Casa e nas Tarefas. Vai para `lib/concluir-tarefa.js` (`aposConclusao`), e as duas páginas passam a chamar a mesma função. Mesma expressão literal de antes — comportamento preservado — e o import órfão de `somaDias` saiu das ações das Tarefas.
+
+**E2 · núcleo puro dos cronômetros.** `msDecorrido` (contagem com pausa congelando o total) e `alternarPausa` (pausa/retomada sem perder milissegundos) estavam duplicados nos cronômetros do Tempo e do Estudo. Extraídos para `lib/cron-core.js`; cada página continua dona do próprio estado persistido, da UI, da agenda/wake-lock (mensagens próprias por área) e do Pomodoro/modo simulado, que são exclusivos de cada uma.
+
+**Fora de escopo, de propósito**: os dois arquivos carregam bastante lógica legítima e específica (formulários, Pomodoro, tela cheia do simulador). Concentrar onde bug custa caro — a matemática de contagem — foi o corte de melhor risco/benefício; o resto segue candidato a ondas futuras.
+
+**Testes e validações**: novos `test/concluir-tarefa.test.mjs` (única, ciclo, recorrente, vencimento futuro) e `test/cron-core.test.mjs` (conta, congela, retoma, campos extras); suíte completa verde exceto as duas falhas ambientais já conhecidas do Node 18 deste container (ordem-core, v123). Service Worker v180 (novos módulos na pré-carga). Nenhuma mudança em chaves de armazenamento ou endpoints.
+
+### V154 · Lote D0 — higiene de exportação CSV (Estudo e Pedal alinhados ao padrão) (18/12/2026)
+
+- **Sem mudança de comportamento relevante.** Estudo (`abas/analises.js`) e Pedal (`abas/analises.js`) usavam cópias locais do escape de células (esc/escv, sempre entre aspas); passam a usar o `csvEsc` já compartilhado de `lib/exportar.js` — o mesmo que Tempo e Leitura usam. Efeito único: aspas apenas quando necessário, igual às demais exportações do app.
+- **Nenhuma chave, endpoint ou arquivo novo/removido.** Duas linhas locais retiradas, imports ajustados.
+- **Validações:** sintaxe ok; suíte idêntica à anterior. Service Worker v179.
+
+Arquivos alterados: `public/js/estudo/abas/analises.js`, `public/js/pedal/abas/analises.js`, `public/sw.js`, `CHANGELOG.md`, fixtures recomputados.
+
+### V153 · Lote C1 — divisão do `foco/main.js` + estado compartilhado (18/12/2026)
 
 - **Sem mudança de comportamento observável.** A única exceção é um ajuste aprovado neste lote, cosmético: o carimbo “painel atualizado às HH:MM” saiu do fluxo dos cartões e passou a morar no rodapé da página.
 - **Divisão estrutural:** `public/js/foco/main.js` caiu de **1261 para 344 linhas**, com a lógica distribuída em 10 módulos novos: `estado.js` (a instância viva da página), `ui-console.js` (faixa do dia, herói, sinais vitais e o pior atraso), `ui-trilha.js`, `ui-toasts.js`, `retrato.js` (fast-start/offline), `ui-passos.js` (próximos passos), `ui-memoria.js` (memória de 12 meses, sequências e detalhe colapsável), `ui-ritmo.js` (mapa do ano, faixa típica, metas e tendência), `ui-diagnostico.js` (+ carimbo) e `ui-rituais.js` (check-in e revisão semanais).

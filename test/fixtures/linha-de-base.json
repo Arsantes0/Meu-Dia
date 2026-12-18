@@ -1,10 +1,10 @@
 {
   "totais": {
-    "jsPublic": 16999,
+    "jsPublic": 17029,
     "cssPublic": 1477,
     "htmlPublic": 624,
     "jsServidor": 2400,
-    "arquivosJs": 192
+    "arquivosJs": 194
   },
   "paginas": [
     "casa.html",
@@ -86,7 +86,7 @@
   },
   "linhasPorArquivo": {
     "public/comum.js": 464,
-    "public/js/casa/main.js": 512,
+    "public/js/casa/main.js": 511,
     "public/js/dados/coletar.js": 24,
     "public/js/dados/importar.js": 372,
     "public/js/dados/main.js": 298,
@@ -101,7 +101,7 @@
     "public/js/estudo/barema.js": 52,
     "public/js/estudo/cache.js": 17,
     "public/js/estudo/config.js": 15,
-    "public/js/estudo/cronometro.js": 203,
+    "public/js/estudo/cronometro.js": 204,
     "public/js/estudo/dados.js": 42,
     "public/js/estudo/estado.js": 22,
     "public/js/estudo/frentes.js": 57,
@@ -162,6 +162,8 @@
     "public/js/lib/aviso.js": 21,
     "public/js/lib/busca-tarefa.js": 32,
     "public/js/lib/cache-local.js": 26,
+    "public/js/lib/concluir-tarefa.js": 13,
+    "public/js/lib/cron-core.js": 16,
     "public/js/lib/datas.js": 11,
     "public/js/lib/desfazer.js": 38,
     "public/js/lib/deslizar.js": 81,
@@ -216,7 +218,7 @@
     "public/js/tarefas/abas/impulso.js": 83,
     "public/js/tarefas/abas/manutencao.js": 182,
     "public/js/tarefas/abas/sugestoes.js": 509,
-    "public/js/tarefas/acoes.js": 88,
+    "public/js/tarefas/acoes.js": 87,
     "public/js/tarefas/cache.js": 21,
     "public/js/tarefas/config.js": 21,
     "public/js/tarefas/dados.js": 27,
@@ -260,7 +262,7 @@
     "public/js/tempo/sync.js": 40,
     "public/js/tempo/ui.js": 20,
     "public/menu.js": 29,
-    "public/sw.js": 456,
+    "public/sw.js": 458,
     "public/casa.css": 22,
     "public/comum.css": 517,
     "public/dados.css": 19,
