@@ -3,6 +3,13 @@ import { test } from "node:test";
 import worker from "../src/worker.js";
 import { criaToken, setCookie } from "../src/auth.js";
 
+// WebCrypto só virou global no Node 19; neste container (Node 18) precisamos trazer da
+// biblioteca padrão antes de tocar o worker (que, no runtime dos Workers, já tem crypto global).
+if (!globalThis.crypto) {
+  const { webcrypto } = await import("node:crypto");
+  globalThis.crypto = webcrypto;
+}
+
 // ---- Notion de mentira: páginas em memória ----
 const paginas = new Map();
 let seq = 0, falharTempo = false;

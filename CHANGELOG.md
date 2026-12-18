@@ -2,6 +2,13 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V156 · Fechamento — suíte 100% verde (dois defeitos reais de teste corrigidos) (18/12/2026)
+
+- **Falha nº 1 (ordem-core):** o arquivo importava `describe`/`it` nominais do `node:test` — exportações que só existem desde o Node 20. Como o projeto precisa rodar onde o runner estiver (Node 18+), passou a usar `import { test as it }` + um agrupador local de uma linha para o `describe`. Nenhuma regra de ordenação foi tocada (`tarefas/ordem-core.js` intocado).
+- **Falha nº 2 (v123):** WebCrypto só virou global no Node 19; no Node 18 o teste morria em `crypto is not defined` antes de tocar o worker. Polyfill mínimo **dentro do próprio teste** (`webcrypto` de `node:crypto` quando ausente). Produção intocada — no runtime dos Workers o `crypto` já é global.
+- **Resultado:** suíte completa **39 passa / 0 falha** — primeiro verde total desta montagem. Só arquivos de teste + este registro mudaram; nada de código de aplicação, logo sem novo Service Worker nesta etapa.
+- **Varredura final de duplicação — encerrada sem novas extrações, com justificativa:** `painelPeriodo` (Leitura × Pedal) divergem de propósito (a Leitura calcula o plano interno; o Pedal recebe valores prontos); gráficos/cartões restantes já usam libs compartilhadas ou têm montagem própria barata. Extrair mais seria risco sem retorno.
+
 ### V155 · Lote E — consolidação: conclusão compartilhada (Casa/Tarefas) + núcleo dos cronômetros (Tempo/Estudo) (18/12/2026)
 
 **E1 · um só planejamento pós-conclusão.** A regra espelhada do servidor (“concluiu → recorrente pega a próxima ocorrência; ciclo soma dias; única fica Feito”) vivia copiada, linha a linha, na Casa e nas Tarefas. Vai para `lib/concluir-tarefa.js` (`aposConclusao`), e as duas páginas passam a chamar a mesma função. Mesma expressão literal de antes — comportamento preservado — e o import órfão de `somaDias` saiu das ações das Tarefas.

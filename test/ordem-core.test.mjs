@@ -1,5 +1,8 @@
-// Testes das regras puras de ordenação (node:test). Como rodar: node --test test/   (requer Node 22+)
-import { describe, it } from "node:test";
+// Testes das regras puras de ordenação (node:test). Como rodar: node --test test/ (do Node 18 ao atual)
+import { test as it } from "node:test";
+// `describe`/`it` só ganharam exportações nominais no Node 20+; aqui o `it` é o próprio
+// `test` (existe desde o Node 18) e o `describe` vira um agrupador que executa o bloco.
+const describe = (nome, fn) => fn();
 import assert from "node:assert/strict";
 import { critNome, critPosicao, critTipo, critVencimento, criteriosPara, deltaOps, mesclarOrdem, montarComparador } from "../public/js/tarefas/ordem-core.js";
 
