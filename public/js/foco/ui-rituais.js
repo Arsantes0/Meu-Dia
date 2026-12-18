@@ -11,6 +11,7 @@ let checkinStore = null;
 let revisaoStore = null;
 let _rerender = () => {};
 let _temDados = () => true;
+let revisaoAberta = false; // revisão semanal expandida (sobrevive aos redesenhos)
 
 /** Injeta a rede (chamada pela main antes de qualquer render; veja Lote C1). */
 export function initRituais(opts) {
