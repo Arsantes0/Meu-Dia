@@ -10,7 +10,7 @@ import { hm } from "../../lib/formato.js";
 import { travaAtiva, textoTrava } from "../../lib/trava-meta.js";
 import { graficoBarras } from "../../lib/graficos-mini.js";
 import { somaDias } from "../../lib/datas.js";
-import { baixarArquivo } from "../../lib/exportar.js";
+import { baixarArquivo, csvEsc } from "../../lib/exportar.js";
 import {
   diasComSaida, esforcoMedio, iniJanela, maiorSaida, segundaDe, semanaCorrente, semanasBatidas,
   semanasFechadas, semanasLista, streakSemanas, totalPeriodo, velMediaKmH,
@@ -239,17 +239,16 @@ async function baixarCSV() {
   const fim = D.hoje, ini = iniJanela(fim, S.janAn);
   const linhas = D.saidas.filter((s) => s.data >= ini && s.data <= fim)
     .sort((a, b) => String(a.data).localeCompare(String(b.data)));
-  const escv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const cabecalho = ["Data", "Km", "Minutos", "Velocidade média (km/h)", "FC média", "Cadência", "Elevação (m)", "Bicicleta", "Esforço", "Notas"].map(escv).join(";");
+  const cabecalho = ["Data", "Km", "Minutos", "Velocidade média (km/h)", "FC média", "Cadência", "Elevação (m)", "Bicicleta", "Esforço", "Notas"].map(csvEsc).join(";");
   const csv = [cabecalho];
   let somaKm = 0, somaMin = 0;
   for (const s of linhas) {
     const d = Number(s.distancia) || 0, m = Number(s.duracao) || 0;
     somaKm += d; somaMin += m;
     const vel = m > 0 ? d / (m / 60) : "";
-    csv.push([s.data, km2(d), m, vel !== "" ? km2(vel) : "", s.fc ?? "", s.cadencia ?? "", s.elevacao ?? "", s.bike || "", esforcoTexto(s.percepcao), s.notas || ""].map(escv).join(";"));
+    csv.push([s.data, km2(d), m, vel !== "" ? km2(vel) : "", s.fc ?? "", s.cadencia ?? "", s.elevacao ?? "", s.bike || "", esforcoTexto(s.percepcao), s.notas || ""].map(csvEsc).join(";"));
   }
-  if (linhas.length) csv.push([`TOTAL (${linhas.length} saídas)`, km2(somaKm), somaMin, "", "", "", "", "", "", ""].map(escv).join(";"));
+  if (linhas.length) csv.push([`TOTAL (${linhas.length} saídas)`, km2(somaKm), somaMin, "", "", "", "", "", "", ""].map(csvEsc).join(";"));
   baixarArquivo("\uFEFF" + csv.join("\r\n"), `pedal-${fim}.csv`, "text/csv;charset=utf-8");
   anunciar(`Exportadas ${linhas.length} saídas do período.`);
 }

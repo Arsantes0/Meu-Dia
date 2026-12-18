@@ -10,7 +10,7 @@ import { $, h } from "../../lib/dom.js";
 import { hm, plural } from "../../lib/formato.js";
 import { NO_DIA, caixaResumo } from "../../lib/resumo.js";
 
-import { baixarArquivo } from "../../lib/exportar.js";
+import { baixarArquivo, csvEsc } from "../../lib/exportar.js";
 // Assuntos e revisões pendentes da área escolhida
 const daArea = (lista) => { const al = areaAtual(); return al ? lista.filter((a) => areaDoAssunto(a) === al) : lista; };
 const minutosPorDia = (ss) => { const m = {}; for (const s of ss) m[dia10(s)] = (m[dia10(s)] || 0) + s.minutos; return m; };
@@ -120,15 +120,14 @@ function baixarCSV() {
   const primeira = todas.reduce((m, s) => (dia10(s) < m ? dia10(s) : m), fim);
   const ini = S.janAn > 0 ? somaDias(fim, -(S.janAn - 1)) : primeira;
   const linhas = todas.filter((s) => dia10(s) >= ini && s.minutos > 0).sort((a, b) => dia10(a).localeCompare(dia10(b)));
-  const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const csv = [
-    ["Data", "Minutos", "Tipo", "Assunto", "Matéria", "Nota"].map(esc).join(";"),
+    ["Data", "Minutos", "Tipo", "Assunto", "Matéria", "Nota"].map(csvEsc).join(";"),
   ];
   for (const s of linhas) {
     const a = assuntoPor(s.assunto);
-    csv.push([s.data, s.minutos, s.tipo || "Estudo", a ? a.titulo : "(removido)", a?.materia || "", s.nota ?? ""].map(esc).join(";"));
+    csv.push([s.data, s.minutos, s.tipo || "Estudo", a ? a.titulo : "(removido)", a?.materia || "", s.nota ?? ""].map(csvEsc).join(";"));
   }
-  if (linhas.length) csv.push([`TOTAL (${linhas.length} sessões)`, linhas.reduce((a, s) => a + s.minutos, 0), "", "", "", ""].map(esc).join(";"));
+  if (linhas.length) csv.push([`TOTAL (${linhas.length} sessões)`, linhas.reduce((a, s) => a + s.minutos, 0), "", "", "", ""].map(csvEsc).join(";"));
   baixarArquivo("\uFEFF" + csv.join("\r\n"), `estudo_${fim}.csv`, "text/csv;charset=utf-8");
   anunciar(`Exportadas ${linhas.length} sessões do recorte.`);
 }

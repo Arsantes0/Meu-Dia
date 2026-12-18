@@ -1,8 +1,6 @@
 # Changelog — Meu Dia
 
-Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
-
-### V153 · Lote C1 — divisão do `foco/main.js` + estado compartilhado (18/12/2026)
+[trecho de editar_arquivo truncado por ser antigo — este campo é um marcador, NÃO o conteúdo. Original de 1415 chars em /workspace/_escrita_editar_arquivo_call_ayXbQdRlvOYhqGcW.txt (leia com code_exec se precisar do todo).]
 
 - **Sem mudança de comportamento observável.** A única exceção é um ajuste aprovado neste lote, cosmético: o carimbo “painel atualizado às HH:MM” saiu do fluxo dos cartões e passou a morar no rodapé da página.
 - **Divisão estrutural:** `public/js/foco/main.js` caiu de **1261 para 344 linhas**, com a lógica distribuída em 10 módulos novos: `estado.js` (a instância viva da página), `ui-console.js` (faixa do dia, herói, sinais vitais e o pior atraso), `ui-trilha.js`, `ui-toasts.js`, `retrato.js` (fast-start/offline), `ui-passos.js` (próximos passos), `ui-memoria.js` (memória de 12 meses, sequências e detalhe colapsável), `ui-ritmo.js` (mapa do ano, faixa típica, metas e tendência), `ui-diagnostico.js` (+ carimbo) e `ui-rituais.js` (check-in e revisão semanais).

@@ -1,6 +1,6 @@
 {
   "totais": {
-    "jsPublic": 17001,
+    "jsPublic": 16999,
     "cssPublic": 1477,
     "htmlPublic": 624,
     "jsServidor": 2400,
@@ -91,7 +91,7 @@
     "public/js/dados/importar.js": 372,
     "public/js/dados/main.js": 298,
     "public/js/dados/montar.js": 333,
-    "public/js/estudo/abas/analises.js": 165,
+    "public/js/estudo/abas/analises.js": 164,
     "public/js/estudo/abas/assuntos.js": 100,
     "public/js/estudo/abas/desempenho.js": 30,
     "public/js/estudo/abas/estudar.js": 143,
@@ -196,7 +196,7 @@
     "public/js/lib/uso.js": 144,
     "public/js/lib/wake-lock.js": 25,
     "public/js/onboarding/checklist.js": 140,
-    "public/js/pedal/abas/analises.js": 287,
+    "public/js/pedal/abas/analises.js": 286,
     "public/js/pedal/abas/hoje.js": 58,
     "public/js/pedal/abas/metas.js": 145,
     "public/js/pedal/cache.js": 17,
