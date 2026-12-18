@@ -61,16 +61,16 @@
       "public/js/estudo/cronometro.js"
     ],
     "local:foco_det_*": [
-      "public/js/foco/main.js"
+      "public/js/foco/ui-memoria.js"
     ],
     "local:foco_mapa_aberto_v2": [
-      "public/js/foco/main.js"
+      "public/js/foco/ui-ritmo.js"
     ],
     "local:foco_retrato_v1": [
-      "public/js/foco/main.js"
+      "public/js/foco/retrato.js"
     ],
     "local:foco_ult_atualizacao": [
-      "public/js/foco/main.js"
+      "public/js/foco/ui-diagnostico.js"
     ],
     "local:guia_visto": [
       "public/js/guia/main.js"

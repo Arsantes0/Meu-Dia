@@ -2,6 +2,17 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V153 · Lote C1 — divisão do `foco/main.js` + estado compartilhado (18/12/2026)
+
+- **Sem mudança de comportamento observável.** A única exceção é um ajuste aprovado neste lote, cosmético: o carimbo “painel atualizado às HH:MM” saiu do fluxo dos cartões e passou a morar no rodapé da página.
+- **Divisão estrutural:** `public/js/foco/main.js` caiu de **1261 para 344 linhas**, com a lógica distribuída em 10 módulos novos: `estado.js` (a instância viva da página), `ui-console.js` (faixa do dia, herói, sinais vitais e o pior atraso), `ui-trilha.js`, `ui-toasts.js`, `retrato.js` (fast-start/offline), `ui-passos.js` (próximos passos), `ui-memoria.js` (memória de 12 meses, sequências e detalhe colapsável), `ui-ritmo.js` (mapa do ano, faixa típica, metas e tendência), `ui-diagnostico.js` (+ carimbo) e `ui-rituais.js` (check-in e revisão semanais).
+- **Estado compartilhado explícito:** `S` e `D` passam a viver em `public/js/foco/estado.js` e são importados como a MESMA instância pelas partes que precisam ler/escrever (antes ficavam soltos dentro do main e atravessavam o arquivo inteiro).
+- **Injeção explícita:** os laços que precisam redesenhar a página viraram canais configuráveis (`initRituais`, `configurarRitmo`, `configurarRetrato`) — nada de referência cruzada escondida entre módulo e orquestrador.
+- **“Sequências”:** mantida como painel colapsável recolhido por padrão (decisão registrada; era o único corte candidato deste lote).
+- **Registros atualizados:** fixtures recomputados — as mesmas **77 chaves** de localStorage (nenhuma entrada nova ou removida; apenas 4 chaves tiveram o arquivo-fonte atualizado pela realocação); Service Worker **v178** com assets regenerados.
+- **Validações:** sintaxe ok nos 11 arquivos tocados; contratos de export/import conferidos símbolo a símbolo; suíte permanece **35 passa / 2 falha** — as duas únicas falhas continuam sendo limitações pré-existentes do Node 18 deste ambiente (`ordem-core` usa `describe/it`; `v123` usa o global `crypto`).
+- Arquivos alterados: `public/js/foco/main.js`, `public/js/foco/estado.js`, `public/js/foco/ui-console.js`, `public/js/foco/ui-trilha.js`, `public/js/foco/ui-toasts.js`, `public/js/foco/retrato.js`, `public/js/foco/ui-passos.js`, `public/js/foco/ui-memoria.js`, `public/js/foco/ui-ritmo.js`, `public/js/foco/ui-diagnostico.js`, `public/js/foco/ui-rituais.js`, `public/sw.js`, `test/fixtures/chaves-localstorage.json`, `test/fixtures/linha-de-base.json`, `CHANGELOG.md`.
+
 ### V152 · Lote B — motor único de metas + shell comum (18/12/2026)
 
 - **B1 · Motor de metas:** novo `public/js/lib/meta-core.js` concentra o cálculo de “quanto falta” e do “ritmo por dia” de um período — a regra canônica da sugestão corrigida na V149 (faltando ÷ dias restantes contando hoje, sempre arredondado para cima). Tempo (`periodo.js`) e Leitura (`plano.js`) passaram a consultar o núcleo: os dois lados eram o MESMO algoritmo reimplementado (~60 linhas duplicadas). Nenhum resultado mudou; novos testes em `test/meta-core.test.mjs` cobrem a regressão exata do bug, período encerrado/futuro, fevereiro bissexto e guarda contra meta zerada.
