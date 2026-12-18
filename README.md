@@ -231,17 +231,18 @@ A primeira sessão de um assunto agenda a primeira revisão para o dia seguinte.
 Sem dependências nem build: tudo roda direto no Node.
 
 - **Testes** das regras puras de ordenação (mistura na trilha, delta enviado ao Notion e comparadores) e da exportação para IA (tabelas, somas, períodos, avisos):
-  `node --test` (na raiz do projeto; ele acha a pasta `test/` sozinho. `node --test test/` não funciona no Node 22) — requer Node 22+ (em versões anteriores: `node --experimental-require-module test/*.test.mjs`)
+  `node --test` (na raiz do projeto; ele acha a pasta `test/` sozinho) — funciona do Node 18 ao atual, sem flags
 - **Consistência das colunas** do Notion × `src/colunas.js`: compara as bases reais de produção e de preview, acusa coluna faltante ou de tipo errado (usa a API do Notion com o mesmo token do Worker):
   `NOTION_TOKEN=<token> node scripts/checar-colunas.mjs`
 
-## Novidades mais recentes (v106 · 12/12/2026)
+## Novidades mais recentes (v156 · 18/12/2026)
 
-- **Compartilhar à prova de recusa**: se o navegador negar, o arquivo chega até você por cópia/download automáticos.
-- **Meta de estudo (−15/+15) corrigida**, **Modo Pomodoro** com visual novo e **JSON completo** com acesso direto.
-- Documentação dividida: o histórico detalhado agora vive no `CHANGELOG.md`.
+- **Suíte 100% verde e compatível** — testes rodando do Node 18 ao atual (caiu a antiga exigência de Node 22).
+- **Consolidações:** um só planejamento de conclusão (Casa × Tarefas) e um só núcleo de cronômetro (Tempo × Estudo).
+- **CSV padronizado** nas exportações e **Foco modularizado** (`main.js`: 1261 → 344 linhas).
+- Documentação dividida: o histórico detalhado vive no `CHANGELOG.md`.
 
-### Comandos úteis (Node 22+)
+### Comandos úteis
 
 ```bash
 npm test              # testes das regras puras (repetição, ordenação, semanas…)
@@ -251,7 +252,7 @@ npm run sw:check      # confere se a lista do SW está atualizada (usado no CI)
 npm run build         # (opcional) gera dist/ com bundle por página via esbuild
 ```
 
-> Observação: `test/ordem-core.test.mjs` usa `describe`/`it` do `node:test` (Node 22+). Em Node 18 acusa ausência desses exports — é limitação do ambiente, não do projeto.
+> Os testes usam o runner embutido do Node (`node:test`) e funcionam do Node 18 em diante, sem dependências.
 
 **Layout:** no celular/tablete há uma coluna; no computador (≥ 900 px) a página ocupa toda a largura e os cartões fluem em colunas contínuas.
 

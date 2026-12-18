@@ -8,6 +8,7 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 - **Falha nº 2 (v123):** WebCrypto só virou global no Node 19; no Node 18 o teste morria em `crypto is not defined` antes de tocar o worker. Polyfill mínimo **dentro do próprio teste** (`webcrypto` de `node:crypto` quando ausente). Produção intocada — no runtime dos Workers o `crypto` já é global.
 - **Resultado:** suíte completa **39 passa / 0 falha** — primeiro verde total desta montagem. Só arquivos de teste + este registro mudaram; nada de código de aplicação, logo sem novo Service Worker nesta etapa.
 - **Varredura final de duplicação — encerrada sem novas extrações, com justificativa:** `painelPeriodo` (Leitura × Pedal) divergem de propósito (a Leitura calcula o plano interno; o Pedal recebe valores prontos); gráficos/cartões restantes já usam libs compartilhadas ou têm montagem própria barata. Extrair mais seria risco sem retorno.
+- **Documentação:** README alinhado ao estado atual — novidades até v156 e remoção da nota desatualizada sobre `describe`/`it` (Node 22).
 
 ### V155 · Lote E — consolidação: conclusão compartilhada (Casa/Tarefas) + núcleo dos cronômetros (Tempo/Estudo) (18/12/2026)
 
