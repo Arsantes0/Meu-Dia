@@ -9,6 +9,7 @@ import { dias, fmt, somaDias } from "../../lib/datas.js";
 import { $, h } from "../../lib/dom.js";
 import { mostrarErro } from "../../lib/erro.js";
 import { n1, plural } from "../../lib/formato.js";
+import { FOLGA_MAX } from "../../lib/trava-meta.js";
 
 function barra(pct, cor) {
   return h("div", { class: "bar" }, h("i", { style: `width:${Math.min(100, Math.max(0, pct))}%;background:${cor}` }));
@@ -90,11 +91,22 @@ export function telaMetas() {
   const sgMes = Math.max(1, Math.round(media4 * 30 * 0.9));
   const sgAno = Math.max(10, Math.round(media4 * 365 * 0.9));
 
+  // V157 · trava idêntica à da Leitura (lib/trava-meta.js): cumprindo no limite (entre 100% e
+  // FOLGA_MAX% do ritmo ideal até aqui) não sugerir ajuste novo — só recomendar manter.
+  const espMes = metaMes > 0 ? metaMes * Math.min(1, dnoM.getUTCDate() / diasTotMes) : 0;
+  const pctMes = espMes > 0 ? Math.round((mAct / espMes) * 100) : null;
+  const espAno = metaAno > 0 ? metaAno * Math.min(1, (dias(iniAno, hoje) + 1) / (ehBissexto ? 366 : 365)) : 0;
+  const pctAno = espAno > 0 ? Math.round((aAct / espAno) * 100) : null;
+  const trM = pctMes != null && pctMes >= 100 && pctMes <= FOLGA_MAX;
+  const trA = pctAno != null && pctAno >= 100 && pctAno <= FOLGA_MAX;
+
   const usarSug = () => {
     const im = $("f-pedal-mes"), ia = $("f-pedal-ano");
-    if (im) im.value = String(sgMes);
-    if (ia) ia.value = String(sgAno);
-    anunciar(`Sugestões aplicadas: ~${sgMes} km/mês e ~${sgAno} km/ano (ritmo das últimas 4 semanas fechadas com folga de 10%).`);
+    const feitos = [];
+    if (!trM && im) { im.value = String(sgMes); feitos.push(`${sgMes} km/mês`); }
+    if (!trA && ia) { ia.value = String(sgAno); feitos.push(`${sgAno} km/ano`); }
+    if (!feitos.length) return anunciar("As duas metas estão sendo cumpridas no limite — nada novo para sugerir por enquanto.");
+    anunciar(`Sugestões aplicadas: ${feitos.join(" e ")} (ritmo das últimas 4 semanas fechadas com folga de 10%).`);
   };
 
   const salvar = async () => {
@@ -126,9 +138,16 @@ export function telaMetas() {
         h("div", {}, campoNum("Meta do ano (km)", "f-pedal-ano", metaAno, 60000)),
       ),
       h("div", { class: "acoes u-mt8" },
-        h("button", { class: "btn sec peq", type: "button", onclick: usarSug }, "Usar sugestões"),
+        (trM && trA) ? null : h("button", { class: "btn sec peq", type: "button", onclick: usarSug }, "Usar sugestões"),
         h("button", { class: "btn", type: "button", onclick: salvar }, "Salvar metas")),
-      h("p", { class: "mut u-mt8" }, `Sugestão agora: ~${n1(sgMes)} km/mês e ~${n1(sgAno)} km/ano — calculada pelas últimas 4 semanas fechadas com folga de 10%.`),
+      h("p", { class: "mut u-mt8" },
+        (trM || trA)
+          ? ((trM && trA)
+              ? `Você está cumprindo no limite (mês: ${pctMes}% · ano: ${pctAno}% do ritmo ideal). Manter os alvos atuais é uma boa escolha — novas sugestões aparecem quando sobrar folga (acima de ${FOLGA_MAX}%).`
+              : (trM
+                  ? `Manter ${km1(metaMes)} km/mês (mês em ${pctMes}% do ritmo ideal, sem folga); a sugestão nova volta quando sobrar folga (acima de ${FOLGA_MAX}%). O alvo anual segue com sugestão ativa.`
+                  : `Manter ${km1(metaAno)} km/ano (ano em ${pctAno}% do ritmo ideal, sem folga); a sugestão nova volta quando sobrar folga (acima de ${FOLGA_MAX}%). O alvo mensal segue com sugestão ativa.`))
+          : `Sugestão agora: ~${n1(sgMes)} km/mês e ~${n1(sgAno)} km/ano — calculada pelas últimas 4 semanas fechadas com folga de 10%.`),
     ),
     semBloco,
     painelPeriodo("Meta do mês", `${fmt(iniMes)} até ${fmt(hoje)} · dia ${dnoM.getUTCDate()} do mês`, mAct, metaMes, projMes,

@@ -2,6 +2,12 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V157 · Lote H — sugestões de meta do Pedal seguem a mesma trava da Leitura (18/12/2026)
+
+- **Trava “≤110%” chega à aba Metas do Pedal.** Até agora, “Usar sugestões” e a linha “Sugestão agora” preenchiam alvos de mês/ano calculados pelas últimas 4 semanas fechadas (+10%), mesmo quando a meta já estava sendo cumprida sem folga. Passam a respeitar exatamente o modelo da Leitura (lib/trava-meta.js, régua única `FOLGA_MAX` exportada): quem está entre 100% e 110% do ritmo ideal vê apenas “manter os alvos atuais”; o botão some quando **ambos** os alvos estão nesse intervalo, e um lado continua sugerindo normalmente enquanto o outro estiver travado. Ritmo abaixo de 100% ou acima de 110% mantém as sugestões como antes.
+- Mesmo comportamento já vigente em: Leitura (abas/Metas), Tempo (aba Ajustes) e Pedal (aba Análises, alvo semanal exclusivo) — todos usam a mesma biblioteca desde a Fase 4; faltava esta superfície.
+- Sem mudanças em chaves de armazenamento nem endpoints. Service Worker v181 (pré-carga renova os arquivos das páginas).
+
 ### V156 · Fechamento — suíte 100% verde (dois defeitos reais de teste corrigidos) (18/12/2026)
 
 - **Falha nº 1 (ordem-core):** o arquivo importava `describe`/`it` nominais do `node:test` — exportações que só existem desde o Node 20. Como o projeto precisa rodar onde o runner estiver (Node 18+), passou a usar `import { test as it }` + um agrupador local de uma linha para o `describe`. Nenhuma regra de ordenação foi tocada (`tarefas/ordem-core.js` intocado).
