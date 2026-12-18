@@ -7,6 +7,7 @@
     "check:js": "node --experimental-vm-modules scripts/checar-sintaxe.mjs",
     "sw:assets": "node scripts/gerar-sw-assets.mjs",
     "sw:check": "node scripts/gerar-sw-assets.mjs --check",
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "catalogar": "node scripts/catalogar.mjs"
   }
 }

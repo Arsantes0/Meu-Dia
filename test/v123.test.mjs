@@ -78,7 +78,7 @@ test("estudo → tempo: falha grava a sessão e devolve aviso", async () => {
 test("ajustes do tempo: a frequência semanal salva vem selecionada no formulário", async () => {
   const els = new Map();
   const el = (id) => els.get(id) || els.set(id, { id, value: "", setAttribute() {}, querySelectorAll: () => [] }).get(id);
-  globalThis.document = { getElementById: el, querySelector: () => null, addEventListener() {} };
+  globalThis.document = { getElementById: el, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} };
   const { montarAjustes } = await import("../public/js/tempo/ajustes.js");
   const { S } = await import("../public/js/tempo/estado.js");
   S.freq = { "Estudo": 3 };

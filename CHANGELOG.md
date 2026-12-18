@@ -2,6 +2,19 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V150 · Lote A1 — andaime de testes de invariantes (18/12/2026)
+
+- **Só adição, nenhum arquivo funcional alterado** (nada em `public/` nem em `src/`; Service Worker continua **v175**).
+- Novos testes de invariantes:
+  - `invariantes-menu`: o menu de aplicativos é idêntico nos 8 HTMLs (links, ordem, textos); `aria-current` só na própria página; todo link aponta para uma página existente.
+  - `invariantes-sw`: bloco `ASSETS` ≡ arquivos reais de `public/` (nos dois sentidos); tudo que as páginas pedem está no cache.
+  - `invariantes-endpoints`: todo `/api/...` chamado pelo front tem rota no servidor.
+  - `invariantes-chaves`: registro central das chaves de localStorage/sessionStorage (77 chaves, congeladas em `test/fixtures/chaves-localstorage.json`); chave sumida, renomeada ou nova falha o teste.
+- Novo `npm run catalogar` (`scripts/catalogar.mjs`): regrava o registro de chaves e a linha de base (`test/fixtures/linha-de-base.json`: linhas por arquivo, endpoints, rotas, menu).
+- Varredura compartilhada em `test/_util/varredura.mjs` (somente leitura).
+- Correção de teste (não do app): o stub de `document` de `test/v123.test.mjs` não tinha `querySelectorAll`, então o teste "ajustes do tempo: a frequência semanal…" falhava desde antes; o código de `ajustes.js` não mudou.
+- **Desvio conhecido, registrado como TODO** (não quebra a suíte): `pagina()` do `sw.js` só reconhece 6 rotas; offline, `/foco` (start_url do manifest) e `/pedal` caem na página `/tarefas`. Fica para o B2 (shell comum).
+
 ### V149 · Aplicação das sugestões do "Meu dia" (18/12/2026)
 
 - **Sugestão 1 · Tempo (metas de mês e ano):** o "precisa de X por dia" estava errado (ex.: faltavam 15 min em 14 dias e mostrava 7 min/dia). A conta somava o que já tinha sido feito hoje ao que faltava. Agora é simplesmente o que falta dividido pelos dias restantes (contando hoje), arredondado para cima: 15 min em 14 dias = 2 min por dia.

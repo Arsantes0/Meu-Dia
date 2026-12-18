@@ -1,0 +1,289 @@
+{
+  "aviso": "Registro congelado. Renomear/remover chave quebra dados já salvos nos aparelhos. Chave nova: rode `npm run catalogar` e revise o diff.",
+  "chaves": {
+    "local:alarme_feito_": [
+      "public/js/lembretes/alarme.js"
+    ],
+    "local:casa_desfazer": [
+      "public/js/casa/main.js"
+    ],
+    "local:casa_filtro_comodo": [
+      "public/js/casa/main.js"
+    ],
+    "local:casa_filtro_sit": [
+      "public/js/casa/main.js"
+    ],
+    "local:casa_ordem_todas": [
+      "public/js/casa/main.js"
+    ],
+    "local:dados_areas": [
+      "public/js/dados/main.js"
+    ],
+    "local:dados_periodo": [
+      "public/js/dados/main.js"
+    ],
+    "local:estudo_area": [
+      "public/js/estudo/abas/analises.js",
+      "public/js/estudo/abas/estudar.js",
+      "public/js/estudo/main.js"
+    ],
+    "local:estudo_celeb_dia": [
+      "public/js/estudo/acoes.js"
+    ],
+    "local:estudo_cron": [
+      "public/js/estudo/cronometro.js"
+    ],
+    "local:estudo_espelho": [
+      "public/js/estudo/abas/metas.js",
+      "public/js/estudo/acoes.js"
+    ],
+    "local:estudo_filtro_status": [
+      "public/js/estudo/abas/assuntos.js",
+      "public/js/estudo/main.js"
+    ],
+    "local:estudo_janela_analises": [
+      "public/js/estudo/abas/analises.js",
+      "public/js/estudo/main.js"
+    ],
+    "local:estudo_meta": [
+      "public/js/dados/main.js",
+      "public/js/estudo/acoes.js",
+      "public/js/estudo/main.js"
+    ],
+    "local:estudo_simulado": [
+      "public/js/estudo/cronometro.js"
+    ],
+    "local:estudo_tipo": [
+      "public/js/estudo/cronometro.js",
+      "public/js/estudo/main.js"
+    ],
+    "local:estudo_ultalvo": [
+      "public/js/estudo/cronometro.js"
+    ],
+    "local:foco_det_*": [
+      "public/js/foco/main.js"
+    ],
+    "local:foco_mapa_aberto_v2": [
+      "public/js/foco/main.js"
+    ],
+    "local:foco_retrato_v1": [
+      "public/js/foco/main.js"
+    ],
+    "local:foco_ult_atualizacao": [
+      "public/js/foco/main.js"
+    ],
+    "local:guia_visto": [
+      "public/js/guia/main.js"
+    ],
+    "local:impulso_dias": [
+      "public/js/lib/impulso.js"
+    ],
+    "local:impulso_log": [
+      "public/js/lib/impulso.js"
+    ],
+    "local:impulso_meta_desde": [
+      "public/js/lib/impulso.js"
+    ],
+    "local:impulso_recorde": [
+      "public/js/lib/impulso.js"
+    ],
+    "local:leitura_apagada": [
+      "public/js/leitura/registros.js"
+    ],
+    "local:leitura_cache": [
+      "public/js/tempo/estado.js",
+      "public/js/tempo/sessao.js",
+      "public/js/tempo/sync.js"
+    ],
+    "local:leitura_filtro_status": [
+      "public/js/leitura/abas/livros.js",
+      "public/js/leitura/main.js"
+    ],
+    "local:leitura_janela": [
+      "public/js/leitura/abas/analises.js",
+      "public/js/leitura/main.js"
+    ],
+    "local:leitura_pag_cache": [
+      "public/js/tempo/api.js",
+      "public/js/tempo/sessao.js"
+    ],
+    "local:lembretes_cfg": [
+      "public/js/lembretes/cfg.js"
+    ],
+    "local:lembretes_feitos": [
+      "public/js/lembretes/cfg.js"
+    ],
+    "local:pedal_celeb_": [
+      "public/js/pedal/semana-progresso.js"
+    ],
+    "local:pedal_janela_analises": [
+      "public/js/pedal/abas/analises.js",
+      "public/js/pedal/main.js"
+    ],
+    "local:pedal_meta": [
+      "public/js/pedal/abas/analises.js",
+      "public/js/pedal/estado.js"
+    ],
+    "local:pref_calmo": [
+      "public/js/estudo/acoes.js"
+    ],
+    "local:pref_contraste": [
+      "public/comum.js"
+    ],
+    "local:pref_tema": [
+      "public/comum.js"
+    ],
+    "local:resumo_sem_ativo": [
+      "public/js/lib/resumo-semanal.js"
+    ],
+    "local:resumo_sem_snapshot": [
+      "public/js/lib/resumo-semanal.js"
+    ],
+    "local:tarefas_cache": [
+      "public/js/tempo/api.js",
+      "public/js/tempo/sessao.js"
+    ],
+    "local:tarefas_desfazer": [
+      "public/js/tarefas/estado.js"
+    ],
+    "local:tarefas_escopo_an": [
+      "public/js/tarefas/main.js"
+    ],
+    "local:tarefas_ordem_manual": [
+      "public/js/tarefas/ordem.js"
+    ],
+    "local:tarefas_ordem_modo": [
+      "public/js/tarefas/abas/hoje.js",
+      "public/js/tarefas/estado.js",
+      "public/js/tarefas/ordem.js"
+    ],
+    "local:tarefas_rotina_ordem": [
+      "public/js/tarefas/ordem.js"
+    ],
+    "local:tarefas_sit_filtro": [
+      "public/js/tarefas/main.js"
+    ],
+    "local:tarefas_tipo_filtro": [
+      "public/js/tarefas/main.js"
+    ],
+    "local:tempo_aba": [
+      "public/js/tempo/estado.js",
+      "public/js/tempo/main.js",
+      "public/js/tempo/navegacao.js"
+    ],
+    "local:tempo_apagado": [
+      "public/js/tempo/formulario.js"
+    ],
+    "local:tempo_cache": [
+      "public/js/tempo/estado.js",
+      "public/js/tempo/sessao.js",
+      "public/js/tempo/sync.js"
+    ],
+    "local:tempo_cron": [
+      "public/comum.js",
+      "public/js/tempo/cronometro.js",
+      "public/js/tempo/estado.js"
+    ],
+    "local:tempo_dias": [
+      "public/js/tempo/ajustes.js",
+      "public/js/tempo/estado.js"
+    ],
+    "local:tempo_filtro_cat": [
+      "public/js/tempo/abas/hoje.js"
+    ],
+    "local:tempo_freq": [
+      "public/js/tempo/ajustes.js",
+      "public/js/tempo/estado.js"
+    ],
+    "local:tempo_hist_modo": [
+      "public/js/tempo/abas/historico.js"
+    ],
+    "local:tempo_logado": [
+      "public/comum.js",
+      "public/js/lembretes/alarme.js",
+      "public/js/lembretes/main.js",
+      "public/js/lib/cache-local.js",
+      "public/js/lib/login.js",
+      "public/js/lib/uso-sync.js",
+      "public/js/tempo/api.js",
+      "public/js/tempo/main.js",
+      "public/js/tempo/sessao.js"
+    ],
+    "local:tempo_metapag": [
+      "public/js/tempo/ajustes.js",
+      "public/js/tempo/estado.js"
+    ],
+    "local:tempo_metas": [
+      "public/js/tempo/ajustes.js",
+      "public/js/tempo/estado.js"
+    ],
+    "local:tempo_notas": [
+      "public/js/tempo/main.js"
+    ],
+    "local:tempo_periodo": [
+      "public/js/tempo/ajustes.js",
+      "public/js/tempo/estado.js"
+    ],
+    "local:tempo_plano": [
+      "public/js/tempo/ajustes.js"
+    ],
+    "local:tempo_pomo": [
+      "public/js/tempo/cronometro.js",
+      "public/js/tempo/estado.js"
+    ],
+    "local:tempo_pomo_cfg": [
+      "public/js/tempo/cronometro.js"
+    ],
+    "local:tempo_semanas": [
+      "public/js/tempo/ajustes.js",
+      "public/js/tempo/estado.js"
+    ],
+    "local:tempo_senha": [
+      "public/js/tempo/main.js"
+    ],
+    "local:tempo_status_pend": [
+      "public/js/leitura/cache.js",
+      "public/js/leitura/sessao.js",
+      "public/js/tempo/sessao.js"
+    ],
+    "local:tempo_tol": [
+      "public/js/tempo/ajustes.js",
+      "public/js/tempo/estado.js"
+    ],
+    "local:tempo_ult_gravacao": [
+      "public/js/tempo/sync.js"
+    ],
+    "local:tempo_ultalvo": [
+      "public/js/tempo/cronometro.js"
+    ],
+    "local:tempo_ultcat": [
+      "public/js/tempo/cronometro.js",
+      "public/js/tempo/formulario.js",
+      "public/js/tempo/sessao.js"
+    ],
+    "local:uso_dias": [
+      "public/js/lib/uso.js"
+    ],
+    "sessao:av_livro": [
+      "public/js/tempo/formulario.js",
+      "public/js/tempo/registros.js"
+    ],
+    "sessao:casa_busca": [
+      "public/js/casa/main.js"
+    ],
+    "sessao:leitura_celeb_": [
+      "public/js/leitura/registrar.js"
+    ],
+    "sessao:tarefas_busca": [
+      "public/js/tarefas/main.js"
+    ]
+  },
+  "dinamicas": [
+    "public/comum.js :: k",
+    "public/js/guia/main.js :: k",
+    "public/js/lembretes/alarme.js :: k",
+    "public/js/lib/api.js :: chaveUltimaGravacao",
+    "public/js/lib/cache-local.js :: o.chave",
+    "public/js/onboarding/checklist.js :: k"
+  ]
+}
