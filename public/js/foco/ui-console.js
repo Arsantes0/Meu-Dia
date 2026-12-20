@@ -1,30 +1,8 @@
 // ui-console.js — extraído de foco/main.js (Lote C1 · divisão da interface).
-import { faixaDoDia, saudacaoParaHora, horaSP, JANELA_INI, JANELA_FIM } from "./faixa.js";
-import { horasDoDia, lerLog } from "../lib/uso.js";
 import { $, h } from "../lib/dom.js";
 import { hojeBR, dias, fmt } from "../lib/datas.js";
 import { hm, km1 } from "../lib/formato.js";
 import { kpiLinha } from "../lib/graficos-mini.js";
-
-function faixaBloco() {
-  const hoje = hojeBR();
-  const horas = horasDoDia({ log: lerLog(), hoje });             // buckets locais de lib/uso.js
-  const f = faixaDoDia({ horas, agora: horaSP(Date.now()) });
-  const segs = [];
-  for (let hh = JANELA_INI; hh < JANELA_FIM; hh++) {
-    const ativa = f.ativaSet.has(hh);
-    const futura = !ativa && hh > f.agora;
-    segs.push(h("div", { class: "fd-seg" + (ativa ? " fd-on" : "") + (futura ? " fd-fut" : "") }, String(hh).padStart(2, "0") + "h"));
-  }
-  const dataLinda = new Date(hoje + "T12:00:00Z").toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" });
-  return h("section", { class: "faixa-dia", "aria-label": "Faixa do Dia" },
-    h("div", { class: "fd-topo" },
-      h("b", { class: "fd-saudacao" }, saudacaoParaHora(f.agora) + ","),
-      h("span", { class: "fd-data mut" }, dataLinda),
-      h("b", { class: "fd-pct" }, f.pct + "%")),
-    h("div", { class: "fd-linha", role: "img", "aria-label": `${f.ativas} das ${f.total} horas do dia com registro (${f.pct}%).` }, ...segs),
-    h("p", { class: "fd-legenda mut" }, f.texto));
-}
 
 function metricaItem(classeArea, rotulo, valor, unidade, sub, pct, trend) {
   return kpiLinha({ classeArea, rotulo, valor, unidade, sub, pct, trend });
@@ -115,4 +93,4 @@ function piorAtrasoCard(p) {
 }
 
 
-export { faixaBloco, heroCard, pulsoBloco, piorAtrasoCard };
+export { heroCard, pulsoBloco, piorAtrasoCard };

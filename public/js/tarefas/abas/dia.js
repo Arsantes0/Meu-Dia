@@ -1,11 +1,11 @@
 // Aba Meu dia: o que é prioridade hoje, busca/criação, ordenação e gráfico em dia × pendentes.
 import { grupoRecolhido, itemHoje } from "./hoje.js";
-import { marcarDia } from "../acoes.js";
+import { excluirLote, marcarDia, tirarDoDiaLote } from "../acoes.js";
 import { atrasada, ehManut, ehRotina, feitaHoje, noMeuDia, rotuloRepete, temColuna } from "../dados.js";
 import { D, S, anunciar, fecharEdicao, renderizar } from "../estado.js";
 import { alcaArrastar, barraOrdem, botoesMover, comparador, ordemSalva, sincronizaRotina } from "../ordem.js";
 import { fmt } from "../../lib/datas.js";
-import { $, h } from "../../lib/dom.js";
+import { $, confirmar, h } from "../../lib/dom.js";
 import { plural } from "../../lib/formato.js";
 import { passaBusca } from "../../lib/busca-tarefa.js";
 import { painelImpulso } from "./impulso.js";
@@ -78,9 +78,28 @@ function botaoVencemHoje() {
       adicionandoHoje ? "Adicionando…" : `＋ Adicionar as que vencem hoje (${n})`));
 }
 
+// Seleção em lote: marcar várias tarefas do dia e tirá-las do Meu dia ou excluí-las de uma vez.
+const sairSelecao = () => { S.selMode = false; S.sel = new Set(); };
+function barraLote(doDia) {
+  if (!S.selMode) {
+    if (doDia.length < 2) return null;
+    return h("div", { class: "acoes u-mt8" }, h("button", { type: "button", class: "btn sec peq", onclick: () => { S.selMode = true; S.sel = new Set(); fecharEdicao(); renderizar(); } }, "☑ Selecionar várias"));
+  }
+  const ids = [...S.sel], n = ids.length, todas = doDia.filter((t) => !t.pend).map((t) => t.id), tudo = n > 0 && n === todas.length;
+  const sufixo = n ? " (" + n + ")" : "";
+  return h("div", { class: "barra-lote", role: "group", "aria-label": "Ações para as tarefas selecionadas" },
+    h("span", { class: "meta" }, n === 0 ? "Marque as tarefas que quer remover." : n === 1 ? "1 selecionada" : n + " selecionadas"),
+    h("button", { type: "button", class: "btn sec peq", onclick: () => { S.sel = tudo ? new Set() : new Set(todas); renderizar(); } }, tudo ? "Limpar seleção" : "Selecionar todas"),
+    h("button", { type: "button", class: "btn sec peq", disabled: n ? false : "", onclick: async () => { sairSelecao(); await tirarDoDiaLote(ids); } }, "Tirar do Meu dia" + sufixo),
+    h("button", { type: "button", class: "btn perigo peq", disabled: n ? false : "", title: "Exclui a tarefa de vez (fica na lixeira do Notion)",
+      onclick: (e) => confirmar(e.currentTarget, async () => { sairSelecao(); await excluirLote(ids); }, "Confirmar exclusão" + sufixo + "?") }, "Excluir" + sufixo),
+    h("button", { type: "button", class: "btn sec peq", onclick: () => { sairSelecao(); renderizar(); } }, "Cancelar"));
+}
+
 export function telaDia() {
   const baseTarefas = () => (S.busca ? D.tarefas.filter((t) => passaBusca(t, S.busca)) : D.tarefas);
   const doDia = baseTarefas().filter(noMeuDia);
+  if (S.selMode) { const vivos = new Set(D.tarefas.map((t) => t.id)); S.sel = new Set([...S.sel].filter((id) => vivos.has(id))); } // some o que já foi removido
   if (!S.modoEscolhido) S.modoOrdem = "rotina"; // aparelho novo: o padrão é sempre "Minha rotina"
   if (S.modoOrdem === "rotina") sincronizaRotina(doDia.map((t) => t.id));
   const feita = (t) => feitaHoje(t) || t.status === "Feito";
@@ -91,6 +110,11 @@ export function telaDia() {
   $("resumo").textContent = (doDia.length ? n + " de " + doDia.length + " do meu dia concluídas" : "Seu dia está em branco") + (abertaPrimeira && S.modoOrdem === "rotina" ? " · próxima: " + abertaPrimeira.nome : "");
   const elDe = (t) => {
     const el = itemHoje(t);
+    if (S.selMode) {   // modo seleção: caixa de marcar no lugar de alça, ▲▼ e ✕
+      el.prepend(h("input", { type: "checkbox", class: "sel-lote", "aria-label": "Selecionar: " + t.nome, checked: S.sel.has(t.id) ? "" : false, disabled: t.pend ? "" : false,
+        onchange: (e) => { if (e.target.checked) S.sel.add(t.id); else S.sel.delete(t.id); renderizar(); } }));
+      return el;
+    }
     const aberta = S.editId !== t.id && !feita(t) && S.ultimaIds.length > 1;
     if (aberta) { el.dataset.arr = t.id; if (!t.pend) el.prepend(alcaArrastar(t)); }
     if (S.editId !== t.id && S.modoOrdem === "manual" && !feita(t)) el.append(botoesMover(t));
@@ -101,10 +125,10 @@ export function telaDia() {
   const concluidas = doDia.filter(feita);
   const grupoFeitas = grupoRecolhido("Concluídas do dia", concluidas.map(elDe), concluidas.some((t) => t.id === S.editId));
   const aviso = temColuna() ? null : h("div", { class: "erro" }, 'Para usar o Meu dia, crie na base de tarefas do Notion uma coluna chamada "Meu dia", do tipo Data. Depois toque em Atualizar.');
-  return [aviso, painelImpulso(), botaoVencemHoje(), barraOrdem(doDia.length), ...(itens.length ? itens : [h("p", { class: "vazio" }, doDia.length ? "Tudo concluído por hoje. 🎉" : "Toque em ＋ Meu dia nas tarefas para adicioná-las aqui.")]), ...grupoFeitas, grafico()].filter(Boolean);
+  return [aviso, painelImpulso(), botaoVencemHoje(), barraLote(doDia), barraOrdem(doDia.length), ...(itens.length ? itens : [h("p", { class: "vazio" }, doDia.length ? "Tudo concluído por hoje. 🎉" : "Toque em ＋ Meu dia nas tarefas para adicioná-las aqui.")]), ...grupoFeitas, grafico()].filter(Boolean);
 }
 tDia.onclick = () => { S.aba = "dia"; try { history.replaceState(null, "", "#dia"); } catch {} fecharEdicao(); renderizar(); };
 diaBusca.addEventListener("input", opcoesDia);
 diaVer.onclick = () => { S.listaAberta = !S.listaAberta; opcoesDia(); };
 // volta ao estado inicial quando a sessão termina
-export function reiniciaDia() { S.listaAberta = false; diaOpcoes.replaceChildren(); caixaDia.hidden = true; }
+export function reiniciaDia() { sairSelecao(); S.listaAberta = false; diaOpcoes.replaceChildren(); caixaDia.hidden = true; }

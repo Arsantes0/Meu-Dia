@@ -187,7 +187,7 @@ public/js/
 ```
 
 Cada página acrescenta o que é só dela: `estudo/revisao.js` (regra das revisões espaçadas, sem DOM), `leitura/plano.js`
-(plano de leitura), `tarefas/ordem.js` (ordem do Meu dia e trilha "Minha rotina"; colunas Número "Ordem do dia" e "Ordem da rotina" no Notion), `tempo/metas.js` (regras das metas e sequências),
+(plano de leitura), `tarefas/ordem.js` (ordem do Meu dia e trilha "Minha rotina"; colunas Número "Ordem do dia" e "Ordem da rotina" e Texto "Ordem da rotina (dias)" no Notion; regras por dia da semana em `lib/rotina-dias.js`), `tempo/metas.js` (regras das metas e sequências),
 `tempo/comparacao.js` (semana × semana, mês × mês) e `tempo/cronometro.js`; `pedal/dados.js` (totais, semanas e sequências do Pedal); `foco/analise.js` (motor de sinais e sugestões do Foco), `foco/pulso.js` (cálculos dos 4 sinais vitais do Pulso),
 `foco/faixa.js` (presença hora a hora da Faixa do Dia), `foco/trilha.js` (fila única da Trilha de Hoje) e `foco/acoes.js` (ações concluir/adiar/revisar na trilha);
 no Marco C vieram `foco/cadencia.js` (regra de folga das sequências), `foco/mapa.js` (mosaico anual de intensidade) e `foco/tipica.js` (faixas típicas por sinal); no Marco D, `foco/checkin.js` (check-in noturno), `foco/revisao.js` (revisão semanal pausável) e `foco/arquivo.js` (memória de 12 meses e exportação fiel à tela).
@@ -235,7 +235,13 @@ Sem dependências nem build: tudo roda direto no Node.
 - **Consistência das colunas** do Notion × `src/colunas.js`: compara as bases reais de produção e de preview, acusa coluna faltante ou de tipo errado (usa a API do Notion com o mesmo token do Worker):
   `NOTION_TOKEN=<token> node scripts/checar-colunas.mjs`
 
-## Novidades mais recentes (v156 · 18/12/2026)
+## Novidades mais recentes (v158 · 19/12/2026)
+
+- **Tarefas › Meu dia: “☑ Selecionar várias”** — marque várias tarefas e use **Tirar do Meu dia** ou **Excluir** (com confirmação) de uma vez.
+- **“Minha rotina” por dia da semana** — cada dia (segunda, terça…) guarda a sua própria sequência; dia ainda não ordenado herda a ordem geral. Para valer em todos os aparelhos, crie no Notion (base de tarefas) a coluna **Ordem da rotina (dias)**, do tipo **Texto**; sem ela, a ordem fica só neste aparelho.
+- **Foco:** removido o primeiro card (Faixa do Dia).
+
+Anteriores (v156 · 18/12/2026):
 
 - **Suíte 100% verde e compatível** — testes rodando do Node 18 ao atual (caiu a antiga exigência de Node 22).
 - **Consolidações:** um só planejamento de conclusão (Casa × Tarefas) e um só núcleo de cronômetro (Tempo × Estudo).

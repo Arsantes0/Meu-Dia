@@ -131,3 +131,8 @@ dialog.sug-luz .sug-luz-count{text-align:center;font-size:.85rem;color:var(--mut
 dialog.sug-luz button.sug-luz-x{position:absolute;top:6px;right:6px;min-height:0;min-width:40px;height:40px;padding:0;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:rgba(10,14,20,.55);color:#fff;font-size:1rem;line-height:1;cursor:pointer;z-index:2;display:flex;align-items:center;justify-content:center}
 dialog.sug-luz[open]{animation:sug-luz-in 160ms ease-out both}
 @keyframes sug-luz-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+
+/* Meu dia › Selecionar várias (tirar/excluir em lote) */
+.sel-lote{flex:none;width:22px;height:22px;margin:0 8px 0 0;align-self:center;accent-color:var(--primary);cursor:pointer}
+.barra-lote{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 12px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-card)}
+.barra-lote .meta{flex:1 1 100%;margin:0}

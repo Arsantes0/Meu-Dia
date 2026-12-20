@@ -6,6 +6,7 @@ import { D, S, renderizar } from "./estado.js";
 import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "./sync.js";
 import { criteriosPara, deltaOps, mesclarOrdem, montarComparador } from "./ordem-core.js";
 import { h } from "../lib/dom.js";
+import { diaDaSemana, idsDoDia, ordemEfetiva } from "../lib/rotina-dias.js";
 import { ls } from "../lib/ls.js";
 
 const salvaModo = () => { S.modoEscolhido = true; try { localStorage.setItem(LS_ORD, S.modoOrdem); } catch {} };
@@ -19,22 +20,30 @@ export const ordemSalva = () => {
   return o && o.hoje === D.hoje && Array.isArray(o.ids) ? o.ids : [];
 };
 
-// Trilha/rotina: sequência fixa que vale todos os dias.
-// Com a coluna "Ordem da rotina" (Número) no Notion ela é guardada lá e vale em todos os aparelhos;
-// sem a coluna, fica só neste aparelho (localStorage).
+// Trilha/rotina: sequência própria de cada dia da semana (segunda tem a sua, terça a dela…).
+// Um dia que ainda não foi reordenado herda a ordem geral (a trilha antiga, que valia para todos os dias).
+// Ordem geral: coluna "Ordem da rotina" (Número) no Notion; por dia da semana: coluna "Ordem da rotina (dias)" (Texto).
+// Sem a coluna, a ordem fica só neste aparelho (localStorage).
 const rotinaNoNotion = () => D.tarefas.some((t) => t.rotina !== undefined);
 const rotinaLocal = () => {
   const o = ls.get(LS_ROT, null);
   return Array.isArray(o?.ids) ? o.ids : [];
 };
-const rotinaSalva = () => rotinaNoNotion()
+const rotinaGeral = () => rotinaNoNotion()
   ? D.tarefas.filter((t) => t.rotina != null).sort((a, b) => a.rotina - b.rotina).map((t) => t.id)
   : rotinaLocal();
+const NOMES_DIA = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+export const nomeDiaRotina = () => NOMES_DIA[diaDaSemana(D.hoje)];
+const diasNoNotion = () => D.tarefas.some((t) => t.rotinaDias !== undefined);
+const diaLocal = () => { const a = ls.get(LS_ROT, null)?.dias?.[diaDaSemana(D.hoje)]; return Array.isArray(a) ? a : []; };
+const rotinaDoDia = () => (diasNoNotion() ? idsDoDia(D.tarefas, diaDaSemana(D.hoje)) : diaLocal());
+const rotinaSalva = () => ordemEfetiva(rotinaDoDia(), rotinaGeral());
 // Itens por requisição nos endpoints de ordem. O Worker grava 3 por vez no Notion; lotes pequenos terminam
 // bem antes do limite de espera do navegador (20 s) e dos limites de subrequisições do Worker.
 const OPS_MAX_ORD = 15, OPS_MAX_ROT = 15;
-async function sincRotina(ops) {                  // envia só a última trilha pedida, uma requisição por vez
-  S.rotinaFila = ops;
+async function sincRotina(ops) {                  // junta o que ainda não foi enviado (a última posição de cada item/dia ganha); uma requisição por vez
+  const m = new Map(); for (const x of [...(S.rotinaFila || []), ...ops]) m.set(x.id + "|" + (x.dia ?? "g"), x);
+  S.rotinaFila = [...m.values()];
   if (S.rotinaEnviando) return;
   S.rotinaEnviando = true; inicioGravacao();
   try { while (S.rotinaFila) { const x = S.rotinaFila; S.rotinaFila = null;
@@ -44,23 +53,32 @@ async function sincRotina(ops) {                  // envia só a última trilha 
 }
 function gravaRotina(ids, adiar = false) {
   ids = [...new Set(ids.filter((id) => !String(id).startsWith("tmp:")))];
-  if (!rotinaNoNotion()) { ls.set(LS_ROT, { ids }); return; }
+  if (!rotinaNoNotion()) { ls.set(LS_ROT, { ...(ls.get(LS_ROT, null) || {}), ids }); return; }
   const ops = deltaOps(D.tarefas, ids, "rotina");            // só o que mudou contra o snapshot local
   ids.forEach((id, i) => { const t = porId(id); if (t) t.rotina = i; }); // posição otimista: já vale para o próximo clique
   salvaCache();
   if (adiar) setTimeout(() => sincRotina(ops), 0); else sincRotina(ops); // adiar: chamado durante o desenho da tela
 }
+// Grava a ordem de hoje só para este dia da semana (as outras segundas, terças… ficam como estão).
+function gravaRotinaDia(visiveis) {
+  visiveis = [...new Set(visiveis.filter((id) => !String(id).startsWith("tmp:")))];
+  const dia = diaDaSemana(D.hoje), ids = mesclarOrdem(rotinaDoDia(), visiveis); // as visíveis ocupam os lugares que já tinham no dia; as demais ficam
+  if (!diasNoNotion()) { ls.set(LS_ROT, (() => { const o = ls.get(LS_ROT, null) || {}; return { ...o, dias: { ...(o.dias || {}), [dia]: ids } }; })()); return; }
+  const ops = deltaOps(D.tarefas.map((t) => ({ id: t.id, p: t.rotinaDias?.[dia] })), ids, "p").map((x) => ({ ...x, dia }));
+  ids.forEach((id, i) => { const t = porId(id); if (t) t.rotinaDias = { ...(t.rotinaDias || {}), [dia]: i }; }); // posição otimista
+  salvaCache(); sincRotina(ops);
+}
 // Reordena só as tarefas visíveis dentro da trilha: as que não estão no Meu dia de hoje mantêm o seu lugar.
 export function sincronizaRotina(idsVisiveis) {
-  let cur = rotinaSalva(), mudou = false;
+  let cur = rotinaGeral(), mudou = false;
   if (rotinaNoNotion() && !cur.length) {                    // primeira vez com a coluna: leva para o Notion a trilha que estava neste aparelho
     const existentes = new Set(D.tarefas.map((t) => t.id));
     cur = rotinaLocal().filter((id) => existentes.has(id)); mudou = cur.length > 0;
   }
   const novos = idsVisiveis.filter((id) => !cur.includes(id));
   if (novos.length) { cur = [...cur, ...novos]; mudou = true; }
-  if (mudou) gravaRotina(cur, true);
-  return cur;
+  if (mudou) gravaRotina(cur, true);           // a ordem geral (reserva dos dias ainda não reordenados) também recebe as tarefas novas
+  return ordemEfetiva(rotinaDoDia(), cur);
 }
 async function sincOrdem(ops) {                     // envia só a última ordem pedida, uma requisição por vez
   S.ordemFila = ops;
@@ -73,7 +91,7 @@ async function sincOrdem(ops) {                     // envia só a última ordem
 }
 function gravaOrdem(ids) {
   ids = ids.filter((id) => !String(id).startsWith("tmp:"));
-  if (S.modoOrdem === "rotina") { gravaRotina(mesclarOrdem(rotinaSalva(), ids)); return; } // a trilha não é diária
+  if (S.modoOrdem === "rotina") { gravaRotinaDia(ids); return; } // a trilha é própria de cada dia da semana
   if (ordemNoNotion()) {
     const ops = deltaOps(D.tarefas, ids, "ordem");
     ids.forEach((id, i) => { const t = porId(id); if (t) t.ordem = i; }); // posição otimista
@@ -89,7 +107,7 @@ export function comparador(feita) {
 }
 function escolheOrdem(v) {
   if (v === "manual" && !ordemSalva().length) gravaOrdem(S.ultimaIds); // primeira vez: parte da ordem que está na tela
-  if (v === "rotina" && !rotinaSalva().length && !(rotinaNoNotion() && rotinaLocal().length)) gravaRotina(S.ultimaIds.slice()); // semente: ordem atual da tela (com trilha antiga neste aparelho, sincronizaRotina a leva ao Notion)
+  if (v === "rotina" && !rotinaGeral().length && !(rotinaNoNotion() && rotinaLocal().length)) gravaRotina(S.ultimaIds.slice()); // semente: ordem atual da tela (com trilha antiga neste aparelho, sincronizaRotina a leva ao Notion)
   S.modoOrdem = v; salvaModo(); renderizar();
 }
 function fixarOrdem() { gravaOrdem(S.ultimaIds); S.modoOrdem = "manual"; salvaModo(); renderizar(); }
@@ -184,6 +202,6 @@ export function barraOrdem(n, opcoes = {}) {
     S.modoOrdem === "manual"
       ? h("div", { class: "meta", style: "margin:-6px 0 12px" }, "Arraste pela alça ⠿ (ou use ▲ e ▼) para mover. A ordem manual vale só para hoje" + (ordemNoNotion() ? " e é salva em todos os seus aparelhos." : ' e fica neste aparelho. Para valer em todos, crie no Notion a coluna "Ordem do dia", do tipo Número.'))
       : S.modoOrdem === "rotina"
-        ? h("div", { class: "meta", style: "margin:-6px 0 12px" }, "A sua sequência fica gravada e vale todos os dias" + (rotinaNoNotion() ? " e é salva em todos os seus aparelhos." : ' e fica neste aparelho. Para valer em todos, crie no Notion a coluna "Ordem da rotina", do tipo Número.') + " Use ▲ e ▼ (ou arraste pela alça ⠿) para ajustar — a primeira tarefa é a próxima.")
+        ? h("div", { class: "meta", style: "margin:-6px 0 12px" }, "Cada dia da semana tem a sua sequência: o que você ordenar hoje (" + nomeDiaRotina() + ") vale só para as próximas " + nomeDiaRotina() + "s" + (diasNoNotion() ? " e é salvo em todos os seus aparelhos." : ' e fica neste aparelho. Para valer em todos, crie no Notion a coluna "Ordem da rotina (dias)", do tipo Texto.') + " Um dia que você ainda não ordenou usa a ordem geral. Arraste pela alça ⠿ para ajustar — a primeira tarefa é a próxima.")
         : h("div", { style: "margin:-6px 0 12px" }, h("button", { type: "button", class: "btn sec peq", onclick: fixarOrdem }, "Usar esta ordem como manual"), h("span", { class: "meta" }, "  ou arraste uma tarefa pela alça ⠿")));
 }

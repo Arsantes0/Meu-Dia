@@ -2,6 +2,25 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V158 · Sugestões de 19/12/2026 — seleção em lote, “Minha rotina” por dia da semana e Foco sem a Faixa do Dia (19/12/2026)
+
+**1 · Remover várias tarefas de uma vez (Tarefas › Meu dia).** Novo botão **“☑ Selecionar várias”** (aparece com 2+ tarefas no dia). No modo seleção cada tarefa ganha uma caixa de marcar (alça de arrastar, ▲▼ e ✕ somem para não atrapalhar) e surge uma barra com **Selecionar todas / Limpar seleção**, **Tirar do Meu dia (N)**, **Excluir (N)** — a exclusão pede confirmação com um segundo toque — e **Cancelar**. “Tirar” reaproveita a ação de uma tarefa, uma por vez (some na hora e volta sozinha se a gravação falhar); “Excluir” arquiva no Notion (continua restaurável pela lixeira), segue mesmo se uma falhar e avisa quantas não foram. Sem rota nova no servidor. Arquivos: `tarefas/abas/dia.js`, `tarefas/acoes.js`, `tarefas/estado.js`, `tarefas.css`.
+
+**2 · “Minha rotina” grava a ordem por dia da semana.** Análise de viabilidade e impacto:
+- **Viável e de baixo risco**, porque a ordem só é lida em dois lugares (Meu dia e a aba Todas, via `comparador`) e só é gravada pelo arrastar em “Minha rotina”.
+- **Armazenamento:** guardar 7 posições exigiria 7 colunas novas no Notion ou inchar a linha `__config__` (limite de 18 mil caracteres, compartilhado com todas as metas). Em vez disso, **uma única coluna Texto** na base de tarefas — **“Ordem da rotina (dias)”** — guarda por tarefa as suas posições, ex.: `{"1":0,"3":2}` (0 = domingo … 6 = sábado). A coluna é opcional: sem ela a ordem por dia fica só no aparelho (mesma chave `tarefas_rotina_ordem`, campo novo `dias`, sem chave nova).
+- **Compatibilidade:** a coluna numérica “Ordem da rotina” vira a **ordem geral de reserva**. Um dia da semana que ainda não foi reordenado herda essa ordem; ninguém perde a trilha atual. Ao arrastar numa segunda, só a segunda é gravada — terça, quarta etc. não são tocadas.
+- **Custo:** a primeira reordenação de cada dia grava todas as tarefas visíveis (poucas dezenas de escritas, em lotes de 3); depois só o que mudou (delta). A rota `/api/tarefas/rotinaordem` aceita agora `{id,pos,dia}`; sem `dia` age como antes. O servidor lê o valor atual antes de gravar, para não apagar o que outro aparelho gravou em outro dia.
+- **Limites assumidos:** a ordem de cada dia vale para qualquer semana (é “toda segunda”, não “esta segunda”); tarefas que saem da base deixam uma posição órfã inofensiva; tarefa nova entra no fim do dia até ser arrastada.
+- **Correção de brinde:** a fila de envio da rotina agora **junta** as alterações pendentes em vez de sobrescrever (arrastes rápidos em sequência podiam perder o primeiro).
+- Texto de ajuda da barra de ordem atualizado (“o que você ordenar hoje (terça-feira) vale só para as próximas terças-feiras…”). Arquivos: `lib/rotina-dias.js` (novo, regras puras), `tarefas/ordem.js`, `src/rotas/tarefas.js`, `src/colunas.js`.
+
+**3 · Foco sem o primeiro card.** Removida a **Faixa do Dia** (saudação + linha hora a hora) do topo do painel, e o espaço dela no esqueleto de carregamento. O painel abre agora no “Pior do dia” (quando houver) e nos indicadores. O cálculo (`foco/faixa.js`) e o registro por hora continuam intactos, só não são desenhados. Arquivos: `foco/main.js`, `foco/ui-console.js`.
+
+**Validações:** novo `test/rotina-dias.test.mjs` (7 casos: dia da semana, leitura tolerante do texto, mescla sem tocar outros dias, ordem efetiva, delta só do dia pedido). Suíte completa **222 passa / 0 falha**; sintaxe dos arquivos alterados conferida. Service Worker v184 (lista de assets regenerada); fixtures recomputados.
+
+**Para ativar a rotina por dia em todos os aparelhos:** no Notion, na base de tarefas, crie a coluna **Ordem da rotina (dias)** do tipo **Texto**.
+
 ### V157 · Lote H — sugestões de meta do Pedal seguem a mesma trava da Leitura (18/12/2026)
 
 - **Trava “≤110%” chega à aba Metas do Pedal.** Até agora, “Usar sugestões” e a linha “Sugestão agora” preenchiam alvos de mês/ano calculados pelas últimas 4 semanas fechadas (+10%), mesmo quando a meta já estava sendo cumprida sem folga. Passam a respeitar exatamente o modelo da Leitura (lib/trava-meta.js, régua única `FOLGA_MAX` exportada): quem está entre 100% e 110% do ritmo ideal vê apenas “manter os alvos atuais”; o botão some quando **ambos** os alvos estão nesse intervalo, e um lado continua sugerindo normalmente enquanto o outro estiver travado. Ritmo abaixo de 100% ou acima de 110% mantém as sugestões como antes.

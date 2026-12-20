@@ -1,7 +1,7 @@
 // Service Worker do Meu Dia: pré-cache das páginas e arquivos + agenda de avisos.
 // v73: a lista ASSETS passou a ser gerada no build (scripts/gerar-sw-assets.mjs) e
 // entraram os timers persistentes de lembretes/cronômetros vindos do app.
-const V = "v183";
+const V = "v184";
 // >>> [sw-assets] bloco gerado por scripts/gerar-sw-assets.mjs — não editar à mão >>>
 const ASSETS = [
   "/foco",
@@ -130,6 +130,7 @@ const ASSETS = [
   "/js/lib/resumo-semanal.js",
   "/js/lib/resumo.js",
   "/js/lib/roteiro.js",
+  "/js/lib/rotina-dias.js",
   "/js/lib/sessaoApp.js",
   "/js/lib/sincronizar.js",
   "/js/lib/tarefa-motor.js",

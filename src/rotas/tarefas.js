@@ -3,6 +3,7 @@ import { PRIORIDADES, PT, STATUS_T } from "../colunas.js";
 import { comCache, dsDe, notion, paginaDe } from "../notion.js";
 import { cicloDeRegra, normalizaRegra, proximaDe } from "../../public/js/lib/repeticao.js";
 import { HttpErr, ID_RE, corpo, dataOk, hojeBR, json, limpa, semTracos, somaDias, txt } from "../util.js";
+import { lerDias, mesclarDias, textoDias } from "../../public/js/lib/rotina-dias.js";
 import { PLX, gravarPlacar, lerPlacar } from "../placar.js";
 import { USX, gravarUso, lerUso } from "../uso.js";
 import { HSX, classificaEdicao, lerHistorico, registrarEvento } from "../historico.js";
@@ -46,6 +47,8 @@ function lerTarefa(pg) {
     ordem: p[PT.ordem]?.type === "number" ? p[PT.ordem].number : undefined,
     // posição na trilha "Minha rotina" (vale todos os dias); ausente quando a coluna "Ordem da rotina" (tipo Número) não existe
     rotina: p[PT.rotina]?.type === "number" ? p[PT.rotina].number : undefined,
+    // posição na rotina de cada dia da semana, ex.: {"1":0,"3":2}; ausente quando a coluna "Ordem da rotina (dias)" (tipo Texto) não existe
+    rotinaDias: p[PT.rotinaDias]?.type === "rich_text" ? lerDias(txt(p[PT.rotinaDias].rich_text)) : undefined,
   };
 }
 
@@ -64,6 +67,7 @@ function propsTarefa(t) {
   if (t.meuDia !== undefined) props[PT.meuDia] = { date: t.meuDia ? { start: t.meuDia } : null };
   if (t.ordem !== undefined) props[PT.ordem] = { number: t.ordem };
   if (t.rotina !== undefined) props[PT.rotina] = { number: t.rotina };
+  if (t.rotinaDias !== undefined) { const x = textoDias(t.rotinaDias); props[PT.rotinaDias] = { rich_text: x ? [{ text: { content: x } }] : [] }; }
   return props;
 }
 
@@ -210,19 +214,30 @@ export async function rotasTarefas(c_) {
       return json({ ok: true, gravadas: fila.length });
     }
 
-    // Trilha "Minha rotina": grava a posição (0, 1, 2…) de cada tarefa, na ordem recebida. Não depende do dia.
-    // Aceita {ops:[{id,pos}]} (delta calculado pelo cliente, aplicado direto) ou {ids:[...]} por compatibilidade.
+    // Trilha "Minha rotina": grava a posição (0, 1, 2…) de cada tarefa, na ordem recebida.
+    // Aceita {ops:[{id,pos}]} (ordem geral, não depende do dia), {ops:[{id,pos,dia}]} (posição só no dia da semana `dia`, 0–6)
+    // — delta calculado pelo cliente, aplicado direto — ou {ids:[...]} (ordem geral) por compatibilidade.
     if (req.method === "POST" && sub === "/rotinaordem") {
       const c = await corpo(req);
       const MAX = 300;
-      let fila = []; // [id, pos]
+      let fila = [];     // ordem geral: [id, pos]
+      let porDia = [];   // por dia da semana: [id, [{dia,pos}…]]
       if (c.ops !== undefined) {
         const ops = c.ops;
-        if (!Array.isArray(ops) || ops.length > MAX || ops.some((o) => !o || typeof o.id !== "string" || !ID_RE.test(o.id) || !Number.isInteger(o.pos) || o.pos < 0)) throw new HttpErr(400, "Dados inválidos");
-        await garantirColuna(env, await dsTarefas(env), PT.rotina);
+        if (!Array.isArray(ops) || ops.length > MAX || ops.some((o) => !o || typeof o.id !== "string" || !ID_RE.test(o.id) || !Number.isInteger(o.pos) || o.pos < 0 || (o.dia !== undefined && !(Number.isInteger(o.dia) && o.dia >= 0 && o.dia <= 6)))) throw new HttpErr(400, "Dados inválidos");
+        const geral = ops.filter((o) => o.dia === undefined), dias = ops.filter((o) => o.dia !== undefined);
+        const ds = await dsTarefas(env);
+        if (geral.length) await garantirColuna(env, ds, PT.rotina);
+        if (dias.length) await garantirColuna(env, ds, PT.rotinaDias, "Texto");
         const uniq = new Map(); // última posição ganha, caso venham itens repetidos
-        for (const o of ops) uniq.set(o.id, o.pos);
+        for (const o of geral) uniq.set(o.id, o.pos);
         fila = [...uniq.entries()];
+        if (dias.length) {
+          const atuais = new Map((await consultaTarefas(env)).map(lerTarefa).map((t) => [semTracos(t.id), t.rotinaDias || {}]));
+          const g = new Map(); // id -> (dia -> pos), a última posição de cada dia ganha
+          for (const o of dias) { if (!g.has(o.id)) g.set(o.id, new Map()); g.get(o.id).set(o.dia, o.pos); }
+          porDia = [...g.entries()].map(([id, m]) => [id, mesclarDias(atuais.get(semTracos(id)), [...m.entries()].map(([dia, pos]) => ({ dia, pos })))]);
+        }
       } else if (Array.isArray(c.ids)) {
         if (c.ids.length > MAX || c.ids.some((x) => typeof x !== "string")) throw new HttpErr(400, "Dados inválidos");
         const ids = c.ids.filter((x) => ID_RE.test(x));
@@ -231,9 +246,10 @@ export async function rotasTarefas(c_) {
         const porId = new Map(todas.map((t) => [semTracos(t.id), t]));
         ids.forEach((id, i) => { const t = porId.get(semTracos(id)); if (t && t.rotina !== i) fila.push([t.id, i]); }); // só o que mudou
       } else throw new HttpErr(400, "Dados inválidos");
-      for (let k = 0; k < fila.length; k += 3) // poucas por vez, por causa do limite de requisições do Notion
-        await Promise.all(fila.slice(k, k + 3).map(([id, i]) => notion(env, `/pages/${id}`, "PATCH", { properties: propsTarefa({ rotina: i }) })));
-      return json({ ok: true, gravadas: fila.length });
+      const patches = [...fila.map(([id, i]) => [id, { rotina: i }]), ...porDia.map(([id, d]) => [id, { rotinaDias: d }])];
+      for (let k = 0; k < patches.length; k += 3) // poucas por vez, por causa do limite de requisições do Notion
+        await Promise.all(patches.slice(k, k + 3).map(([id, novo]) => notion(env, `/pages/${id}`, "PATCH", { properties: propsTarefa(novo) })));
+      return json({ ok: true, gravadas: patches.length });
     }
 
     // Pular: adia uma repetida para a próxima vez, sem registrar conclusão

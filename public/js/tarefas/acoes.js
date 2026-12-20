@@ -84,3 +84,24 @@ export async function ajustar(id, campo, valor) {
   } catch (e) { troca(id, t); falhaGravacao(`alterar ${campo} de "${t.nome}"`, e); }
   finally { fimGravacao(); }
 }
+
+// ----- Em lote (Meu dia › Selecionar várias) -----
+// Tirar do Meu dia: reaproveita a ação de uma tarefa, uma por vez (cada uma mostra "salvando…" e desfaz sozinha se falhar).
+export async function tirarDoDiaLote(ids) {
+  for (const id of ids) await marcarDia(id, false);
+  anunciar(ids.length === 1 ? "1 tarefa tirada do Meu dia." : `${ids.length} tarefas tiradas do Meu dia.`);
+}
+// Excluir (arquiva no Notion; dá para restaurar pela lixeira). Segue mesmo se uma falhar e avisa no fim.
+export async function excluirLote(ids) {
+  let ok = 0, falhou = 0;
+  inicioGravacao();
+  try {
+    for (const id of ids) {
+      const t = porId(id); if (!t || t.pend) { falhou++; continue; }
+      try { await chamar(R + "/excluir", { id }); D.tarefas = D.tarefas.filter((x) => x.id !== id); anterior.delete(id); ok++; }
+      catch (e) { if (e.login) return; falhou++; }
+    }
+  } finally { fimGravacao(); renderizar(); }
+  anunciar(ok === 1 ? "1 tarefa excluída." : `${ok} tarefas excluídas.`);
+  if (falhou) { S.recarregar = true; mostrarErro(falhou === 1 ? "Uma tarefa não pôde ser excluída. Toque em Atualizar e tente de novo." : `${falhou} tarefas não puderam ser excluídas. Toque em Atualizar e tente de novo.`); }
+}
