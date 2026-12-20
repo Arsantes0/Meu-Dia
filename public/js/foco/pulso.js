@@ -62,7 +62,19 @@ function mapaPedal(dados) {
   return m;
 }
 
-const MAPAS = { foco: mapaTempo, paginas: mapaPaginas, tarefas: mapaTarefas, pedal: mapaPedal };
+// Minutos de estudo por dia: vale o MAIOR entre as sessões do Estudo e o que foi lançado como "Estudo" no Tempo
+// (mesma regra de analise.js: a integração grava a sessão nos dois lados; o maior evita contar em dobro e não perde lançamento de um lado só).
+// Não é um dos 4 cartões do Pulso (SINAIS): alimenta a Faixa típica.
+function mapaEstudo(dados) {
+  const ses = {}, tmp = {};
+  for (const s of ((dados.estudo && dados.estudo.sessoes) || [])) if (s.data) ses[s.data] = (ses[s.data] || 0) + num(s.minutos);
+  for (const r of ((dados.tempo && dados.tempo.registros) || [])) if (r.data && r.categoria === "Estudo") tmp[r.data] = (tmp[r.data] || 0) + num(r.minutos);
+  const m = {};
+  for (const d of new Set([...Object.keys(ses), ...Object.keys(tmp)])) m[d] = Math.max(ses[d] || 0, tmp[d] || 0);
+  return m;
+}
+
+const MAPAS = { foco: mapaTempo, paginas: mapaPaginas, tarefas: mapaTarefas, pedal: mapaPedal, estudo: mapaEstudo };
 
 // ---------- API pública ----------
 /** Série de n dias fechados [hoje-n .. hoje-1] de um sinal, em ordem cronológica crescente. */

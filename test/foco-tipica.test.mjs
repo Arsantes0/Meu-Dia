@@ -60,3 +60,31 @@ test("sinais sem nenhuma atividade ficam todos bloqueados para desenho", () => {
   assert.equal(outros.every((i) => i.semBase && i.nSemana === 0), true);
   assert.ok(itens.find((i) => i.id === "foco").semBase === false);
 });
+
+test("a faixa típica traz Estudo no lugar de Tarefas (Pulso segue com Tarefas)", async () => {
+  const { SINAIS } = await import("../public/js/foco/pulso.js");
+  const { SINAIS_TIPICA } = await import("../public/js/foco/tipica.js");
+  assert.deepEqual(faixasTipicas(mk(8, 100), HOJE).map((i) => i.id), ["foco", "paginas", "estudo", "pedal"]);
+  assert.deepEqual(SINAIS_TIPICA.map((s) => s.id), ["foco", "paginas", "estudo", "pedal"]);
+  assert.deepEqual(SINAIS.map((s) => s.id), ["foco", "paginas", "tarefas", "pedal"]);
+});
+
+test("estudo: por dia vale o maior entre as sessões do Estudo e o Tempo 'Estudo'; semana corrente conta até hoje", () => {
+  const quartas = ["2026-10-21", "2026-10-28", "2026-11-04", "2026-11-11", "2026-11-18", "2026-11-25", "2026-12-02", "2026-12-09"];
+  const sessoes = quartas.map((data) => ({ data, minutos: 60 }));
+  const registros = quartas.map((data) => ({ data, categoria: "Estudo", minutos: 40 }));   // menor: o maior (60) vale, sem somar
+  registros.push({ data: HOJE, categoria: "Estudo", minutos: 90 });                         // só no Tempo, hoje
+  const itens = faixasTipicas({ tempo: { registros }, estudo: { sessoes, assuntos: [] }, tarefas: { tarefas: [] }, pedal: { saidas: [] } }, HOJE);
+  const est = itens.find((i) => i.id === "estudo");
+  assert.equal(est.semBase, false);
+  assert.equal(est.media, 60);
+  assert.equal(est.atual, 90);
+  assert.equal(est.posicao, "acima");
+  assert.equal(est.un, "min");
+});
+
+test("estudo sem registros fica sem base (não inventa faixa)", () => {
+  const est = faixasTipicas(mk(8, 100), HOJE).find((i) => i.id === "estudo");
+  assert.equal(est.semBase, true);
+  assert.equal(est.nSemana, 0);
+});

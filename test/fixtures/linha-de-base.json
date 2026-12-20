@@ -1,6 +1,6 @@
 {
   "totais": {
-    "jsPublic": 17156,
+    "jsPublic": 17171,
     "cssPublic": 1488,
     "htmlPublic": 624,
     "jsServidor": 2416,
@@ -121,10 +121,10 @@
     "public/js/foco/main.js": 345,
     "public/js/foco/mapa.js": 146,
     "public/js/foco/passos.js": 172,
-    "public/js/foco/pulso.js": 141,
+    "public/js/foco/pulso.js": 153,
     "public/js/foco/retrato.js": 52,
     "public/js/foco/revisao.js": 155,
-    "public/js/foco/tipica.js": 69,
+    "public/js/foco/tipica.js": 72,
     "public/js/foco/trilha.js": 77,
     "public/js/foco/ui-console.js": 82,
     "public/js/foco/ui-diagnostico.js": 164,

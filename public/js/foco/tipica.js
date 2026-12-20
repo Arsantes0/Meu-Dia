@@ -9,6 +9,9 @@ import { somaDias } from "../lib/datas.js";
 import { SINAIS, somaSinal } from "./pulso.js";
 
 export const MIN_SEMANAS_BASE = 4; // histórico mínimo para desenhar a faixa
+
+// Sinais da Faixa típica: os mesmos do Pulso, mas com Estudo (min) no lugar de Tarefas.
+export const SINAIS_TIPICA = SINAIS.map((s) => (s.id === "tarefas" ? { id: "estudo", nome: "Estudo", unidade: "min", classe: "area-estudo" } : s));
 const num = (x) => Number(x) || 0;
 const media = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 function desvioPadrao(xs, m) {
@@ -17,11 +20,11 @@ function desvioPadrao(xs, m) {
   return Math.sqrt(variancia);
 }
 
-/** Um item por sinal (sempre os 4, na ordem canônica de SINAIS). */
+/** Um item por sinal (sempre os 4, na ordem de SINAIS_TIPICA: Foco, Páginas, Estudo, Pedal). */
 export function faixasTipicas(dados, hoje) {
   const dowHoje = (new Date(hoje + "T00:00:00Z").getUTCDay() + 6) % 7; // segunda = 0
   const iniSemana = somaDias(hoje, -dowHoje);
-  return SINAIS.map((s) => {
+  return SINAIS_TIPICA.map((s) => {
     // Histórico: somas semanais das 8 últimas semanas FECHADAS [seg..dom] anteriores à corrente.
     const hist = [];
     for (let k = 8; k >= 1; k--) {

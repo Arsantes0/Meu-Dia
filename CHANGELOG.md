@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V162 · Foco › Faixa típica: sai “Tarefas”, entra “Estudo” (19/12/2026)
+
+- **Faixa típica (Foco)** passa a mostrar **Foco · Páginas · Estudo · Pedal**. O sinal **Tarefas** (conclusões por semana) saiu; o **Estudo** (minutos por semana) ocupa o lugar dele, com a mesma regra da faixa: média ± 1 desvio-padrão das últimas 8 semanas fechadas contra a semana corrente (parcial), e “ainda sem base” abaixo de 4 semanas com registro.
+- **Como os minutos de estudo são contados:** por dia vale o **maior** entre as sessões do Estudo e o que foi lançado como “Estudo” no Tempo — a mesma regra já usada nos indicadores do Foco (`analise.js`), para não contar em dobro quando a integração grava nos dois lados.
+- **O que não mudou:** o bloco **Pulso** continua com Foco · Páginas · **Tarefas** · Pedal (a troca vale só para a Faixa típica). Isso é feito por uma lista própria `SINAIS_TIPICA` em `foco/tipica.js`; o sinal `estudo` foi adicionado ao motor (`foco/pulso.js`) sem entrar nos 4 cartões do Pulso.
+- **Testes:** `test/foco-tipica.test.mjs` ganhou 3 casos (ordem dos sinais; regra do “maior entre sessões e Tempo”, acima da faixa; estudo sem registros = sem base). Suíte completa **225 passa / 0 falha**. Service Worker v188.
+
+Arquivos alterados: `public/js/foco/pulso.js`, `public/js/foco/tipica.js`, `test/foco-tipica.test.mjs`, `public/sw.js`, `test/fixtures/linha-de-base.json`, `CHANGELOG.md`, `README.md`.
+
 ### V161 · Correção — “Ver todos” das listas longas (Concluídas antes, Sem data, Próximas) não fazia nada (19/12/2026)
 
 - **Causa:** em `tarefas/abas/hoje.js`, o conjunto que lembra quais listas longas estão expandidas (`longasAbertas`) estava declarado **dentro de `telaHoje()`**, função que roda a cada desenho da tela. Ao tocar em “Ver todos (N)” o app marcava a lista como aberta e redesenhava — e o redesenho criava um conjunto novo, vazio, esquecendo o toque na hora. O botão parecia morto (e “Mostrar menos” nunca aparecia).
