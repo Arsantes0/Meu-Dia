@@ -235,8 +235,9 @@ Sem dependências nem build: tudo roda direto no Node.
 - **Consistência das colunas** do Notion × `src/colunas.js`: compara as bases reais de produção e de preview, acusa coluna faltante ou de tipo errado (usa a API do Notion com o mesmo token do Worker):
   `NOTION_TOKEN=<token> node scripts/checar-colunas.mjs`
 
-## Novidades mais recentes (v160 · 19/12/2026)
+## Novidades mais recentes (v161 · 19/12/2026)
 
+- **Correção (v161):** o botão “Ver todos” das listas longas da aba Todas (Concluídas antes, Sem data, Próximas) voltou a funcionar.
 - **Tarefas › Meu dia e Todas: “☑ Selecionar várias”** — marque várias tarefas e use **Excluir** (com confirmação) de uma vez; no Meu dia há também **Tirar do Meu dia**.
 - **“Minha rotina” por dia da semana** — cada dia (segunda, terça…) guarda a sua própria sequência; dia ainda não ordenado herda a ordem geral. Para valer em todos os aparelhos, crie no Notion (base de tarefas) a coluna **Ordem da rotina (dias)**, do tipo **Texto**; sem ela, a ordem fica só neste aparelho.
 - **Foco (v159):** removidos os cinco cartões de métricas do topo (Tempo, Leitura, Estudo, Tarefas e Casa, Pedal); a Faixa do Dia continua.

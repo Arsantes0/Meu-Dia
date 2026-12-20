@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V161 · Correção — “Ver todos” das listas longas (Concluídas antes, Sem data, Próximas) não fazia nada (19/12/2026)
+
+- **Causa:** em `tarefas/abas/hoje.js`, o conjunto que lembra quais listas longas estão expandidas (`longasAbertas`) estava declarado **dentro de `telaHoje()`**, função que roda a cada desenho da tela. Ao tocar em “Ver todos (N)” o app marcava a lista como aberta e redesenhava — e o redesenho criava um conjunto novo, vazio, esquecendo o toque na hora. O botão parecia morto (e “Mostrar menos” nunca aparecia).
+- **Correção:** o estado (`LIM_LONGAS` e `longasAbertas`) foi para o nível do módulo, fora de `telaHoje()`. Agora “Ver todos” expande a lista inteira e “Mostrar menos” volta aos 8 primeiros; a escolha dura enquanto a página estiver aberta.
+- **Detalhe de brinde:** o número no título do grupo (“Concluídas antes (N)”) contava o próprio botão “Ver todos” como se fosse uma tarefa (aparecia 9 para 8 tarefas mostradas). Passa a mostrar o total real da lista.
+- Aplica-se às três listas longas da aba Todas: **Concluídas antes**, **Sem data** e **Próximas (> 7 dias)**. Sem mudança de servidor, chaves ou endpoints. Service Worker v187.
+
+Arquivos alterados: `public/js/tarefas/abas/hoje.js`, `public/sw.js`, `test/fixtures/linha-de-base.json`, `CHANGELOG.md`, `README.md`.
+
 ### V160 · “Selecionar várias” também na aba Todas (19/12/2026)
 
 - **Aba Todas (Tarefas):** o botão **“☑ Selecionar várias”** agora aparece também aqui, logo abaixo de “Ordenar por” (com 2+ tarefas na lista). No modo seleção cada tarefa ganha a caixa de marcar (os botões Editar/Pular/Meu dia somem para não atrapalhar) e a barra mostra **Excluir (N)** — com confirmação em segundo toque — e **Cancelar**. Também funciona na lista filtrada “Ver quais são” (sem tipo). Aqui não há “Tirar do Meu dia” nem “Selecionar todas”: as listas têm grupos recolhidos e marcar tudo poderia excluir o que não está à vista.

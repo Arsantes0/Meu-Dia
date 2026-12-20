@@ -48,11 +48,11 @@ export function itemHoje(t) {
 }
 
 // Grupo recolhível (<details>); lembra se está aberto entre redesenhos. `chave` identifica o grupo.
-export function grupoRecolhido(chave, elementos, comEdicao = false) {
+export function grupoRecolhido(chave, elementos, comEdicao = false, total = elementos.length) {
   if (!elementos.length) return [];
   const aberto = abertos.has(chave) || comEdicao;
   return [h("details", { class: "recolhido", open: aberto ? "" : false, ontoggle: (e) => { if (e.target.isConnected) e.target.open ? abertos.add(chave) : abertos.delete(chave); } },
-    h("summary", {}, `${chave} (${elementos.length})`), ...elementos)];
+    h("summary", {}, `${chave} (${total})`), ...elementos)];
 }
 
 // Tira-resumo "Em dia × pendentes" no início da aba Todas (snapshot das tarefas com data).
@@ -71,6 +71,11 @@ function tiraEmDiaPendentes() {
       h("i", { class: "td-seg-ok", "data-w": String(pctOk) }),
       h("i", { class: "td-seg-pend", "data-w": String(100 - pctOk) })));
 }
+
+// Listas longas mostram só os primeiros e abrem sob demanda. O estado fica FORA de telaHoje (que roda a cada desenho),
+// senão o "Ver todos" era esquecido no mesmo instante e o botão parecia não fazer nada.
+const LIM_LONGAS = 8;
+const longasAbertas = new Set(); // título do grupo já expandido (só nesta sessão)
 
 export function telaHoje() {
   const cmp = comparador(() => 0);
@@ -100,8 +105,6 @@ export function telaHoje() {
   const bloco = (titulo, lista) => (lista.length ? [h("h2", {}, titulo, h("small", {}, lista.length)), ...lista.map(itemHoje)] : []);
   const recolhido = (titulo, lista) => grupoRecolhido(titulo, lista.map(itemHoje), lista.some((t) => t.id === S.editId));
 // Listas que crescem sem limite (conclusões antigas, sem data, muito longe): mostra os primeiros e abre sob demanda
-const LIM_LONGAS = 8;
-const longasAbertas = new Set(); // chave do grupo já expandido (só nesta sessão)
 function recolhidoLongo(titulo, lista) {
   if (!lista.length) return [];
   const aberto = longasAbertas.has(titulo);
@@ -113,7 +116,7 @@ function recolhidoLongo(titulo, lista) {
       onclick: () => { aberto ? longasAbertas.delete(titulo) : longasAbertas.add(titulo); renderizar(); },
     }, aberto ? "Mostrar menos" : `Ver todos (${lista.length})`));
   }
-  return grupoRecolhido(titulo, [...mostrado.map(itemHoje), ...botoes], lista.some((t) => t.id === S.editId));
+  return grupoRecolhido(titulo, [...mostrado.map(itemHoje), ...botoes], lista.some((t) => t.id === S.editId), lista.length);
 }
 
   // V124: "Ver quais são" filtra a aba para mostrar só as tarefas sem tipo (com ou sem data).
