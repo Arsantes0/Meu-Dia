@@ -28,7 +28,7 @@ export const S = {                            // estado da tela e do carregament
   logado: true, temDados: false, pendentes: 0, versao: 0, recarregar: false, seqTmp: 0, msgCarga: "",
   assinaturaComodos: null,                    // lista de cômodos que gerou os chips do formulário de manutenção
   listaAberta: false,                         // "Escolher das existentes" aberto no Meu dia
-  selMode: false, sel: new Set(),             // seleção de várias tarefas do Meu dia (tirar/excluir em lote)
+  selMode: false, selAba: null, sel: new Set(),             // seleção de várias tarefas do Meu dia (tirar/excluir em lote)
   // ordenação do Meu dia
   modoOrdem: (() => { try { const salvo = localStorage.getItem(LS_ORD), v = salvo === "prioridade" ? "venc" : salvo; return MODOS_ORDEM.some((m) => m[0] === v) ? v : "rotina"; } catch { return "rotina"; } })(),
   modoEscolhido: (() => { try { return localStorage.getItem(LS_ORD) !== null; } catch { return false; } })(),

@@ -1,10 +1,10 @@
 {
   "totais": {
-    "jsPublic": 17137,
+    "jsPublic": 17153,
     "cssPublic": 1488,
     "htmlPublic": 624,
     "jsServidor": 2416,
-    "arquivosJs": 195
+    "arquivosJs": 196
   },
   "paginas": [
     "casa.html",
@@ -214,9 +214,10 @@
     "public/js/pedal/sessao.js": 18,
     "public/js/pedal/sync.js": 16,
     "public/js/tarefas/abas/analises.js": 164,
-    "public/js/tarefas/abas/dia.js": 135,
-    "public/js/tarefas/abas/hoje.js": 131,
+    "public/js/tarefas/abas/dia.js": 113,
+    "public/js/tarefas/abas/hoje.js": 133,
     "public/js/tarefas/abas/impulso.js": 83,
+    "public/js/tarefas/abas/lote.js": 35,
     "public/js/tarefas/abas/manutencao.js": 182,
     "public/js/tarefas/abas/sugestoes.js": 509,
     "public/js/tarefas/acoes.js": 108,
@@ -263,7 +264,7 @@
     "public/js/tempo/sync.js": 40,
     "public/js/tempo/ui.js": 20,
     "public/menu.js": 29,
-    "public/sw.js": 459,
+    "public/sw.js": 460,
     "public/casa.css": 22,
     "public/comum.css": 517,
     "public/dados.css": 19,

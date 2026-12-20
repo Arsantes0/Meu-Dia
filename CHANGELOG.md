@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V160 · “Selecionar várias” também na aba Todas (19/12/2026)
+
+- **Aba Todas (Tarefas):** o botão **“☑ Selecionar várias”** agora aparece também aqui, logo abaixo de “Ordenar por” (com 2+ tarefas na lista). No modo seleção cada tarefa ganha a caixa de marcar (os botões Editar/Pular/Meu dia somem para não atrapalhar) e a barra mostra **Excluir (N)** — com confirmação em segundo toque — e **Cancelar**. Também funciona na lista filtrada “Ver quais são” (sem tipo). Aqui não há “Tirar do Meu dia” nem “Selecionar todas”: as listas têm grupos recolhidos e marcar tudo poderia excluir o que não está à vista.
+- **Código compartilhado:** a barra e a lógica de seleção saíram de `abas/dia.js` para o novo `abas/lote.js`, usado por Meu dia e Todas. A caixa de marcar passou a ser desenhada por `itemHoje` (`abas/hoje.js`). O modo seleção vale só para a aba em que foi ligado e se desfaz ao trocar de aba.
+- Sem mudança de servidor, chaves de armazenamento ou endpoints. Service Worker v186.
+
+Arquivos alterados: `public/js/tarefas/abas/lote.js` (novo), `abas/dia.js`, `abas/hoje.js`, `estado.js`, `public/sw.js`, `test/fixtures/linha-de-base.json`, `CHANGELOG.md`, `README.md`.
+
 ### V159 · Foco — remove os cartões de métricas do topo (e devolve a Faixa do Dia) (19/12/2026)
 
 - **Correção da v158.** Na v158 o “primeiro card” do Foco foi entendido como a Faixa do Dia e ela foi removida por engano. O pedido era outro: os **cinco cartões de métricas** (Tempo, Leitura, Estudo, Tarefas e Casa, Pedal). Agora **eles** saem do painel e a **Faixa do Dia volta** ao topo, como antes.
