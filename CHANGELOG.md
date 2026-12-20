@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V159 · Foco — remove os cartões de métricas do topo (e devolve a Faixa do Dia) (19/12/2026)
+
+- **Correção da v158.** Na v158 o “primeiro card” do Foco foi entendido como a Faixa do Dia e ela foi removida por engano. O pedido era outro: os **cinco cartões de métricas** (Tempo, Leitura, Estudo, Tarefas e Casa, Pedal). Agora **eles** saem do painel e a **Faixa do Dia volta** ao topo, como antes.
+- Removidos `heroCard`/`metricaItem` de `foco/ui-console.js` e a chamada em `foco/main.js`. O restante do painel (Pior do dia, Pulso, Trilha, metas etc.) não muda; os dados desses cartões continuam sendo calculados porque a seção de metas usa os mesmos números.
+- Sem mudança de chaves, endpoints ou servidor. Service Worker v185.
+
+Arquivos alterados: `public/js/foco/main.js`, `public/js/foco/ui-console.js`, `public/sw.js`, `test/fixtures/linha-de-base.json`, `CHANGELOG.md`, `README.md`.
+
 ### V158 · Sugestões de 19/12/2026 — seleção em lote, “Minha rotina” por dia da semana e Foco sem a Faixa do Dia (19/12/2026)
 
 **1 · Remover várias tarefas de uma vez (Tarefas › Meu dia).** Novo botão **“☑ Selecionar várias”** (aparece com 2+ tarefas no dia). No modo seleção cada tarefa ganha uma caixa de marcar (alça de arrastar, ▲▼ e ✕ somem para não atrapalhar) e surge uma barra com **Selecionar todas / Limpar seleção**, **Tirar do Meu dia (N)**, **Excluir (N)** — a exclusão pede confirmação com um segundo toque — e **Cancelar**. “Tirar” reaproveita a ação de uma tarefa, uma por vez (some na hora e volta sozinha se a gravação falhar); “Excluir” arquiva no Notion (continua restaurável pela lixeira), segue mesmo se uma falhar e avisa quantas não foram. Sem rota nova no servidor. Arquivos: `tarefas/abas/dia.js`, `tarefas/acoes.js`, `tarefas/estado.js`, `tarefas.css`.
@@ -15,7 +23,7 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 - **Correção de brinde:** a fila de envio da rotina agora **junta** as alterações pendentes em vez de sobrescrever (arrastes rápidos em sequência podiam perder o primeiro).
 - Texto de ajuda da barra de ordem atualizado (“o que você ordenar hoje (terça-feira) vale só para as próximas terças-feiras…”). Arquivos: `lib/rotina-dias.js` (novo, regras puras), `tarefas/ordem.js`, `src/rotas/tarefas.js`, `src/colunas.js`.
 
-**3 · Foco sem o primeiro card.** Removida a **Faixa do Dia** (saudação + linha hora a hora) do topo do painel, e o espaço dela no esqueleto de carregamento. O painel abre agora no “Pior do dia” (quando houver) e nos indicadores. O cálculo (`foco/faixa.js`) e o registro por hora continuam intactos, só não são desenhados. Arquivos: `foco/main.js`, `foco/ui-console.js`.
+**3 · Foco sem o primeiro card (REVISTO NA V159: a Faixa do Dia voltou; saíram os cartões de métricas).** Removida a **Faixa do Dia** (saudação + linha hora a hora) do topo do painel, e o espaço dela no esqueleto de carregamento. O painel abre agora no “Pior do dia” (quando houver) e nos indicadores. O cálculo (`foco/faixa.js`) e o registro por hora continuam intactos, só não são desenhados. Arquivos: `foco/main.js`, `foco/ui-console.js`.
 
 **Validações:** novo `test/rotina-dias.test.mjs` (7 casos: dia da semana, leitura tolerante do texto, mescla sem tocar outros dias, ordem efetiva, delta só do dia pedido). Suíte completa **222 passa / 0 falha**; sintaxe dos arquivos alterados conferida. Service Worker v184 (lista de assets regenerada); fixtures recomputados.
 

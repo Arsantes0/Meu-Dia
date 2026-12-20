@@ -13,7 +13,7 @@ import { criarSessao } from "../lib/sessaoApp.js";
 import { sequenciaDeTarefas } from "../lib/impulso.js";
 import { anunciar } from "../lib/aviso.js";
 import { S, D } from "./estado.js";
-import { heroCard, pulsoBloco, piorAtrasoCard } from "./ui-console.js";
+import { faixaBloco, pulsoBloco, piorAtrasoCard } from "./ui-console.js";
 import { trilhaBloco } from "./ui-trilha.js";
 import { mostrarToast } from "./ui-toasts.js";
 import { salvarRetrato, lerRetratoPayload, iniciarComRetrato, bannerRetrato, estaUsandoRetrato, encerrarRetrato, configurarRetrato } from "./retrato.js";
@@ -137,6 +137,7 @@ function mostrarEsqueleto() {
   if (!app || app.childElementCount) return;
   const sk = (classe) => h("div", { class: "sk " + classe });
   app.replaceChildren(
+    h("section", { class: "sk-faixa" }, sk("sk-ln")),
     h("div", { class: "sk-card" }, sk("sk-tit"), sk("sk-ln"), sk("sk-ln")),
     h("div", { class: "sk-card" }, sk("sk-tit"), sk("sk-ln"), sk("sk-ln"), sk("sk-ln"))
   );
@@ -265,9 +266,9 @@ function renderPainel(r) {
   if (av) cards.push(av);
   const rb = bannerRetrato();
   if (rb) cards.push(rb);
-  // Console do dia: o painel abre com o pior atraso (se houver) e os sinais vitais (a Faixa do Dia foi removida na v158).
+  // Console do dia: a Faixa abre o painel (Fase 5), seguida dos sinais vitais.
+  cards.push(faixaBloco());
   if (r.pior) cards.push(piorAtrasoCard(r.pior));
-  cards.push(heroCard(r.visuais));
   cards.push(pulsoBloco(pulsoSinais(D.dados, hojeBR())));
   // Trilha de Hoje: a fila única do dia, já com ações inline (Fases 6–7).
   cards.push(trilhaBloco(montarTrilha(D.dados, hojeBR()), acoesTrilha));

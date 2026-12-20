@@ -1,44 +1,29 @@
 // ui-console.js — extraído de foco/main.js (Lote C1 · divisão da interface).
+import { faixaDoDia, saudacaoParaHora, horaSP, JANELA_INI, JANELA_FIM } from "./faixa.js";
+import { horasDoDia, lerLog } from "../lib/uso.js";
 import { $, h } from "../lib/dom.js";
 import { hojeBR, dias, fmt } from "../lib/datas.js";
 import { hm, km1 } from "../lib/formato.js";
 import { kpiLinha } from "../lib/graficos-mini.js";
 
-function metricaItem(classeArea, rotulo, valor, unidade, sub, pct, trend) {
-  return kpiLinha({ classeArea, rotulo, valor, unidade, sub, pct, trend });
-}
-
-function heroCard(v) {
-  v = v || {};
-  const t = v.tempo || {}, l = v.leitura || {}, e = v.estudo || {}, ta = v.tarefas || {}, p = v.pedal || {};
-  const cards = [];
-  cards.push(metricaItem("area-tempo", "Tempo", t.minHoje || 0, "min",
-    `${t.minSemana || 0} min na semana · ${t.ativos7 || 0} dia(s) com registro`, null,
-    (t.ult7 || []).map((x) => x.min)));
-  cards.push(metricaItem("area-leitura", "Leitura", Math.round(l.pagHoje || 0), "pág",
-    `${Math.round(l.taxa || 0)} pág/dia ativo${l.metaDia > 0 ? " · meta " + l.metaDia + "/dia" : ""}`,
-    l.metaDia > 0 ? ((l.taxa || 0) / l.metaDia) * 100 : null));
-  cards.push(metricaItem("area-estudo", "Estudo", e.minHoje || 0, "min",
-    `${e.minSemana || 0} min na semana · ${e.pend || 0} revisão(ões) pendente(s)`));
-  const rotTxt = ta.rotinasTot > 0 ? ` · rotina ${ta.rotinasOk || 0}/${ta.rotinasTot} em dia` : "";
-  cards.push(metricaItem("area-tarefas", "Tarefas e Casa", ta.feitasHoje || 0, "concluída(s)",
-    `${ta.vencidas || 0} vencida(s)${rotTxt}`,
-    ta.rotinasTot > 0 ? ((ta.rotinasOk || 0) / ta.rotinasTot) * 100 : null));
-  // Meta do pedal: a própria em km (se houver) ou a de Atividade física do Tempo (minutos ou N× por semana)
-  let subPedal = "sem meta definida ainda", pctPedal = null;
-  if (p.metaKm > 0) {
-    subPedal = `meta de ${p.metaKm} km na semana`;
-    pctPedal = ((p.kmSemana || 0) / p.metaKm) * 100;
-  } else if (p.ref && p.ref.modo === "minutos" && p.ref.minSemana > 0) {
-    subPedal = `${hm(p.minCal || 0)} de ${hm(p.ref.minSemana)} da meta semanal (do Tempo)`;
-    pctPedal = ((p.minCal || 0) / p.ref.minSemana) * 100;
-  } else if (p.ref && p.ref.modo === "vezes") {
-    subPedal = `${p.nCal || 0} de ${p.ref.vezes} saída(s) na semana · mín. ${hm(p.ref.minPorVez)} (meta do Tempo)`;
-    pctPedal = ((p.nCal || 0) / p.ref.vezes) * 100;
+function faixaBloco() {
+  const hoje = hojeBR();
+  const horas = horasDoDia({ log: lerLog(), hoje });             // buckets locais de lib/uso.js
+  const f = faixaDoDia({ horas, agora: horaSP(Date.now()) });
+  const segs = [];
+  for (let hh = JANELA_INI; hh < JANELA_FIM; hh++) {
+    const ativa = f.ativaSet.has(hh);
+    const futura = !ativa && hh > f.agora;
+    segs.push(h("div", { class: "fd-seg" + (ativa ? " fd-on" : "") + (futura ? " fd-fut" : "") }, String(hh).padStart(2, "0") + "h"));
   }
-  cards.push(metricaItem("area-pedal", "Pedal", km1(Math.round((p.kmSemana || 0) * 10) / 10), "km",
-    subPedal, pctPedal));
-  return h("div", { class: "hero-foco" }, ...cards);
+  const dataLinda = new Date(hoje + "T12:00:00Z").toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" });
+  return h("section", { class: "faixa-dia", "aria-label": "Faixa do Dia" },
+    h("div", { class: "fd-topo" },
+      h("b", { class: "fd-saudacao" }, saudacaoParaHora(f.agora) + ","),
+      h("span", { class: "fd-data mut" }, dataLinda),
+      h("b", { class: "fd-pct" }, f.pct + "%")),
+    h("div", { class: "fd-linha", role: "img", "aria-label": `${f.ativas} das ${f.total} horas do dia com registro (${f.pct}%).` }, ...segs),
+    h("p", { class: "fd-legenda mut" }, f.texto));
 }
 
 // Fase 4 · Pulso — 4 sinais vitais: valor da semana fechada, sparkline de 14 dias,
@@ -93,4 +78,4 @@ function piorAtrasoCard(p) {
 }
 
 
-export { heroCard, pulsoBloco, piorAtrasoCard };
+export { faixaBloco, pulsoBloco, piorAtrasoCard };
