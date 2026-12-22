@@ -1,5 +1,5 @@
 // Formulário de registro/edição de saídas de pedal (usado na aba Hoje).
-import { R } from "./config.js";
+import { R, SENSACOES } from "./config.js";
 import { D, S, anunciar, renderizar } from "./estado.js";
 import { chamar, op } from "./sync.js";
 import { hojeBR } from "../lib/datas.js";
@@ -10,6 +10,11 @@ import { mostrarErro } from "../lib/erro.js";
 import { hm } from "../lib/formato.js";
 
 const val = (id) => $(id)?.value ?? "";
+
+function mostrarSensacao() {
+  const hint = $("f-pedal-perc-hint");
+  if (hint) hint.textContent = SENSACOES[val("f-pedal-perc")] || "Escala de 1 (muito leve) a 10 (esforço máximo)";
+}
 
 // Preenche o formulário a partir de uma saída (modo edição)
 export function editarSaida(t) {
@@ -24,6 +29,7 @@ export function editarSaida(t) {
   $('f-pedal-elev').value = t.elevacao ?? "";
   $('f-pedal-bike').value = t.bike || "";
   $('f-pedal-perc').value = t.percepcao || "";
+  mostrarSensacao();
   $('f-pedal-notas').value = t.notas || "";
   const btn = $("btn-salvar-pedal"); if (btn) btn.textContent = "Salvar alterações";
   const cancel = $("btn-cancel-pedal"); if (cancel) cancel.hidden = false;
@@ -36,6 +42,7 @@ export function cancelarEdicaoSaida() {
   const btn = $("btn-salvar-pedal"); if (btn) btn.textContent = "Salvar saída";
   const cancel = $("btn-cancel-pedal"); if (cancel) cancel.hidden = true;
   const f = $("form-pedal"); if (f) f.reset();
+  mostrarSensacao();
   renderizar();
 }
 
@@ -139,6 +146,8 @@ function avisoPedal(texto) {
 export function iniciarFormPedal() {
   const form = $("form-pedal"); if (!form) return;
   form.addEventListener("submit", salvarSaida);
+  $("f-pedal-perc")?.addEventListener("change", mostrarSensacao);
+  $("f-pedal-perc-guia")?.replaceChildren(...Object.values(SENSACOES).map((t) => Object.assign(document.createElement("li"), { textContent: t })));
   const cancel = $("btn-cancel-pedal"); if (cancel) cancel.onclick = cancelarEdicaoSaida;
   const dataCampo = $("f-pedal-data");
   if (dataCampo && !dataCampo.value) dataCampo.value = hojeBR();

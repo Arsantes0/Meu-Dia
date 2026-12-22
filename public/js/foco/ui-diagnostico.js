@@ -14,7 +14,7 @@ function numerosPorArea(m) {
   if (m.leitura.deltaPag !== null) txt += " · " + m.leitura.deltaPag + "% vs semana anterior";
   linhas.push(["Leitura", txt]);
   txt = m.estudo.minSemana + " min de estudo na semana · " + m.estudo.pend + " revisão(ões) pendente(s) · " + m.estudo.dom + " assunto(s) dominado(s)";
-  if (m.estudo.deltaSess !== null) txt += " · " + m.estudo.deltaSess + "% vs semana anterior";
+  if (m.estudo.deltaMin !== null) txt += " · " + (m.estudo.deltaMin >= 0 ? "+" : "") + m.estudo.deltaMin + " min vs mesmos dias da semana anterior";
   linhas.push(["Estudo", txt]);
   txt = m.tarefas.feitaSem + " concluída(s) em 7 dias · " + m.tarefas.atrasadas + " vencida(s) · rotina " + m.tarefas.rotinaEmDia + "/" + m.tarefas.rotinaTotal + " em dia";
   if (m.tarefas.deltaConcl !== null) txt += " · " + m.tarefas.deltaConcl + "% vs semana anterior";

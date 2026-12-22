@@ -99,12 +99,13 @@ function metricasEstudo(dados, hoje) {
   let minSemana = 0; for (let d = iniSemana; d <= hoje; d = somaDias(d, 1)) minSemana += minDia(d);
   const minHoje = minDia(hoje);
   const min7 = minSemana;
-  const feAnt = sess.filter((s) => s.data >= somaDias(hoje, -13) && s.data <= somaDias(hoje, -7)).length;
-  const deltaSess = feAnt > 0 ? Math.round(((fez7 - feAnt) / feAnt) * 100) : null;
+  // comparação por tempo: segunda→hoje contra os mesmos dias da semana passada
+  let minAnt = 0; for (let d = somaDias(iniSemana, -7); d <= somaDias(hoje, -7); d = somaDias(d, 1)) minAnt += minDia(d);
+  const deltaMin = minSemana || minAnt ? minSemana - minAnt : null;
   const refEst = metaSemana(dados.tempo && dados.tempo.config, "Estudo"); // respeita folgas, exceções e metas semanais
   const metaSemanaMin = !refEst ? null : (refEst.modo === "vezes" ? refEst.vezes * refEst.minPorVez : refEst.minSemana) || null;
   return {
-    fe7: fez7, pend, totalMin30, min7, minSemana, minHoje, deltaSess, metaSemanaMin,
+    fe7: fez7, pend, totalMin30, min7, minSemana, minHoje, minAnt, deltaMin, metaSemanaMin,
     topMat: matOrdenada.length && matOrdenada[0][0] !== "Sem matéria" ? matOrdenada[0][0] : null,
     dom: (es.assuntos || []).filter((a) => a.status === "Dominado").length,
     totalAss: (es.assuntos || []).length,

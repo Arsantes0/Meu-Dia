@@ -89,32 +89,6 @@ function salvarMetaLivro(ev, id) {
 }
 const removerMeta = (id) => gravaMetaLivro(id, { fim: null }, S.formAtual ? S.formAtual.querySelectorAll("button") : []);
 
-// Nota rápida do livro (0 a 10) — gravada no campo "nota" já existente do Notion
-function formNota(l) {
-  const inp = h("input", { type: "number", min: 0, max: 10, step: 1, "aria-label": "Nota de leitura de " + l.titulo, placeholder: "0–10", value: l.nota ?? "" });
-  const f = h("form", { class: "item editar" },
-    h("div", { class: "nome" }, "Nota de leitura: " + l.titulo),
-    h("div", { class: "linha" }, campo("Nota (0 a 10)", inp)),
-    h("div", { class: "linha" },
-      h("button", { class: "btn" }, "Salvar nota"),
-      h("button", { type: "button", class: "btn sec", onclick: () => { S.editNotaLivro = null; renderizar(); } }, "Cancelar")));
-  f.addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    if (inp.value.trim() === "") { S.editNotaLivro = null; renderizar(); return; }
-    const n = Math.round(Number(inp.value));
-    if (!(n >= 0 && n <= 10)) return mostrarErro("Informe uma nota entre 0 e 10.");
-    const bt = f.querySelectorAll("button"); bt.forEach((b) => (b.disabled = true));
-    inicioGravacao();
-    try {
-      await chamar(R + "/livro", { id: l.id, nota: n }, "PATCH");
-      l.nota = n; S.editNotaLivro = null;
-      anunciar(`Nota registrada para ${l.titulo}: ${n}/10.`);
-    } catch (e) { bt.forEach((b) => (b.disabled = false)); if (!e.login) { S.recarregar = true; mostrarErro(e); } }
-    finally { fimGravacao(); renderizar(); }
-  });
-  return f;
-}
-
 async function mudarStatus(id, status) {
   const l = livroPor(id); if (!l || l.status === status) return;
   const antes = l.status;
@@ -185,9 +159,7 @@ function itemLivro(l, ctx) {
       l.status !== "Lido" ? h("button", { class: "btn sec peq", "aria-label": "Retomar o registro de " + l.titulo, onclick: () => retomarLeitura(l.id) }, "Retomar") : null,
       h("a", { class: "btn sec peq", href: "/tempo?cat=Leitura&livro=" + encodeURIComponent(l.titulo) + "#hoje", "aria-label": "Registrar tempo de leitura de " + l.titulo }, "Registrar tempo"),
       l.status !== "Lido" ? h("button", { class: "btn sec peq", "aria-label": (meta ? "Editar meta de " : "Definir meta de ") + l.titulo, onclick: () => { fecharEdicao(); S.editLivro = l.id; renderizar(); } }, meta ? "Editar meta" : "Definir meta") : null,
-      h("button", { class: "btn sec peq", "aria-label": (l.nota != null ? "Editar nota de " : "Dar nota a ") + l.titulo, onclick: () => { S.editNotaLivro = (S.editNotaLivro === l.id ? null : l.id); renderizar(); } }, l.nota != null ? `Nota: ${l.nota}/10` : "Dar nota"),
-      l.capa ? h("button", { class: "btn sec peq", "aria-label": "Remover capa de " + l.titulo, onclick: (e) => confirmar(e.currentTarget, () => gravaCapa(l, null)) }, "Remover capa") : null,
-      S.editNotaLivro === l.id ? formNota(l) : null));
+      l.capa ? h("button", { class: "btn sec peq", "aria-label": "Remover capa de " + l.titulo, onclick: (e) => confirmar(e.currentTarget, () => gravaCapa(l, null)) }, "Remover capa") : null));
 }
 
 export function telaLivros() {

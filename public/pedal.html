@@ -48,7 +48,7 @@
           <div><label for="f-pedal-bike">Bicicleta (opc.)</label><input id="f-pedal-bike" type="text" maxlength="40" placeholder="Ex.: Estrada vermelha"></div>
           <div><label for="f-pedal-perc">Esforço percebido</label>
 
-            <select id="f-pedal-perc">
+            <select id="f-pedal-perc" aria-describedby="f-pedal-perc-hint">
 
               <option value="">—</option>
 
@@ -74,7 +74,8 @@
 
             </select>
 
-            <div class="mut" id="f-pedal-perc-hint">Escala de 1 (muito leve) a 10 (esforço máximo)</div>
+            <div class="mut" id="f-pedal-perc-hint" aria-live="polite">Escala de 1 (muito leve) a 10 (esforço máximo)</div>
+            <details><summary class="mut">O que sentir em cada nível</summary><ol class="mut" id="f-pedal-perc-guia"></ol></details>
           </div>
           <div class="full"><label for="f-pedal-notas">Notas (opc.)</label><input id="f-pedal-notas" type="text" maxlength="200" placeholder="Percurso, terreno, como se sentiu…"></div>
         </div>

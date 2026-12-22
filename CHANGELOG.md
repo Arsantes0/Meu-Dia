@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V163 · Sugestões de 22/12/2026 — estudo por tempo, sensações do esforço, ícone novo e livros sem nota (22/12/2026)
+
+- **Foco › Metas desta semana:** o Estudo passa a comparar **minutos** (segunda até hoje contra os mesmos dias da semana anterior), não mais sessões. O Diagnóstico usa a mesma comparação.
+- **Pedal › Esforço percebido:** descrição do que o corpo sente no nível escolhido e guia com os 10 níveis.
+- **Ícone:** fundo verde-petróleo no lugar do roxo (SVG e PNGs).
+- **Leitura:** removidos o botão “Dar nota” e a nota nas Análises. Notas já salvas continuam no Notion, na exportação e na importação.
+- Service Worker v189.
+
 ### V162 · Foco › Faixa típica: sai “Tarefas”, entra “Estudo” (19/12/2026)
 
 - **Faixa típica (Foco)** passa a mostrar **Foco · Páginas · Estudo · Pedal**. O sinal **Tarefas** (conclusões por semana) saiu; o **Estudo** (minutos por semana) ocupa o lugar dele, com a mesma regra da faixa: média ± 1 desvio-padrão das últimas 8 semanas fechadas contra a semana corrente (parcial), e “ainda sem base” abaixo de 4 semanas com registro.

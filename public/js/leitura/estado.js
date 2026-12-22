@@ -2,7 +2,7 @@
 export const D = { hoje: "", livros: [], sessoes: [], metas: { dia: 20, mes: null, ano: null, livros: {} }, minPorPagina: 2 };   // dados vindos do servidor
 export const S = {                                          // estado da tela e do carregamento
   aba: "metas", statusFiltro: "Todos", janAnalise: 30,
-  sessPagina: 0, destacarLivro: null, editNotaLivro: null,   // paginação dos registros / destaque e editor de nota
+  sessPagina: 0, destacarLivro: null,    // paginação dos registros / destaque
   editLivro: null, formAtual: null,   // o formulário de meta do livro é reaproveitado entre redesenhos
   formMetas: null,                    // idem para o formulário das metas gerais
   formLivro: null,                    // idem para o formulário de novo livro

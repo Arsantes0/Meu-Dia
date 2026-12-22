@@ -167,7 +167,6 @@ const mpEquivalente = mpJanela != null ? Math.round((60 / mpJanela) * 10) / 10 :
         x.ultData ? `última: ${fmt(x.ultData)}` : "sem sessão",
       ];
       if (x.metaLiv) detalhesLiv.push(`prazo: ${fmt(x.metaLiv.inicio)}–${fmt(x.metaLiv.fim)}`);
-      if (x.l.nota != null) detalhesLiv.push(`nota: ${x.l.nota}`);
       return h("div", { class: "l-livro-lin" },
         h("div", { class: "l-livro-topo" },
           h("span", { class: "l-livro-tit" }, x.l.titulo, " ", h("span", { class: "pill tipo" }, x.l.status)),

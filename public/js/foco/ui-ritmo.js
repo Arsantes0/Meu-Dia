@@ -201,7 +201,7 @@ function metasCard(v, m, extras) {
   const minEst = me.minSemana ?? me.min7 ?? 0;
   const estPct = me.metaSemanaMin > 0 && minEst > 0 ? (minEst / me.metaSemanaMin) * 100 : null;
   const estValor = me.metaSemanaMin > 0 ? minEst + " de " + me.metaSemanaMin + " min" : minEst + " min nesta semana";
-  const estSub = me.deltaSess !== null ? (me.deltaSess >= 0 ? "+" : "") + me.deltaSess + "% em sessões vs semana anterior" : null;
+  const estSub = me.deltaMin !== null ? (me.deltaMin >= 0 ? "+" : "") + me.deltaMin + " min vs mesmos dias da semana anterior (" + me.minAnt + " min)" : null;
   linhas.push(linhaMeta("area-estudo", "Estudo", estValor, estPct, estSub));
   // Pedal: meta própria em km ou referência espelhada do Tempo
   let pedPct = null, pedValor = "", pedSub = null;
