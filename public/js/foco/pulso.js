@@ -1,4 +1,4 @@
-// Motor do Pulso (4 sinais vitais) — página Foco. Funções PURAS: recebem os dados já
+// Motor do Pulso (5 sinais vitais) — página Foco. Funções PURAS: recebem os dados já
 // baixados e devolvem números/textos prontos para desenhar. Nada toca DOM ou storage.
 //
 // Sinais e fontes (definidos pelo Projeto Foco · Marco A):
@@ -24,6 +24,7 @@ const num = (x) => Number(x) || 0;
 export const SINAIS = [
   { id: "foco", nome: "Foco", unidade: "min", classe: "area-tempo" },
   { id: "paginas", nome: "Páginas", unidade: "pág", classe: "area-leitura" },
+  { id: "estudo", nome: "Estudo", unidade: "min", classe: "area-estudo" },
   { id: "tarefas", nome: "Tarefas", unidade: "concl.", classe: "area-tarefas" },
   { id: "pedal", nome: "Pedal", unidade: "km", classe: "area-pedal" },
 ];
@@ -64,7 +65,7 @@ function mapaPedal(dados) {
 
 // Minutos de estudo por dia: vale o MAIOR entre as sessões do Estudo e o que foi lançado como "Estudo" no Tempo
 // (mesma regra de analise.js: a integração grava a sessão nos dois lados; o maior evita contar em dobro e não perde lançamento de um lado só).
-// Não é um dos 4 cartões do Pulso (SINAIS): alimenta a Faixa típica.
+// Alimenta o cartão Estudo do Pulso e a Faixa típica.
 function mapaEstudo(dados) {
   const ses = {}, tmp = {};
   for (const s of ((dados.estudo && dados.estudo.sessoes) || [])) if (s.data) ses[s.data] = (ses[s.data] || 0) + num(s.minutos);

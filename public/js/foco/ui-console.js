@@ -26,10 +26,11 @@ function faixaBloco() {
     h("p", { class: "fd-legenda mut" }, f.texto));
 }
 
-// Fase 4 · Pulso — 4 sinais vitais: valor da semana fechada, sparkline de 14 dias,
+// Fase 4 · Pulso — 5 sinais vitais: valor da semana fechada, sparkline de 14 dias,
 // variação contra a semana anterior e meta derivada do sistema existente.
 const PULSO_FORMATO = {
   foco: (v) => hm(v),                      // hm() já traz "min"/"h" embutidos
+  estudo: (v) => hm(v),
   paginas: (v) => String(Math.round(v)),
   tarefas: (v) => String(Math.round(v)),
   pedal: (v) => km1(Math.round(v * 10) / 10),
@@ -39,7 +40,7 @@ function pulsoBloco(cartoes) {
   const caixas = (cartoes || []).map((s) => {
     const fmt = PULSO_FORMATO[s.id] || ((v) => String(Math.round(v)));
     const valor = fmt(s.semana);
-    const unidade = s.id === "foco" ? "" : s.unidade;
+    const unidade = s.id === "foco" || s.id === "estudo" ? "" : s.unidade;
     const partes = [];
     if (s.delta !== null && s.delta !== undefined) partes.push((s.delta >= 0 ? "+" : "") + s.delta + "% vs semana anterior");
     else partes.push("sem comparação ainda");

@@ -96,7 +96,7 @@ test("metas derivadas: foco sem meta absoluta; leitura ×7; tarefas regra dos 70
   assert.equal(metaSinal({ tempo: {}, tarefas: { tarefas: [] }, pedal: {} }, HOJE, "paginas"), null);
 });
 
-test("pulsoSinais monta os 4 cartões na ordem canônica com todos os campos", () => {
+test("pulsoSinais monta os 5 cartões na ordem canônica com todos os campos", () => {
   const dados = {
     tempo: { registros: [{ data: "2026-12-13", categoria: "Estudo", minutos: 60 }], sessoes: [{ data: "2026-12-13", paginas: 20 }] },
     tarefas: { tarefas: [{ id: "a", ultima: "2026-12-13", status: "Feito" }] },

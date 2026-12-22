@@ -171,28 +171,7 @@ details.mais-foco summary{cursor:pointer;font-weight:700}
 @media (prefers-reduced-motion:no-preference){.ft-dot{transition:left .3s ease}}
 @media (max-width:430px){.ft-head{gap:6px}.ft-status{font-size:.72rem}}
 
-/* ===== Marco D · Rituais (Fases 12–14): check-in, revisão semanal e memória ===== */
-/* Check-in noturno */
-.ck-card .ck-linha{display:flex;align-items:center;gap:var(--e1);margin:var(--e1) 0}
-.ck-rot{min-width:64px;font-weight:var(--fw-semibold);font-size:.86rem;color:var(--ink)}
-.ck-btn{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-size:.86rem;font-weight:var(--fw-semibold);color:var(--mute);cursor:pointer;padding:0;line-height:1;display:inline-flex;align-items:center;justify-content:center;transition:transform .05s ease,background .12s,color .12s,border-color .12s}
-.ck-btn:hover:not(:disabled){border-color:var(--ink)}
-.ck-btn:disabled{opacity:.5;cursor:progress}
-.ck-on,.ck-on:hover{background:var(--primary);border-color:var(--primary);color:#fff}
-.ck-nota{width:100%;margin:var(--e2) 0;font-size:.9rem;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);box-sizing:border-box}
-.ck-botoes{display:flex;gap:var(--e2);flex-wrap:wrap;margin-top:var(--e1)}
-/* Revisão semanal */
-.rv-topo{display:flex;align-items:baseline;gap:var(--e2);flex-wrap:wrap}
-.rv-status{font-size:.78rem}
-.rv-passo{border:1px solid var(--line);border-radius:12px;padding:var(--e2);margin:var(--e2) 0;background:var(--subtle,#f7f7f7)}
-.rv-passo--on{border-color:var(--primary);background:var(--card)}
-.rv-pergunta{display:block;font-weight:var(--fw-semibold);font-size:.84rem;color:var(--ink);margin:0 0 var(--e1)}
-.rv-area{width:100%;resize:vertical;min-height:52px;font-size:.9rem;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);box-sizing:border-box}
-.rv-acoes{display:flex;gap:var(--e2);flex-wrap:wrap;align-items:center;margin-top:var(--e2)}
-.rv-erro{color:#c62828;font-weight:600}
-.rv-hist{margin:var(--e2) 0;font-size:.82rem;color:var(--mute)}
-.rv-hist ul{list-style:none;margin:var(--e1) 0 0;padding:0;display:grid;gap:4px}
-.rv-hist li{padding-left:12px;text-indent:-12px}
+/* ===== Marco D · Rituais (Fases 12–14): memória ===== */
 /* Memória dos 12 meses */
 .arq-timeline{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:var(--e2) 0}
 .arq-mes{border:1px solid var(--line);border-radius:9px;padding:6px 5px;background:var(--subtle,#f7f7f7);display:flex;flex-direction:column;gap:3px;min-height:52px;align-items:flex-start}
@@ -210,7 +189,6 @@ button.arq-mes{font:inherit;color:inherit;text-align:left;cursor:pointer;justify
 .arq-marcos li{padding-left:22px;text-indent:-22px}
 @media (max-width:430px){
   .arq-timeline{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .ck-btn{width:31px;height:31px}
 }
 
 /* Próximos passos por horizonte (V146): abas Hoje · Semana · Mês · Ano e cartões compactos */

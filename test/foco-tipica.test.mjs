@@ -61,12 +61,12 @@ test("sinais sem nenhuma atividade ficam todos bloqueados para desenho", () => {
   assert.ok(itens.find((i) => i.id === "foco").semBase === false);
 });
 
-test("a faixa típica traz Estudo no lugar de Tarefas (Pulso segue com Tarefas)", async () => {
+test("a faixa típica traz Estudo no lugar de Tarefas (Pulso mostra Estudo e Tarefas)", async () => {
   const { SINAIS } = await import("../public/js/foco/pulso.js");
   const { SINAIS_TIPICA } = await import("../public/js/foco/tipica.js");
   assert.deepEqual(faixasTipicas(mk(8, 100), HOJE).map((i) => i.id), ["foco", "paginas", "estudo", "pedal"]);
   assert.deepEqual(SINAIS_TIPICA.map((s) => s.id), ["foco", "paginas", "estudo", "pedal"]);
-  assert.deepEqual(SINAIS.map((s) => s.id), ["foco", "paginas", "tarefas", "pedal"]);
+  assert.deepEqual(SINAIS.map((s) => s.id), ["foco", "paginas", "estudo", "tarefas", "pedal"]);
 });
 
 test("estudo: por dia vale o maior entre as sessões do Estudo e o Tempo 'Estudo'; semana corrente conta até hoje", () => {

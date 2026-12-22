@@ -21,8 +21,6 @@ import { proxPassosCard } from "./ui-passos.js";
 import { streaksCard, arquivoBloco, detalheMemoria } from "./ui-memoria.js";
 import { mapaAnoBloco, faixaTipicaBloco, metasCard, tendenciaCard, configurarRitmo } from "./ui-ritmo.js";
 import { diagnosticoCard, carimboAtualizacao, definirUltimoResultado, anexarCarimboAoRodape } from "./ui-diagnostico.js";
-import { initRituais, checkinBloco, revisaoBloco, carregarRituaisUmaVez } from "./ui-rituais.js";
-// Rituais (Marco D): check-in noturno, revisão semanal e memória dos últimos 12 meses
 
 const avisoErro = [];
 let fontesFalhas = []; // áreas que falharam na última carga (permite retentar só elas)
@@ -105,8 +103,6 @@ async function carregar(opcoes) {
   D.dados = Object.assign({}, D.dados || {}, resultado);
   encerrarRetrato();          // a sessão já tem dados desta conversa
   salvarRetrato();                // Fase 8: guarda para offline/abertura seguinte
-  // Carrega os rituais (check-in e revisão) assim que há dados — uma única vez.
-  carregarRituaisUmaVez();
   carimboAtualizacao();
   renderizar();
   const nomesFontes = { tempo: "Tempo", estudo: "Estudo", tarefas: "Tarefas e Casa", pedal: "Pedal" };
@@ -206,9 +202,6 @@ const acoesTrilha = criarAcoesFoco({
   toast: mostrarToast,
 });
 
-// Rituais (Fases 12–13 · Marco D): stores com a rede injetada; gravam na config geral do app.
-// Rituais com a rede injetada (Lote C1): os stores vivem em foco/ui-rituais.js
-initRituais({ getHoje: hojeBR, chamar: chamarFoco, temDados: () => Boolean(D.dados), rerender: renderizar });
 // Ritmo (mapa do ano/faixa típica) também recebe o canal de redesenho.
 configurarRitmo({ rerender: renderizar });
 // Retrato (fast-start/offline) idem.
@@ -272,9 +265,6 @@ function renderPainel(r) {
   cards.push(pulsoBloco(pulsoSinais(D.dados, hojeBR())));
   // Trilha de Hoje: a fila única do dia, já com ações inline (Fases 6–7).
   cards.push(trilhaBloco(montarTrilha(D.dados, hojeBR()), acoesTrilha));
-  // Rituais da noite e memória (Marco D): logo após a fila do dia.
-  cards.push(checkinBloco());
-  cards.push(revisaoBloco());
   const risco = emRiscoCard(r);
   if (risco) cards.push(risco);
   // Em seguida, o que dá para fazer adiante: próximos passos planejados.

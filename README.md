@@ -99,10 +99,7 @@ Mais abaixo, o painel mostra o **ritmo**: sequências atuais com folga semanal (
 (mosaico diário de intensidade por área, navegável por teclado, sem depender só de cor e **recolhível** quando quiser encurtar a página) e a **Faixa típica** — como esta semana está contra a média ± dispersão
 das últimas 8 semanas de cada sinal; quando ainda não há histórico suficiente, ela diz isso em vez de desenhar uma faixa inventada.
 
-No fim do painel vivem os **rituais** (Marco D): o **Check-in da noite** (energia e clareza opcionais + nota curta, pulável e apagável sem cobrança),
-a **Revisão semanal** (checklist de três etapas que salva passo a passo — fechar no meio não perde nada) e a **Memória dos últimos 12 meses**
-(linha do tempo mensal, marcos pessoais e exportação em Markdown exatamente com os números da tela). Check-in e revisão gravam na configuração
-geral — sincronizam entre aparelhos e entram nos backups/exportações existentes.
+No fim do painel fica a **Memória dos últimos 12 meses** (linha do tempo mensal, marcos pessoais e exportação em Markdown exatamente com os números da tela).
 
 ## Sugestões (Tarefas → aba Sugestões)
 
@@ -190,7 +187,7 @@ Cada página acrescenta o que é só dela: `estudo/revisao.js` (regra das revis�
 (plano de leitura), `tarefas/ordem.js` (ordem do Meu dia e trilha "Minha rotina"; colunas Número "Ordem do dia" e "Ordem da rotina" e Texto "Ordem da rotina (dias)" no Notion; regras por dia da semana em `lib/rotina-dias.js`), `tempo/metas.js` (regras das metas e sequências),
 `tempo/comparacao.js` (semana × semana, mês × mês) e `tempo/cronometro.js`; `pedal/dados.js` (totais, semanas e sequências do Pedal); `foco/analise.js` (motor de sinais e sugestões do Foco), `foco/pulso.js` (cálculos dos 4 sinais vitais do Pulso),
 `foco/faixa.js` (presença hora a hora da Faixa do Dia), `foco/trilha.js` (fila única da Trilha de Hoje) e `foco/acoes.js` (ações concluir/adiar/revisar na trilha);
-no Marco C vieram `foco/cadencia.js` (regra de folga das sequências), `foco/mapa.js` (mosaico anual de intensidade) e `foco/tipica.js` (faixas típicas por sinal); no Marco D, `foco/checkin.js` (check-in noturno), `foco/revisao.js` (revisão semanal pausável) e `foco/arquivo.js` (memória de 12 meses e exportação fiel à tela).
+no Marco C vieram `foco/cadencia.js` (regra de folga das sequências), `foco/mapa.js` (mosaico anual de intensidade) e `foco/tipica.js` (faixas típicas por sinal); no Marco D, `foco/arquivo.js` (memória de 12 meses e exportação fiel à tela).
 
 Regras que valem para todas: os módulos importam `D` e `S` e os alteram por propriedade (`S.aba = "livros"`), e quem precisa
 redesenhar chama `renderizar()` (de `estado.js`), que chama o `render()` registrado pelo `main.js`; assim as ações não importam a tela.

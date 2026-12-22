@@ -2,6 +2,12 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V164 · Estudo no Pulso; saem o check-in da noite e a revisão semanal (22/12/2026)
+
+- **Pulso:** novo cartão **Estudo** (minutos), com a mesma janela dos demais.
+- **Foco:** removidos os blocos “Check-in da noite” e “Revisão semanal”. Registros já salvos continuam na configuração geral.
+- Service Worker v190.
+
 ### V163 · Sugestões de 22/12/2026 — estudo por tempo, sensações do esforço, ícone novo e livros sem nota (22/12/2026)
 
 - **Foco › Metas desta semana:** o Estudo passa a comparar **minutos** (segunda até hoje contra os mesmos dias da semana anterior), não mais sessões. O Diagnóstico usa a mesma comparação.
