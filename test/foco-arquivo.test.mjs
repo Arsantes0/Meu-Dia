@@ -45,10 +45,10 @@ test("linhaDoTempo agrega os mesmos totais exibidos pelas áreas", () => {
   const ago = tl.find((m) => m.mes === "2026-08");
   assert.equal(ago.km, 50);
   const out = tl.find((m) => m.mes === "2026-10");
-  assert.equal(out.tarefas, 1);
-  const ativoCount = (m) => [m.minTempo, m.paginas, m.minEstudo, m.km, m.tarefas].filter((v) => v > 0).length;
+  assert.equal(out.tarefas, undefined);                  // tarefas fora da memória
+  const ativoCount = (m) => [m.minTempo, m.paginas, m.minEstudo, m.km].filter((v) => v > 0).length;
   const comAtividade = tl.filter((m) => m.ativo);
-  assert.equal(comAtividade.length, 6);                     // jan, fev (conta Estudo), mar, jun, ago, out
+  assert.equal(comAtividade.length, 5);                     // jan, fev (conta Estudo), mar, jun, ago
   const destaque = tl.find((m) => m.destaque);
   assert.ok(ativoCount(destaque) >= 1);                     // o destaque é um dos meses ativos
 });
@@ -74,9 +74,7 @@ test("marcos pessoais: recordes anuais, primeiros registros e totais do ano", ()
   const tseq = mk.find((m) => m.titulo === "Maior sequência do ano (Tempo)");
   assert.equal(tseq.valor, 3);
   assert.ok(titulos.includes("Primeira sessão de leitura"));
-  assert.ok(titulos.includes("Total do ano (Tarefas)"));
-  const tf = mk.find((m) => m.titulo === "Total do ano (Tarefas)");
-  assert.equal(tf.valor, 1);                                // só uma caiu em 2026
+  assert.ok(!titulos.includes("Total do ano (Tarefas)"));
   const km = mk.find((m) => m.titulo === "Total do ano (Pedal)");
   assert.equal(km.valor, 12.5);
 });

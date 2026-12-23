@@ -24,7 +24,7 @@ const mesLabel = (ym) => {
 /** Agrega TODOS os valores diários brutos por mês para as fontes conhecidas. */
 function totaisPorMes(dados, meses) {
   const out = {};
-  for (const ym of meses) out[ym] = { minTempo: 0, paginas: 0, minEstudo: 0, km: 0, tarefas: 0 };
+  for (const ym of meses) out[ym] = { minTempo: 0, paginas: 0, minEstudo: 0, km: 0 };
   const emQual = (data) => {
     if (!data || data.length !== 10) return null;
     const ym = data.slice(0, 7);
@@ -42,11 +42,6 @@ function totaisPorMes(dados, meses) {
   for (const s of ((dados.estudo && dados.estudo.sessoes) || [])) {
     const ym = emQual(s && s.data); if (!ym) continue;
     out[ym].minEstudo += num(s.minutos);
-  }
-  for (const t of ((dados.tarefas && dados.tarefas.tarefas) || [])) {
-    if (!t || !t.ultima) continue;
-    const ym = emQual(t.ultima); if (!ym) continue;
-    out[ym].tarefas += 1; // cada tarefa conta uma única vez (na última conclusão)
   }
   for (const s of ((dados.pedal && dados.pedal.saidas) || [])) {
     const ym = emQual(s && s.data); if (!ym) continue;
@@ -111,8 +106,6 @@ export function marcosPessoais(dados, hoje) {
   add("⏳", "Total do ano (Estudo)", Math.round(somaAno(noAno((dados.estudo && dados.estudo.sessoes) || []), "minutos")), "minutos estudados");
   const saidasAno = noAno((dados.pedal && dados.pedal.saidas) || []);
   add("🚴", "Total do ano (Pedal)", Math.round(somaAno(saidasAno, "distancia") * 10) / 10, "km pedalados");
-  const concluidasAno = ((dados.tarefas && dados.tarefas.tarefas) || []).filter((t) => t.ultima && t.ultima.startsWith(anos)).length;
-  add("✅", "Total do ano (Tarefas)", concluidasAno, "tarefas concluídas");
   // Marcos do Pedal (antes ficavam também na página Pedal)
   const saidas = (dados.pedal && dados.pedal.saidas) || [];
   const dec = (n, c) => String(Math.round(n * 10 ** c) / 10 ** c).replace(".", ",");
@@ -142,10 +135,10 @@ export function montarMarkdown(dados, hoje) {
   L.push("");
   L.push("## Linha do tempo (totais por mês)");
   L.push("");
-  L.push("| Mês | Tempo produtivo | Leitura | Estudo | Pedal | Tarefas |");
-  L.push("| --- | ---: | ---: | ---: | ---: | ---: |");
+  L.push("| Mês | Tempo produtivo | Leitura | Estudo | Pedal |");
+  L.push("| --- | ---: | ---: | ---: | ---: |");
   for (const m of tl) {
-    L.push(`| ${m.rotulo} | ${Math.round(m.minTempo)} min | ${Math.round(m.paginas)} pág | ${Math.round(m.minEstudo)} min | ${(Math.round(m.km * 10) / 10)} km | ${m.tarefas} |`);
+    L.push(`| ${m.rotulo} | ${Math.round(m.minTempo)} min | ${Math.round(m.paginas)} pág | ${Math.round(m.minEstudo)} min | ${(Math.round(m.km * 10) / 10)} km |`);
   }
   L.push("");
   L.push("## Marcos pessoais");
@@ -158,6 +151,6 @@ export function montarMarkdown(dados, hoje) {
   L.push("");
   L.push("---");
   L.push("");
-  L.push("*Este é o mesmo conteúdo mostrado na página Foco (Arquivo). Os números seguem as mesmas definições das áreas: Tempo exclui Telas; Tarefas contam pela última conclusão.*");
+  L.push("*Este é o mesmo conteúdo mostrado na página Foco (Arquivo). Os números seguem as mesmas definições das áreas: Tempo exclui Telas.*");
   return L.join("\n");
 }

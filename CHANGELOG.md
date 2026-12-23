@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V167 · Tarefas fora da memória dos últimos 12 meses (23/12/2026)
+
+- **Foco › Memória dos últimos 12 meses:** removidas as tarefas dos totais por mês, do detalhe do mês, do marco “Total do ano (Tarefas)” e do arquivo `.md` exportado. O Notion guarda só a última data de realização, então esses números não eram confiáveis.
+- O destaque “mais ativo” passa a considerar só Tempo, Páginas, Estudo e Pedal.
+- Service Worker v193.
+
+Arquivos alterados: `public/js/foco/arquivo.js`, `ui-memoria.js`, `public/sw.js`, `test/foco-arquivo.test.mjs`, `CHANGELOG.md`.
+
 ### V166 · Estudo soma todos os registros (23/12/2026)
 
 - **Foco:** os minutos de estudo deixam de usar o **maior** valor do dia. Agora **somam** o que foi lançado como “Estudo” no Tempo com as sessões da página Estudo, pois são registros diferentes. Vale para Pulso, Faixa típica, Tendência, Metas desta semana e Diagnóstico.

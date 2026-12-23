@@ -46,7 +46,6 @@ function arquivoBloco() {
     if (m.paginas > 0) chips.push(["📄", Math.round(m.paginas) + "pág"]);
     if (m.minEstudo > 0) chips.push(["🧠", minFmt(m.minEstudo)]);
     if (m.km > 0) chips.push(["🚲", (Math.round(m.km * 10) / 10) + "km"]);
-    if (m.tarefas > 0) chips.push(["✅", m.tarefas + " tarefas"]);
     const partes = chips.map(([ic, vl]) => ic + " " + vl);
     return h("button", {
       type: "button", "aria-pressed": String(arqMesSel === m.rotulo), "data-mes": m.rotulo,
@@ -66,7 +65,7 @@ function arquivoBloco() {
     const m = tl.find((x) => x.rotulo === arqMesSel);
     detalhe.hidden = !m;
     if (!m) return detalhe.replaceChildren();
-    const linhas = [["⏱️ Tempo", m.minTempo > 0 && minFmt(m.minTempo)], ["📄 Páginas", m.paginas > 0 && Math.round(m.paginas)], ["🧠 Estudo", m.minEstudo > 0 && minFmt(m.minEstudo)], ["🚲 Pedal", m.km > 0 && (Math.round(m.km * 10) / 10) + " km"], ["✅ Tarefas", m.tarefas > 0 && m.tarefas]].filter((l) => l[1]);
+    const linhas = [["⏱️ Tempo", m.minTempo > 0 && minFmt(m.minTempo)], ["📄 Páginas", m.paginas > 0 && Math.round(m.paginas)], ["🧠 Estudo", m.minEstudo > 0 && minFmt(m.minEstudo)], ["🚲 Pedal", m.km > 0 && (Math.round(m.km * 10) / 10) + " km"]].filter((l) => l[1]);
     detalhe.replaceChildren(h("b", {}, m.rotulo), ...(linhas.length ? linhas.map(([n, v]) => h("div", { class: "arq-lin" }, h("span", {}, n), h("b", {}, String(v)))) : [h("p", { class: "mut" }, "Sem registros neste mês.")]));
   }
   mostrarMes();
