@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V168 · Limpeza do código morto do check-in e da revisão semanal (23/12/2026)
+
+- **Correção — testes do Service Worker:** apagados `public/js/foco/checkin.js`, `revisao.js` e `ui-rituais.js`, sem uso desde a V164 e fora do pré-cache, o que deixava 2 testes falhando.
+- Apagados os testes desses módulos: `test/foco-checkin.test.mjs` e `test/foco-revisao.test.mjs`.
+- Os registros já salvos continuam na configuração.
+
+Arquivos apagados: os cinco acima. Arquivo alterado: `CHANGELOG.md`.
+
 ### V167 · Tarefas fora da memória dos últimos 12 meses (23/12/2026)
 
 - **Foco › Memória dos últimos 12 meses:** removidas as tarefas dos totais por mês, do detalhe do mês, do marco “Total do ano (Tarefas)” e do arquivo `.md` exportado. O Notion guarda só a última data de realização, então esses números não eram confiáveis.
