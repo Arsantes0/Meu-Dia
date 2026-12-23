@@ -56,14 +56,16 @@ export function classificaEdicao(antes, novo) {
   return { acao, campos };
 }
 
-export async function lerHistorico(env) {
+// tudo = true (exportação): sem o limite de 300 eventos; o teto de leituras respeita o limite de chamadas do Worker.
+export async function lerHistorico(env, tudo = false) {
+  const limite = tudo ? Infinity : LIMITE, maxLeituras = tudo ? 40 : MAX_LEITURAS;
   const meses = (await buscaPaginas(env, HSX))
     .map((p) => ({ id: p.id, mes: txt(p.properties[PT.nome]?.title).slice(HSX.length) }))
     .sort((a, b) => b.mes.localeCompare(a.mes));
   const eventos = [];
-  let leituras = 0, mesLido = "";
+  let leituras = 0, mesLido = "", incompleto = false;
   for (const m of meses) {
-    if (leituras >= MAX_LEITURAS || (eventos.length >= LIMITE && m.mes !== mesLido)) break;
+    if (leituras >= maxLeituras || (eventos.length >= limite && m.mes !== mesLido)) { incompleto = true; break; }
     mesLido = m.mes;
     let cursor = "";
     do {
@@ -76,7 +78,9 @@ export async function lerHistorico(env) {
         } catch { /* linha escrita à mão no Notion: ignora */ }
       }
       cursor = r.has_more ? r.next_cursor : "";
-    } while (cursor && leituras < MAX_LEITURAS);
+    } while (cursor && leituras < maxLeituras);
+    if (cursor) incompleto = true;
   }
-  return { eventos: eventos.sort((a, b) => b.t.localeCompare(a.t)).slice(0, LIMITE) };
+  const ordenados = eventos.sort((a, b) => b.t.localeCompare(a.t));
+  return { eventos: tudo ? ordenados : ordenados.slice(0, LIMITE), ...(tudo && incompleto ? { incompleto: true } : {}) };
 }

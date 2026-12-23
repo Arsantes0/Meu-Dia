@@ -118,7 +118,7 @@ export async function rotasTarefas(c_) {
     if (req.method === "POST" && sub === "/uso") return json(await gravarUso(env, await corpo(req)));
 
     // Histórico de eventos (criação, conclusão, reabertura, edição e exclusão)
-    if (req.method === "GET" && sub === "/historico") return json(await lerHistorico(env));
+    if (req.method === "GET" && sub === "/historico") return json(await lerHistorico(env, new URL(req.url).searchParams.get("tudo") === "1"));
 
     // Concluir: recorrente => Última conclusão = hoje e Vencimento = hoje + Ciclo; única => Feito
     if (req.method === "POST" && sub === "/concluir") {

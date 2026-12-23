@@ -46,7 +46,7 @@ export function atualizaPrev() {
 
 export async function registrar() {
   const categoria = $("f-cat").value, minutos = lerDuracao($("f-min").value), data = $("f-data").value, nome = $("f-nome").value.trim();
-  if (!(minutos > 0) || minutos > 1440 || !data) { aviso("Informe a data e o tempo (ex.: 90, 1h28 ou 1:28; de 1 min a 24h).", false); return; }
+  if (!(minutos > 0 || (categoria === "Tela" && minutos === 0)) || minutos > 1440 || !data) { aviso("Informe a data e o tempo (ex.: 90, 1h28 ou 1:28; de 1 min a 24h).", false); return; }
   const v = { categoria, minutos, data, nome }, id = S.editId, original = id && S.registros.find((r) => r.id === id);
   if (categoria === "Leitura") { // vinculo opcional com a estante
     const ov = $("f-livro") && $("f-livro").selectedOptions[0];
@@ -143,7 +143,7 @@ export async function rapido(i, n) {
   const categoria = CATS[i];
   ls.set("tempo_ultcat", categoria); $("msg").textContent = "";
   try {
-    await somarTempo({ categoria, minutos: n, data: hojeStr(), nome: "" }); aviso(`+${n} min em ${categoria} ✅`, true);
+    await somarTempo({ categoria, minutos: n, data: hojeStr(), nome: "" }); aviso(n === 0 ? `${categoria}: zero registrado hoje ✅` : `+${n} min em ${categoria} ✅`, true);
   } catch (e) { if (!e.login) aviso(`Não salvou +${n} min em ${categoria} (desfeito na tela): ${e.message}`, false); }
 }
 export function apagar(id, btn) { confirmar(btn, () => apagarReg(id), "confirmar?"); }

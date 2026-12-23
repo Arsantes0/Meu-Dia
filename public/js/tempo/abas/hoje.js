@@ -41,7 +41,10 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
   const sems = cats.filter((x) => x.sem), semOk = sems.filter((x) => x.k === "ok").length;
   const livres = cats.filter((x) => x.livre), livOk = livres.filter((x) => x.k === "ok").length;
   const alvoDia = comMeta.reduce((s, x) => s + x.m, 0), feitoDia = comMeta.reduce((s, x) => s + Math.min(x.v, x.m), 0);
-  const lim = S.metas["Tela"] || 1, vt = mp[hoje]?.["Tela"] || 0, sh = saldoTela(mp, hoje, hoje, hoje), ss = saldoTela(mp, iniAtual, hoje, d0);
+  const lim = S.metas["Tela"] || 1, vt = mp[hoje]?.["Tela"] || 0, sh = saldoTela(mp, hoje, hoje, hoje), ss = saldoTela(mp, iniAtual, hoje, d0, hoje);
+  const telaSem = mp[hoje]?.["Tela"] === undefined; // sem lançamento hoje (diferente de zero)
+  const faltaTela = ss.falta ? `${ss.falta} ${ss.falta === 1 ? "dia" : "dias"} sem lançar Tela nesta semana` : "";
+  const saldoTxt = (s) => `${fmt(Math.abs(s.saldo))} ${s.saldo >= 0 ? "abaixo" : "acima"} do limite`;
   const telaOk = vt <= lim;
 
   // cabeçalho compacto: metas em dia + saldo de Tela, barra de progresso e sequência
@@ -49,7 +52,7 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
   const totSem = sems.length + livres.length, okSem = semOk + livOk;
   const titulo = comMeta.length ? `${emDia} <small>de ${comMeta.length} ${comMeta.length === 1 ? "meta em dia" : "metas em dia"}</small>` + (totSem ? ` <small>· ${okSem}/${totSem} semanais cumpridas</small>` : "")
     : totSem ? `${okSem} <small>de ${totSem} metas semanais cumpridas</small>` : `Folga <small>sem metas hoje</small>`;
-  const topo = `<div class="dia-topo"><div class="dia-metas">${titulo}</div>${pilulaTela(sh.saldo >= 0, `Tela: ${fmt(Math.abs(sh.saldo))} ${sh.saldo >= 0 ? "abaixo" : "acima"} do limite`)}</div>
+  const topo = `<div class="dia-topo"><div class="dia-metas">${titulo}</div>${telaSem ? `<span class="mut">Tela: sem registro hoje</span>` : pilulaTela(sh.saldo >= 0, `Tela: ${saldoTxt(sh)}`)}</div>
     ${comMeta.length ? `<div class="comp" role="img" aria-label="Progresso das metas de hoje: ${Math.round((feitoDia / alvoDia) * 100)}%">${seg}</div>` : ""}
     <div class="seq" title="Dias seguidos batendo a meta (semanas seguidas, nas metas semanais)"><span>Sequência</span>${cats.map((x) => `<span><i class="dot" data-bg="${COR[x.c]}"></i>${curto(x.c)} <b>${x.seq.atual} ${x.seq.un || (x.seq.atual === 1 ? "dia" : "dias")}</b></span>`).join("")}</div>`;
 
@@ -75,8 +78,9 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
   const linhas = cats.map((x) => x.sem ? linhaSemanal(x) : x.livre ? linhaLivre(x) : linhaCat(x.c, x.m ? Math.min(100, (x.v / x.m) * 100) : 0, COR[x.c],
     x.k === "folga" ? `${fmt(x.v)} <span class="mut">· sem meta hoje</span>` : `${fmt(x.v)} <span class="mut">de ${fmt(x.m)}</span>`,
     x.k === "andamento" ? pilula("andamento", `Faltam ${fmt(x.m - x.v)}`) : pilula(x.k))).join("")
-    + linhaCat("Tela", Math.min(100, (vt / lim) * 100), telaOk ? COR["Tela"] : "var(--bad)", `${fmt(vt)} <span class="mut">limite ${fmt(lim)}</span>`,
-      pilulaTela(telaOk, telaOk ? "Dentro do limite" : "Acima do limite"));
+    + linhaCat("Tela", Math.min(100, (vt / lim) * 100), telaOk ? COR["Tela"] : "var(--bad)", `${telaSem ? "sem registro" : fmt(vt)} <span class="mut">limite ${fmt(lim)}</span>`,
+      telaSem ? `<button class="sec" data-ac="rapido" data-a="${CATS.indexOf("Tela")},0">Usei zero</button>` : pilulaTela(telaOk, telaOk ? "Dentro do limite" : "Acima do limite"))
+    + (faltaTela ? `<div class="mut">${faltaTela}. Para dia sem uso, lance 0.</div>` : "");
 
   // saldo da semana e recordes: recolhido (consulta, não rotina)
   const semana = PROD.map((c) => {
@@ -103,8 +107,8 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
     const ritmoDia = saldo < 0 ? Math.ceil(-saldo / restDias) : 0;
     const txt = k === "ok" ? (saldo === 0 ? "Meta batida" : `${fmt(saldo)} acima da meta`) : k === "folga" ? "Folga" : `${ESTADO[k].t} · faltam ${fmt(-saldo)} · recupera ≈ ${fmt(ritmoDia)}/dia`;
     return `<div class="row"><span><i class="dot" data-bg="${COR[c]}"></i>${c}${abaixo ? ` <span class="mut">· ${abaixo} dia(s) abaixo da meta</span>` : ""}</span>${pilula(k, txt)}</div>`;
-  }).join("") + `<div class="row"><span><i class="dot" data-bg="${COR["Tela"]}"></i>Tela</span>${pilulaTela(ss.saldo >= 0, `${fmt(Math.abs(ss.saldo))} ${ss.saldo >= 0 ? "abaixo" : "acima"} do limite`)}</div>
-    <div class="u-mt6 mut" >Limite de ${fmt(lim)} por dia · ${ss.acima} dia(s) acima na semana · dia sem registro conta como zero.</div>`;
+  }).join("") + `<div class="row"><span><i class="dot" data-bg="${COR["Tela"]}"></i>Tela</span>${ss.dias ? pilulaTela(ss.saldo >= 0, saldoTxt(ss)) : `<span class="mut">sem registro</span>`}</div>
+    <div class="u-mt6 mut" >Limite de ${fmt(lim)} por dia · ${ss.acima} dia(s) acima na semana · conta só os dias registrados${faltaTela ? ` · ${faltaTela}` : ""}.</div>`;
   const recordes = cats.map((x) => `<span><i class="dot" data-bg="${COR[x.c]}"></i>${curto(x.c)} <b>${x.seq.max} ${x.seq.un || (x.seq.max === 1 ? "dia" : "dias")}</b></span>`).join("");
   $("resumo-dia").innerHTML = `<h2>Hoje</h2>${topo}${blocoImpulso({ cats, mp, hoje, d0, iniAtual })}${linhas}
     <details class="saldo"><summary>Saldo da semana e recordes</summary>

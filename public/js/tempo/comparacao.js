@@ -38,8 +38,8 @@ function linhaBarra(v, max, cor, prev) {
   const w = v ? Math.max(2, Math.round((v / max) * 100)) : 0;
   return `<div class="cmp-lin${prev ? " prev" : ""}">${per(prev)}<div class="bar cmp-b" aria-hidden="true"><i data-w="${w}" data-bg="${cor}"></i></div><span class="cmp-v">${v ? fmt(v) : "0"}</span></div>`;
 }
-function blocoBarra(nome, cor, a, b, nA, nB, max, inv) {
-  return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${cor}"></i>${nome}</span><span class="dtopo">${chipVar(a, nA, b, nB, inv)}</span></div>
+function blocoBarra(nome, cor, a, b, nA, nB, max, inv, semBase) {
+  return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${cor}"></i>${nome}</span><span class="dtopo">${semBase ? `<span class="dchip neu">—</span>` : chipVar(a, nA, b, nB, inv)}</span></div>
     ${linhaBarra(a, max, cor, false)}${linhaBarra(b, max, cor, true)}</div>`;
 }
 function linhaPips(t, c, prev) {
@@ -66,6 +66,7 @@ export function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
   const mA = Math.round(totA / nA), mB = Math.round(totB / nB);
   const max = Math.max(1, ...vA, ...vB);
   const tA = soma(mp, a0, a1, "Tela"), tB = soma(mp, b0, b1, "Tela");
+  const sA = saldoTela(mp, a0, a1, d0, hoje), sB = saldoTela(mp, b0, b1, d0, hoje);
   const rA = `${rotulo(a0)}–${rotulo(a1)}`, rB = `${rotulo(b0)}–${rotulo(b1)}`;
   const tile = (nome, x, y, chip, nota) => `<div class="tile"><div class="mut">${nome}</div><div class="tile-v">${fmt(x)}</div><div class="tile-d">${chip}</div><div class="mut tile-ant">antes: ${fmt(y)}${nota ? ` · ${nota}` : ""}</div></div>`;
   // Categoria semanal com o período em andamento (inclui hoje): mostra as vezes já cumpridas até agora
@@ -91,12 +92,13 @@ export function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
     const chip = a.n && b.n ? (a.pct === b.pct ? `<span class="dchip neu">＝ igual</span>${and}` : `<span class="dchip ${a.pct > b.pct ? "up" : "down"}">${a.pct > b.pct ? "▲ +" : "▼ "}${a.pct - b.pct} p.p.</span>${and}`) : a.andamento ? `<span class="dchip neu">em andamento</span>` : `<span class="dchip neu">—</span>`;
     return `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</span><span class="dtopo">${chip}</span></div>${linhaPips(a, c, false)}${linhaPips(b, c, true)}${parcialMeta(c)}</div>`;
   }).join("");
-  const sA = saldoTela(mp, a0, a1, d0), sB = saldoTela(mp, b0, b1, d0);
+  
   const cab = `<th>${rA}</th><th>${rB}</th>`;
   return `<div class="cmp-leg"><span><i class="sw"></i>${rA}</span><span><i class="sw prev"></i>${rB}</span></div>
     <div class="tiles">${tile("Total produtivo", totA, totB, chipVar(totA, nA, totB, nB, false, undefined, true), nA !== nB ? `${nA} × ${nB} dias` : "")}${tile("Média/dia", mA, mB, chipVar(mA, 1, mB, 1))}</div>
     ${PROD.map((c, i) => blocoBarra(c, COR[c], vA[i], vB[i], nA, nB, max)).join("")}
-    ${blocoBarra("Tela <span class=\"mut\">(fora do total)</span>", COR["Tela"], tA, tB, nA, nB, Math.max(1, tA, tB), true)}
+    ${blocoBarra("Tela <span class=\"mut\">(fora do total)</span>", COR["Tela"], tA, tB, sA.dias || 1, sB.dias || 1, Math.max(1, tA, tB), true, !sA.dias || !sB.dias)}
+    ${sA.falta || sB.falta ? `<div class="mut">Tela sem lançamento: ${sA.falta} dia(s) no período atual e ${sB.falta} no anterior (fora da média).</div>` : ""}
     <div class="sub">Metas batidas${PROD.some(ehSemanal) ? " (dias · nas semanais, vezes na semana ou total livre)" : ""}</div>${taxas}
     <div class="sub">Composição do tempo produtivo</div>${composicao(mp, a0, a1)}${composicao(mp, b0, b1)}
     <div class="sub">Saldo por categoria</div>
@@ -108,5 +110,5 @@ export function tabelaComp(mp, a0, a1, b0, b1, d0, hoje) {
       return L.map((l) => `<div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[l.c]}"></i>${l.nome}</span>${l.x.dias ? (l.x.livre ? `<span class="dabs">semana livre: alvo ${fmt(minLivre(l.c))}</span>` : l.x.sem ? `<span class="dabs">meta semanal: ${S.freq[l.c]}× de ${fmt(S.metas[l.c])}</span>` : `<span class="dabs">${l.x[l.falta === "abaixo" ? "abaixo" : "acima"]} dia(s) ${l.falta} ${l.falta === "abaixo" ? "da meta" : "do limite"}</span>`) : ""}</div>
         ${linhaSaldo(l.x, mx, false)}${linhaSaldo(l.y, mx, true)}</div>`).join("");
     })()}
-    <div class="u-mt6">${calc("Como é calculado", `Estudo, Leitura e Atividade: feito − meta dos dias do período (+ = acima da meta, − = falta). Tela: limite − uso (+ = abaixo do limite). "Dias abaixo" conta os dias abaixo da meta; em Tela, os dias acima do limite. Folgas ficam de fora; dia sem registro conta como zero.${(nA < 7 || nB < 7) ? " Atenção: períodos com menos de 7 dias tornam as variações percentuais instáveis — considere também os valores absolutos." : ""}${PROD.some(ehSem) ? " Em metas semanais (N× por semana ou semana livre), a meta do período é o total semanal proporcional aos dias do período; o progresso aparece em Metas batidas." : ""}`)}</div>`;
+    <div class="u-mt6">${calc("Como é calculado", `Estudo, Leitura e Atividade: feito − meta dos dias do período (+ = acima da meta, − = falta). Tela: limite − uso (+ = abaixo do limite). "Dias abaixo" conta os dias abaixo da meta; em Tela, os dias acima do limite. Folgas ficam de fora. Nas categorias produtivas, dia sem registro conta como zero; na Tela, só entram os dias registrados.${(nA < 7 || nB < 7) ? " Atenção: períodos com menos de 7 dias tornam as variações percentuais instáveis — considere também os valores absolutos." : ""}${PROD.some(ehSem) ? " Em metas semanais (N× por semana ou semana livre), a meta do período é o total semanal proporcional aos dias do período; o progresso aparece em Metas batidas." : ""}`)}</div>`;
 }

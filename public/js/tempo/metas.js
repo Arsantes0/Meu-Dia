@@ -85,12 +85,17 @@ export function progressoLivre(mp, c, a, hoje) {
   return { ok: feito >= T ? 1 : 0, n: 1, pct: T ? Math.min(100, Math.round((feito / T) * 100)) : 0, sem: true, livre: true, andamento: feito < T, feito, alvo: T };
 }
 
-// Saldo de Tela: limite x dias - uso (positivo = sobrou). Dia sem registro conta como zero.
-export function saldoTela(mp, a, b, d0) {
+// Saldo de Tela: limite x dias REGISTRADOS - uso (positivo = sobrou). "Não registrei" é diferente de "usei zero":
+// dia sem lançamento fica fora da conta e, se for anterior a hoje, é contado em `falta`.
+export function saldoTela(mp, a, b, d0, hoje = b) {
   const lim = S.metas["Tela"] || 1;
-  let uso = 0, dias = 0, acima = 0;
-  for (let d = maxD(a, d0); d <= b; d = addDias(d, 1)) { const v = mp[d]?.["Tela"] || 0; uso += v; dias++; if (v > lim) acima++; }
-  return { uso, dias, acima, saldo: lim * dias - uso };
+  let uso = 0, dias = 0, acima = 0, falta = 0;
+  for (let d = maxD(a, d0); d <= b; d = addDias(d, 1)) {
+    const v = mp[d]?.["Tela"];
+    if (v === undefined) { if (d < hoje) falta++; continue; }
+    uso += v; dias++; if (v > lim) acima++;
+  }
+  return { uso, dias, acima, falta, saldo: lim * dias - uso };
 }
 
 // Saldo das categorias produtivas: feito - meta dos dias do período (folgas têm meta 0). Positivo = acima da meta.

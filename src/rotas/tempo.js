@@ -9,7 +9,7 @@ import { ajustaStatus, dadosLeituraCache, livroDe, minPorPagina, registrosDeLeit
 function validaRegistro(b) {
   const minutos = num(b.minutos);
   if (!CATEGORIAS.includes(b.categoria)) throw new HttpErr(400, "Categoria inválida");
-  if (!Number.isFinite(minutos) || minutos <= 0 || minutos > 1440) throw new HttpErr(400, "Minutos deve ser um número entre 1 e 1440");
+  if (!Number.isFinite(minutos) || minutos < 0 || (minutos === 0 && b.categoria !== "Tela") || minutos > 1440) throw new HttpErr(400, "Minutos deve ser um número entre 1 e 1440");
   if (!dataOk(b.data)) throw new HttpErr(400, "Data inválida (use AAAA-MM-DD)");
   const paginas = b.paginas == null || b.paginas === "" ? undefined : num(b.paginas);
   if (paginas !== undefined && (!Number.isFinite(paginas) || paginas < 0 || paginas > 10000)) throw new HttpErr(400, "Páginas deve ser um número entre 0 e 10000");
@@ -237,8 +237,9 @@ export async function rotasTempo(c) {
   // Soma minutos a um registro existente: POST /api/registro/somar { id, minutos }
   if (req.method === "POST" && rota === "/api/registro/somar") {
     const b = await corpo(req), add = num(b.minutos);
-    if (!Number.isFinite(add) || add <= 0 || add > 1440) throw new HttpErr(400, "Minutos deve ser um número entre 1 e 1440");
+    if (!Number.isFinite(add) || add < 0 || add > 1440) throw new HttpErr(400, "Minutos deve ser um número entre 1 e 1440");
     const p = await registroDe(env, b.id);
+    if (add === 0 && lerPagina(p).categoria !== "Tela") throw new HttpErr(400, "Minutos deve ser um número entre 1 e 1440");
     const total = lerPagina(p).minutos + add;
     if (total > 1440) throw new HttpErr(400, "O total do dia passaria de 1440 minutos");
     const pg = await notion(env, `/pages/${p.id}`, "PATCH", { properties: { [P.minutos]: { number: total } } });

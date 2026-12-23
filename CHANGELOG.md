@@ -2,6 +2,16 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V169 · Tela honesta, histórico na exportação e faxina (23/12/2026)
+
+- **Tempo › Tela:** “não registrei” deixou de valer como “usei zero”. Saldo, médias, Análises e Comparação usam só os dias registrados e avisam quantos faltam. Agora dá para lançar **0 minutos** em Tela (botão “Usei zero” ou formulário).
+- **Exportação:** em `tempo_diario`, a Tela sem registro fica vazia.
+- **Dados:** nova tabela `tarefas_historico`, com o histórico completo (`/api/tarefas/historico?tudo=1`). Se passar do limite de leituras, a exportação avisa.
+- **Repositório:** README atualizado, workflow de CI com selo e Dependabot para as actions.
+- Service Worker v194.
+
+Arquivos: README.md, public/js/dados/coletar.js, public/js/dados/montar.js, public/js/tempo/abas/analises.js, public/js/tempo/abas/hoje.js, public/js/tempo/comparacao.js, public/js/tempo/formulario.js, public/js/tempo/metas.js, public/sw.js, src/historico.js, src/rotas/tarefas.js, src/rotas/tempo.js, .github/workflows/ci.yml, .github/dependabot.yml, test/v169.test.mjs.
+
 ### V168 · Limpeza do código morto do check-in e da revisão semanal (23/12/2026)
 
 - **Correção — testes do Service Worker:** apagados `public/js/foco/checkin.js`, `revisao.js` e `ui-rituais.js`, sem uso desde a V164 e fora do pré-cache, o que deixava 2 testes falhando.

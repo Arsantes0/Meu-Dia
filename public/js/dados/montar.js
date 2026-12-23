@@ -91,9 +91,9 @@ export function montar(dados, opc) {
         serie.push({ d, w, v, meta, prod: PROD.reduce((s, c) => s + (v[c] || 0), 0), limiar: Object.fromEntries(PROD.map((c) => [c, metas[c]])) });
       }
     }
-    tabelas.push(tab("tempo_diario", "Série diária do Tempo", "Todos os dias do período (do 1º registro até hoje), com 0 nos dias sem registro. É a base do gráfico dos últimos 14 dias, do mapa de calor e da média por dia da semana.",
+    tabelas.push(tab("tempo_diario", "Série diária do Tempo", "Todos os dias do período (do 1º registro até hoje), com 0 nos dias sem registro (na Tela, vazio = não registrado). É a base do gráfico dos últimos 14 dias, do mapa de calor e da média por dia da semana.",
       ["data", "dia_semana", ...CATS, "total_produtivo", ...PROD.map((c) => "meta_" + c), "limite_Tela"],
-      serie.map((x) => [x.d, NOMES3[x.w], ...CATS.map((c) => x.v[c] || 0), x.prod, ...PROD.map((c) => x.meta[c]), metas.Tela]), {
+      serie.map((x) => [x.d, NOMES3[x.w], ...CATS.map((c) => (c === "Tela" ? x.v[c] ?? null : x.v[c] || 0)), x.prod, ...PROD.map((c) => x.meta[c]), metas.Tela]), {
         total_produtivo: CAMPOS_GRUPO.total_produtivo,
         meta_: "meta em minutos válida naquele dia da semana, já com as exceções por dia. 0 = folga naquele dia ou categoria com meta semanal (então não há meta diária)",
         limite_Tela: "limite máximo de Tela por dia (a Tela não tem meta mínima)",
@@ -204,7 +204,7 @@ export function montar(dados, opc) {
   // ================= TAREFAS e CASA =================
   if (areas.tarefas && tarefas) {
     const lista = tarefas.tarefas || [];
-    tabelas.push(tab("tarefas", "Tarefas e tarefas domésticas", "Estado atual de todas as tarefas. Atenção: o app guarda só a ÚLTIMA conclusão de cada tarefa, não o histórico de conclusões.",
+    tabelas.push(tab("tarefas", "Tarefas e tarefas domésticas", "Estado atual de todas as tarefas. Atenção: esta tabela mostra só a ÚLTIMA conclusão; para frequência use tarefas_historico.",
       ["tarefa", "area", "tipo", "comodos", "prioridade", "ciclo_dias", "repeticao", "ultima_conclusao", "vencimento", "status", "meu_dia", "situacao", "dias_de_atraso"],
       lista.map((t) => {
         const atraso = t.venc && t.venc < hoje && t.status !== "Feito" ? dias(t.venc, hoje) : null;
@@ -217,6 +217,20 @@ export function montar(dados, opc) {
         meu_dia: "data em que a tarefa foi colocada no \"Meu dia\"",
         situacao: "CALCULADO na exportação: feita, sem data, atrasada, vence hoje ou futura (tarefas que se repetem voltam para \"A fazer\" com novo vencimento)",
         dias_de_atraso: "CALCULADO: dias entre o vencimento e hoje, só para tarefas não feitas e vencidas",
+      }));
+  }
+
+  if (areas.tarefas && tarefas?.historico) {
+    const brt = (t) => new Date(Date.parse(t) - 3 * 3600000).toISOString(); // horário de Brasília
+    const linhas = tarefas.historico
+      .map((e) => [brt(e.t).slice(0, 10), brt(e.t).slice(11, 16), e.a, e.id, e.nome, (e.d || []).join(" | ")])
+      .filter((l) => !desde || l[0] >= desde)
+      .sort((a, b) => (a[0] + a[1]).localeCompare(b[0] + b[1]));
+    // a coluna se chama "nome" (e não "tarefa") para a importação não confundir eventos com tarefas novas
+    tabelas.push(tab("tarefas_historico", "Histórico de eventos das tarefas", "Um evento por linha, gravado pelo app a partir do momento em que o histórico passou a existir.",
+      ["data", "hora", "evento", "tarefa_id", "nome", "campos"], linhas, {
+        evento: "criada, concluida, reaberta (desfaz a conclusão anterior), editada ou excluida",
+        campos: "o que mudou numa edição (\"pulada\" = vencimento adiado sem concluir)",
       }));
   }
 
@@ -264,7 +278,7 @@ export function montar(dados, opc) {
       escopo.push(`- **Estudo**: ${(estudo.sessoes || []).length} sessão(ões)${ss.length ? `, de ${fmt(ss[0])} a ${fmt(ss[ss.length - 1])}` : ""}; ${(estudo.assuntos || []).length} assunto(s).`);
     }
     if (areas.tarefas && tarefas) {
-      escopo.push(`- **Tarefas e Casa**: ${(tarefas.tarefas || []).length} tarefa(s) (estado atual, sem série temporal).`);
+      escopo.push(`- **Tarefas e Casa**: ${(tarefas.tarefas || []).length} tarefa(s) (estado atual) e o histórico de eventos.`);
     }
     if (areas.pedal && pedal) {
       const ps = datas(pedal.saidas);
@@ -304,11 +318,11 @@ function textoLeiame({ tabelas, hoje, desde, geradoEm, avisos, escopo = [] }) {
     "- **Datas** no formato AAAA-MM-DD, calendário de Brasília. **Tempo sempre em minutos.**",
     "- A **semana vai de segunda a domingo**.",
     "- **Tempo** tem 4 categorias: Estudo, Leitura e Atividade física são produtivas (somam em `total_produtivo`); **Tela é um limite máximo por dia** e fica fora do total.",
-    "- Em `tempo_registros.csv` só existem os dias com lançamento. Em `tempo_diario.csv` aparecem **todos os dias** do período, com 0 nos dias sem registro (use esta para taxas de cumprimento, sequências e médias).",
+    "- Em `tempo_registros.csv` só existem os dias com lançamento. Em `tempo_diario.csv` aparecem **todos os dias** do período, com 0 nos dias sem registro nas categorias produtivas; na Tela, vazio significa não registrado, e a média usa só os dias preenchidos (use esta para taxas de cumprimento, sequências e médias).",
     "- Os minutos de **Leitura** no Tempo somam o que lancei no Tempo (`origem = tempo`) com as sessões do diário de leitura (`origem = leitura_diario`). Sessões que só tinham páginas têm minutos estimados (`estimado = sim`).",
     "- **Metas**: veja `configuracao.json` (metas por dia, exceções por dia da semana, metas semanais \"N vezes por semana\" e tolerância de faltas). Em `tempo_diario.csv`, as colunas `meta_*` já trazem a meta efetiva de cada dia (0 = folga ou meta semanal).",
     "- **Revisões de estudo** usam repetição espaçada: nota 1 Errei, 2 Difícil, 3 Bom, 4 Fácil; a próxima revisão e a facilidade do assunto se ajustam a cada nota.",
-    "- **Tarefas e Casa** guardam só a última conclusão de cada tarefa, sem histórico de conclusões; por isso não dá para medir frequência ao longo do tempo, só o estado atual (atrasos, ciclos, prioridades).",
+    "- **Tarefas e Casa**: `tarefas.csv` é o estado atual. Para frequência, use `tarefas_historico.csv` (evento `concluida`, descontando as `reaberta`). Ele só cobre o que foi feito pelo app desde que o histórico existe: não presuma que antes do primeiro evento não houve conclusões.",
     "- Colunas vazias significam \"não informado\".", "",
   );
   if (avisos.length) { L.push("## Avisos desta exportação", "", ...avisos.map((a) => "- " + a), ""); }

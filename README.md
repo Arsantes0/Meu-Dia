@@ -1,5 +1,7 @@
 # Gerente-de-tempo
 
+[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+
 ## Sugestões com imagens (Tarefas › Sugestões)
 Cada sugestão aceita até 4 prints. O app reduz a imagem no aparelho e `PUT /api/sugestao/imagem` a grava como **bloco de imagem na página `__config__`**
 do Notion (a mesma que guarda as metas); `GET /api/sugestao/imagem?id=...` entrega o arquivo (exige login) e `DELETE` remove.
@@ -116,10 +118,10 @@ Escolha as áreas e o período (todo o histórico, último ano, 6 meses, 90 ou 3
 | **Planilhas (.zip)** | Um CSV por tabela, `configuracao.json`, `dados-completos.json` e o `LEIAME-para-IA.md`. Melhor para IAs com análise de dados/código (gráficos e contas). |
 
 Tabelas geradas: `tempo_registros` (um lançamento por linha), `tempo_diario` (todos os dias do período, com zeros, metas efetivas de cada dia e limite de Tela; é a base do gráfico de 14 dias, do mapa de calor e da média por dia da semana),
-`tempo_semanal` e `tempo_mensal` (soma por categoria, dias ativos e "vezes" que a meta foi batida), `leitura_livros`, `leitura_sessoes`, `estudo_assuntos`, `estudo_sessoes` e `tarefas` (com a área Casa/Tarefas, situação e dias de atraso calculados).
-O LEIAME explica cada coluna, o fuso (Brasília), a semana de domingo a sábado, o papel da Tela (limite, fora do total), as leituras com minutos estimados e as limitações (Tarefas e Casa guardam só a última conclusão; as sessões de Estudo vêm dos últimos ~400 dias).
+`tempo_semanal` e `tempo_mensal` (soma por categoria, dias ativos e "vezes" que a meta foi batida), `leitura_livros`, `leitura_sessoes`, `estudo_assuntos`, `estudo_sessoes`, `tarefas_historico` (um evento por linha) e `tarefas` (com a área Casa/Tarefas, situação e dias de atraso calculados).
+O LEIAME explica cada coluna, o fuso (Brasília), a semana de domingo a sábado, o papel da Tela (limite, fora do total), as leituras com minutos estimados e as limitações (a tabela de tarefas mostra o estado atual, e a frequência sai do histórico, que só cobre o período em que ele existe; as sessões de Estudo vêm dos últimos ~400 dias).
 
-A página só **lê** (GET nas rotas que o site já usa: `/api/tudo`, `/api/estudo`, `/api/tarefas/dados`; não há rota nova no Worker) e monta os arquivos no próprio aparelho: nada é enviado a nenhuma IA a partir do site.
+A página só **lê** (GET nas rotas que o site já usa: `/api/tudo`, `/api/estudo`, `/api/tarefas/dados`, `/api/tarefas/historico?tudo=1`) e monta os arquivos no próprio aparelho: nada é enviado a nenhuma IA a partir do site.
 Se uma área não estiver configurada no Worker (ex.: sem `DB_ESTUDO_*`), ela é pulada com um aviso e o resto sai normalmente. Registros com data depois de hoje ficam em `tempo_registros` e fora das séries (também geram aviso).
 Código em `public/js/dados/`: `coletar.js` (busca), `montar.js` (tabelas, CSV, LEIAME; módulo puro, com testes em `test/dados-montar.test.mjs`) e `main.js` (tela).
 
@@ -232,7 +234,13 @@ Sem dependências nem build: tudo roda direto no Node.
 - **Consistência das colunas** do Notion × `src/colunas.js`: compara as bases reais de produção e de preview, acusa coluna faltante ou de tipo errado (usa a API do Notion com o mesmo token do Worker):
   `NOTION_TOKEN=<token> node scripts/checar-colunas.mjs`
 
-## Novidades mais recentes (v162 · 19/12/2026)
+## Novidades mais recentes (v169 · 23/12/2026)
+
+- **Tempo › Tela:** dia sem lançamento não conta mais como zero. Há o botão “Usei zero” e o aviso de dias sem lançar.
+- **Dados:** a exportação inclui `tarefas_historico`.
+- **v165 a v168:** comparações de tarefas removidas do Foco, Estudo somando Tempo e sessões, e limpeza de código sem uso.
+
+Anteriores (v162 · 19/12/2026):
 
 - **Foco › Faixa típica (v162):** agora mostra Foco, Páginas, **Estudo** e Pedal (saiu Tarefas); o Pulso não mudou.
 - **Correção (v161):** o botão “Ver todos” das listas longas da aba Todas (Concluídas antes, Sem data, Próximas) voltou a funcionar.

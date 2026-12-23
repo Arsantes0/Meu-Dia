@@ -17,6 +17,13 @@ export async function coletar(chamar, areas, onProgress) {
   const tudo = areas.tempo || areas.leitura ? await pedir("Tempo/Leitura", "/api/tudo?fresco=1") : null;
   const estudo = areas.estudo ? await pedir("Estudo", "/api/estudo?fresco=1") : null;
   const tarefas = areas.tarefas ? await pedir("Tarefas e Casa", "/api/tarefas/dados?fresco=1") : null;
+  if (tarefas) {
+    const hist = await pedir("Histórico de tarefas", "/api/tarefas/historico?tudo=1");
+    if (hist) {
+      tarefas.historico = hist.eventos || [];
+      if (hist.incompleto) avisos.push("O histórico de tarefas veio incompleto: os eventos mais antigos ficaram de fora.");
+    }
+  }
   const pedal = areas.pedal ? await pedir("Pedal", "/api/pedal?fresco=1") : null;
   passo("Montando os arquivos…");
   return { dados: { tudo, estudo, tarefas, pedal }, avisos };

@@ -251,13 +251,14 @@ function renderConsistencia(mp, hoje, d0, iniAtual) {
   if (iniT > fim) $("telaAn").innerHTML = `<div class="mut">Dados insuficientes.</div>`;
   else {
     const cnt = Array(7).fill(0), ac = Array(7).fill(0), sm = Array(7).fill(0), xs = [], ys = [], x1 = [], y1 = [];
-    let acima = [], dentro = [];
+    let acima = [], dentro = [], falta = 0;
     for (let d = iniT; d <= fim; d = addDias(d, 1)) {
-      const w = dsem(d), tv = mp[d]?.["Tela"] || 0, pr = totalDia(mp, d);
+      const w = dsem(d), tv = mp[d]?.["Tela"], pr = totalDia(mp, d);
+      if (tv === undefined) { falta++; continue; } // não registrado não é zero
       cnt[w]++; sm[w] += tv; if (tv > lim) ac[w]++;
-      if (tv > 0 || pr > 0) { xs.push(tv); ys.push(pr); (tv > lim ? acima : dentro).push(pr); }
+      { xs.push(tv); ys.push(pr); (tv > lim ? acima : dentro).push(pr); }
       const d1 = addDias(d, 1);
-      if (d1 <= fim && (tv > 0 || pr > 0) && (mp[d1]?.["Tela"] || totalDia(mp, d1))) { x1.push(tv); y1.push(totalDia(mp, d1)); }
+      if (d1 <= fim && (mp[d1]?.["Tela"] !== undefined || totalDia(mp, d1))) { x1.push(tv); y1.push(totalDia(mp, d1)); }
     }
     const totAc = ac.reduce((s, x) => s + x, 0), totD = cnt.reduce((s, x) => s + x, 0);
     const pior = ac.reduce((m, x, w) => ((cnt[w] ? x / cnt[w] : 0) > (cnt[m] ? ac[m] / cnt[m] : 0) ? w : m), 0);
@@ -275,11 +276,11 @@ function renderConsistencia(mp, hoje, d0, iniAtual) {
     const barP = (rot, arr, cor) => `<div class="tela-lin"><span class="tela-d wide">${rot}</span><div class="bar tela-b" aria-hidden="true"><i data-w="${arr.length ? Math.max(2, Math.round((media(arr) / mxP) * 100)) : 0}" data-bg="${cor}"></i></div><span class="cmp-v">${arr.length ? fmt(media(arr)) : "—"} <span class="mut">${arr.length} d</span></span></div>`;
     $("telaAn").innerHTML = `<div class="u-mb6 mut" >${rotulo(iniT)}–${rotulo(fim)} · limite de ${fmt(lim)} por dia</div>
       <div class="tela-leg mut">Média por dia da semana</div>${tab}
-      <div class="u-mt6 mut" >${totAc ? `${totAc} de ${totD} dias acima do limite (${Math.round((totAc / totD) * 100)}%). Dia mais crítico: <b>${NOMES_SEM[pior]}</b>.` : "Nenhum dia acima do limite no período."}</div>
+      <div class="u-mt6 mut" >${totAc ? `${totAc} de ${totD} dias acima do limite (${Math.round((totAc / totD) * 100)}%). Dia mais crítico: <b>${NOMES_SEM[pior]}</b>.` : "Nenhum dia acima do limite no período."}${falta ? ` ${falta} dia(s) sem lançamento, fora das médias.` : ""}</div>
       <div class="sub">Relação com o tempo produtivo</div>
       ${linhaR("Mesmo dia", r0, xs.length)}${linhaR("Dia seguinte", r1, x1.length)}
       <div class="cmp-cat"><div class="cmp-topo"><span class="cat-nome">Produtivo médio por dia</span></div>${barP("Acima do limite", acima, "var(--bad)")}${barP("Dentro do limite", dentro, "var(--ok)")}</div>
-      ${calc("Ver cálculo", `Na lista por dia da semana, a linha marca o limite e n/n = dias acima do limite.<br><b>Estouro</b> = dia com Tela acima do limite diário. <b>Média</b> = minutos de Tela ÷ dias da semana no período (dia sem registro conta como zero).<br><b>r</b> = correlação de Pearson entre os minutos de Tela e o total produtivo (Estudo + Leitura + Atividade), só em dias com algum registro. "Dia seguinte" compara a Tela de um dia com o produtivo do dia depois. Só é calculado com ${MIN_CORR}+ dias. Escala: |r| &lt; 0,2 nenhuma · &lt; 0,4 fraca · &lt; 0,6 moderada · demais forte.<br>Correlação mostra associação, não causa: um dia cheio de compromissos pode reduzir as duas coisas ao mesmo tempo.`)}`;
+      ${calc("Ver cálculo", `Na lista por dia da semana, a linha marca o limite e n/n = dias acima do limite.<br><b>Estouro</b> = dia com Tela acima do limite diário. <b>Média</b> = minutos de Tela ÷ dias da semana no período (só dias com Tela registrada).<br><b>r</b> = correlação de Pearson entre os minutos de Tela e o total produtivo (Estudo + Leitura + Atividade), só em dias com Tela registrada. "Dia seguinte" compara a Tela de um dia com o produtivo do dia depois. Só é calculado com ${MIN_CORR}+ dias. Escala: |r| &lt; 0,2 nenhuma · &lt; 0,4 fraca · &lt; 0,6 moderada · demais forte.<br>Correlação mostra associação, não causa: um dia cheio de compromissos pode reduzir as duas coisas ao mesmo tempo.`)}`;
   }
 }
 
