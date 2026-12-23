@@ -1,0 +1,48 @@
+# CI do Meu Dia (Gerente-de-tempo)
+# Roda a cada push e pull request: testes, sintaxe e lista do Service Worker.
+# Sem dependências para instalar — o projeto usa só o Node.
+# (O scripts/checar-colunas.mjs fica de fora: ele precisa do token do Notion
+#  e consulta as bases reais; rode manualmente antes de um deploy maior.)
+
+name: CI
+
+"on":
+  push:
+  pull_request:
+
+# Se vier um push novo enquanto o anterior ainda roda, cancela o antigo.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    name: Verificar (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # 18 = mínimo que o README promete; 24 = LTS atual.
+        # Se um dia o suporte ao 18 cair, basta tirar ele da lista.
+        node: [18, 24]
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar o Node ${{ matrix.node }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Testes (npm test)
+        run: npm test
+
+      - name: Sintaxe de todos os arquivos (npm run check:js)
+        run: npm run check:js
+
+      - name: Lista do Service Worker em dia (npm run sw:check)
+        run: npm run sw:check
