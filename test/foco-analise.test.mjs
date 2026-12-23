@@ -123,10 +123,18 @@ test("Estudo no Foco é medido em minutos, inclui hoje e o que foi lançado no T
   };
   const r = analisar(dados, HOJE);
   const e = r.metricas.estudo;
-  assert.equal(e.minHoje, 40);          // hoje: maior entre sessão (25) e Tempo (40)
-  assert.equal(e.minSemana, 90);        // 09/12: 50 (sessão > 30 do Tempo) + hoje 40
-  assert.equal(r.visuais.estudo.minHoje, 40);
-  assert.equal(r.visuais.estudo.minSemana, 90);
+  assert.equal(e.minHoje, 65);          // hoje: sessão (25) + Tempo (40)
+  assert.equal(e.minSemana, 145);       // 09/12: 50 + 30, mais os 65 de hoje
+  assert.equal(r.visuais.estudo.minHoje, 65);
+  assert.equal(r.visuais.estudo.minSemana, 145);
+});
+
+test("sessão espelhada no Tempo conta uma vez só", () => {
+  const r = analisar({
+    tempo: { registros: [{ data: "2026-12-12", categoria: "Estudo", minutos: 25 }] },
+    estudo: { assuntos: [], sessoes: [{ data: "2026-12-12", minutos: 25, espelhada: true }] },
+  }, HOJE);
+  assert.equal(r.metricas.estudo.minHoje, 25);
 });
 
 test("Meu dia: tarefa já executada hoje não conta entre os itens pendentes", () => {

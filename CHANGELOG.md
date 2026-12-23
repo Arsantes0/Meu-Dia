@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V166 · Estudo soma todos os registros (23/12/2026)
+
+- **Foco:** os minutos de estudo deixam de usar o **maior** valor do dia. Agora **somam** o que foi lançado como “Estudo” no Tempo com as sessões da página Estudo, pois são registros diferentes. Vale para Pulso, Faixa típica, Tendência, Metas desta semana e Diagnóstico.
+- Sessão que a integração já copiou para o Tempo conta **uma vez só**.
+- Service Worker v192.
+
+Arquivos alterados: `public/js/foco/pulso.js`, `analise.js`, `public/sw.js`, `test/foco-analise.test.mjs`, `test/foco-tipica.test.mjs`, `CHANGELOG.md`.
+
 ### V165 · Sugestões de 23/12/2026 — Tarefas fora das comparações do Foco e estudo completo na Tendência (23/12/2026)
 
 - **Foco › Pulso:** removido o cartão **Tarefas** da comparação semana contra semana. Ficam Foco, Páginas, Estudo e Pedal.

@@ -69,17 +69,17 @@ test("a faixa típica traz Estudo no lugar de Tarefas (Pulso mostra Estudo e Tar
   assert.deepEqual(SINAIS.map((s) => s.id), ["foco", "paginas", "estudo", "pedal"]);
 });
 
-test("estudo: por dia vale o maior entre as sessões do Estudo e o Tempo 'Estudo'; semana corrente conta até hoje", () => {
+test("estudo: soma as sessões do Estudo com o Tempo 'Estudo'; semana corrente conta até hoje", () => {
   const quartas = ["2026-10-21", "2026-10-28", "2026-11-04", "2026-11-11", "2026-11-18", "2026-11-25", "2026-12-02", "2026-12-09"];
   const sessoes = quartas.map((data) => ({ data, minutos: 60 }));
-  const registros = quartas.map((data) => ({ data, categoria: "Estudo", minutos: 40 }));   // menor: o maior (60) vale, sem somar
+  const registros = quartas.map((data) => ({ data, categoria: "Estudo", minutos: 40 }));   // outro registro: soma com a sessão
   registros.push({ data: HOJE, categoria: "Estudo", minutos: 90 });                         // só no Tempo, hoje
   const itens = faixasTipicas({ tempo: { registros }, estudo: { sessoes, assuntos: [] }, tarefas: { tarefas: [] }, pedal: { saidas: [] } }, HOJE);
   const est = itens.find((i) => i.id === "estudo");
   assert.equal(est.semBase, false);
-  assert.equal(est.media, 60);
+  assert.equal(est.media, 100);
   assert.equal(est.atual, 90);
-  assert.equal(est.posicao, "acima");
+  assert.equal(est.posicao, "abaixo");
   assert.equal(est.un, "min");
 });
 

@@ -90,12 +90,8 @@ function metricasEstudo(dados, hoje) {
   }
   const matOrdenada = Object.entries(porMateria).sort((a, b) => b[1] - a[1]);
   // semana × semana anterior + meta semanal espelhada do Tempo (meta diária × 7)
-  // Minutos de estudo por dia: vale o MAIOR entre as sessões do Estudo e o que foi registrado como "Estudo" no Tempo
-  // (a integração já grava a sessão no Tempo; pegar o maior evita contar em dobro e não perde o que foi lançado só em um lado).
-  const minPorDia = {};
-  for (const s of sess) if (s.data) minPorDia[s.data] = { ses: (minPorDia[s.data]?.ses || 0) + num(s.minutos), tmp: minPorDia[s.data]?.tmp || 0 };
-  for (const r of ((dados.tempo && dados.tempo.registros) || [])) if (r.data && r.categoria === "Estudo") minPorDia[r.data] = { ses: minPorDia[r.data]?.ses || 0, tmp: (minPorDia[r.data]?.tmp || 0) + num(r.minutos) };
-  const minDia = (d) => { const x = minPorDia[d]; return x ? Math.max(x.ses, x.tmp) : 0; };
+  // Minutos de estudo por dia: soma dos registros, sem repetir a cópia espelhada (regra em pulso.js).
+  const minDia = (d) => somaSinal(dados, "estudo", d, d);
   const iniSemana = somaDias(hoje, -((new Date(hoje + "T00:00:00Z").getUTCDay() + 6) % 7)); // segunda da semana corrente
   let minSemana = 0; for (let d = iniSemana; d <= hoje; d = somaDias(d, 1)) minSemana += minDia(d);
   const minHoje = minDia(hoje);
@@ -239,7 +235,7 @@ export function seriesSemanais(dados, hoje, n = 8) {
     rotulos: semanas.map((ini) => ini.slice(8, 10) + "/" + ini.slice(5, 7)),
     tempo: semanas.map((ini) => Math.round(somaCampo(regs, "minutos", ini, somaDias(ini, 6)))),
     leitura: semanas.map((ini) => Math.round(somaCampo(sesLei, "paginas", ini, somaDias(ini, 6)))),
-    // mesma regra do Pulso: por dia, o maior entre as sessões do Estudo e o "Estudo" lançado no Tempo
+    // mesma regra do Pulso: soma dos registros do Estudo e do Tempo, sem repetir a cópia espelhada
     estudo: semanas.map((ini) => Math.round(somaSinal(dados, "estudo", ini, somaDias(ini, 6)))),
     pedal: semanas.map((ini) => Math.round(somaCampo(saidas, "distancia", ini, somaDias(ini, 6)) * 10) / 10),
   };

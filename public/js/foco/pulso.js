@@ -51,15 +51,13 @@ function mapaPedal(dados) {
   return m;
 }
 
-// Minutos de estudo por dia: vale o MAIOR entre as sessões do Estudo e o que foi lançado como "Estudo" no Tempo
-// (mesma regra de analise.js: a integração grava a sessão nos dois lados; o maior evita contar em dobro e não perde lançamento de um lado só).
-// Alimenta o cartão Estudo do Pulso e a Faixa típica.
+// Minutos de estudo por dia: SOMA de todos os registros (Tempo "Estudo" + sessões do Estudo).
+// A sessão "espelhada" já teve os minutos copiados pelo servidor para o Tempo: entra só por lá, para não contar duas vezes.
+// Alimenta o Pulso, a Faixa típica, a Tendência e as metas (analise.js).
 function mapaEstudo(dados) {
-  const ses = {}, tmp = {};
-  for (const s of ((dados.estudo && dados.estudo.sessoes) || [])) if (s.data) ses[s.data] = (ses[s.data] || 0) + num(s.minutos);
-  for (const r of ((dados.tempo && dados.tempo.registros) || [])) if (r.data && r.categoria === "Estudo") tmp[r.data] = (tmp[r.data] || 0) + num(r.minutos);
   const m = {};
-  for (const d of new Set([...Object.keys(ses), ...Object.keys(tmp)])) m[d] = Math.max(ses[d] || 0, tmp[d] || 0);
+  for (const r of ((dados.tempo && dados.tempo.registros) || [])) if (r.data && r.categoria === "Estudo") m[r.data] = (m[r.data] || 0) + num(r.minutos);
+  for (const s of ((dados.estudo && dados.estudo.sessoes) || [])) if (s.data && !s.espelhada) m[s.data] = (m[s.data] || 0) + num(s.minutos);
   return m;
 }
 
