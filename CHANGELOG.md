@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V165 · Sugestões de 23/12/2026 — Tarefas fora das comparações do Foco e estudo completo na Tendência (23/12/2026)
+
+- **Foco › Pulso:** removido o cartão **Tarefas** da comparação semana contra semana. Ficam Foco, Páginas, Estudo e Pedal.
+- **Foco › Diagnóstico:** a linha de Tarefas não traz mais o “% vs semana anterior”. O Notion guarda só a última data de realização, então a comparação não era confiável.
+- **Correção — Foco › Tendência das últimas semanas:** o Estudo somava só as sessões do Estudo e deixava de fora o que foi lançado como “Estudo” no Tempo. Agora, por dia, vale o maior entre os dois (mesma regra do Pulso). A série semanal do Diagnóstico também é corrigida.
+- Service Worker v191.
+
+Arquivos alterados: `public/js/foco/pulso.js`, `tipica.js`, `analise.js`, `ui-console.js`, `ui-diagnostico.js`, `public/sw.js`, `test/foco-analise.test.mjs`, `test/foco-pulso.test.mjs`, `test/foco-tipica.test.mjs`, `CHANGELOG.md`.
+
 ### V164 · Estudo no Pulso; saem o check-in da noite e a revisão semanal (22/12/2026)
 
 - **Pulso:** novo cartão **Estudo** (minutos), com a mesma janela dos demais.

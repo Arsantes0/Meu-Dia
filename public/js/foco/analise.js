@@ -2,6 +2,7 @@
 // Produz: sinais (forças/pontos de atenção) e sugestões de foco para dia, semana e mês.
 // Regras conservadoras: só afirma o que os números suportam e sempre diz a base usada.
 
+import { somaSinal } from "./pulso.js";
 import { dias, fmt, somaDias, DIAS_CURTO } from "../lib/datas.js";
 import { corridaComFolga, corridaSemanalComFolga } from "./cadencia.js";
 import { montarPassos } from "./passos.js";
@@ -131,10 +132,7 @@ function metricasTarefas(dados) {
   const meuDiaPend = ta.filter((t) => t.meuDia === dados.hoje && pendente(t) && t.ultima !== dados.hoje).length;
   const rotina = ta.filter((t) => recorrente(t) && pendente(t));
   const rotinaEmDia = rotina.filter((t) => !rotinaAtrasada(t, dados.hoje)).length;
-  const concluidaJanela = (ini, fim) => ta.filter((t) => concluida(t) && t.ultima && t.ultima >= ini && t.ultima <= fim).length;
-  const feitaAnt = concluidaJanela(somaDias(dados.hoje, -13), somaDias(dados.hoje, -7));
-  const deltaConcl = feitaAnt > 0 ? Math.round(((feitaSem - feitaAnt) / feitaAnt) * 100) : null;
-  return { feitaSem, atrasadas, meuDiaPend, rotinaTotal: rotina.length, rotinaEmDia, deltaConcl };
+  return { feitaSem, atrasadas, meuDiaPend, rotinaTotal: rotina.length, rotinaEmDia };
 }
 
 // Meta semanal de pedal espelhada da categoria "Atividade física" do Tempo (mesma regra da página Pedal).
@@ -232,7 +230,6 @@ export function seriesSemanais(dados, hoje, n = 8) {
   const iniAtual = somaDias(hoje, -dowHoje); // segunda da semana corrente
   const regs = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data && r.categoria !== "Tela");
   const sesLei = (dados.tempo && dados.tempo.sessoes) || [];
-  const sess = (dados.estudo && dados.estudo.sessoes) || [];
   const saidas = (dados.pedal && dados.pedal.saidas) || [];
   const somaCampo = (list, campo, ini, fim) => list.filter((x) => x.data >= ini && x.data <= fim).reduce((t, x) => t + num(x[campo]), 0);
   const semanas = [];
@@ -242,7 +239,8 @@ export function seriesSemanais(dados, hoje, n = 8) {
     rotulos: semanas.map((ini) => ini.slice(8, 10) + "/" + ini.slice(5, 7)),
     tempo: semanas.map((ini) => Math.round(somaCampo(regs, "minutos", ini, somaDias(ini, 6)))),
     leitura: semanas.map((ini) => Math.round(somaCampo(sesLei, "paginas", ini, somaDias(ini, 6)))),
-    estudo: semanas.map((ini) => Math.round(somaCampo(sess, "minutos", ini, somaDias(ini, 6)))),
+    // mesma regra do Pulso: por dia, o maior entre as sessões do Estudo e o "Estudo" lançado no Tempo
+    estudo: semanas.map((ini) => Math.round(somaSinal(dados, "estudo", ini, somaDias(ini, 6)))),
     pedal: semanas.map((ini) => Math.round(somaCampo(saidas, "distancia", ini, somaDias(ini, 6)) * 10) / 10),
   };
 }

@@ -10,8 +10,8 @@ import { SINAIS, somaSinal } from "./pulso.js";
 
 export const MIN_SEMANAS_BASE = 4; // histórico mínimo para desenhar a faixa
 
-// Sinais da Faixa típica: os mesmos do Pulso, menos Tarefas.
-export const SINAIS_TIPICA = SINAIS.filter((s) => s.id !== "tarefas");
+// Sinais da Faixa típica: os mesmos do Pulso.
+export const SINAIS_TIPICA = SINAIS;
 const num = (x) => Number(x) || 0;
 const media = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 function desvioPadrao(xs, m) {

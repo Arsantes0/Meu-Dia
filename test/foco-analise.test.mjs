@@ -76,7 +76,7 @@ test("série semanal usa semanas seg–dom fechadas (exclui a corrente)", () => 
   assert.equal(R.serieSemanal.rotulos.at(-1), "30/11"); // última semana FECHADA
   assert.equal(R.serieSemanal.tempo.at(-1), 60);        // só o registro não-Tela
   assert.equal(R.serieSemanal.leitura.at(-1), 20);      // sessão de 30/11
-  assert.equal(R.serieSemanal.estudo.at(-1), 30);
+  assert.equal(R.serieSemanal.estudo.at(-1), 90); // 60 do Tempo (02/12) + 30 de sessão (03/12)
   assert.equal(R.serieSemanal.pedal.at(-1), 25);
   assert.equal(R.serieSemanal.tempo.at(-2), 0);         // semana anterior vazia
 });

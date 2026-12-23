@@ -66,7 +66,7 @@ test("a faixa típica traz Estudo no lugar de Tarefas (Pulso mostra Estudo e Tar
   const { SINAIS_TIPICA } = await import("../public/js/foco/tipica.js");
   assert.deepEqual(faixasTipicas(mk(8, 100), HOJE).map((i) => i.id), ["foco", "paginas", "estudo", "pedal"]);
   assert.deepEqual(SINAIS_TIPICA.map((s) => s.id), ["foco", "paginas", "estudo", "pedal"]);
-  assert.deepEqual(SINAIS.map((s) => s.id), ["foco", "paginas", "estudo", "tarefas", "pedal"]);
+  assert.deepEqual(SINAIS.map((s) => s.id), ["foco", "paginas", "estudo", "pedal"]);
 });
 
 test("estudo: por dia vale o maior entre as sessões do Estudo e o Tempo 'Estudo'; semana corrente conta até hoje", () => {

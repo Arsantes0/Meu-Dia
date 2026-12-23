@@ -1,12 +1,10 @@
-// Motor do Pulso (5 sinais vitais) — página Foco. Funções PURAS: recebem os dados já
+// Motor do Pulso (4 sinais vitais) — página Foco. Funções PURAS: recebem os dados já
 // baixados e devolvem números/textos prontos para desenhar. Nada toca DOM ou storage.
 //
 // Sinais e fontes (definidos pelo Projeto Foco · Marco A):
 //   foco     = minutos registrados no Tempo que NÃO sejam da categoria "Tela"
 //              (mesma definição de "tempo produtivo" usada nas análises existentes);
 //   páginas  = páginas somadas nas sessões de leitura (dados.tempo.sessoes);
-//   tarefas  = nº de tarefas cuja ÚLTIMA conclusão caiu naquele dia (limite da base:
-//              o Notion guarda só a última data, então concluídas antigas não contam duas vezes);
 //   pedal    = km somados nas saídas daquele dia.
 //
 // Janelas (decisão documentada no PROGRESSO):
@@ -16,7 +14,6 @@
 //   * variação = % inteira sobre a semana anterior (null quando a anterior é zero — sem base).
 
 import { somaDias } from "../lib/datas.js";
-import { placarDoDia, META_PCT } from "../lib/impulso.js";
 
 const num = (x) => Number(x) || 0;
 
@@ -25,7 +22,6 @@ export const SINAIS = [
   { id: "foco", nome: "Foco", unidade: "min", classe: "area-tempo" },
   { id: "paginas", nome: "Páginas", unidade: "pág", classe: "area-leitura" },
   { id: "estudo", nome: "Estudo", unidade: "min", classe: "area-estudo" },
-  { id: "tarefas", nome: "Tarefas", unidade: "concl.", classe: "area-tarefas" },
   { id: "pedal", nome: "Pedal", unidade: "km", classe: "area-pedal" },
 ];
 
@@ -43,14 +39,6 @@ function mapaPaginas(dados) {
   for (const s of ((dados.tempo && dados.tempo.sessoes) || [])) {
     if (!s.data) continue;
     m[s.data] = (m[s.data] || 0) + num(s.paginas);
-  }
-  return m;
-}
-function mapaTarefas(dados) {
-  const m = {};
-  for (const t of ((dados.tarefas && dados.tarefas.tarefas) || [])) {
-    if (!t.ultima) continue; // cada tarefa conta UMA vez, no dia da última conclusão
-    m[t.ultima] = (m[t.ultima] || 0) + 1;
   }
   return m;
 }
@@ -75,7 +63,7 @@ function mapaEstudo(dados) {
   return m;
 }
 
-const MAPAS = { foco: mapaTempo, paginas: mapaPaginas, tarefas: mapaTarefas, pedal: mapaPedal, estudo: mapaEstudo };
+const MAPAS = { foco: mapaTempo, paginas: mapaPaginas, pedal: mapaPedal, estudo: mapaEstudo };
 
 // ---------- API pública ----------
 /** Série de n dias fechados [hoje-n .. hoje-1] de um sinal, em ordem cronológica crescente. */
@@ -105,7 +93,6 @@ export function resumoSinal(dados, hoje, id) {
 /** Meta derivada do sistema existente para cada sinal — SEMPRE explícita sobre a origem.
  *  foco: nenhum alvo absoluto único existe hoje no app (o painel sempre mostrou sem meta) → null.
  *  páginas: meta diária de leitura (config.leitura.dia, fallback config.pag) semanalizada ×7.
- *  tarefas: regra do Impulso — 70% das pendências de hoje (placarDoDia do lib/impulso.js).
  *  pedal: meta semanal própria (pedal.meta.semanaKm); a meta espelhada segue no bloco "Metas". */
 export function metaSinal(dados, hoje, id) {
   const d = dados || {};
@@ -117,13 +104,6 @@ export function metaSinal(dados, hoje, id) {
     const alvo = metaDia * 7;
     const { semana } = resumoSinal(d, hoje, id);
     return { alvo, label: "meta " + metaDia + "/dia", pct: semana > 0 ? (semana / alvo) * 100 : null };
-  }
-  if (id === "tarefas") {
-    const lista = (d.tarefas && d.tarefas.tarefas) || [];
-    const p = placarDoDia(lista, hoje);
-    const alvo = Math.ceil((p.total * META_PCT) / 100);
-    const sub = p.total > 0 ? "meta " + META_PCT + "% (" + p.feitas + "/" + p.total + " hoje)" : "sem pendências hoje";
-    return { alvo: alvo || null, label: sub, pct: alvo > 0 ? (p.feitas / alvo) * 100 : null };
   }
   if (id === "pedal") {
     const meta = Number(d.pedal && d.pedal.meta && d.pedal.meta.semanaKm) || 0;

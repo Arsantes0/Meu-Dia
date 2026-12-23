@@ -18,16 +18,13 @@ test("série de 14 dias: datas fechadas [hoje-14 .. hoje-1], zeros onde não há
   assert.ok(!s.includes(12));               // 2026-11-29 está fora da janela
 });
 
-test("série por sinal: páginas, tarefas (última conclusão) e km do pedal", () => {
+test("série por sinal: páginas e km do pedal", () => {
   const dados = {
     tempo: { sessoes: [{ data: "2026-12-13", paginas: 25 }, { data: "2026-12-12", paginas: 15 }, { data: "2026-12-01", paginas: 8 }] },
-    tarefas: { tarefas: [{ id: "a", ultima: "2026-12-13" }, { id: "b", ultima: "2026-12-13" }, { id: "c", ultima: "2026-12-05" }, { id: "d", ultima: "2026-11-20" }] },
     pedal: { saidas: [{ data: "2026-12-13", distancia: 12.5 }, { data: "2026-12-08", distancia: 10 }] },
   };
   assert.equal(serieSinal(dados, HOJE, "paginas", 14)[13], 25);
   assert.equal(serieSinal(dados, HOJE, "paginas", 14)[12], 15);
-  assert.equal(serieSinal(dados, HOJE, "tarefas", 14)[13], 2);   // duas últimas conclusões ontem
-  assert.equal(serieSinal(dados, HOJE, "tarefas", 14)[5], 1);    // 2026-12-05: uma conclusão
   assert.equal(serieSinal(dados, HOJE, "pedal", 14)[13], 12.5);
   assert.equal(serieSinal(dados, HOJE, "pedal", 14)[8], 10);    // 2026-12-08
 });
@@ -74,29 +71,22 @@ test("virada de mês e de ano: as janelas continuam contínuas", () => {
   for (const x of s) assert.ok(typeof x === "number");
 });
 
-test("metas derivadas: foco sem meta absoluta; leitura ×7; tarefas regra dos 70%; pedal próprio", () => {
+test("metas derivadas: foco sem meta absoluta; leitura ×7; pedal próprio", () => {
   const dados = {
     tempo: { config: { leitura: { dia: 30 } }, sessoes: [] },
-    tarefas: { tarefas: [
-      { id: "x", status: "A fazer", venc: "2026-12-13" }, { id: "y", status: "A fazer", venc: HOJE }, { id: "z", status: "Feito", ultima: HOJE },
-    ] },
     pedal: { meta: { semanaKm: 50 }, saidas: [{ data: "2026-12-13", distancia: 25 }] },
   };
   assert.equal(metaSinal(dados, HOJE, "foco"), null);
   const mp = metaSinal(dados, HOJE, "paginas");
   assert.equal(mp.alvo, 210);                       // 30/dia × 7
   assert.match(mp.label, /meta 30\/dia/);
-  const mt = metaSinal(dados, HOJE, "tarefas");
-  assert.equal(mt.alvo, 3);                         // ceil(3 × 70%)
-  assert.equal(mt.label, "meta 70% (1/3 hoje)");
-  assert.ok(Math.abs(mt.pct - 100 / 3) < 0.01);     // 1 feito de 3
   const md = metaSinal(dados, HOJE, "pedal");
   assert.equal(md.alvo, 50);
   assert.equal(md.pct, 50);                          // 25 de 50 km
   assert.equal(metaSinal({ tempo: {}, tarefas: { tarefas: [] }, pedal: {} }, HOJE, "paginas"), null);
 });
 
-test("pulsoSinais monta os 5 cartões na ordem canônica com todos os campos", () => {
+test("pulsoSinais monta os 4 cartões na ordem canônica com todos os campos", () => {
   const dados = {
     tempo: { registros: [{ data: "2026-12-13", categoria: "Estudo", minutos: 60 }], sessoes: [{ data: "2026-12-13", paginas: 20 }] },
     tarefas: { tarefas: [{ id: "a", ultima: "2026-12-13", status: "Feito" }] },
@@ -111,7 +101,7 @@ test("pulsoSinais monta os 5 cartões na ordem canônica com todos os campos", (
   assert.equal(foco.delta, null);                   // sem semana anterior
   assert.equal(foco.meta, null);
   assert.equal(cart.find((c) => c.id === "paginas").semana, 20);
-  assert.equal(cart.find((c) => c.id === "tarefas").semana, 1);
+  assert.equal(cart.find((c) => c.id === "tarefas"), undefined);
   assert.equal(cart.find((c) => c.id === "pedal").semana, 0); // saída malformada vira 0
   // dia sem nenhum registro: tudo neutro, sem crash
   const vazio = pulsoSinais({}, HOJE);

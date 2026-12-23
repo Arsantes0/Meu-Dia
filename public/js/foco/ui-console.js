@@ -26,13 +26,12 @@ function faixaBloco() {
     h("p", { class: "fd-legenda mut" }, f.texto));
 }
 
-// Fase 4 · Pulso — 5 sinais vitais: valor da semana fechada, sparkline de 14 dias,
+// Fase 4 · Pulso — 4 sinais vitais: valor da semana fechada, sparkline de 14 dias,
 // variação contra a semana anterior e meta derivada do sistema existente.
 const PULSO_FORMATO = {
   foco: (v) => hm(v),                      // hm() já traz "min"/"h" embutidos
   estudo: (v) => hm(v),
   paginas: (v) => String(Math.round(v)),
-  tarefas: (v) => String(Math.round(v)),
   pedal: (v) => km1(Math.round(v * 10) / 10),
 };
 
