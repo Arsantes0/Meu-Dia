@@ -44,9 +44,24 @@ export function cardHistorico() {
 
 const DIAS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
 const sinal = (n) => (n > 0 ? "+" + n : String(n));
-const linha = (nome, meta) => h("div", { class: "an-lista-item" }, h("div", { class: "corpo" },
-  h("div", { class: "an-lista-nome" }, nome), h("div", { class: "an-lista-meta" }, meta)));
-const placar = (x) => `${x.atual} agora · ${x.anterior} antes · ${sinal(x.atual - x.anterior)}`;
+const pct = (n, topo) => Math.round((n / topo) * 100);
+
+// par de barras deitadas: esta semana (forte) sobre a anterior (clara), na mesma escala
+const par = (nome, x, topo) => h("div", { class: "sem-par", role: "img", "aria-label": `${nome}: ${x.atual} esta semana, ${x.anterior} na anterior` },
+  h("div", { class: "sem-par-topo" }, h("span", {}, nome), h("b", {}, sinal(x.atual - x.anterior))),
+  [["atual", x.atual], ["ant", x.anterior]].map(([cls, n]) => h("div", { class: "sem-linha" },
+    h("div", { class: "sem-trilho" }, h("i", { class: "sem-" + cls, style: `width:${pct(n, topo)}%` })),
+    h("small", {}, String(n)))));
+
+// colunas lado a lado por dia: anterior (clara) e atual (forte)
+function colunas(dias) {
+  const topo = Math.max(1, ...dias.flatMap((d) => [d.atual, d.anterior]));
+  const barra = (cls, n) => h("div", { class: "sem-col" }, h("small", {}, n ? String(n) : ""), h("i", { class: "sem-" + cls, style: `height:${pct(n, topo)}%` }));
+  return h("div", { class: "sem-dias" }, dias.map((d, i) => h("div", { class: "sem-dia" + (d.futuro ? " futuro" : ""), role: "img",
+    "aria-label": `${DIAS[i]}: ${d.futuro ? "ainda não chegou" : d.atual + " esta semana"}, ${d.anterior} na anterior` },
+    h("div", { class: "sem-colunas" }, barra("ant", d.anterior), barra("atual", d.atual)),
+    h("span", {}, DIAS[i].slice(0, 3)))));
+}
 
 // usa o cadastro atual: o histórico não guarda o tipo de repetição
 function grupoDe(id) {
@@ -57,19 +72,21 @@ function grupoDe(id) {
 function comparacao() {
   if (erro || !eventos) return conteudo();
   const c = compararSemanas(eventos, D.hoje, grupoDe);
+  const tom = !c.completa || !c.delta ? "igual" : c.delta > 0 ? "melhor" : "pior";
   const frase = !c.completa ? "O histórico carregado não cobre a semana anterior inteira, então ainda não dá para dizer qual foi melhor."
-    : c.delta > 0 ? `${c.delta} a mais que na semana anterior, até o mesmo dia.`
-    : c.delta < 0 ? `${-c.delta} a menos que na semana anterior, até o mesmo dia.`
-    : "Empate com a semana anterior, até o mesmo dia.";
+    : c.delta > 0 ? "▲ a mais que na semana anterior, até o mesmo dia"
+    : c.delta < 0 ? "▼ a menos que na semana anterior, até o mesmo dia"
+    : "Empate com a semana anterior, até o mesmo dia";
+  const topo = Math.max(1, c.atual, c.anterior);
   return [
-    h("div", { class: "an-grade" },
-      h("div", { class: "an-st" }, h("b", {}, String(c.atual)), h("span", {}, "Esta semana")),
-      h("div", { class: "an-st" }, h("b", {}, String(c.anterior)), h("span", {}, "Anterior, mesmo ponto")),
-      h("div", { class: "an-st" }, h("b", {}, String(c.anteriorTotal)), h("span", {}, "Anterior inteira"))),
-    h("p", { class: "an-sub" }, frase),
-    ...c.grupos.map((g) => linha(g.nome, placar(g))),
-    h("p", { class: "an-sub" }, h("b", {}, "Por dia")),
-    ...c.dias.map((d, i) => linha(DIAS[i], d.futuro ? `${d.anterior} na semana anterior` : placar(d))),
+    h("div", { class: "sem-destaque sem-" + tom }, c.completa ? h("b", {}, sinal(c.delta)) : null, h("span", {}, frase)),
+    par("Total até hoje", c, topo),
+    h("p", { class: "an-sub" }, `Semana anterior inteira: ${c.anteriorTotal}`),
+    h("h3", {}, "Por dia"),
+    colunas(c.dias),
+    h("div", { class: "leg" }, h("span", {}, h("i", { class: "dot sem-atual" }), "Esta semana"), h("span", {}, h("i", { class: "dot sem-ant" }), "Anterior")),
+    c.grupos.length ? h("h3", {}, "Por tipo") : null,
+    ...c.grupos.map((g) => par(g.nome, g, Math.max(1, ...c.grupos.flatMap((x) => [x.atual, x.anterior])))),
     h("div", { class: "an-aviso" }, "Conta conclusões registradas no histórico, descontando as reabertas. Não mede quanto do previsto foi cumprido."),
     h("button", { type: "button", class: "btn sec peq", disabled: carregando ? "" : false, onclick: buscar }, carregando ? "Atualizando…" : "Atualizar"),
   ];

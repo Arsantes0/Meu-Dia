@@ -2,6 +2,13 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V171 · Semana × semana anterior mais visual (29/12/2026)
+
+- **Tarefas › Análises:** o cartão ganhou a diferença em destaque (verde quando melhorou, amarelo quando caiu), barras comparando os totais e cada tipo, e colunas lado a lado por dia, com legenda.
+- Service Worker v196.
+
+Arquivos: public/js/tarefas/historico.js, public/tarefas.css, public/sw.js, CHANGELOG.md.
+
 ### V170 · Semana × semana anterior nas Tarefas (29/12/2026)
 
 - **Tarefas › Análises:** novo cartão “Semana × semana anterior” (inclui Casa). Compara as conclusões de segunda até hoje com os mesmos dias da semana anterior, com o total da anterior, o detalhe por dia e a separação em Rotina, Manutenção e Uma vez só.
