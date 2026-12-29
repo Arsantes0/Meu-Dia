@@ -37,6 +37,20 @@
   <div class="tabs" id="tabs"></div>
 
   <div class="card dia" data-tab="hoje" id="resumo-dia" aria-label="Resumo do dia"></div>
+  <div class="card" data-tab="hoje" id="banco"><h2>Banco de horas</h2>
+    <div id="banco-resumo" aria-live="polite"></div>
+    <details class="u-mt8" id="banco-cfg"><summary>Regras do banco</summary>
+      <div class="grid u-mt8">
+        <div class="full"><label for="banco-t0">Estudo: minutos ganhos a cada 60 min</label><input id="banco-t0" type="number" min="0" max="120" inputmode="numeric"></div>
+        <div class="full"><label for="banco-t1">Leitura: minutos ganhos a cada 60 min</label><input id="banco-t1" type="number" min="0" max="120" inputmode="numeric"></div>
+        <div class="full"><label for="banco-t2">Atividade física: minutos ganhos a cada 60 min</label><input id="banco-t2" type="number" min="0" max="120" inputmode="numeric"></div>
+        <div class="full"><label for="banco-desde">Contar a partir de</label><input id="banco-desde" type="date"></div>
+        <div class="full"><button id="banco-salvar" data-ac="bancoSalvar">Ativar banco</button>
+          <button class="u-mt6 u-w100 sec" id="banco-off" data-ac="bancoDesativar" hidden>Desativar banco</button></div>
+      </div>
+      <div class="mut u-mt8">Para gastar, lance o tempo assistido na categoria Tela.</div>
+    </details>
+  </div>
   <div class="card" data-tab="hoje"><h2>Cronômetro</h2>
     <div class="grid"><div><select id="c-cat" aria-label="Categoria do cronômetro" ></select></div><div id="c-tempo">00:00</div>
       <div class="full" id="c-alvo-box"><label for="c-alvo">Tipo de contagem</label><select id="c-alvo" aria-describedby="c-alvo-dica"></select><div class="mut" id="c-alvo-dica">Com contagem regressiva você vê o tempo acabando e recebe um aviso suave no fim.</div></div>

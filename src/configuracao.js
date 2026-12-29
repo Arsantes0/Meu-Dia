@@ -55,6 +55,7 @@ export function limpaConfig(c) {
   if (c.leitura != null) { const l = limpaLeitura(c.leitura); if (Object.keys(l).length) out.leitura = l; }
   if (c.estudo != null) { const e = limpaEstudo(c.estudo, false); if (Object.keys(e).length) out.estudo = e; }
   if (c.pedal != null) { const ped = limpaPedal(c.pedal); if (Object.keys(ped).length) out.pedal = ped; }
+  if (c.banco != null) { const bh = limpaBanco(c.banco); if (bh.desde) out.banco = bh; }
   if (c.sugestoes != null) out.sugestoes = limpaSugestoes(c.sugestoes);
   // Check-in noturno (Fase 12): { "AAAA-MM-DD": { e, c, nota } } — dias vazios não são salvos
   if (c.checkins != null) { const ck = limpaCheckins(c.checkins); if (Object.keys(ck).length) out.checkins = ck; }
@@ -209,6 +210,18 @@ export function limpaPeriodo(pe, estrito = true) {
     if (Object.keys(r).length) out[k] = r;
   }
   return out;
+}
+
+// Banco de horas: data de início e minutos ganhos a cada 60 min por categoria. Vazio = desativado.
+export function limpaBanco(b) {
+  if (!b || !dataOk(b.desde)) return {};
+  const taxa = {};
+  for (const k of PROD) {
+    const n = num(b.taxa?.[k] ?? 30);
+    if (!Number.isInteger(n) || n < 0 || n > 120) throw new HttpErr(400, "Taxa do banco de horas inválida em " + k);
+    taxa[k] = n;
+  }
+  return { desde: b.desde, taxa };
 }
 
 // Metas do Pedal guardadas na configuração: volume semanal alvo (km). estrito = false ignora inválidos.

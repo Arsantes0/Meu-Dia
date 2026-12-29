@@ -1,5 +1,6 @@
 // Página Tempo: desenha a aba atual e liga os eventos. Ponto de entrada (carregado como módulo).
 import { renderAnalises } from "./abas/analises.js";
+import { desativarBanco, renderBanco, salvarBanco } from "./abas/banco.js";
 import { alternaLista, renderHoje, setFiltroCat } from "./abas/hoje.js";
 import { mudarMes } from "./abas/meses.js"; // reutilizado pelo Histórico
 import { irSemana, mudarSemana } from "./abas/semanas.js"; // reutilizados pelo Histórico
@@ -29,7 +30,7 @@ function render() {
   const datas = Object.keys(mp).sort(), d0 = maxD(datas[0] || hoje, addDias(hoje, -(DIAS_BUSCA - 1)));
   const iniAtual = inicioSemana(hoje);
   // só a aba visível é redesenhada
-  if (S.aba === "hoje") renderHoje(mp, hoje, d0, iniAtual);
+  if (S.aba === "hoje") { renderHoje(mp, hoje, d0, iniAtual); renderBanco(mp, hoje); }
   else if (S.aba === "historico") renderHistorico(mp, hoje, d0, iniAtual);
   else if (S.aba === "analises") renderAnalises(mp, hoje, d0, iniAtual, datas);
   else if (S.aba === "metas") renderPainelMetas(mp, hoje);
@@ -99,6 +100,8 @@ window.ACOES = {
   registrar: () => registrar(),
   cancelarEdicao: () => { sairEdicao(); renderizar(); },
   salvarMetas: () => salvarMetas(),
+  bancoSalvar: () => salvarBanco(),
+  bancoDesativar: () => desativarBanco(),
   metaRitmo: (el, i, n) => escolherRitmo(Number(i), n),
   metaMin: (el, i, v) => definirMinutos(Number(i), Number(v)),
   usarSug: (el, i) => usarSugestaoMeta(Number(i)),

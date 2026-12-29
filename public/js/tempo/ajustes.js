@@ -13,6 +13,7 @@ import { addDias, hojeStr, rotulo } from "./datas.js";
 
 export function aplicarConfig(c) {
   if (!c) return;
+  S.banco = c.banco || null; ls.set("tempo_banco", S.banco);
   S.metas = { ...METAS_PADRAO, ...c.metas }; S.diasMeta = c.dias || {}; S.tol = c.tol || 0; S.freq = c.freq || {}; S.semanas = c.semanas || {}; S.periodo = c.periodo || {}; const dia = c.leitura?.dia || c.pag; if (dia > 0) { S.metaPag = dia; ls.set("tempo_metapag", S.metaPag); }
   ls.set("tempo_metas", S.metas); ls.set("tempo_dias", S.diasMeta); ls.set("tempo_tol", S.tol); ls.set("tempo_freq", S.freq); ls.set("tempo_semanas", S.semanas); ls.set("tempo_periodo", S.periodo); montarAjustes();
 }

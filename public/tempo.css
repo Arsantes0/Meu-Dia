@@ -292,3 +292,7 @@ details.saldo summary{margin:0;font-size:.9rem}
 .pg-tempo .sg-bloco .numeros{margin-bottom:0}
 .pg-tempo .sg-bloco .numeros.num3{grid-template-columns:repeat(3,1fr)}
 .pg-tempo .sg-bloco .numeros>div{background:var(--track);border-radius:var(--r-ctl);padding:var(--e2) var(--e1)}
+
+/* Banco de horas */
+.banco-saldo { font-size: 2.25rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.banco-saldo.neg { color: var(--bad); }

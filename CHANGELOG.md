@@ -2,6 +2,16 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V172 · Banco de horas para assistir (29/12/2026)
+
+- **Tempo › Hoje:** novo cartão “Banco de horas”. Estudo, Leitura e Atividade física viram minutos para assistir; o que for lançado em **Tela** é descontado. Mostra o saldo, o ganho e o gasto de hoje e do período, e avisa quando o saldo fica negativo.
+- **Regras:** minutos ganhos a cada 60 min por categoria (padrão 30, de 0 a 120) e data de início. Sincroniza entre aparelhos pela configuração; dá para desativar.
+- O saldo é calculado a partir dos registros (editar ou apagar um registro corrige o banco) e considera no máximo os últimos 400 dias.
+- Dias sem lançamento de Tela não descontam nada; o cartão avisa quantos são.
+- Service Worker v197.
+
+Arquivos: public/js/tempo/banco-horas.js (novo), public/js/tempo/abas/banco.js (novo), public/js/tempo/main.js, public/js/tempo/estado.js, public/js/tempo/ajustes.js, public/tempo.html, public/tempo.css, public/sw.js, src/configuracao.js, src/rotas/tempo.js, test/banco-horas.test.mjs (novo), test/fixtures/chaves-localstorage.json, CHANGELOG.md.
+
 ### V171 · Semana × semana anterior mais visual (29/12/2026)
 
 - **Tarefas › Análises:** o cartão ganhou a diferença em destaque (verde quando melhorou, amarelo quando caiu), barras comparando os totais e cada tipo, e colunas lado a lado por dia, com legenda.

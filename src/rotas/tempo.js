@@ -1,6 +1,6 @@
 // Tempo: registros de tempo, visão geral (/api/tudo) e configurações.
 import { CATEGORIAS, P, PL, PFX } from "../colunas.js";
-import { enviaImagemNotion, gravaConfig, idConfig, lerConfig, limpaConfig, limpaEstudo, limpaLeitura, limpaPedal, limpaPeriodo, limpaSugestoes, limpaSemanas, limpaCheckins, limpaRevisoesSemanais } from "../configuracao.js";
+import { enviaImagemNotion, gravaConfig, idConfig, lerConfig, limpaConfig, limpaEstudo, limpaLeitura, limpaPedal, limpaPeriodo, limpaSugestoes, limpaSemanas, limpaCheckins, limpaRevisoesSemanais, limpaBanco } from "../configuracao.js";
 import { comCache, dsDe, dsId, notion, paginaDe } from "../notion.js";
 import { HttpErr, ID_RE, corpo, dataOk, hojeBR, json, limpa, num, semTracos, somaDias, txt } from "../util.js";
 import { dadosPedalCache, registrosDePedal } from "./pedal.js";
@@ -308,6 +308,7 @@ export async function rotasTempo(c) {
       if (b.leitura === undefined) { const l = limpaLeitura(atual.leitura, false); if (Object.keys(l).length) novo.leitura = l; }
       if (b.estudo === undefined) { const e = limpaEstudo(atual.estudo, false); if (Object.keys(e).length) novo.estudo = e; }
       if (b.periodo === undefined) { const pe = limpaPeriodo(atual.periodo, false); if (Object.keys(pe).length) novo.periodo = pe; }
+      if (b.banco === undefined) { const bh = limpaBanco(atual.banco); if (bh.desde) novo.banco = bh; }
       if (b.pedal === undefined) { const pd = limpaPedal(atual.pedal, false); if (Object.keys(pd).length) novo.pedal = pd; }
       if (b.sugestoes === undefined) { const sg = limpaSugestoes(atual.sugestoes, false); if (sg.length) novo.sugestoes = sg; }
       if (b.semanas === undefined) { const sv = limpaSemanas(atual.semanas, false); if (Object.keys(sv).length) novo.semanas = sv; }
