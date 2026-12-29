@@ -3,6 +3,15 @@
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
 
+
+
+### V184 · Receitas operacionais fora do repositório (29/12/2026)
+
+- **Operações:** novo guia [`OPERACOES.md`](./OPERACOES.md) com as três receitas que faltavam sair do papel — **R1** regra de rate-limiting na Cloudflare complementando o anti-brute-force interno do login, **R2** ativação opcional do Workers Analytics Engine via endpoint `/api/eventos` (privacy-first; tipos `erro_script`/`fim_pendencias`) e **R3** procedimento completo de rotação de segredos (`NOTION_TOKEN`, `SENHA`, `TOKEN_SECRET`) com inventário, checklist, teste de fumaça e rollback. Inclui anexo de diagnóstico rápido de CI.
+- Documentação apenas; nenhum arquivo servido ao navegador mudou (Service Worker segue v206).
+
+Arquivos: OPERACOES.md, CHANGELOG.md.
+
 ### V183 · Categoria “Assistir”, banco semanal e fim do anel branco (29/12/2026)
 
 - **Nova categoria “Assistir” em Tempo:** anime, filme, série e jogo entram como gasto do Banco de horas (fora das metas semanais, das sequências e do Foco), com botões rápidos **+25** e **+50** (“um episódio / dois episódios”) nos cartões da aba Hoje. A API valida a categoria; histórico, CSV e a exportação “Dados para IA” passam a citá-la naturalmente.
