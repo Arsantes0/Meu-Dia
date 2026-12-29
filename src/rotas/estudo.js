@@ -4,7 +4,7 @@ import { PE, STATUS_ESTUDO, TIPOS_ESTUDO } from "../colunas.js";
 import { gravaConfig, lerConfig, limpaConfig, limpaEstudo } from "../configuracao.js";
 import { comCache, consultaDb, dsDe, notion, paginaDe } from "../notion.js";
 import { ajustaRegistroDoDia } from "./tempo.js";
-import { HttpErr, corpo, dataOk, diasEntre, hojeBR, json, limpa, num, somaDias, txt } from "../util.js";
+import { HttpErr, corpo, dataOk, diasEntre, hojeBR, json, mensagemAmiga, limpa, num, somaDias, txt } from "../util.js";
 
 const assuntoDe = (p) => ({
   id: p.id,
@@ -30,7 +30,7 @@ async function ajustaTempo(env, mudancas) {
   try {
     for (const [data, delta] of mudancas) if (data && delta) await ajustaRegistroDoDia(env, "Estudo", data, delta);
     return null;
-  } catch (e) { return "A sessão foi salva, mas o tempo na página Tempo não foi atualizado (" + e.message + "). Confira o registro de Estudo do dia."; }
+  } catch (e) { return "A sessão foi salva, mas o tempo na página Tempo não foi atualizado (" + mensagemAmiga(e) + "). Confira o registro de Estudo do dia."; }
 }
 
 const sessEstudoDe = (p) => ({
@@ -86,7 +86,7 @@ async function refazAssunto(env, antes, mudada) {
     if (atual.status !== "Dominado") props[PE.prox] = { date: { start: ag ? ag.prox : antes.data } };
     const g = await gravaOpc(props, OPC_ASSUNTO, (pr) => notion(env, `/pages/${atual.id}`, "PATCH", { properties: pr }));
     return { assunto: assuntoDe(g.r) };
-  } catch (e) { return { aviso: "A sessão foi alterada, mas a próxima revisão do assunto não foi recalculada (" + e.message + ")." }; }
+  } catch (e) { return { aviso: "A sessão foi alterada, mas a próxima revisão do assunto não foi recalculada (" + mensagemAmiga(e) + ")." }; }
 }
 
 async function assuntoValido(env, id) {
@@ -205,7 +205,7 @@ export async function rotasEstudo(c) {
       try {
         await ajustaRegistroDoDia(env, "Estudo", b.data, Math.round(minutos));
         await notion(env, `/pages/${gs.r.id}`, "PATCH", { properties: { [PE.sTitulo]: { title: [{ text: { content: atual.titulo.slice(0, 100 - MARCA_TEMPO.length) + MARCA_TEMPO } }] } } });
-      } catch (e) { avisoTempo = "A sessão foi salva, mas a integração com o Tempo falhou (" + e.message + "). Confira o registro de Estudo do dia."; }
+      } catch (e) { avisoTempo = "A sessão foi salva, mas a integração com o Tempo falhou (" + mensagemAmiga(e) + "). Confira o registro de Estudo do dia."; }
     }
     const aviso = [perdeu ? AVISO_PROPS : null, avisoTempo].filter(Boolean).join(" ");
     return json({ ok: true, assunto, ...(aviso ? { aviso } : {}) });

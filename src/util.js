@@ -51,3 +51,34 @@ export async function etagDe(texto) {
   for (let i = 0; i < 12; i++) hex += b[i].toString(16).padStart(2, "0");
   return '"' + hex + '"';
 }
+
+// ---- Mensagens amigáveis para erros técnicos (não vazam jargão ao usuário) ----
+const AMIGO = {
+  limite: "Muitas tentativas seguidas; aguarde um instante e tente de novo.",
+  demora: "O servidor de dados está demorando para responder; seus dados estão a salvo, tente novamente em instantes.",
+  rede: "Não consegui alcançar o servidor de dados agora; tente de novo quando a conexão estiver melhor.",
+  permissao: "Sem autorização para acessar esses dados no servidor; se persistir, confira a configuração da integração.",
+  nao_encontrado: "Não localizei isso no servidor de dados; pode ter sido apagado ou movido em outro aparelho.",
+  envio: "Algo no envio não foi aceito pelo servidor de dados; confirme os campos e tente novamente.",
+};
+
+// Categoriza mensagens técnicas conhecidas; "" quando nada corresponde.
+export function classificarErro(msg) {
+  const t = String(msg || "");
+  if (/rate_limit|too many requests|429/i.test(t)) return "limite";
+  if (/timeout|timed out|demorou|ETIMEDOUT/i.test(t)) return "demora";
+  if (/fetch failed|ECONNREFUSED|ENOTFOUND|network error|sem conexão/i.test(t)) return "rede";
+  if (/unauthorized|forbidden|invalid[_-]?key|restricted_resource|permission|permiss/i.test(t)) return "permissao";
+  if (/object_not_found|not found|does not exist|não encontrei/i.test(t)) return "nao_encontrado";
+  if (/validation_error|invalid request|body\.|properties|database_id|data_source/i.test(t)) return "envio";
+  return "";
+}
+
+// Converte erro cru em frase segura; mantém mensagens curtas já legíveis e usa o fallback no fim.
+export function mensagemAmiga(err, fallback) {
+  const t = typeof err === "string" ? err : (err && err.message) || "";
+  const cat = classificarErro(t);
+  if (cat) return AMIGO[cat];
+  if (t && t.length <= 160) return t;
+  return fallback || "Não foi possível concluir agora; tente novamente em instantes.";
+}

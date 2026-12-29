@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V179 · Erros mais humanos e cache sob medida (29/12/2026)
+
+- **Back-end:** mensagens técnicas cruas (do Notion/rede) deixam de vazar para o usuário: entram frases calmas em português, categorizadas por tipo de problema (ritmo limitado, demora, conexão, autorização, dado ausente, envio inválido). Mensagens já curtas e legíveis continuam passando como estão.
+- **Cache do servidor:** a invalidação deixou de ser “tudo ou nada” — cada gravação descarta apenas as áreas afetadas pela rota (gravar no Pedal não derruba o cache do Tempo). Rotas sem mapa definido mantêm a limpeza total, por segurança.
+- **Acessibilidade:** “Pular para o conteúdo” agora move o foco para o bloco principal sem recarregar a âncora; ao abrir uma página, o teclado já entra direto no conteúdo; o ícone decorativo “⬇” do botão de exportação fica invisível para leitores de tela.
+- Service Worker v203.
+
+Arquivos: src/notion.js, src/util.js, src/worker.js, src/rotas/tempo.js, src/rotas/leitura.js, src/rotas/estudo.js, public/comum.js, public/tempo.html, public/sw.js, test/cache-routes.test.mjs, test/mensagens-erro.test.mjs, CHANGELOG.md.
+
 ### V178 · Caminho de build corrigido e guia de publicação (29/12/2026)
 
 - **Deploy:** novo `DEPLOY.md` documenta o fluxo completo da versão buildada (instalação única do esbuild, `npm run build`, servir `dist/public`), incluindo as conferências obrigatórias antes de publicar.

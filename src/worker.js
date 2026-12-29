@@ -24,13 +24,13 @@
 //   public/js/estudo/revisao.js  regra das revisões espaçadas (compartilhada com o navegador)
 import { SESSAO_SEG, bloqueado, criaToken, falhou, lerCookie, senhaOk, setCookie, tokenOk } from "./auth.js";
 import { guardarVista, lerVista, respostaDaVista } from "./idempotencia.js";
-import { limpaCache } from "./notion.js";
+import { limpaPorRota } from "./notion.js";
 import { rotasEstudo } from "./rotas/estudo.js";
 import { rotasLeitura } from "./rotas/leitura.js";
 import { rotasTarefas } from "./rotas/tarefas.js";
 import { rotasTempo } from "./rotas/tempo.js";
 import { rotasPedal } from "./rotas/pedal.js";
-import { HEADERS_BASE, HttpErr, corpo, json, etagDe } from "./util.js";
+import { HEADERS_BASE, HttpErr, corpo, json, etagDe, mensagemAmiga } from "./util.js";
 import { rotasObservabilidade } from "./rotas/observabilidade.js";
 
 // Cabeçalhos de segurança do site (base compartilhada com a API + extras das páginas)
@@ -110,7 +110,7 @@ export default {
         if (vista) return respostaDaVista(vista);
       }
 
-      if (grava) limpaCache(); // antes de gravar (e de novo no fim, no "finally")
+      if (grava) limpaPorRota(rota); // só o que a rota escrita afeta (antes; e de novo no "finally")
 
       const c = { req, env, url, rota, fresco, grava, ctx };
       for (const tratar of ROTAS) {
@@ -128,9 +128,10 @@ export default {
       return json({ erro: "Rota não encontrada" }, 404);
     } catch (e) {
       const status = e instanceof HttpErr ? e.status : 500;
-      return json({ erro: e.name === "TimeoutError" ? "O Notion demorou demais para responder" : e.message }, status);
+      const amigo = e instanceof HttpErr ? e.message : mensagemAmiga(e);
+      return json({ erro: e.name === "TimeoutError" ? "O Notion demorou demais para responder" : amigo }, status);
     } finally {
-      if (grava) limpaCache(); // descarta o que possa ter sido lido enquanto a gravação acontecia
+      if (grava) limpaPorRota(rota); // descarta o que possa ter sido lido enquanto a gravação acontecia
     }
   },
 };

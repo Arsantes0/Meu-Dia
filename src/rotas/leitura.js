@@ -2,7 +2,7 @@
 import { PL, STATUS_LIVRO } from "../colunas.js";
 import { gravaConfig, lerConfig, limpaConfig, limpaLeitura, metasDe } from "../configuracao.js";
 import { NV, comCache, consultaDb, dsDe, notion, paginaDe } from "../notion.js";
-import { HttpErr, ID_RE, corpo, dataOk, hojeBR, json, limpa, num, semTracos, somaDias, txt } from "../util.js";
+import { HttpErr, ID_RE, corpo, dataOk, hojeBR, json, mensagemAmiga, limpa, num, semTracos, somaDias, txt } from "../util.js";
 
 // ----- Capa do livro: guardada como capa (cover) da página do livro no Notion -----
 const capaUrl = (p) => p.cover?.file?.url || p.cover?.external?.url || null;
@@ -78,7 +78,7 @@ export async function ajustaStatus(env, livroId, sessaoId, paginas) {
     if (novo !== livro.status) await notion(env, `/pages/${livroId}`, "PATCH", { properties: { [PL.status]: { select: { name: novo } } } });
     return { status: novo };
   } catch (e) {
-    return { statusPendente: novo, statusErro: e.message };
+    return { statusPendente: novo, statusErro: mensagemAmiga(e) };
   }
 }
 
@@ -218,7 +218,7 @@ export async function rotasLeitura(c) {
       },
     });
     // capa opcional: se falhar, o livro já foi criado e o aviso volta na resposta
-    if (b.imagem) { try { await enviaCapa(env, nova.id, b.imagem); } catch (e) { return json({ ok: true, capaErro: e.message || "Não foi possível enviar a capa" }); } }
+    if (b.imagem) { try { await enviaCapa(env, nova.id, b.imagem); } catch (e) { return json({ ok: true, capaErro: mensagemAmiga(e, "Não foi possível enviar a capa") }); } }
     return json({ ok: true });
   }
   if (req.method === "PATCH" && rota === "/api/livro") {

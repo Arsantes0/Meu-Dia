@@ -58,6 +58,23 @@ const cacheLeitura = new Map();
 
 export const limpaCache = () => cacheLeitura.clear();
 
+// Áreas de cache afetadas por cada rota de gravação (sem correspondência => limpeza total, conservador).
+export function areasDaRota(rota) {
+  if (rota.startsWith("/api/registro")) return ["reg"];          // lista de registros do Tempo ("reg:*")
+  if (rota.startsWith("/api/leitura")) return ["leitura"];
+  if (rota.startsWith("/api/pedal")) return ["pedal"];
+  if (rota.startsWith("/api/tarefas")) return ["tarefas"];
+  if (rota.startsWith("/api/estudo")) return ["estudo", "reg"];  // a sessão espelha um registro no Tempo
+  return null;                                                  // config e demais rotas: limpa tudo (seguro)
+}
+
+export function limpaPorRota(rota) {
+  const areas = areasDaRota(rota);
+  if (!areas) return limpaCache();
+  const temArea = (chave, a) => (a === "reg" ? chave.startsWith("reg:") : chave.startsWith(a));
+  for (const [k] of cacheLeitura) if (areas.some((a) => temArea(k, a))) cacheLeitura.delete(k);
+}
+
 export function comCache(chaveC, fresco, busca) {
   const c = cacheLeitura.get(chaveC);
   if (!fresco && c && Date.now() - c.t < CACHE_MS) return c.p;

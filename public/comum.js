@@ -462,5 +462,32 @@ document.addEventListener("visibilitychange", async () => {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
 })();
 
+/* ===== Acessibilidade: saltos de foco (skip-link e chegada à página) ===== */
+(function () {
+  const conteudo = () => document.getElementById("conteudo");
+  // No clique em "Pular para o conteúdo": foca o bloco principal sem recarregar a âncora
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest && e.target.closest("a.skip-link");
+    if (!link) return;
+    const alvo = conteudo();
+    if (!alvo) return;
+    e.preventDefault();
+    alvo.setAttribute("tabindex", "-1");
+    alvo.focus({ preventScroll: true });
+    alvo.scrollIntoView({ block: "start" });
+  });
+  // Ao carregar a página, coloca o teclado dentro do conteúdo principal (uma vez)
+  let feito = false;
+  const entrar = () => {
+    if (feito || location.hash) return;
+    const alvo = conteudo();
+    if (!alvo) return;
+    feito = true;
+    alvo.setAttribute("tabindex", "-1");
+    alvo.focus({ preventScroll: true });
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", entrar); else entrar();
+})();
+
 /* ===== Service Worker: registro único para todas as páginas (era uma linha repetida nos 8 main.js) ===== */
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
