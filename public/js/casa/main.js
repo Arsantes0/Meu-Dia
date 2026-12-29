@@ -506,5 +506,4 @@ if (guardado) {
   try { render(); } // mesmo que o desenho falhe, a página não fica presa: tenta de novo pelos dados da conta
   catch { mostrarErro("Não consegui montar a lista salva aqui no aparelho. Vou buscar seus dados novamente."); }
 }
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 carregar();

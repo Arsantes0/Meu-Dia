@@ -57,7 +57,6 @@ hooks.login = mostrarLogin;
   }
   iniciar();
 })();
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 // Desfaz a última exclusão pendente neste aparelho (se ainda estiver na janela de 25 s)
 setTimeout(() => { try { checarDesfazerApagado(); } catch {} }, 1200);
 // Link compartilhável do dia (#dia=AAAA-MM-DD): prepara o formulário naquele dia

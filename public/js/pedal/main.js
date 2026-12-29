@@ -89,7 +89,6 @@ D.hoje = hojeBR();
 }
 const guardado = lerCache();
 if (guardado) { Object.assign(D, guardado); S.temDados = true; render(); }
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 carregar();
 
 // Espelha a meta semanal da página Tempo (categoria Atividade física)

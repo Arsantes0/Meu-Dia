@@ -78,5 +78,4 @@ $("novo").elements.data.value = D.hoje;
 const guardado = lerCache();
 if (guardado) { Object.assign(D, guardado); S.temDados = true; renderizar(); }
 checarDesfazerApagado(); // se havia uma exclusão aguardando desfazer, reaparece o botão
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 carregar();

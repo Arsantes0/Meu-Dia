@@ -72,6 +72,5 @@ D.hoje = hojeBR();
 try { S.metaDia = Number(localStorage.getItem(METAK)) || 60; } catch {}
 const guardado = lerCache();
 if (guardado) { Object.assign(D, guardado); S.temDados = true; render(); } // mostra na hora; atualiza em seguida
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 carregar(); carregaMeta();
 restaurarSimulado(); // se havia um simulado em andamento, volta para a tela cheia

@@ -2,6 +2,30 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V176 · Registro do Service Worker centralizado (29/12/2026)
+
+- **Manutenção:** o registro do Service Worker saiu dos oito `main.js` (era uma linha copiada em cada página) e passou a existir em **um ponto único**, no fim de `public/comum.js` (que todas as páginas carregam). Comportamento idêntico; acaba a possibilidade de divergência entre as páginas.
+- Service Worker v201.
+
+Arquivos: public/comum.js, public/js/casa/main.js, public/js/dados/main.js, public/js/estudo/main.js, public/js/foco/main.js, public/js/leitura/main.js, public/js/pedal/main.js, public/js/tarefas/main.js, public/js/tempo/main.js, public/sw.js.
+
+### V175 · Site fora de buscadores e títulos com marca (29/12/2026)
+
+- **Privacidade:** todas as respostas do site passaram a enviar `X-Robots-Tag: noindex, nofollow`, e cada página ganhou `<meta name="robots" content="noindex, nofollow">` — o painel deixa de aparecer em resultados de buscadores.
+- **Títulos padronizados:** todas as páginas seguem o padrão “Página · Meu Dia” (antes só Foco tinha).
+- Service Worker v200.
+
+Arquivos: src/worker.js, as 8 páginas em `public/*.html`, public/sw.js.
+
+### V174 · Marcador “para zerar” mais útil e casos-limite testados (29/12/2026)
+
+- **Tempo › Hoje › Banco de horas:** as opções do marcador agora vêm **da que exige menos minutos para a de mais** (empate segue a ordem Estudo → Leitura → Atividade física). Exemplo: antes aparecia “38 min de Estudo” e depois “19 min de Leitura”; agora Leitura vem primeiro.
+- O bloco virou **lista semântica** (`<ul>/<li>`) e recebeu o fundo de advertência do app (cores válidas para tema claro e escuro).
+- **Testes novos:** saldo zero não ativa o marcador; taxas todas em zero deixam-no sem opções; ordenação das opções conferida diretamente.
+- Service Worker v199.
+
+Arquivos: public/js/tempo/banco-horas.js, public/js/tempo/abas/banco.js, public/tempo.css, public/sw.js, test/banco-horas.test.mjs.
+
 ### V173 · Quanto falta para zerar o banco (29/12/2026)
 
 - **Tempo › Hoje › Banco de horas:** com saldo negativo, um marcador mostra quantos minutos de cada atividade (qualquer uma delas sozinha) zeram a dívida, conforme as regras do banco.

@@ -149,7 +149,6 @@ setInterval(() => { if (S.logado && S.temDados && D.hoje !== hojeBR()) carregar(
 D.hoje = hojeBR();
 const guardado = lerCache();
 if (guardado) { Object.assign(D, guardado); S.temDados = true; atualizaTipos(); renderizar(); } // mostra na hora; atualiza em seguida
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // o Meu dia é a aba inicial
 tDia.setAttribute("aria-selected", "true");

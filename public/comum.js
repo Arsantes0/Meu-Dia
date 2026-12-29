@@ -461,3 +461,6 @@ document.addEventListener("visibilitychange", async () => {
   const iniciar = function () { import("/js/lib/deslizar.js").then(function (m) { m.ativarDeslizar(); }).catch(function () {}); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
 })();
+
+/* ===== Service Worker: registro único para todas as páginas (era uma linha repetida nos 8 main.js) ===== */
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
