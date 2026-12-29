@@ -30,18 +30,33 @@ import { rotasLeitura } from "./rotas/leitura.js";
 import { rotasTarefas } from "./rotas/tarefas.js";
 import { rotasTempo } from "./rotas/tempo.js";
 import { rotasPedal } from "./rotas/pedal.js";
-import { HEADERS_BASE, HttpErr, corpo, json } from "./util.js";
+import { HEADERS_BASE, HttpErr, corpo, json, etagDe } from "./util.js";
 import { rotasObservabilidade } from "./rotas/observabilidade.js";
 
 // Cabeçalhos de segurança do site (base compartilhada com a API + extras das páginas)
 const SEG = {
   ...HEADERS_BASE,
   "X-Frame-Options": "DENY",
-  "X-Robots-Tag": "noindex, nofollow",
   "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
 };
 
 const ROTAS = [rotasTempo, rotasLeitura, rotasEstudo, rotasTarefas, rotasPedal, rotasObservabilidade];
+
+// Cache condicional para GETs de API: calcula o ETag pelo corpo da resposta e devolve
+// 304 (sem corpo) quando o cliente já tem exatamente essa versão — evita retransferência.
+async function comCondicao(req, resposta) {
+  if (resposta.status !== 200) return resposta;
+  const tipo = resposta.headers.get("Content-Type") || "";
+  if (!tipo.includes("application/json")) return resposta;
+  const corpoTexto = await resposta.clone().text();
+  const etag = await etagDe(corpoTexto);
+  const cabecalhos = new Headers(resposta.headers);
+  cabecalhos.set("ETag", etag);
+  if ((req.headers.get("If-None-Match") || "") === etag) {
+    return new Response(null, { status: 304, headers: cabecalhos });
+  }
+  return new Response(corpoTexto, { status: 200, headers: cabecalhos });
+}
 
 export default {
   async fetch(req, env, ctx) {
@@ -105,6 +120,8 @@ export default {
             // memoriza a resposta desta gravação para eventuais reenvios
             await guardarVista(env, idemKey, rota, resposta).catch(() => {});
           }
+          // GETs ganham ETag; clientes que já têm a versão recebem 304
+          if (!grava) return await comCondicao(req, resposta);
           return resposta;
         }
       }

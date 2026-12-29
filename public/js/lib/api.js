@@ -11,6 +11,7 @@ import { adicionar, conexaoConfirmada } from "./fila-sync.js";
 import { ls } from "./ls.js";
 import { registrarAcao } from "./uso.js";
 import { agendarSyncUso } from "./uso-sync.js";
+import { lerCacheGet, guardarCacheGet } from "./cache-condicional.js";
 
 const avisa = (...a) => { try { if (typeof window.statusSync === "function") window.statusSync(...a); } catch {} };
 
@@ -39,11 +40,12 @@ export function criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp = 
     const idemKey = grava ? await chaveDoPedido(caminho, corpo) : null;
     if (grava) { marcaGravacao(); avisa("inicio", true); }
     const iniciadaEm = Date.now();
+    const esperado = metodo === "GET" ? lerCacheGet(caminho) : null;
     let r;
     try {
       r = await fetch(caminho, {
         method: metodo || "GET", credentials: "same-origin",
-        headers: { "Content-Type": "application/json", ...(idemKey ? { "X-Idempotencia-Key": idemKey } : {}) },
+        headers: { "Content-Type": "application/json", ...(idemKey ? { "X-Idempotencia-Key": idemKey } : {}), ...(esperado && esperado.etag ? { "If-None-Match": esperado.etag } : {}) },
         body: corpo ? JSON.stringify(corpo) : undefined,
         signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(20000) : undefined,
       });
@@ -60,6 +62,7 @@ export function criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp = 
       throw new Error(demora ? MSG_DEMORA : MSG_SEM_REDE);
     }
     finally { if (grava) marcaGravacao(); }
+    if (r.status === 304 && esperado) { avisa("fim", grava, "ok"); return esperado.dados; } // nada mudou: reaproveita a resposta anterior
     const d = await r.json().catch(() => ({}));
     if (r.status === 401) { avisa("fim", grava, "sessao"); aoSessaoExpirada("Sessão expirada. Entre novamente."); const e = new Error("Sessão expirada. Entre novamente."); e.login = true; throw e; }
     if (!r.ok) {
@@ -71,6 +74,7 @@ export function criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp = 
       throw new Error(humanizaErro(r.status, d.erro) || mensagemHttp(r.status));
     }
     avisa("fim", grava, "ok");
+    if (!grava) guardarCacheGet(caminho, r.headers.get("ETag"), d);
     await conexaoConfirmada({ url: caminho, metodo, iniciadaEm }).catch(() => {});
     if (grava) { try { registrarAcao(); agendarSyncUso(); } catch {} } // medição local de uso (Fase 1 · Projeto Foco): só ações reais contam
     return d;

@@ -42,3 +42,12 @@ export async function corpo(req) {
 
 // datas: o mesmo código roda no navegador e aqui (fuso de São Paulo)
 export { hojeBR, somaDias, dias as diasEntre } from "../public/js/lib/datas.js";
+
+// ETag fraco para cache condicional: resumo SHA-256 do corpo da resposta (hexadecimal, 24 dígitos)
+export async function etagDe(texto) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+  const b = new Uint8Array(buf);
+  let hex = "";
+  for (let i = 0; i < 12; i++) hex += b[i].toString(16).padStart(2, "0");
+  return '"' + hex + '"';
+}

@@ -13,6 +13,7 @@ import { criarSessao } from "../lib/sessaoApp.js";
 import { sequenciaDeTarefas } from "../lib/impulso.js";
 import { anunciar } from "../lib/aviso.js";
 import { S, D } from "./estado.js";
+import { lerCacheGet, guardarCacheGet } from "../lib/cache-condicional.js";
 import { faixaBloco, pulsoBloco, piorAtrasoCard } from "./ui-console.js";
 import { trilhaBloco } from "./ui-trilha.js";
 import { mostrarToast } from "./ui-toasts.js";
@@ -38,13 +39,19 @@ const avisaSync = (resultado) => { try { if (typeof window.statusSync === "funct
 async function getJSON(url, ms = 9000) {
   const ct = new AbortController();
   const timer = setTimeout(() => ct.abort(), ms);
+  const esperado = lerCacheGet(url);
   let r;
   try {
-    r = await fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" }, signal: ct.signal });
+    r = await fetch(url, {
+      credentials: "same-origin",
+      headers: { Accept: "application/json", ...(esperado && esperado.etag ? { "If-None-Match": esperado.etag } : {}) },
+      signal: ct.signal,
+    });
   } catch (e) {
     avisaSync(e && e.name === "AbortError" ? "servidor" : "rede");
     throw e;
   } finally { clearTimeout(timer); }
+  if (r.status === 304 && esperado) { avisaSync("ok"); return esperado.dados; } // nada mudou: usa o que já está em memória/sessão
   if (r.status === 401 || r.status === 403) {
     precisaLogin = true;
     avisaSync("sessao");
@@ -52,7 +59,9 @@ async function getJSON(url, ms = 9000) {
   }
   if (!r.ok) { avisaSync("servidor"); throw new Error("HTTP " + r.status); }
   avisaSync("ok");
-  return r.json();
+  const j = await r.json();
+  guardarCacheGet(url, r.headers.get("ETag"), j);
+  return j;
 }
 
 async function carregar(opcoes) {
@@ -324,6 +333,7 @@ setInterval(() => {
 }, 60_000);
 
 // ===== Boot =====
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 iniciarComRetrato();          // Fase 8: mostra o último retrato válido enquanto a rede responde
 carregar({ fresco: true });   // primeira carga pede dados frescos ao servidor
 window.addEventListener("offline", () => {
