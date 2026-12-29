@@ -23,3 +23,8 @@ export function calcBanco(mp, banco, hoje, maxDias = 400) {
   }
   return { paraZerar, saldo: ganho - gasto, ganho, gasto, ganhoHoje: ganho - Math.floor(pontosAntes / 60), gastoHoje, semTela };
 }
+
+// Ordem das opções do marcador: menos minutos primeiro; empate segue a ordem usual das categorias (PROD).
+export function ordemParaZerar(paraZerar) {
+  return Object.entries(paraZerar).sort(([a, ma], [b, mb]) => (ma !== mb ? ma - mb : PROD.indexOf(a) - PROD.indexOf(b)));
+}

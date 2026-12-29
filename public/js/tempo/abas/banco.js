@@ -1,7 +1,7 @@
 // Cartão "Banco de horas" da aba Hoje.
 import { chamar } from "../api.js";
 import { aviso } from "../aviso.js";
-import { TAXA_PADRAO, calcBanco } from "../banco-horas.js";
+import { TAXA_PADRAO, calcBanco, ordemParaZerar } from "../banco-horas.js";
 import { COR, PROD } from "../config.js";
 import { hojeStr, rotulo } from "../datas.js";
 import { S, renderizar } from "../estado.js";
@@ -31,10 +31,10 @@ export function renderBanco(mp, hoje) {
 }
 
 function marcadorZerar(p) {
-  const itens = Object.entries(p);
+  const itens = ordemParaZerar(p);
   if (!itens.length) return `<div class="banco-zerar">Nenhuma atividade rende minutos. Ajuste as regras do banco.</div>`;
-  return `<div class="banco-zerar"><b>Para zerar, faça uma destas:</b>${itens.map(([c, m]) =>
-    `<div><i class="dot" data-bg="${COR[c]}"></i>${fmt(m)} de ${c}</div>`).join("")}</div>`;
+  return `<div class="banco-zerar"><b>Para zerar, faça uma destas:</b><ul class="banco-zerar-lista">${itens.map(([c, m]) =>
+    `<li><i class="dot" data-bg="${COR[c]}"></i>${fmt(m)} de ${c}</li>`).join("")}</ul></div>`;
 }
 
 async function gravar(novo, ok) {
