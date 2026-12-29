@@ -30,6 +30,7 @@ const ENTRADAS = [
   "js/dados/main.js",
   "js/guia/main.js",
   "js/lembretes/main.js",
+  "js/onboarding/checklist.js",
 ].map((p) => resolve(srcDir, p));
 
 for (const e of ENTRADAS) if (!existsSync(e)) { console.error("Entrada não encontrada: " + e); process.exit(1); }
@@ -38,10 +39,12 @@ rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
 // 1) Copiar tudo exceto .js que serão reescritos pelo bundler
-//    (.css/.html/.png/.svg/.json/manifest/sw.js/comum.js seguem intactos)
+//    (.css/.html/.png/.svg/.json/manifest/sw.js seguem intactos; além deles, comuns/menu/deslizar
+//     são carregados por URL direta em runtime — comum.js e menu.js como scripts clássicos,
+//     deslizar.js via import dinâmico — e precisam existir soltos no dist)
 cpSync(srcDir, outDir, {
   recursive: true,
-  filter: (srcRel) => !srcRel.endsWith(".js") || srcRel === "/comum.js" || srcRel.startsWith("/sw"),
+  filter: (srcRel) => !srcRel.endsWith(".js") || srcRel === "/comum.js" || srcRel === "/menu.js" || srcRel === "/js/lib/deslizar.js" || srcRel.startsWith("/sw"),
 });
 
 // 2) Minificar CSS no caminho da cópia

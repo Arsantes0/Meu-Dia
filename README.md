@@ -265,6 +265,8 @@ npm run sw:check      # confere se a lista do SW está atualizada (usado no CI)
 npm run build         # (opcional) gera dist/ com bundle por página via esbuild
 ```
 
+> Guia da versão buildada (publicação no ar): [`DEPLOY.md`](./DEPLOY.md).
+
 > Os testes usam o runner embutido do Node (`node:test`) e funcionam do Node 18 em diante, sem dependências.
 
 **Layout:** no celular/tablete há uma coluna; no computador (≥ 900 px) a página ocupa toda a largura e os cartões fluem em colunas contínuas.

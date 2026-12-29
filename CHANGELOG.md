@@ -2,6 +2,24 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V178 · Caminho de build corrigido e guia de publicação (29/12/2026)
+
+- **Deploy:** novo `DEPLOY.md` documenta o fluxo completo da versão buildada (instalação única do esbuild, `npm run build`, servir `dist/public`), incluindo as conferências obrigatórias antes de publicar.
+- **Correções no gerador do pacote:** `js/onboarding/checklist.js` entrou nas entradas do bundle; `js/menu.js` (clássico) e `js/lib/deslizar.js` (carregado sob demanda pelo `comum.js`) passaram a ser copiados intactos para o `dist/` — antes, esses arquivos ficariam ausentes na pasta de saída.
+- **Higiene:** `dist/` agora é ignorado no Git.
+- Nenhum arquivo servido ao navegador mudou nesta rodada (o Service Worker segue na v202).
+
+Arquivos: scripts/build.mjs, .gitignore, DEPLOY.md, README.md.
+
+### V177 · Cache condicional: nada é baixado duas vezes sem mudança (29/12/2026)
+
+- **API:** todo `GET` que devolve JSON ganhou suporte a **ETag**. Quando o cliente já possui exatamente a mesma versão dos dados, o Worker responde **304 (Not Modified)**, sem corpo — menos tráfego e mais rapidez nas recargas.
+- **Frontend:** o transporte geral (`lib/api.js`) e as chamadas do painel Foco passaram a enviar `If-None-Match` e a reaproveitar a última resposta local em caso de 304 (guardada na sessão do aparelho). Sem cache, tudo funciona como sempre.
+- Serviço compatível: os endpoints continuam respondendo normalmente mesmo sem os cabeçalhos condicionais.
+- Service Worker v202 (os novos módulos locais entram no pré-cache).
+
+Arquivos: src/util.js, src/worker.js, public/js/lib/api.js, public/js/lib/cache-condicional.js, public/js/foco/main.js, public/sw.js, test/etag.test.mjs, CHANGELOG.md.
+
 ### V176 · Registro do Service Worker centralizado (29/12/2026)
 
 - **Manutenção:** o registro do Service Worker saiu dos oito `main.js` (era uma linha copiada em cada página) e passou a existir em **um ponto único**, no fim de `public/comum.js` (que todas as páginas carregam). Comportamento idêntico; acaba a possibilidade de divergência entre as páginas.
