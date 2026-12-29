@@ -36,6 +36,9 @@ let _carregando = false; // evita sobrepor cargas quando o intervalo dispara ou 
 // Sem isso a faixa ficava em "Conectando…" para sempre, mesmo com os dados na tela.
 const avisaSync = (resultado) => { try { if (typeof window.statusSync === "function") window.statusSync("fim", false, resultado); } catch {} };
 
+// Sinaliza o carimbo "Atualizado às HH:MM" do cabeçalho (comum.js) após uma leitura bem-sucedida
+const sinalizarAtualizacao = () => { try { if (typeof window.marcarAtualizacao === "function") window.marcarAtualizacao(); } catch {} };
+
 async function getJSON(url, ms = 9000) {
   const ct = new AbortController();
   const timer = setTimeout(() => ct.abort(), ms);
@@ -51,7 +54,7 @@ async function getJSON(url, ms = 9000) {
     avisaSync(e && e.name === "AbortError" ? "servidor" : "rede");
     throw e;
   } finally { clearTimeout(timer); }
-  if (r.status === 304 && esperado) { avisaSync("ok"); return esperado.dados; } // nada mudou: usa o que já está em memória/sessão
+  if (r.status === 304 && esperado) { avisaSync("ok"); sinalizarAtualizacao(); return esperado.dados; } // nada mudou: usa o que já está em memória/sessão
   if (r.status === 401 || r.status === 403) {
     precisaLogin = true;
     avisaSync("sessao");
@@ -61,6 +64,7 @@ async function getJSON(url, ms = 9000) {
   avisaSync("ok");
   const j = await r.json();
   guardarCacheGet(url, r.headers.get("ETag"), j);
+  sinalizarAtualizacao();
   return j;
 }
 

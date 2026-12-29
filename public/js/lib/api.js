@@ -15,6 +15,9 @@ import { lerCacheGet, guardarCacheGet } from "./cache-condicional.js";
 
 const avisa = (...a) => { try { if (typeof window.statusSync === "function") window.statusSync(...a); } catch {} };
 
+// Sinaliza o carimbo "Atualizado às HH:MM" do cabeçalho (comum.js) após uma leitura bem-sucedida
+const sinalizarAtualizacao = () => { try { if (typeof window.marcarAtualizacao === "function") window.marcarAtualizacao(); } catch {} };
+
 // Chave estável para cada pedido: mesma URL + mesmo corpo => mesma chave. Assim um
 // reenvio (automático ou manual) é reconhecido como repetição pelo servidor.
 async function chaveDoPedido(caminho, corpo) {
@@ -62,7 +65,7 @@ export function criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp = 
       throw new Error(demora ? MSG_DEMORA : MSG_SEM_REDE);
     }
     finally { if (grava) marcaGravacao(); }
-    if (r.status === 304 && esperado) { avisa("fim", grava, "ok"); return esperado.dados; } // nada mudou: reaproveita a resposta anterior
+    if (r.status === 304 && esperado) { avisa("fim", grava, "ok"); sinalizarAtualizacao(); return esperado.dados; } // nada mudou: reaproveita a resposta anterior
     const d = await r.json().catch(() => ({}));
     if (r.status === 401) { avisa("fim", grava, "sessao"); aoSessaoExpirada("Sessão expirada. Entre novamente."); const e = new Error("Sessão expirada. Entre novamente."); e.login = true; throw e; }
     if (!r.ok) {
@@ -74,7 +77,7 @@ export function criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp = 
       throw new Error(humanizaErro(r.status, d.erro) || mensagemHttp(r.status));
     }
     avisa("fim", grava, "ok");
-    if (!grava) guardarCacheGet(caminho, r.headers.get("ETag"), d);
+    if (!grava) { sinalizarAtualizacao(); guardarCacheGet(caminho, r.headers.get("ETag"), d); }
     await conexaoConfirmada({ url: caminho, metodo, iniciadaEm }).catch(() => {});
     if (grava) { try { registrarAcao(); agendarSyncUso(); } catch {} } // medição local de uso (Fase 1 · Projeto Foco): só ações reais contam
     return d;

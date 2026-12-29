@@ -489,5 +489,20 @@ document.addEventListener("visibilitychange", async () => {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", entrar); else entrar();
 })();
 
+/* ===== Carimbo "Atualizado às HH:MM": fica no cabeçalho e é acionado quando os dados chegam (lib/api.js e Foco) ===== */
+(function () {
+  const cabecalho = document.querySelector("main > header") || document.querySelector("header");
+  if (!cabecalho) return;
+  const el = document.createElement("span");
+  el.id = "carimbo-atualizacao";
+  el.className = "mut carimbo-atualizacao";
+  cabecalho.appendChild(el);
+  window.marcarAtualizacao = function () {
+    const d = new Date();
+    const hhmm = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    el.textContent = "Atualizado às " + hhmm;
+  };
+})();
+
 /* ===== Service Worker: registro único para todas as páginas (era uma linha repetida nos 8 main.js) ===== */
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

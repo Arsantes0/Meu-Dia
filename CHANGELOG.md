@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V180 · Carimbo “Atualizado às HH:MM” em todas as páginas (29/12/2026)
+
+- **Experiência:** o cabeçalho de cada página agora mostra o horário da última atualização bem-sucedida dos dados (“Atualizado às 14:32”). É acionado por qualquer leitura que chega ao fim — recargas normais, silenciosas e respostas 304 (quando nada mudou).
+- **Implementação:** um ponto único cria o elemento no cabeçalho (`public/comum.js`); o transportador geral das páginas e o painel Foco disparam o carimbo após cada leitura. O carimbo detalhado do Foco (“Painel atualizado às … · dados até …”) continua onde sempre esteve, no rodapé.
+- Service Worker v204.
+
+Arquivos: public/comum.js, public/comum.css, public/js/lib/api.js, public/js/foco/main.js, public/sw.js, CHANGELOG.md.
+
 ### V179 · Erros mais humanos e cache sob medida (29/12/2026)
 
 - **Back-end:** mensagens técnicas cruas (do Notion/rede) deixam de vazar para o usuário: entram frases calmas em português, categorizadas por tipo de problema (ritmo limitado, demora, conexão, autorização, dado ausente, envio inválido). Mensagens já curtas e legíveis continuam passando como estão.
