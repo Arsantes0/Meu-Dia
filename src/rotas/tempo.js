@@ -21,9 +21,34 @@ function validaRegistro(b) {
 }
 
 // Registro "sem nome" do dia (título automático "Categoria AAAA-MM-DD"): é nele que os minutos se acumulam.
+// Garante que todas as categorias existam como opções da coluna "Categoria" na base.
+// Sem isso, gravar uma categoria ainda não existente (ex.: Assistir) falha no Notion e chega ao site como erro 500.
+let catsOk = false;
+async function garantirCategorias(env) {
+  if (catsOk) return true;
+  try {
+    const ds = await dsId(env);
+    const db = await notion(env, `/data_sources/${ds}`);
+    const opts = Array.isArray(db.properties?.[P.categoria]?.select?.options) ? db.properties[P.categoria].select.options : [];
+    const nomes = new Set(opts.map((o) => o && o.name));
+    const faltam = CATEGORIAS.filter((c) => !nomes.has(c));
+    if (faltam.length) {
+      await notion(env, `/data_sources/${ds}`, "PATCH", {
+        properties: { [P.categoria]: { select: { options: [...opts, ...faltam.map((name) => ({ name }))] } } },
+      });
+    }
+    catsOk = true;
+    return true;
+  } catch (e) {
+    console.warn("[tempo] opções da coluna Categoria indisponíveis:", e && e.message ? e.message : String(e));
+    return false;
+  }
+}
+
 async function registroDoDia(env, categoria, data) {
+  // Filtra por data + título automático (sem depender do select): assim funciona mesmo com opção recém-criada.
   const q = await notion(env, `/data_sources/${await dsId(env)}/query`, "POST", { page_size: 1, filter: { and: [
-    { property: P.data, date: { equals: data } }, { property: P.categoria, select: { equals: categoria } },
+    { property: P.data, date: { equals: data } },
     { property: P.titulo, title: { equals: `${categoria} ${data}` } } ] } });
   return q.results[0] || null;
 }
@@ -199,6 +224,7 @@ export async function rotasTempo(c) {
   // Cria um registro de tempo
   if (req.method === "POST" && rota === "/api/registro") {
     const b0 = await corpo(req), v = validaRegistro(b0);
+    await garantirCategorias(env); // categoria nova na base? cria a opção antes de gravar
     // somar: sem nome e já existe registro do mesmo dia e categoria => soma os minutos nele
     if (b0.somar === true && !v.nome) {
       const existente = await registroDoDia(env, v.categoria, v.data);

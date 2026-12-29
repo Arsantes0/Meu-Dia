@@ -87,7 +87,7 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
     + (() => {
         const av = mp[hoje]?.["Assistir"] || 0;
         return `<div class="cat"><div class="cat-topo"><span class="cat-nome"><i class="dot" data-bg="${COR["Assistir"]}"></i>Assistir</span><span class="mut">gasto do banco</span></div>
-    <div class="cat-pe"><span class="cat-valor">${fmt(av)} <span class="mut">min hoje</span></span>${quick(CATS.indexOf("Assistir"))}</div></div>`;
+    <div class="cat-pe"><span class="cat-valor">${fmt(av)} <span class="mut">hoje</span></span>${quick(CATS.indexOf("Assistir"))}</div></div>`;
       })()
     + (faltaTela ? `<div class="mut">${faltaTela}. Para dia sem uso, lance 0.</div>` : "");
 

@@ -5,6 +5,14 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 
+### V186 · Correção: gravar “Assistir” parava com erro 500 (29/12/2026)
+
+- **Correção:** ao gravar pela primeira vez uma categoria que ainda não existe como opção da coluna “Categoria” no Notion, a API falhava e o site mostrava “O servidor teve um problema agora…”. O Worker agora **garante as opções do select antes de gravar** (cria só as que faltam, sem mexer nas existentes) e a busca pelo registro do dia passou a filtrar por **data + título automático**, sem depender do select — funciona já na primeira gravação.
+- **Interface:** rótulo do cartão Assistir corrigido (“0 min min hoje” → “0 min hoje”).
+- Service Worker vai a **v207**.
+
+Arquivos: src/rotas/tempo.js, public/js/tempo/abas/hoje.js, public/sw.js, CHANGELOG.md.
+
 ### V185 · Catálogo atualizado: dinâmicas do cache condicional (29/12/2026)
 
 - **Qualidade:** o registro congelado de chaves (`test/fixtures/chaves-localstorage.json`) passou a catalogar os dois usos dinâmicos introduzidos pelo cache condicional de leitura (`public/js/lib/cache-condicional.js`: a chave derivada de URL `chave(url)` e o apagador por prefixo `k`). A causa-raiz do vermelho residual da CI era exatamente essa: código novo correto, porém ainda não registrado na base congelada.
