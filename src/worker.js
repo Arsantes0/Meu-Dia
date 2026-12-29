@@ -37,6 +37,7 @@ import { rotasObservabilidade } from "./rotas/observabilidade.js";
 const SEG = {
   ...HEADERS_BASE,
   "X-Frame-Options": "DENY",
+  "X-Robots-Tag": "noindex, nofollow",
   "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
 };
 
