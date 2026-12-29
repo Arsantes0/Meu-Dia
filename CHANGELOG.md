@@ -2,6 +2,13 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V173 · Quanto falta para zerar o banco (29/12/2026)
+
+- **Tempo › Hoje › Banco de horas:** com saldo negativo, um marcador mostra quantos minutos de cada atividade (qualquer uma delas sozinha) zeram a dívida, conforme as regras do banco.
+- Service Worker v198.
+
+Arquivos: public/js/tempo/banco-horas.js, public/js/tempo/abas/banco.js, public/tempo.css, public/sw.js, test/banco-horas.test.mjs, CHANGELOG.md.
+
 ### V172 · Banco de horas para assistir (29/12/2026)
 
 - **Tempo › Hoje:** novo cartão “Banco de horas”. Estudo, Leitura e Atividade física viram minutos para assistir; o que for lançado em **Tela** é descontado. Mostra o saldo, o ganho e o gasto de hoje e do período, e avisa quando o saldo fica negativo.

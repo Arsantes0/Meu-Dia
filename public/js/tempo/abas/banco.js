@@ -2,7 +2,7 @@
 import { chamar } from "../api.js";
 import { aviso } from "../aviso.js";
 import { TAXA_PADRAO, calcBanco } from "../banco-horas.js";
-import { PROD } from "../config.js";
+import { COR, PROD } from "../config.js";
 import { hojeStr, rotulo } from "../datas.js";
 import { S, renderizar } from "../estado.js";
 import { fmt } from "../formato.js";
@@ -24,9 +24,17 @@ export function renderBanco(mp, hoje) {
   if (b.desde > hoje) { el.innerHTML = `<p class="mut">A contagem começa em ${rotulo(b.desde)}.</p>`; return; }
   const x = calcBanco(mp, b, hoje), neg = x.saldo < 0;
   el.innerHTML = `<div class="banco-saldo${neg ? " neg" : ""}">${fmt(Math.abs(x.saldo))}</div>
-    <div>${neg ? "devendo: faça uma atividade antes de assistir" : "disponíveis para assistir"}</div>
+    <div>${neg ? "devendo" : "disponíveis para assistir"}</div>
+    ${neg ? marcadorZerar(x.paraZerar) : ""}
     <div class="mut u-mt4">Hoje: ganhou ${fmt(x.ganhoHoje)}, gastou ${fmt(x.gastoHoje)}. Desde ${rotulo(b.desde)}: ganhou ${fmt(x.ganho)}, gastou ${fmt(x.gasto)}.</div>
     ${x.semTela ? `<div class="mut u-mt4">${x.semTela} dia(s) sem lançar Tela: o saldo pode estar maior que o real.</div>` : ""}`;
+}
+
+function marcadorZerar(p) {
+  const itens = Object.entries(p);
+  if (!itens.length) return `<div class="banco-zerar">Nenhuma atividade rende minutos. Ajuste as regras do banco.</div>`;
+  return `<div class="banco-zerar"><b>Para zerar, faça uma destas:</b>${itens.map(([c, m]) =>
+    `<div><i class="dot" data-bg="${COR[c]}"></i>${fmt(m)} de ${c}</div>`).join("")}</div>`;
 }
 
 async function gravar(novo, ok) {

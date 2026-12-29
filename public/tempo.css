@@ -296,3 +296,4 @@ details.saldo summary{margin:0;font-size:.9rem}
 /* Banco de horas */
 .banco-saldo { font-size: 2.25rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .banco-saldo.neg { color: var(--bad); }
+.banco-zerar { margin-top: .5rem; padding: .5rem .75rem; border-left: 3px solid var(--bad); }

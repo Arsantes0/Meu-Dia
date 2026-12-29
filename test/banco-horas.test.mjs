@@ -11,7 +11,7 @@ test("ganha pelas taxas, gasta com Tela e ignora dias antes do início", () => {
     "2026-12-28": { Estudo: 61, "Atividade física": 45 },
     "2026-12-29": { Estudo: 61, Leitura: 10, Tela: 90 },
   };
-  assert.deepEqual(calcBanco(mp, banco, "2026-12-29"), { saldo: -19, ganho: 71, gasto: 90, ganhoHoje: 41, gastoHoje: 90, semTela: 1 });
+  assert.deepEqual(calcBanco(mp, banco, "2026-12-29"), { paraZerar: { Estudo: 38, Leitura: 19 }, saldo: -19, ganho: 71, gasto: 90, ganhoHoje: 41, gastoHoje: 90, semTela: 1 });
 });
 
 test("configuração guarda o banco e descarta o desativado", () => {

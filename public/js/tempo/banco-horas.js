@@ -15,5 +15,11 @@ export function calcBanco(mp, banco, hoje, maxDias = 400) {
     else gastoHoje = tela || 0;
   }
   const ganho = Math.floor(pontos / 60); // arredonda uma vez só, no total
-  return { saldo: ganho - gasto, ganho, gasto, ganhoHoje: ganho - Math.floor(pontosAntes / 60), gastoHoje, semTela };
+  // minutos de cada categoria que, sozinha, zera a dívida (categorias com taxa 0 não ajudam)
+  const paraZerar = {};
+  if (ganho < gasto) for (const c of PROD) {
+    const t = banco.taxa?.[c] ?? TAXA_PADRAO;
+    if (t > 0) paraZerar[c] = Math.ceil((gasto * 60 - pontos) / t);
+  }
+  return { paraZerar, saldo: ganho - gasto, ganho, gasto, ganhoHoje: ganho - Math.floor(pontosAntes / 60), gastoHoje, semTela };
 }
