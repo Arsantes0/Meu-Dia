@@ -2,6 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { etagDe } from "../src/util.js";
 
+// WebCrypto só virou global no Node 19; onde o runner ainda é Node 18 é preciso trazê-lo da
+// biblioteca padrão antes de calcular o digest (mesmo padrão já usado no v123.test.mjs).
+if (!globalThis.crypto) {
+  const { webcrypto } = await import("node:crypto");
+  globalThis.crypto = webcrypto;
+}
+
 test("etagDe gera ETag determinística no formato \"hexadecimal\"", async () => {
   const e1 = await etagDe("{\"a\":1}");
   const e2 = await etagDe("{\"a\":1}");

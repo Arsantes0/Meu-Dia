@@ -1,0 +1,21 @@
+CORRECAO EMERGENCIAL — teste ETag sob Node 18 (diagnostico exit-code-1)
+======================================================================
+
+O QUE ACONTECEU
+- A suite test/etag.test.mjs (adicionada nesta rodada) calcula ETags via WebCrypto
+  (crypto.subtle.digest). O WebCrypto SÓ virou global no Node 19; em Node 18
+  (ambiente suportado pelo projeto — ver test/v123.test.mjs) a chamada falha e
+  derruba os 2 testes dessa suite -> "Process completed with exit code 1".
+- Esta correção aplica o MESMO bootstrap de WebCrypto que o v123.test.mjs já usa.
+
+COMO APLICAR
+  unzip -o correcao-node18-etags-diagnostico.zip -d <raiz-do-projeto>
+  (vai sobrescrever APENAS test/etag.test.mjs)
+
+COMO VERIFICAR
+  npm test
+  - Se ficar verde: pronto
+  - Se ainda falhar: rode e envie APENAS as linhas dos testes que falharam:
+      npm test 2>&1 | grep -E "^not ok"
+    E diga qual Node executou o run (output de: node -v) — na CI a matriz testa
+    Node 18 e 24; é importante saber em qual perna o vermelho aparece.
