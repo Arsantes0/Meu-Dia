@@ -266,6 +266,8 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
 ```
 
 > Guia da versão buildada (publicação no ar): [`DEPLOY.md`](./DEPLOY.md).
+>
+> Convenção de montagem do conteúdo dinâmico (evita regressões acidentais na edição): [`CONVENCAO-MONTAGEM.md`](./CONVENCAO-MONTAGEM.md).
 
 > Os testes usam o runner embutido do Node (`node:test`) e funcionam do Node 18 em diante, sem dependências.
 

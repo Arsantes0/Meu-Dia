@@ -65,7 +65,7 @@ const AMIGO = {
 // Categoriza mensagens técnicas conhecidas; "" quando nada corresponde.
 export function classificarErro(msg) {
   const t = String(msg || "");
-  if (/rate_limit|too many requests|429/i.test(t)) return "limite";
+  if (/rate[ _-]?limit|too many requests|429/i.test(t)) return "limite";
   if (/timeout|timed out|demorou|ETIMEDOUT/i.test(t)) return "demora";
   if (/fetch failed|ECONNREFUSED|ENOTFOUND|network error|sem conexão/i.test(t)) return "rede";
   if (/unauthorized|forbidden|invalid[_-]?key|restricted_resource|permission|permiss/i.test(t)) return "permissao";

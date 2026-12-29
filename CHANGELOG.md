@@ -2,6 +2,21 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V182 · Convenção de montagem segura (29/12/2026)
+
+- **Documentação:** nova `CONVENCAO-MONTAGEM.md` reúne as regras para pontos dinâmicos do app (montagem idempotente, escape de dados do usuário, eventos, acessibilidade, convivência com o cache condicional e checagem antes de publicar), referenciada no `README.md`. Ajuda a evitar regressões acidentais em edições futuras.
+- Documentação apenas; as correções de código desta rodada estão no V181 (que leva o Service Worker a v205).
+
+Arquivos: CONVENCAO-MONTAGEM.md, README.md, CHANGELOG.md.
+
+### V181 · Correções pós-revisão: erro “rate limit” e registro do Service Worker (29/12/2026)
+
+- **Classificação de erro:** o padrão que reconhece avisos de ritmo limitado só capturava a forma com underline (“rate_limit”). Passou a aceitar também as formas usuais com espaço ou traço (“rate limit”, “rate-limit”), mantendo os demais casos iguais. Descoberta na rodada de validação desta sessão (cenário coberto pelo teste dedicado).
+- **Registro do Service Worker:** removida de `public/js/foco/main.js` a linha local de registro que havia reaparecido numa edição anterior — o registro volta a ser 100% centralizado no `comum.js`, como definido desde a V176.
+- Service Worker v205.
+
+Arquivos: src/util.js, public/js/foco/main.js, public/sw.js, CHANGELOG.md.
+
 ### V180 · Carimbo “Atualizado às HH:MM” em todas as páginas (29/12/2026)
 
 - **Experiência:** o cabeçalho de cada página agora mostra o horário da última atualização bem-sucedida dos dados (“Atualizado às 14:32”). É acionado por qualquer leitura que chega ao fim — recargas normais, silenciosas e respostas 304 (quando nada mudou).

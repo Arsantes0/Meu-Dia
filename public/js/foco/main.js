@@ -337,7 +337,6 @@ setInterval(() => {
 }, 60_000);
 
 // ===== Boot =====
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 iniciarComRetrato();          // Fase 8: mostra o último retrato válido enquanto a rede responde
 carregar({ fresco: true });   // primeira carga pede dados frescos ao servidor
 window.addEventListener("offline", () => {
