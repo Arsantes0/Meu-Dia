@@ -26,8 +26,8 @@ export function renderBanco(mp, hoje) {
   el.innerHTML = `<div class="banco-saldo${neg ? " neg" : ""}">${fmt(Math.abs(x.saldo))}</div>
     <div>${neg ? "devendo" : "disponíveis para assistir"}</div>
     ${neg ? marcadorZerar(x.paraZerar) : ""}
-    <div class="mut u-mt4">Hoje: ganhou ${fmt(x.ganhoHoje)}, gastou ${fmt(x.gastoHoje)}. Desde ${rotulo(b.desde)}: ganhou ${fmt(x.ganho)}, gastou ${fmt(x.gasto)}.</div>
-    ${x.semTela ? `<div class="mut u-mt4">${x.semTela} dia(s) sem lançar Tela: o saldo pode estar maior que o real.</div>` : ""}`;
+    <div class="mut u-mt4">Hoje: ganhou ${fmt(x.ganhoHoje)}, gastou ${fmt(x.gastoHoje)}. Nesta semana: ganhou ${fmt(x.ganho)}, gastou ${fmt(x.gasto)}.</div>
+    ${x.semAssistir ? `<div class="mut u-mt4">${x.semAssistir} dia(s) sem lançar Assistir: se você assistiu nesses dias, registre para o saldo ficar certinho.</div>` : ""}`;
 }
 
 function marcadorZerar(p) {

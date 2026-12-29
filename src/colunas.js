@@ -2,14 +2,14 @@
 // ====== AJUSTE AQUI os nomes das colunas da sua base ======
 export const P = {
   titulo: "Nome",          // coluna de título (title)
-  categoria: "Categoria",  // select: Estudo / Leitura / Atividade física / Tela
+  categoria: "Categoria",  // select: Estudo / Leitura / Atividade física / Tela / Assistir
   data: "Data",            // date
   minutos: "Minutos",      // number
   livro: "Livro",          // opcional: título do livro vinculado ao tempo de leitura
   paginas: "Páginas lidas",// opcional: páginas anotadas junto ao registro
 };
 // Categorias aceitas (devem ser iguais às do site)
-export const CATEGORIAS = ["Estudo", "Leitura", "Atividade física", "Tela"];
+export const CATEGORIAS = ["Estudo", "Leitura", "Atividade física", "Tela", "Assistir"];
 export const PROD = ["Estudo", "Leitura", "Atividade física"];
 // ===========================================================
 

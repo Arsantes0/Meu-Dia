@@ -56,7 +56,11 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
     ${comMeta.length ? `<div class="comp" role="img" aria-label="Progresso das metas de hoje: ${Math.round((feitoDia / alvoDia) * 100)}%">${seg}</div>` : ""}
     <div class="seq" title="Dias seguidos batendo a meta (semanas seguidas, nas metas semanais)"><span>Sequência</span>${cats.map((x) => `<span><i class="dot" data-bg="${COR[x.c]}"></i>${curto(x.c)} <b>${x.seq.atual} ${x.seq.un || (x.seq.atual === 1 ? "dia" : "dias")}</b></span>`).join("")}</div>`;
 
-  const quick = (i) => `<div class="quick">${[15, 30, 60].map((n) => `<button class="sec" aria-label="Adicionar ${n} minutos em ${CATS[i]}" data-ac="rapido" data-a="${i},${n}">+${n}</button>`).join("")}</div>`;
+  // Botões rápidos por categoria: Assistir usa episódios (+25/+50); as demais mantêm 15/30/60
+  const quick = (i) => {
+    const tempos = CATS[i] === "Assistir" ? [25, 50] : [15, 30, 60];
+    return `<div class="quick">${tempos.map((n) => `<button class="sec" aria-label="Adicionar ${n} minutos em ${CATS[i]}" data-ac="rapido" data-a="${i},${n}">+${n}</button>`).join("")}</div>`;
+  };
   const linhaCat = (c, pct, cor, valor, pill) => `<div class="cat"><div class="cat-topo"><span class="cat-nome"><i class="dot" data-bg="${COR[c]}"></i>${c}</span>${pill}</div>
     <div class="bar" aria-hidden="true"><i data-w="${pct}" data-bg="${cor}"></i></div>
     <div class="cat-pe"><span class="cat-valor">${valor}</span>${quick(CATS.indexOf(c))}</div></div>`;
@@ -80,6 +84,11 @@ export function renderHoje(mp, hoje, d0, iniAtual) {
     x.k === "andamento" ? pilula("andamento", `Faltam ${fmt(x.m - x.v)}`) : pilula(x.k))).join("")
     + linhaCat("Tela", Math.min(100, (vt / lim) * 100), telaOk ? COR["Tela"] : "var(--bad)", `${telaSem ? "sem registro" : fmt(vt)} <span class="mut">limite ${fmt(lim)}</span>`,
       telaSem ? `<button class="sec" data-ac="rapido" data-a="${CATS.indexOf("Tela")},0">Usei zero</button>` : pilulaTela(telaOk, telaOk ? "Dentro do limite" : "Acima do limite"))
+    + (() => {
+        const av = mp[hoje]?.["Assistir"] || 0;
+        return `<div class="cat"><div class="cat-topo"><span class="cat-nome"><i class="dot" data-bg="${COR["Assistir"]}"></i>Assistir</span><span class="mut">gasto do banco</span></div>
+    <div class="cat-pe"><span class="cat-valor">${fmt(av)} <span class="mut">min hoje</span></span>${quick(CATS.indexOf("Assistir"))}</div></div>`;
+      })()
     + (faltaTela ? `<div class="mut">${faltaTela}. Para dia sem uso, lance 0.</div>` : "");
 
   // saldo da semana e recordes: recolhido (consulta, não rotina)

@@ -1,8 +1,8 @@
 // Constantes da página de Tempo.
 import { MESES_ABREV, DIAS_LONGO } from "../lib/datas.js";
 export const PROD = ["Estudo", "Leitura", "Atividade física"]; // entram nos totais e sequências
-export const CATS = [...PROD, "Tela"]; // Tela: tem limite máximo e fica fora dos totais
-export const COR = { "Estudo": "var(--c-estudo)", "Leitura": "var(--c-leitura)", "Atividade física": "var(--c-atividade)", "Tela": "var(--c-tela)" };
+export const CATS = [...PROD, "Tela", "Assistir"]; // Tela: tem limite máximo e fica fora dos totais · Assistir: gasto do banco (fora dos totais e sequências)
+export const COR = { "Estudo": "var(--c-estudo)", "Leitura": "var(--c-leitura)", "Atividade física": "var(--c-atividade)", "Tela": "var(--c-tela)", "Assistir": "var(--c-assistir)" };
 export const METAS_PADRAO = { "Estudo": 60, "Leitura": 15, "Atividade física": 45, "Tela": 120 };
 export const DIAS_BUSCA = 400; // histórico carregado do Notion
 

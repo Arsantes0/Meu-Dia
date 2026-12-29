@@ -2,6 +2,16 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+
+### V183 · Categoria “Assistir”, banco semanal e fim do anel branco (29/12/2026)
+
+- **Nova categoria “Assistir” em Tempo:** anime, filme, série e jogo entram como gasto do Banco de horas (fora das metas semanais, das sequências e do Foco), com botões rápidos **+25** e **+50** (“um episódio / dois episódios”) nos cartões da aba Hoje. A API valida a categoria; histórico, CSV e a exportação “Dados para IA” passam a citá-la naturalmente.
+- **Banco de horas:** passa a descontar **Assistir** (não mais a Tela inteira) e calcula **apenas a semana corrente** (segunda a domingo) — implementa a *opção recomendada* da especificação: o saldo não carrega dívida entre semanas. Cartão ajustado (“Nesta semana…”, aviso de dia sem lançamento) e sugestão de taxas registrada no formulário (Estudo 90 · Leitura 60 · Atividade física 30).
+- **Correção visual:** eliminado o anel branco gigante que aparecia ao redor do conteúdo ao entrar em qualquer página (o foco automático de acessibilidade no `#conteudo`, criado no V179, herdava o outline global de foco visível; contornado apenas para o container — os focos reais continuam visíveis).
+- Service Worker vai a **v206**; teste ampliado com casos novos (semana anterior, Tela alta sem desconto, dia sem Assistir).
+
+Arquivos: public/js/tempo/config.js, public/js/tempo/abas/hoje.js, public/js/tempo/banco-horas.js, public/js/tempo/abas/banco.js, public/js/dados/montar.js, public/tempo.html, public/comum.css, public/sw.js, src/colunas.js, test/banco-horas.test.mjs, CHANGELOG.md.
+
 ### V182 · Convenção de montagem segura (29/12/2026)
 
 - **Documentação:** nova `CONVENCAO-MONTAGEM.md` reúne as regras para pontos dinâmicos do app (montagem idempotente, escape de dados do usuário, eventos, acessibilidade, convivência com o cache condicional e checagem antes de publicar), referenciada no `README.md`. Ajuda a evitar regressões acidentais em edições futuras.

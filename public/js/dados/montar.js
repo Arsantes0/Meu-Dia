@@ -317,7 +317,7 @@ function textoLeiame({ tabelas, hoje, desde, geradoEm, avisos, escopo = [] }) {
   L.push(
     "- **Datas** no formato AAAA-MM-DD, calendário de Brasília. **Tempo sempre em minutos.**",
     "- A **semana vai de segunda a domingo**.",
-    "- **Tempo** tem 4 categorias: Estudo, Leitura e Atividade física são produtivas (somam em `total_produtivo`); **Tela é um limite máximo por dia** e fica fora do total.",
+    "- **Tempo** tem 5 categorias: Estudo, Leitura e Atividade física são produtivas (somam em `total_produtivo`); **Tela é um limite máximo por dia** e fica fora do total; **Assistir** é o gasto do Banco de horas (minutos usados assistindo).",
     "- Em `tempo_registros.csv` só existem os dias com lançamento. Em `tempo_diario.csv` aparecem **todos os dias** do período, com 0 nos dias sem registro nas categorias produtivas; na Tela, vazio significa não registrado, e a média usa só os dias preenchidos (use esta para taxas de cumprimento, sequências e médias).",
     "- Os minutos de **Leitura** no Tempo somam o que lancei no Tempo (`origem = tempo`) com as sessões do diário de leitura (`origem = leitura_diario`). Sessões que só tinham páginas têm minutos estimados (`estimado = sim`).",
     "- **Metas**: veja `configuracao.json` (metas por dia, exceções por dia da semana, metas semanais \"N vezes por semana\" e tolerância de faltas). Em `tempo_diario.csv`, as colunas `meta_*` já trazem a meta efetiva de cada dia (0 = folga ou meta semanal).",

@@ -1,18 +1,20 @@
-// Banco de horas (lógica pura): Estudo, Leitura e Atividade física rendem minutos para assistir; a Tela gasta.
+// Banco de horas (lógica pura): Estudo, Leitura e Atividade física rendem minutos para assistir; Assistir gasta.
 import { PROD } from "./config.js";
-import { addDias, maxD } from "./datas.js";
+import { addDias, inicioSemana, maxD } from "./datas.js";
 
 export const TAXA_PADRAO = 30; // minutos ganhos a cada 60 min feitos
 
 // mp = minutos por dia e categoria · banco = { desde, taxa: { categoria: 0..120 } }
+// Calcula apenas a semana corrente (segunda a domingo): o saldo não acumula dívida entre semanas.
 export function calcBanco(mp, banco, hoje, maxDias = 400) {
-  let pontos = 0, pontosAntes = 0, gasto = 0, gastoHoje = 0, semTela = 0;
-  for (let d = maxD(banco.desde, addDias(hoje, -(maxDias - 1))); d <= hoje; d = addDias(d, 1)) {
+  let pontos = 0, pontosAntes = 0, gasto = 0, gastoHoje = 0, semAssistir = 0;
+  const inicio = maxD(maxD(banco.desde, inicioSemana(hoje)), addDias(hoje, -(maxDias - 1)));
+  for (let d = inicio; d <= hoje; d = addDias(d, 1)) {
     for (const c of PROD) pontos += (mp[d]?.[c] || 0) * (banco.taxa?.[c] ?? TAXA_PADRAO);
-    const tela = mp[d]?.["Tela"];
-    gasto += tela || 0;
-    if (d < hoje) { pontosAntes = pontos; if (tela === undefined) semTela++; }
-    else gastoHoje = tela || 0;
+    const assistir = mp[d]?.["Assistir"];
+    gasto += assistir || 0;
+    if (d < hoje) { pontosAntes = pontos; if (assistir === undefined) semAssistir++; }
+    else gastoHoje = assistir || 0;
   }
   const ganho = Math.floor(pontos / 60); // arredonda uma vez só, no total
   // minutos de cada categoria que, sozinha, zera a dívida (categorias com taxa 0 não ajudam)
@@ -21,7 +23,7 @@ export function calcBanco(mp, banco, hoje, maxDias = 400) {
     const t = banco.taxa?.[c] ?? TAXA_PADRAO;
     if (t > 0) paraZerar[c] = Math.ceil((gasto * 60 - pontos) / t);
   }
-  return { paraZerar, saldo: ganho - gasto, ganho, gasto, ganhoHoje: ganho - Math.floor(pontosAntes / 60), gastoHoje, semTela };
+  return { paraZerar, saldo: ganho - gasto, ganho, gasto, ganhoHoje: ganho - Math.floor(pontosAntes / 60), gastoHoje, semAssistir };
 }
 
 // Ordem das opções do marcador: menos minutos primeiro; empate segue a ordem usual das categorias (PROD).
