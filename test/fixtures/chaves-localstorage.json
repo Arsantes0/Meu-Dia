@@ -288,6 +288,8 @@
     "public/js/guia/main.js :: k",
     "public/js/lembretes/alarme.js :: k",
     "public/js/lib/api.js :: chaveUltimaGravacao",
+    "public/js/lib/cache-condicional.js :: chave(url",
+    "public/js/lib/cache-condicional.js :: k",
     "public/js/lib/cache-local.js :: o.chave",
     "public/js/onboarding/checklist.js :: k"
   ]

@@ -5,6 +5,13 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 
+### V185 · Catálogo atualizado: dinâmicas do cache condicional (29/12/2026)
+
+- **Qualidade:** o registro congelado de chaves (`test/fixtures/chaves-localstorage.json`) passou a catalogar os dois usos dinâmicos introduzidos pelo cache condicional de leitura (`public/js/lib/cache-condicional.js`: a chave derivada de URL `chave(url)` e o apagador por prefixo `k`). A causa-raiz do vermelho residual da CI era exatamente essa: código novo correto, porém ainda não registrado na base congelada.
+- Nenhum comportamento muda: é atualização de catálogo de teste. Service Worker segue v206.
+
+Arquivos: test/fixtures/chaves-localstorage.json, CHANGELOG.md.
+
 ### V184 · Receitas operacionais fora do repositório (29/12/2026)
 
 - **Operações:** novo guia [`OPERACOES.md`](./OPERACOES.md) com as três receitas que faltavam sair do papel — **R1** regra de rate-limiting na Cloudflare complementando o anti-brute-force interno do login, **R2** ativação opcional do Workers Analytics Engine via endpoint `/api/eventos` (privacy-first; tipos `erro_script`/`fim_pendencias`) e **R3** procedimento completo de rotação de segredos (`NOTION_TOKEN`, `SENHA`, `TOKEN_SECRET`) com inventário, checklist, teste de fumaça e rollback. Inclui anexo de diagnóstico rápido de CI.
