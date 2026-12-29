@@ -4,7 +4,7 @@ import { ehManut, ehRotina, feitaHoje, rotuloRepete, situacao } from "../dados.j
 import { abrirEdicao } from "../edicao.js";
 import { concluir } from "../acoes.js";
 import { D, S, renderizar } from "../estado.js";
-import { cardHistorico } from "../historico.js";
+import { cardHistorico, cardSemana } from "../historico.js";
 import { dias, fmt } from "../../lib/datas.js";
 import { $, h } from "../../lib/dom.js";
 import { plural } from "../../lib/formato.js";
@@ -158,6 +158,6 @@ export function telaAnalises() {
     atras.length ? `${plural(atras.length, "tarefa está", "tarefas estão")} com a data já passada. Vale reagendar ou escolher uma para fazer hoje.` : "Nenhuma tarefa está com a data passada. O que está aberto cabe no calendário.",
     feitasHoje.length ? `Hoje você já concluiu ${plural(feitasHoje.length, "tarefa", "tarefas")}.` : hojeVenc.length ? `${plural(hojeVenc.length, "tarefa vence", "tarefas vencem")} hoje.` : "Nada vence hoje.",
   ];
-  return [...seletor, caixaResumo(frases), cardResumo, cardCiclos, ...cardsGrupos, cardGargalos, cardHistorico()].filter(Boolean);
+  return [...seletor, caixaResumo(frases), cardResumo, cardCiclos, ...cardsGrupos, cardGargalos, cardSemana(), cardHistorico()].filter(Boolean);
 }
 const emDiaOrFeitasCount = (abertas, feitas) => abertas.filter((t) => t.venc && t.venc > D.hoje).length + feitas.length;

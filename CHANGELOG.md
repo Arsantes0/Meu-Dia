@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V170 · Semana × semana anterior nas Tarefas (29/12/2026)
+
+- **Tarefas › Análises:** novo cartão “Semana × semana anterior” (inclui Casa). Compara as conclusões de segunda até hoje com os mesmos dias da semana anterior, com o total da anterior, o detalhe por dia e a separação em Rotina, Manutenção e Uma vez só.
+- Os números vêm do histórico de eventos; “reaberta” anula a conclusão. A separação usa o cadastro atual da tarefa.
+- Se o histórico carregado não cobrir a semana anterior inteira, o cartão avisa e não diz qual foi melhor.
+- Service Worker v195.
+
+Arquivos: public/js/lib/semana-tarefas.js (novo), public/js/tarefas/historico.js, public/js/tarefas/abas/analises.js, public/sw.js, test/semana-tarefas.test.mjs (novo), CHANGELOG.md.
+
 ### V169 · Tela honesta, histórico na exportação e faxina (23/12/2026)
 
 - **Tempo › Tela:** “não registrei” deixou de valer como “usei zero”. Saldo, médias, Análises e Comparação usam só os dias registrados e avisam quantos faltam. Agora dá para lançar **0 minutos** em Tela (botão “Usei zero” ou formulário).
