@@ -27,14 +27,14 @@ A regra fica guardada como texto: `S<semanas>:<dias>` com dias 0 = domingo … 6
 `S2:1` a cada 2 semanas na segunda). O campo **Ciclo (dias)** continua preenchido com o intervalo médio, para o resto do app tratar a tarefa como repetida.
 Lógica pura em `public/js/lib/repeticao.js` (usada também pelo Worker), seletor em `public/js/lib/repeticao-ui.js`, testes em `test/repeticao.test.mjs`.
 
-## Casa (/casa)
-Página das **tarefas domésticas**, com três abas: **Hoje** (atrasadas, vence hoje, concluídas hoje e, recolhidos, próximos 7 dias, mais adiante e sem data),
+## Casa (/casa) — visão detalhada, fora do menu
+A **Casa** não é mais uma entrada do menu: as tarefas domésticas aparecem em **Tarefas › Todas › filtro “🏠 Casa”**, agrupadas por cômodo (cada grupo com a contagem de pendentes e o % em dia). A página `/casa` continua no ar como **visão detalhada**, com três abas: **Hoje** (atrasadas, vence hoje, concluídas hoje e, recolhidos, próximos 7 dias, mais adiante e sem data),
 **Cômodos** (um bloco por cômodo, com a barra do ciclo, o que está atrasado e o % em dia) e **Todas** (lista única com filtros por cômodo e por situação:
-atrasadas, nunca feitas, repetem, pontuais). Dá para criar, concluir (com desfazer), pular, editar e excluir.
+atrasadas, nunca feitas, repetem, pontuais). Dá para criar, concluir (com desfazer), pular, editar e excluir. Em Tarefas, o formulário de nova tarefa mostra o campo **Cômodos** quando o tipo é **Doméstica**.
 
 Não usa base nova: lê a mesma base "Tarefas unificadas" (`DB_TAREFAS`) e as mesmas rotas `/api/tarefas/*`, e mostra só as linhas com **Tipo = "Doméstica"**
 (sem diferenciar maiúsculas e acentos). Tarefas criadas por aqui já saem com esse tipo e com os **Cômodos** informados (os de sempre ficam como sugestão: Cozinha, Sala, Quarto,
-Banheiro, Lavanderia, Quintal, Garagem, Varanda, mais os que já existem na base). As tarefas "Doméstica" **não aparecem** na página de Tarefas (nem em Manutenção, Análises e Meu dia): ficam só em Casa. O formulário de manutenção das Tarefas usa o tipo "Manutenção" por padrão.
+Banheiro, Lavanderia, Quintal, Garagem, Varanda, mais os que já existem na base). Tarefas com Tipo "Doméstica" também aparecem nas listas de Tarefas; o filtro **"🏠 Casa"** isola-as por cômodo. O formulário de manutenção das Tarefas usa o tipo "Manutenção" por padrão.
 Para trocar o nome do tipo, mude `TIPO` em `public/js/casa/main.js`.
 
 ## Estudo (/estudo)
@@ -103,13 +103,13 @@ das últimas 8 semanas de cada sinal; quando ainda não há histórico suficient
 
 No fim do painel fica a **Memória dos últimos 12 meses** (linha do tempo mensal, marcos pessoais e exportação em Markdown exatamente com os números da tela).
 
-## Sugestões (Tarefas → aba Sugestões)
+## Sugestões (Opções › Sugestões)
 
-Uma aba para anotar **melhorias que você quer fazer no site** ("corrigir X", "adicionar Y"). Cada sugestão fica salva na sua conta, dentro da configuração geral (`__config__` no Notion), com status (ativa/concluída) e data. As **ativas** podem ser exportadas de uma vez em Markdown ou copiadas para colar direto na conversa com a IA. Limites confortáveis: ~2 mil caracteres por sugestão e até 300 itens — quando a lista crescer demais, exporte e apague as que já foram implementadas.
+Um painel para anotar **melhorias que você quer fazer no site** ("corrigir X", "adicionar Y"). Cada sugestão fica salva na sua conta, dentro da configuração geral (`__config__` no Notion), com status (ativa/concluída) e data. As **ativas** podem ser exportadas de uma vez em Markdown ou copiadas para colar direto na conversa com a IA. Limites confortáveis: ~2 mil caracteres por sugestão e até 300 itens — quando a lista crescer demais, exporte e apague as que já foram implementadas.
 
 ## Dados para IA (/dados)
 Página para **exportar tudo o que o site guarda** (Tempo, Leitura, Estudo, Tarefas e Casa) em arquivos prontos para uma IA analisar (Gemini, ChatGPT, Claude etc.).
-Acesso pelo botão **Exportar dados** no rodapé de Tarefas, Casa, Leitura e Estudo, e por **Exportar dados para IA** nas Análises do Tempo.
+Acesso pelo botão **Dados** em **Opções**, em qualquer página, e por **Exportar dados para IA** nas Análises do Tempo.
 Escolha as áreas e o período (todo o histórico, último ano, 6 meses, 90 ou 30 dias), toque em **Preparar dados** e use uma das saídas:
 
 | Saída | Conteúdo |

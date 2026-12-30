@@ -9,7 +9,7 @@ const AREAS_PASSO = [
   ["/leitura", "leitura", "📚", "Leitura", "Registrar leitura"],
   ["/estudo", "estudo", "🧠", "Estudo", "Estudar"],
   ["/pedal", "pedal", "🚲", "Pedal", "Registrar saída"],
-  ["/casa", "casa", "🏠", "Casa", "Ver Casa"],
+  ["/tarefas#hoje?casa=1", "casa", "🏠", "Casa", "Ver Casa"],
   ["/tarefas", "tarefas", "✅", "Tarefas", "Ver tarefas"],
 ];
 const areaDoPasso = (href) => AREAS_PASSO.find((a) => String(href || "").startsWith(a[0])) || ["", "geral", "🎯", "Geral", "Abrir"];

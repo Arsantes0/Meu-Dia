@@ -32,7 +32,7 @@ export function montarTrilha(dados, hoje) {
     .map((t) => ({
       id: t.id, nome: t.nome, tipo: "rotina",
       det: t.venc === hoje ? "vence hoje" : (t.ultima ? "executada há " + dias(t.ultima, hoje) + " dias" : "sem execução registrada"),
-      href: "/casa", ord: t.ultima || "0000-00-00",
+      href: "/tarefas#hoje?casa=1", ord: t.ultima || "0000-00-00",
     }))
     .sort((a, b) => a.ord.localeCompare(b.ord));
 

@@ -5,6 +5,16 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 
+### V202 · Fechamento da reorganização (30/12/2026)
+
+- **Dados** agora abre pelo botão **Dados** em **Opções**, em qualquer página — o link repetido no rodapé das sete páginas saiu. A página `/dados` continua igual.
+- Os atalhos do **Foco** que diziam “Casa” passam a levar para **Tarefas › Todas › filtro “🏠 Casa”**, o novo caminho padrão das tarefas domésticas.
+- A página legada `/casa` ganhou um aviso no topo com link para esse filtro; ela segue disponível como visão detalhada por cômodo.
+- `README.md` atualizado: Casa fora do menu, filtro por cômodo e acesso a Dados via Opções.
+- Service Worker vai a **v223**. Estrutura final: **6 páginas no menu e 13 telas**.
+
+Arquivos: public/comum.js, public/casa.html, public/estudo.html, public/foco.html, public/leitura.html, public/pedal.html, public/tarefas.html, public/tempo.html, public/js/foco/analise.js, public/js/foco/trilha.js, public/js/foco/ui-passos.js, public/js/foco/ui-trilha.js, public/sw.js, README.md, CHANGELOG.md.
+
 ### V201 · Casa dentro de Tarefas (30/12/2026)
 
 - **Casa sai do menu.** O menu fica com **6 páginas**: Foco, Tarefas, Tempo, Leitura, Estudo e Pedal.

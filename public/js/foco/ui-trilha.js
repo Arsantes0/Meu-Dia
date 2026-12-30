@@ -49,7 +49,7 @@ function trilhaBloco(itens, acoes) {
     n ? h("ul", { class: "trilha" }, ...linhas)
       : h("div", { class: "card-links" },
         h("a", { href: "/tarefas" }, "Abrir Tarefas"),
-        h("a", { href: "/casa" }, "Casa"),
+        h("a", { href: "/tarefas#hoje?casa=1" }, "Casa"),
         h("a", { href: "/estudo" }, "Estudar"),
         h("a", { href: "/leitura" }, "Ler"))
   );

@@ -194,7 +194,7 @@ function pendenciasUnificadas(dados, hoje) {
   const rotinasOut = ta
     .filter((t) => (t.ciclo > 0 || Boolean(t.repete)) && t.status !== "Feito")
     .filter((t) => rotinaAtrasada(t, hoje))
-    .map((t) => ({ nome: t.nome, det: t.ultima ? "executada há " + dias(t.ultima, hoje) + " dias" : "sem execução registrada", href: "/casa", ordem: t.ultima || "0000-00-00" }));
+    .map((t) => ({ nome: t.nome, det: t.ultima ? "executada há " + dias(t.ultima, hoje) + " dias" : "sem execução registrada", href: "/tarefas#hoje?casa=1", ordem: t.ultima || "0000-00-00" }));
   // Leitura: livros em andamento sem sessão recente (14+ dias)
   const mapaTitulos = {};
   (((dados.tempo && dados.tempo.livros) || [])).forEach((l) => { if (l.id) mapaTitulos[l.id] = l.titulo; });
@@ -277,7 +277,7 @@ export function prioridadeFoco(m) {
   const cands = [];
   if (e.pend > 0) cands.push({ peso: 100 + e.pend * 4, texto: "Liquide as " + e.pend + " revisão(ões) de estudo em espera — é a fila que cresce parada.", href: "/estudo", cta: "Ir ao Estudo" });
   if (r.atrasadas > 0) cands.push({ peso: 90 + r.atrasadas * 5, texto: "Resolva " + r.atrasadas + " tarefa(s) vencida(s) — comece pela mais curta.", href: "/tarefas", cta: "Ver Tarefas" });
-  if (r.rotinaTotal > 0 && r.rotinaEmDia < r.rotinaTotal) cands.push({ peso: 80, texto: (r.rotinaTotal - r.rotinaEmDia) + " rotina(s) fora do prazo — reincorpore antes de assumir compromissos novos.", href: "/casa", cta: "Ver Casa" });
+  if (r.rotinaTotal > 0 && r.rotinaEmDia < r.rotinaTotal) cands.push({ peso: 80, texto: (r.rotinaTotal - r.rotinaEmDia) + " rotina(s) fora do prazo — reincorpore antes de assumir compromissos novos.", href: "/tarefas#hoje?casa=1", cta: "Ver Casa" });
   const kmSem = p.kmCal ?? p.semana;
   if (p.meta > 0 && !p.bateu && kmSem < p.meta * 0.5) cands.push({ peso: 70, texto: "Faltam " + Math.max(0, Math.round(p.meta - kmSem)) + " km para sua meta semanal de pedal.", href: "/pedal", cta: "Ver Pedal" });
   if (l.metaDia > 0 && l.taxa > 0 && l.taxa < l.metaDia * 0.5) cands.push({ peso: 60, texto: "Leitura está em " + Math.round((l.taxa / l.metaDia) * 100) + "% da meta diária — um capítulo curto recoloca nos trilhos.", href: "/leitura", cta: "Continuar Leitura" });

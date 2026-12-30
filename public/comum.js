@@ -202,7 +202,9 @@ document.addEventListener("click", (e) => {
   });
   const sug = document.createElement("a");
   sug.className = "chip"; sug.href = "/tarefas#sugestoes"; sug.textContent = "Sugestões";
-  barra.querySelector(".calma-btns").append(sug);
+  const dados = document.createElement("a");
+  dados.className = "chip"; dados.href = "/dados"; dados.textContent = "Dados";
+  barra.querySelector(".calma-btns").append(sug, dados);
   function atualizaBtns() { btns.forEach(([b, k]) => b.setAttribute("aria-pressed", String(le(k)))); }
   atualizaBtns();
   // a faixa vem depois do título: o nome da página é o primeiro item abaixo do menu
