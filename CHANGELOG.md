@@ -2,11 +2,6 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
-
-
-
-primeiros 700 chars:
-primeiros 700 chars:
 ### V205 · Filtro Casa completo e teste de importação (30/12/2026)
 
 - **Concluídas no filtro Casa:** o fim da tela mostra “Concluídas em casa (N)” recolhido, respeitando o cômodo selecionado e a busca. O resumo passa a contar pendentes e concluídas; quando não há nada pendente, as concluídas continuam visíveis.
@@ -1125,8 +1120,6 @@ Melhorias aplicadas na página Estudo (itens 1 a 14 das sugestões), seguindo os
 - **Pedal (v82)**: corrigida a aba Análises (ficava vazia por erro silencioso) e falhas de montagem agora aparecem em mensagem visível.
 - **v83**: resumo do Pedal com unidade (“71,2 km nos últimos 7 dias”); nova **aba Sugestões** na página Tarefas (anote melhorias do site e exporte as ativas em Markdown para a IA); preserva os campos próprios (Pedal/Sugestões) também ao salvar metas em outras páginas.
 
-
-
 ## Bloco legado (v73–v79)
 
 Blocos preservados exatamente como estavam no corpo antigo do README, apenas reposicionados aqui por ordem histórica.
@@ -1139,7 +1132,6 @@ Blocos preservados exatamente como estavam no corpo antigo do README, apenas rep
 - **Abas acessíveis por teclado**: navegação com setas, Home e End (roving tabindex), `aria-controls` ligando aba ↔ painel e link “Pular para o conteúdo”.
 - **CI mínimo** (GitHub Actions): roda `npm test`, `npm run check:js` e `npm run sw:check` nos pushes e PRs.
 - **Ícones maskable dedicados** (`icon-maskable-192.png` / `icon-maskable-512.png`) no manifesto, para o fluxo de instalação no Android.
-
 
 ## Novidades desta versão (v74)
 
