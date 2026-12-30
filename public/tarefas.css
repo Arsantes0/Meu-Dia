@@ -158,3 +158,8 @@ dialog.sug-luz[open]{animation:sug-luz-in 160ms ease-out both}
 .sem-col{display:flex;flex:1;max-width:16px;flex-direction:column;justify-content:flex-end;align-items:center}
 .sem-col small{font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
 .sem-col i{display:block;width:100%;flex:none;border-radius:3px 3px 0 0;max-height:calc(100% - 18px)}
+
+/* filtro Casa: cabeçalho do cômodo com o anel de tarefas em dia (mesmo padrão da página Casa) */
+.comodo-top{display:flex;align-items:center;gap:12px;padding:0 0 10px;border-bottom:1px dashed var(--line);margin-bottom:10px}
+.comodo-top .anel{--anel-d:56px;--anel-inset:7px}
+.comodo-top .anel span{font-size:var(--fs-sm)}

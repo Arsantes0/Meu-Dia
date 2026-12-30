@@ -6,7 +6,6 @@
   const PÁGINAS = [
     ["/foco", "Foco"],
     ["/tarefas", "Tarefas"],
-    ["/casa", "Casa"],
     ["/tempo", "Tempo"],
     ["/leitura", "Leitura"],
     ["/estudo", "Estudo"],

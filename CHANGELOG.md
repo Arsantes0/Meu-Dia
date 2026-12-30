@@ -5,6 +5,16 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 
+### V201 · Casa dentro de Tarefas (30/12/2026)
+
+- **Casa sai do menu.** O menu fica com **6 páginas**: Foco, Tarefas, Tempo, Leitura, Estudo e Pedal.
+- A aba **Todas** de Tarefas ganha o filtro **“🏠 Casa”**: mostra só as tarefas com Tipo “Doméstica”, **agrupadas por cômodo**, cada grupo com o anel de % em dia e a contagem de pendentes. O filtro é compartilhável (`#hoje?casa=1`) e não altera a aba Hoje nem o Meu dia.
+- O formulário **“Nova tarefa”** passa a mostrar o campo **Cômodos** quando o tipo é “Doméstica”, com as sugestões já usadas. Assim dá para criar tarefa doméstica sem sair de Tarefas — antes era exclusivo da página Casa.
+- A página `/casa` continua existindo como visão detalhada por cômodo (acessível por link direto e pelos atalhos do Foco); ela só deixa de ocupar uma entrada no menu. Nenhum dado foi movido ou apagado.
+- Teste de invariantes do menu atualizado para as 6 entradas. Service Worker vai a **v222**.
+
+Arquivos: public/menu.js, public/tarefas.html, public/tarefas.css, public/js/tarefas/main.js, public/js/tarefas/estado.js, public/js/tarefas/abas/hoje.js, public/js/tarefas/novo.js, test/invariantes-menu.test.mjs, public/comum.css, public/sw.js, CHANGELOG.md.
+
 ### V200 · Tarefas com três abas (30/12/2026)
 
 - **Tarefas** fica com **Hoje**, **Todas** e **Progresso**. “Meu dia” passa a se chamar **Hoje**; a chave interna da aba continua `dia`, então links e preferências existentes não quebram.

@@ -36,6 +36,10 @@
   <form class="novo" id="novo" hidden>
     <input name="nome" placeholder="Nova tarefa" required maxlength="200" aria-label="Nome da tarefa">
     <select name="tipo" aria-label="Tipo"><option value="">Tipo</option></select>
+    <div class="u-fx100p" id="novo-comodos" hidden>
+      <input name="comodos" placeholder="Cômodos (separe por vírgula)" maxlength="120" autocomplete="off" aria-label="Cômodos da tarefa doméstica">
+      <div class="chips mini u-w100" id="novo-comodos-chips" role="group" aria-label="Cômodos sugeridos"></div>
+    </div>
     <select name="ciclo" aria-label="Repete"></select>
     <select name="quando" aria-label="Vencimento"><option value="hoje">Para hoje</option><option value="amanha">Para amanhã</option><option value="sem">Sem data</option><option value="data">Escolher data…</option></select>
     <input name="data" type="date" aria-label="Data de vencimento" hidden>

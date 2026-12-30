@@ -1,4 +1,4 @@
-// B2 · Invariante: o menu de aplicativos vem de UMA fonte (public/menu.js) e as 8 páginas usam o mesmo marcador.
+// B2 · Invariante: o menu de aplicativos vem de UMA fonte (public/menu.js) e as páginas usam o mesmo marcador.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
@@ -6,14 +6,14 @@ import { resolve } from "node:path";
 import { PUBLIC, listar, ler, rel } from "./_util/varredura.mjs";
 
 const ESPERADO = [
-  ["/foco", "Foco"], ["/tarefas", "Tarefas"], ["/casa", "Casa"], ["/tempo", "Tempo"],
+  ["/foco", "Foco"], ["/tarefas", "Tarefas"], ["/tempo", "Tempo"],
   ["/leitura", "Leitura"], ["/estudo", "Estudo"], ["/pedal", "Pedal"],
 ];
 const MARCADOR = '<nav class="produtos" aria-label="Aplicativos">\n    <script src="/menu.js"></script>\n  </nav>';
 
 const paginas = listar(PUBLIC, ".html").map((f) => ({ f, nome: rel(f).replace("public/", "").replace(".html", "") }));
 
-test("todas as 8 páginas estão presentes", () => {
+test("as 8 páginas existentes estão presentes (Casa segue no ar, fora do menu)", () => {
   assert.deepEqual(paginas.map((p) => p.nome).sort(), ["casa", "dados", "estudo", "foco", "leitura", "pedal", "tarefas", "tempo"]);
 });
 

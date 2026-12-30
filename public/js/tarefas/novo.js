@@ -1,6 +1,7 @@
 // Formulário de topo "Nova tarefa".
 import { R } from "./config.js";
 import { troca, tiposFormulario } from "./dados.js";
+import { chipsComodos, listaComodos } from "./edicao.js";
 import { D, S, anunciar, renderizar } from "./estado.js";
 import { chamar, falhaGravacao, fimGravacao, inicioGravacao } from "./sync.js";
 import { somaDias } from "../lib/datas.js";
@@ -19,10 +20,11 @@ export async function criar(ev) {
   if (v.ciclo === "sem" && !rep.repete) return mostrarErro("Marque ao menos um dia da semana.");
   let venc = { hoje: D.hoje, amanha: somaDias(D.hoje, 1), sem: "", data: v.data }[v.quando];
   if (!venc && rep.repete) venc = primeiraData(rep.repete, D.hoje); // "sem data" + dias da semana: vence na primeira ocorrência
-  const envio = { nome, tipo: v.tipo || undefined, ...(rep.repete ? { repete: rep.repete } : { ciclo: rep.ciclo || undefined }), venc: venc || undefined };
-  const tmp = { id: "tmp:" + ++S.seqTmp, nome, tipo: v.tipo, comodos: [], ciclo: rep.ciclo, repete: rep.repete, ultima: null, venc: venc || null, status: "A fazer", pend: true };
+  const comodos = [...new Set(listaComodos(v.comodos))];
+  const envio = { nome, tipo: v.tipo || undefined, comodos, ...(rep.repete ? { repete: rep.repete } : { ciclo: rep.ciclo || undefined }), venc: venc || undefined };
+  const tmp = { id: "tmp:" + ++S.seqTmp, nome, tipo: v.tipo, comodos, ciclo: rep.ciclo, repete: rep.repete, ultima: null, venc: venc || null, status: "A fazer", pend: true };
   inicioGravacao(); D.tarefas.push(tmp);
-  form.elements.nome.value = ""; renderizar();
+  form.elements.nome.value = ""; if (form.elements.comodos) form.elements.comodos.value = ""; renderizar();
   try {
     const r = await chamar(R + "/criar", envio);
     troca(tmp.id, r.tarefa);
@@ -35,6 +37,19 @@ export async function criar(ev) {
   } finally { fimGravacao(); }
 }
 export function ajustaData() { const f = $("novo").elements; f.data.hidden = f.quando.value !== "data"; }
+// O campo de cômodos só existe para tarefa doméstica — mesmo tipo que a página Casa usava.
+export function atualizaCamposCasa() {
+  const f = $("novo"); if (!f || !f.elements.tipo) return;
+  const caixa = $("novo-comodos"), inp = f.elements.comodos, alvo = $("novo-comodos-chips");
+  if (!caixa || !inp || !alvo) return;
+  const casa = String(f.elements.tipo.value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase() === "domestica";
+  caixa.hidden = !casa;
+  if (!casa) { inp.value = ""; caixa.dataset.iniciado = ""; return; }
+  if (caixa.dataset.iniciado === "1") return;
+  caixa.dataset.iniciado = "1";
+  const chips = chipsComodos(inp);
+  alvo.replaceChildren(...(chips ? [...chips.children] : []));
+}
 export function atualizaTipos() {
   const sel = $("novo").elements.tipo, tipos = tiposFormulario();
   if (sel.dataset.l === tipos.join("|")) return;
@@ -42,6 +57,7 @@ export function atualizaTipos() {
   sel.replaceChildren(h("option", { value: "" }, "Tipo"), ...tipos.map((x) => h("option", {}, x)));
   sel.value = tipos.includes(atual) ? atual : "";
   sel.dataset.l = tipos.join("|");
+  atualizaCamposCasa();
 }
 // Prévia do primeiro vencimento no formulário "Nova tarefa"
 function atualizaPrevNova() {

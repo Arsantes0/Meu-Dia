@@ -7,8 +7,9 @@ import { comparador } from "../ordem.js";
 import { LS_ORD } from "../config.js";
 import { btnDia, btnPular, campoDataRapida } from "../ui.js";
 import { dias, fmt } from "../../lib/datas.js";
-import { $, abertos, h } from "../../lib/dom.js";
+import { $, abertos, detalhes, h } from "../../lib/dom.js";
 import { plural } from "../../lib/formato.js";
+import { anel } from "../../lib/indicadores.js";
 import { pendenteHa } from "../../lib/resumo.js";
 import { passaBusca } from "../../lib/busca-tarefa.js";
 import { legendaTaxonomia } from "../../lib/taxonomia.js";
@@ -77,7 +78,44 @@ function tiraEmDiaPendentes() {
 const LIM_LONGAS = 8;
 const longasAbertas = new Set(); // título do grupo já expandido (só nesta sessão)
 
+// ===== Filtro “Casa” (tarefas domésticas agrupadas por cômodo) =====
+const normCasa = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+const ehCasa = (t) => normCasa(t.tipo) === "domestica";
+const SEM_COMODO = "Sem cômodo";
+function porComodo(lista) {
+  const m = new Map();
+  for (const t of lista) for (const c of (Array.isArray(t.comodos) && t.comodos.length ? t.comodos : [SEM_COMODO])) {
+    if (!m.has(c)) m.set(c, []); m.get(c).push(t);
+  }
+  return [...m].sort(([a], [b]) => (a === SEM_COMODO) - (b === SEM_COMODO) || a.localeCompare(b, "pt-BR"));
+}
+function barraFiltroCasa(abertasCasa) {
+  const n = abertasCasa.length;
+  return h("div", { class: "chips u-mb12" },
+    h("button", { type: "button", class: "chip", "aria-pressed": String(S.soCasa), title: n ? `${plural(n, "tarefa doméstica", "tarefas domésticas")}` : "Nenhuma tarefa doméstica",
+      onclick: () => { S.soCasa = !S.soCasa; renderizar(); } }, "🏠 Casa"));
+}
+function telaCasa() {
+  const abertas = baseTarefas().filter((t) => t.status !== "Feito");
+  const atras = abertas.filter(atrasada).length;
+  $("resumo").textContent = abertas.length
+    ? `${plural(abertas.length, "tarefa em casa", "tarefas em casa")} · ${atras ? plural(atras, "pendente", "pendentes") : "nenhuma pendente"}`
+    : "Nenhuma tarefa doméstica.";
+  if (!abertas.length) return [h("p", { class: "vazio" }, "Nenhuma tarefa com Tipo “Doméstica”. Crie uma pelo formulário acima ou use a visão completa em /casa.")];
+  return porComodo(abertas).map(([nome, lista]) => {
+    const atr = lista.filter(atrasada).length;
+    const comData = lista.filter((t) => t.venc);
+    const ok = comData.filter((t) => !atrasada(t)).length;
+    const pct = comData.length ? Math.round((ok / comData.length) * 100) : null;
+    const titulo = `${nome} (${lista.length})` + (atr ? ` · ${plural(atr, "pendente", "pendentes")}` : "");
+    const topo = pct == null ? null : h("div", { class: "comodo-top" }, anel(pct, atr === 0, `${pct}% das tarefas deste cômodo em dia`));
+    return detalhes(`c:${nome}`, titulo, topo ? [topo, ...lista.map(itemHoje)] : lista.map(itemHoje), atr > 0 || lista.some((t) => t.id === S.editId));
+  });
+}
+
 export function telaHoje() {
+  const abertasCasa = baseTarefas().filter((t) => t.status !== "Feito" && ehCasa(t));
+  if (S.soCasa) return [barraFiltroCasa(abertasCasa), ...telaCasa()];
   const cmp = comparador(() => 0);
   const abertas = baseTarefas().filter((t) => t.status !== "Feito" && !feitaHoje(t));
   const atrasadas = abertas.filter((t) => t.venc && t.venc < D.hoje).sort(cmp);
@@ -131,5 +169,5 @@ function recolhidoLongo(titulo, lista) {
       h("p", { class: "mut" }, "Toque em Editar para dar um tipo a uma tarefa só." + (lista.length < nSemTipo ? ` A busca mostra ${lista.length} de ${nSemTipo}; o botão “Classificar” vale para as ${nSemTipo}.` : "")),
       ...(lista.length ? lista.map(itemHoje) : [h("p", { class: "vazio" }, "Nenhuma tarefa sem tipo com essa busca.")])];
   }
-  return [painelImpulso(), faixaDivida(atrasadas.length, feitas.length, txtAtraso), ...(ordensChips ? [ordensChips] : []), barraLote(baseTarefas()), tiraEmDiaPendentes(), ...(clsPanel ? [clsPanel] : []), legendaTaxonomia(), ...bloco("Uma vez só · pendentes", pontuais), ...bloco("Rotina (repete em 1 a 6 dias) · pendente", rotina), ...bloco("Manutenção (repete em 7 dias ou mais) · pendente", manut), ...bloco("Vence hoje", hoje), ...recolhido("Concluídas hoje", feitas), ...recolhidoLongo("Sem data", semData), ...recolhido("Amanhã", amanha), ...recolhido("Próximos 7 dias", naSemana), ...recolhidoLongo("Próximas (> 7 dias)", proximas), ...recolhidoLongo("Concluídas antes", feitasAntes)].filter(Boolean); // blocos vazios viravam o texto "null"
+  return [barraFiltroCasa(abertasCasa), painelImpulso(), faixaDivida(atrasadas.length, feitas.length, txtAtraso), ...(ordensChips ? [ordensChips] : []), barraLote(baseTarefas()), tiraEmDiaPendentes(), ...(clsPanel ? [clsPanel] : []), legendaTaxonomia(), ...bloco("Uma vez só · pendentes", pontuais), ...bloco("Rotina (repete em 1 a 6 dias) · pendente", rotina), ...bloco("Manutenção (repete em 7 dias ou mais) · pendente", manut), ...bloco("Vence hoje", hoje), ...recolhido("Concluídas hoje", feitas), ...recolhidoLongo("Sem data", semData), ...recolhido("Amanhã", amanha), ...recolhido("Próximos 7 dias", naSemana), ...recolhidoLongo("Próximas (> 7 dias)", proximas), ...recolhidoLongo("Concluídas antes", feitasAntes)].filter(Boolean); // blocos vazios viravam o texto "null"
 }

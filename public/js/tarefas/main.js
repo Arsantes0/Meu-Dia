@@ -8,7 +8,7 @@ import { atualizaFormManut } from "./abas/manutencao.js";
 import { lerCache } from "./cache.js";
 import { MIN_MANUT, REPETE } from "./config.js";
 import { D, S, fecharEdicao, hooks, renderizar } from "./estado.js";
-import { ajustaData, atualizaTipos, criar } from "./novo.js";
+import { ajustaData, atualizaCamposCasa, atualizaTipos, criar } from "./novo.js";
 import { mostrarLogin, sair } from "./sessao.js";
 import { carregar } from "./sync.js";
 import { hojeBR } from "../lib/datas.js";
@@ -33,6 +33,7 @@ import { repeteRapido } from "../lib/repeticao-ui.js";
     if (p.has("tipo")) S.tipoFiltro = p.get("tipo");
     if (p.has("sit")) S.sitFiltro = p.get("sit");
     if (p.has("escopo")) S.anEscopo = p.get("escopo");
+    if (p.get("casa") === "1") S.soCasa = true;
   }
 }
 
@@ -75,6 +76,7 @@ function atualizaContadoresAbas() {
 let ultimoSyncUrl = "";
 function sincronizarURL() {
   const partes = [];
+  if (S.aba === "hoje" && S.soCasa) partes.push("casa=1");
   if (S.aba === "progresso" && S.anEscopo && S.anEscopo !== "todas") partes.push("escopo=" + encodeURIComponent(S.anEscopo));
   const alvo = "#" + S.aba + (partes.length ? "?" + partes.join("&") : "");
   if (alvo === ultimoSyncUrl) return;
@@ -109,7 +111,7 @@ const buscaBox = campoBusca({
 });
 document.querySelector(".pg-tarefas nav[role=tablist]").before(buscaBox);
 
-const mudaAba = (a) => { S.aba = a; fecharEdicao(); renderizar(); }; // a URL é atualizada no render (sincronizarURL)
+const mudaAba = (a) => { S.aba = a; if (a !== "hoje") S.soCasa = false; fecharEdicao(); renderizar(); }; // a URL é atualizada no render (sincronizarURL)
 $("t-hoje").onclick = () => mudaAba("hoje");
 $("t-progresso").onclick = () => mudaAba("progresso");
 // Sugestões abre pelo botão em Opções; se já estiver em Tarefas, só o #hash muda
@@ -134,6 +136,7 @@ $("recarregar").onclick = () => { if (!S.logado) return; mostrarErro(null); carr
 $("sair").onclick = sair;
 $("novo").addEventListener("submit", criar);
 $("novo").elements.quando.addEventListener("change", ajustaData);
+$("novo").elements.tipo.addEventListener("change", atualizaCamposCasa);
 $("novo").elements.ciclo.replaceChildren(...REPETE.map(([n, v]) => h("option", { value: v }, n)));
 repeteRapido($("novo").elements.ciclo); // acrescenta "Dias da semana…"
 // virou o dia com a página aberta (ou voltou depois de um tempo): atualiza
