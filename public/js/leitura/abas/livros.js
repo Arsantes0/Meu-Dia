@@ -16,7 +16,7 @@ export const fecharEdicao = () => { S.editLivro = null; S.formAtual = null; };
 
 // Abre o formulário "+ Registrar leitura" já apontando para este livro ("retomar": registrar a página atual em um toque).
 export function retomarLeitura(id) {
-  S.aba = "metas";
+  S.aba = "progresso";
   S.registroAberto = true;
   renderizar();
   const novo = $("novo");

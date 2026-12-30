@@ -5,6 +5,14 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 
+### V198 · Correção: Leitura com “Progresso” (30/12/2026)
+
+- A mudança registrada na V195 não estava nos arquivos da Leitura, que seguia com três abas. Agora são **Livros** e **Progresso**.
+- Em Progresso, as metas ficam no topo e as análises em “Ver detalhes” (oculto no modo “Só o essencial”). Links antigos continuam funcionando.
+- Service Worker vai a **v219**.
+
+Arquivos: public/leitura.html, public/js/leitura/main.js, public/js/leitura/estado.js, public/js/leitura/abas/livros.js, public/sw.js, CHANGELOG.md.
+
 ### V197 · Estudo com três abas (30/12/2026)
 
 - Análises e Metas do Estudo viraram **Progresso**: metas no topo e análises em “Ver detalhes” (oculto no modo “Só o essencial”).

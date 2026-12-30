@@ -12,9 +12,14 @@ import { hojeBR } from "../lib/datas.js";
 import { $, h } from "../lib/dom.js";
 import { mostrarErro } from "../lib/erro.js";
 import { habilitarNavegacaoAbas } from "../lib/abas-teclado.js";
+// bloco recolhido: o mesmo elemento é reaproveitado para continuar aberto entre redesenhos
+const analisesDet = h("details", { id: "leitura-detalhes" }, h("summary", {}, "Ver detalhes"));
 {
   const [h0raw, qs] = String(location.hash || "").replace(/^#/, "").split("?");
-  if (["metas", "livros", "analises"].includes(h0raw)) S.aba = h0raw;
+  if (h0raw === "livros") S.aba = h0raw;
+  // links antigos (#analises, #metas) caem em Progresso
+  if (["progresso", "analises", "metas"].includes(h0raw)) S.aba = "progresso";
+  if (h0raw === "analises") analisesDet.open = true;
   // filtros persistentes: preferência do aparelho, com a URL vencendo se trouxer parâmetros
   try {
     const st = localStorage.getItem("leitura_filtro_status");
@@ -32,13 +37,13 @@ function render() {
   if (!S.logado || !S.temDados) return;
   const foco = document.activeElement;
   $("data").textContent = new Date(D.hoje + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
-  $("t-metas").setAttribute("aria-selected", S.aba === "metas");
+  $("t-metas").setAttribute("aria-selected", S.aba === "progresso");
   $("t-livros").setAttribute("aria-selected", S.aba === "livros");
-  $("t-analises").setAttribute("aria-selected", S.aba === "analises");
-    $("novo").hidden = S.aba !== "metas" && !S.registroAberto;
+  $("novo").hidden = S.aba !== "progresso" && !S.registroAberto;
   if (!$("novo").elements.data.value) $("novo").elements.data.value = D.hoje;
   atualizaLivrosForm(); estima();
-  $("app").replaceChildren(...(S.aba === "metas" ? telaMetas() : S.aba === "livros" ? telaLivros() : telaAnalises()));
+  $("app").replaceChildren(...(S.aba === "livros" ? telaLivros() : [...telaMetas(), analisesDet]));
+  if (S.aba === "progresso") desenhaAnalises();
   if (S.destacarLivro) { // destaca e rola até o livro recém-aberto por "Ver na estante"
     const el = $("app").querySelector(`[data-lid="${S.destacarLivro}"]`);
     if (el) { el.classList.add("destacado"); el.scrollIntoView({ behavior: "smooth", block: "center" }); }
@@ -46,6 +51,15 @@ function render() {
   }
   if (foco && foco !== document.activeElement && foco.isConnected && $("app").contains(foco)) foco.focus({ preventScroll: true });
 }
+
+// As análises só são montadas com o bloco aberto. Elas escrevem no resumo do topo, que continua sendo o das metas.
+function desenhaAnalises() {
+  const resumo = $("resumo").textContent;
+  const filhos = analisesDet.open ? telaAnalises() : [];
+  analisesDet.replaceChildren(analisesDet.firstElementChild, ...filhos);
+  $("resumo").textContent = resumo;
+}
+analisesDet.addEventListener("toggle", () => { if (S.logado && S.temDados && S.aba === "progresso") desenhaAnalises(); });
 
 // ===== Eventos =====
 hooks.render = render;
@@ -60,11 +74,10 @@ regBtn.addEventListener("click", () => {
   renderizar();
 });
 
-$("t-metas").onclick = () => { S.aba = "metas"; try { history.replaceState(null, "", "#metas"); } catch {} fecharEdicao(); renderizar(); };
+$("t-metas").onclick = () => { S.aba = "progresso"; try { history.replaceState(null, "", "#progresso"); } catch {} fecharEdicao(); renderizar(); };
 $("t-livros").onclick = () => { S.aba = "livros"; try { history.replaceState(null, "", "#livros"); } catch {} fecharEdicao(); renderizar(); };
-$("t-analises").onclick = () => { S.aba = "analises"; try { history.replaceState(null, "", "#analises"); } catch {} fecharEdicao(); renderizar(); };
 
-habilitarNavegacaoAbas(() => ["t-metas", "t-livros", "t-analises"].map((id) => $("#" + id)).filter(Boolean));
+habilitarNavegacaoAbas(() => ["t-livros", "t-metas"].map((id) => $("#" + id)).filter(Boolean));
 $("recarregar").onclick = () => { if (!S.logado) return; mostrarErro(null); carregar(true); };
 $("sair").onclick = sair;
 $("novo").addEventListener("submit", registrar);
