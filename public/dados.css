@@ -4,7 +4,7 @@
 .pg-dados label.chk input{min-height:0;width:20px;height:20px;accent-color:var(--primary)}
 .pg-dados label.campo{display:flex;flex-direction:column;gap:var(--e1);margin-bottom:var(--e3)}
 .pg-dados label.campo select{max-width:320px}
-.pg-dados .tabela-dados{width:100%;border-collapse:collapse;font-size:.9375rem;margin-bottom:var(--e3)}
+.pg-dados .tabela-dados{width:100%;border-collapse:collapse;font-size:var(--fs-md);margin-bottom:var(--e3)}
 .pg-dados .tabela-dados td{padding:var(--e2) var(--e1);border-bottom:1px solid var(--line)}
 .pg-dados .tabela-dados td.n{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pg-dados .acoes{display:flex;flex-wrap:wrap;gap:var(--e2);margin:var(--e3) 0}
@@ -14,5 +14,5 @@
 .pg-dados ol.passos li::marker{color:var(--c-dados)}
 
 /* zona de soltar arquivo (card Importar ou restaurar) */
-.pg-dados .zona-solta{display:block;border:1px dashed rgba(20,24,31,.35);border-radius:12px;padding:var(--e3) var(--e2);margin-bottom:var(--e3);text-align:center;font-size:.9rem;color:var(--mut,#5b6672);transition:border-color .15s ease,background .15s ease}
+.pg-dados .zona-solta{display:block;border:1px dashed rgba(20,24,31,.35);border-radius:var(--r-ctl);padding:var(--e3) var(--e2);margin-bottom:var(--e3);text-align:center;font-size:var(--fs-md);color:var(--mut,#5b6672);transition:border-color .15s ease,background .15s ease}
 .pg-dados .zona-solta.arrastando{border-color:var(--primary,#1f6feb);background:rgba(31,111,235,.08)}

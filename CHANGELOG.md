@@ -5,6 +5,15 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 
+### V190 · Letras e cantos padronizados (29/12/2026)
+
+- Tamanhos de fonte quase iguais passaram a usar uma escala única (`--fs-xs` a `--fs-h1`); 206 declarações atualizadas.
+- Arredondamentos soltos passaram a usar `--r-sm`, `--r-ctl` e `--r-pill`; 70 declarações atualizadas.
+- Ficaram como estavam: rótulos muito pequenos de gráficos, números grandes de destaque e cantos de barras.
+- Service Worker vai a **v211**.
+
+Arquivos: public/casa.css, public/comum.css, public/dados.css, public/estudo.css, public/foco.css, public/leitura.css, public/pedal.css, public/tarefas.css, public/tempo.css, public/sw.js, CHANGELOG.md.
+
 ### V189 · Menu e abas mostram que há mais itens (29/12/2026)
 
 - Em telas estreitas, a borda do menu e das abas fica esmaecida do lado em que ainda há itens para deslizar; o efeito some ao chegar ao fim.

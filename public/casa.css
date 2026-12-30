@@ -13,9 +13,9 @@
 /* Rodada F: cabeçalho do comodo */
 .comodo-top{display:flex;align-items:center;gap:12px;padding:0 0 10px;border-bottom:1px dashed var(--line);margin-bottom:10px}
 .comodo-top .anel{--anel-d:56px;--anel-inset:7px}
-.comodo-top .anel span{font-size:.8rem}
-.comodo-top .mut{font-size:.85rem}
+.comodo-top .anel span{font-size:var(--fs-sm)}
+.comodo-top .mut{font-size:var(--fs-md)}
 
 /* Rodada G: melhorias da página Casa */
-.pg-casa .sub-dia{margin:10px 0 4px;font-size:.85rem;font-weight:600;color:var(--mute)}
-.pg-casa select.ordem{font-size:.85rem;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.pg-casa .sub-dia{margin:10px 0 4px;font-size:var(--fs-md);font-weight:600;color:var(--mute)}
+.pg-casa select.ordem{font-size:var(--fs-md);padding:6px 10px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--card);color:var(--ink)}
