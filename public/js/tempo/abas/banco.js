@@ -3,7 +3,7 @@ import { chamar } from "../api.js";
 import { aviso } from "../aviso.js";
 import { TAXA_PADRAO, calcBanco, ordemParaZerar } from "../banco-horas.js";
 import { COR, PROD } from "../config.js";
-import { hojeStr, rotulo } from "../datas.js";
+import { addDias, hojeStr, maxD, rotulo } from "../datas.js";
 import { S, renderizar } from "../estado.js";
 import { fmt } from "../formato.js";
 import { cfgPayload } from "../metas.js";
@@ -26,7 +26,7 @@ export function renderBanco(mp, hoje) {
   el.innerHTML = `<div class="banco-saldo${neg ? " neg" : ""}">${fmt(Math.abs(x.saldo))}</div>
     <div>${neg ? "devendo" : "disponíveis para assistir"}</div>
     ${neg ? marcadorZerar(x.paraZerar) : ""}
-    <div class="mut u-mt4">Hoje: ganhou ${fmt(x.ganhoHoje)}, gastou ${fmt(x.gastoHoje)}. Nesta semana: ganhou ${fmt(x.ganho)}, gastou ${fmt(x.gasto)}.</div>
+    <div class="mut u-mt4">Hoje: ganhou ${fmt(x.ganhoHoje)}, gastou ${fmt(x.gastoHoje)}. Desde ${rotulo(maxD(b.desde, addDias(hoje, -399)))}: ganhou ${fmt(x.ganho)}, gastou ${fmt(x.gasto)}.</div>
     ${x.semAssistir ? `<div class="mut u-mt4">${x.semAssistir} dia(s) sem lançar Assistir: se você assistiu nesses dias, registre para o saldo ficar certinho.</div>` : ""}`;
 }
 

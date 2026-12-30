@@ -37,17 +37,16 @@ test("configuração guarda o banco e descarta o desativado", () => {
   assert.throws(() => limpaConfig({ banco: { desde: "2026-12-28", taxa: { Estudo: 500 } } }));
 });
 
-test("semana anterior não conta: o saldo não carrega entre semanas", () => {
+test("o saldo acumula entre semanas, a partir da data de início", () => {
   const mp = {
-    "2026-12-21": { Estudo: 600, Assistir: 600 }, // semana passada: ignorada
-    "2026-12-28": { Estudo: 60 },                  // segunda-feira desta semana
+    "2026-12-20": { Estudo: 600 },                 // antes do início: ignorado
+    "2026-12-21": { Estudo: 600, Assistir: 100 },  // semana passada: continua valendo
     "2026-12-29": { Estudo: 60 },
   };
   const x = calcBanco(mp, { desde: "2026-12-21", taxa: {} }, "2026-12-29");
-  assert.equal(x.ganho, 60);       // só o que foi feito nesta semana (segunda a domingo)
-  assert.equal(x.gasto, 0);
-  assert.equal(x.saldo, 60);
-  assert.equal(x.semAssistir, 1);  // segunda sem lançamento (hoje não conta)
+  assert.equal(x.ganho, 330);
+  assert.equal(x.gasto, 100);
+  assert.equal(x.saldo, 230);
 });
 
 test("Tela alta com Assistir zero não desconta nada", () => {

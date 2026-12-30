@@ -1,14 +1,15 @@
 // Banco de horas (lógica pura): Estudo, Leitura e Atividade física rendem minutos para assistir; Assistir gasta.
 import { PROD } from "./config.js";
-import { addDias, inicioSemana, maxD } from "./datas.js";
+import { addDias, maxD } from "./datas.js";
 
 export const TAXA_PADRAO = 30; // minutos ganhos a cada 60 min feitos
 
 // mp = minutos por dia e categoria · banco = { desde, taxa: { categoria: 0..120 } }
-// Calcula apenas a semana corrente (segunda a domingo): o saldo não acumula dívida entre semanas.
+// Acumula desde a data de início (sobras e dívidas passam de uma semana para outra),
+// até o limite do histórico que o app carrega (400 dias).
 export function calcBanco(mp, banco, hoje, maxDias = 400) {
   let pontos = 0, pontosAntes = 0, gasto = 0, gastoHoje = 0, semAssistir = 0;
-  const inicio = maxD(maxD(banco.desde, inicioSemana(hoje)), addDias(hoje, -(maxDias - 1)));
+  const inicio = maxD(banco.desde, addDias(hoje, -(maxDias - 1)));
   for (let d = inicio; d <= hoje; d = addDias(d, 1)) {
     for (const c of PROD) pontos += (mp[d]?.[c] || 0) * (banco.taxa?.[c] ?? TAXA_PADRAO);
     const assistir = mp[d]?.["Assistir"];

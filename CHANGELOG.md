@@ -5,6 +5,14 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 
+### V191 · Banco de horas acumulativo (29/12/2026)
+
+- O saldo deixa de zerar a cada semana: sobras e dívidas acumulam desde a data em “Contar a partir de” (limite: os 400 dias de histórico carregados). Substitui o cálculo semanal da V183.
+- O cartão passa a mostrar os totais “Desde” a data de início.
+- Service Worker vai a **v212**.
+
+Arquivos: public/js/tempo/banco-horas.js, public/js/tempo/abas/banco.js, public/sw.js, test/banco-horas.test.mjs, CHANGELOG.md.
+
 ### V190 · Letras e cantos padronizados (29/12/2026)
 
 - Tamanhos de fonte quase iguais passaram a usar uma escala única (`--fs-xs` a `--fs-h1`); 206 declarações atualizadas.
