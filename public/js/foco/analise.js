@@ -177,7 +177,7 @@ function metricasPedal(dados, hoje) {
 // ------- v105 · pendências unificadas (itens concretos para agir agora) -------
 function pendenciasUnificadas(dados, hoje) {
   const fimDia = somaDias(hoje, -1);
-  // Tarefas e Casa: vencidas e vencendo hoje, pela ordem do vencimento
+  // Tarefas: vencidas e vencendo hoje, pela ordem do vencimento
   const ta = (dados.tarefas && dados.tarefas.tarefas) || [];
   const tarefasOut = [];
   for (const t of ta) {
@@ -248,7 +248,7 @@ function piorAtraso(dados, m) {
   const cands = [];
   if (r.atrasadas > 0) {
     const fora = (r.rotinaTotal || 0) - (r.rotinaEmDia || 0);
-    cands.push({ peso: 100 + r.atrasadas * 8, area: "Tarefas e Casa",
+    cands.push({ peso: 100 + r.atrasadas * 8, area: "Tarefas",
       titulo: r.atrasadas + (r.atrasadas === 1 ? " pendência vencida" : " pendências vencidas") + " esperando ação",
       det: (fora > 0 ? fora + " rotina(s) também fora do prazo; " : "") + "comece pela mais rápida.",
       href: "/tarefas", cta: "Ver Tarefas" });

@@ -11,7 +11,7 @@ import { montar } from "./montar.js";
 import { analisar, executar } from "./importar.js";
 
 import { anunciar } from "../lib/aviso.js";
-const AREAS = [["tempo", "Tempo"], ["leitura", "Leitura"], ["estudo", "Estudo"], ["tarefas", "Tarefas e Casa"], ["pedal", "Pedal"]];
+const AREAS = [["tempo", "Tempo"], ["leitura", "Leitura"], ["estudo", "Estudo"], ["tarefas", "Tarefas"], ["pedal", "Pedal"]];
 const PERIODOS = [[0, "Todo o histórico"], [365, "Último ano"], [180, "Últimos 6 meses"], [90, "Últimos 90 dias"], [30, "Últimos 30 dias"], [7, "Última semana"], [1, "Último dia"]];
 const S = { areas: { tempo: true, leitura: true, estudo: true, tarefas: true, pedal: true }, periodo: 0, ocupado: false, pronto: null };
 const IMP = { plano: null, rodando: false };
@@ -145,7 +145,7 @@ async function preparar() {
 function limpar() { S.pronto = null; desenhaResultado(); avisoPrep(""); }
 
 // ----- importação / restauração -----
-const AREA_NOMES = { tarefas: "Tarefas e Casa", tempo: "Tempo", leitura: "Leitura", estudo: "Estudo", pedal: "Pedal" };
+const AREA_NOMES = { tarefas: "Tarefas", tempo: "Tempo", leitura: "Leitura", estudo: "Estudo", pedal: "Pedal" };
 
 function cardImportacao() {
   return h("div", { class: "card" },

@@ -278,7 +278,7 @@ export function montar(dados, opc) {
       escopo.push(`- **Estudo**: ${(estudo.sessoes || []).length} sessão(ões)${ss.length ? `, de ${fmt(ss[0])} a ${fmt(ss[ss.length - 1])}` : ""}; ${(estudo.assuntos || []).length} assunto(s).`);
     }
     if (areas.tarefas && tarefas) {
-      escopo.push(`- **Tarefas e Casa**: ${(tarefas.tarefas || []).length} tarefa(s) (estado atual) e o histórico de eventos.`);
+      escopo.push(`- **Tarefas**: ${(tarefas.tarefas || []).length} tarefa(s) (estado atual) e o histórico de eventos.`);
     }
     if (areas.pedal && pedal) {
       const ps = datas(pedal.saidas);
@@ -322,7 +322,7 @@ function textoLeiame({ tabelas, hoje, desde, geradoEm, avisos, escopo = [] }) {
     "- Os minutos de **Leitura** no Tempo somam o que lancei no Tempo (`origem = tempo`) com as sessões do diário de leitura (`origem = leitura_diario`). Sessões que só tinham páginas têm minutos estimados (`estimado = sim`).",
     "- **Metas**: veja `configuracao.json` (metas por dia, exceções por dia da semana, metas semanais \"N vezes por semana\" e tolerância de faltas). Em `tempo_diario.csv`, as colunas `meta_*` já trazem a meta efetiva de cada dia (0 = folga ou meta semanal).",
     "- **Revisões de estudo** usam repetição espaçada: nota 1 Errei, 2 Difícil, 3 Bom, 4 Fácil; a próxima revisão e a facilidade do assunto se ajustam a cada nota.",
-    "- **Tarefas e Casa**: `tarefas.csv` é o estado atual. Para frequência, use `tarefas_historico.csv` (evento `concluida`, descontando as `reaberta`). Ele só cobre o que foi feito pelo app desde que o histórico existe: não presuma que antes do primeiro evento não houve conclusões.",
+    "- **Tarefas**: `tarefas.csv` é o estado atual. Para frequência, use `tarefas_historico.csv` (evento `concluida`, descontando as `reaberta`). Ele só cobre o que foi feito pelo app desde que o histórico existe: não presuma que antes do primeiro evento não houve conclusões.",
     "- Colunas vazias significam \"não informado\".", "",
   );
   if (avisos.length) { L.push("## Avisos desta exportação", "", ...avisos.map((a) => "- " + a), ""); }

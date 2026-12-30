@@ -16,7 +16,7 @@ export async function coletar(chamar, areas, onProgress) {
   };
   const tudo = areas.tempo || areas.leitura ? await pedir("Tempo/Leitura", "/api/tudo?fresco=1") : null;
   const estudo = areas.estudo ? await pedir("Estudo", "/api/estudo?fresco=1") : null;
-  const tarefas = areas.tarefas ? await pedir("Tarefas e Casa", "/api/tarefas/dados?fresco=1") : null;
+  const tarefas = areas.tarefas ? await pedir("Tarefas", "/api/tarefas/dados?fresco=1") : null;
   if (tarefas) {
     const hist = await pedir("Histórico de tarefas", "/api/tarefas/historico?tudo=1");
     if (hist) {

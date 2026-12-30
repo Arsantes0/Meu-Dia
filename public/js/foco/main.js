@@ -117,7 +117,7 @@ async function carregar(opcoes) {
   salvarRetrato();                // Fase 8: guarda para offline/abertura seguinte
   carimboAtualizacao();
   renderizar();
-  const nomesFontes = { tempo: "Tempo", estudo: "Estudo", tarefas: "Tarefas e Casa", pedal: "Pedal" };
+  const nomesFontes = { tempo: "Tempo", estudo: "Estudo", tarefas: "Tarefas", pedal: "Pedal" };
   if (fontesFalhas.length) anunciar("Painel atualizado com falhas: " + fontesFalhas.map((k) => nomesFontes[k]).join(", ") + ".");
   else anunciar("Painel atualizado.");
   } finally { _carregando = false; }
@@ -134,7 +134,7 @@ export const sair = sessao.sair;
 // Cores por área — cada classe define --area-cor no foco.css
 const AREA_CLASSE = {
   "Tempo": "area-tempo", "Leitura": "area-leitura", "Estudo": "area-estudo",
-  "Tarefas e Casa": "area-tarefas", "Pedal": "area-pedal", "Geral": "area-geral",
+  "Tarefas": "area-tarefas", "Pedal": "area-pedal", "Geral": "area-geral",
 };
 
 // ------- Fase 5 · Faixa do Dia (presença hora a hora dentro da janela do dia) -------

@@ -5,6 +5,16 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 
+primeiros 700 chars:
+### V204 · Botão Casa corrigido e filtros completos (30/12/2026)
+
+- **Correção:** o chip **“🏠 Casa”** não abria porque `atrasada` não tinha sido importada em `public/js/tarefas/abas/hoje.js`; ao clicar, o desenho quebrava antes de mostrar a lista. Import adicionado e o filtro agora abre normalmente.
+- **Filtros da Casa portados para o filtro:** por **cômodo** (Todos + cada cômodo), por **situação** (Todas, Pendentes, Nunca feitas, Repetem, Uma vez só, com contagem) e **ordenação** (Urgência, Vence antes, Nome, Cômodo, Última conclusão). O botão **“✕ Limpar filtros”** aparece quando há filtro ativo ou busca.
+- **Rótulos:** “Tarefas e Casa” virou **“Tarefas”** no Foco, na exportação “Dados para IA” e nos nomes de área dos dados. As tarefas domésticas continuam identificadas pelo Tipo “Doméstica”; só o nome do grupo mudou.
+- Service Worker vai a **v226**.
+
+Arquivos: public/js/tarefas/abas/hoje.js, public/js/tarefas/estado.js, public/js/foco/main.js, public/js/foco/analise.js, public/js/dados/montar.js, public/js/dados/main.js, public/js/dados/coletar.js, public/sw.js, test/fixtures/linha-de-base.json, CHANGELOG.md.
+
 ### V203 · Casa apagada e Tempo invertido (30/12/2026)
 
 - **A página Casa foi removida** (`public/casa.html`, `public/casa.css` e `public/js/casa/`). As tarefas domésticas continuam todas na base `DB_TAREFAS`; o acesso agora é **Tarefas › Todas › filtro “🏠 Casa”**, com agrupamento por cômodo. Nada foi apagado do Notion.

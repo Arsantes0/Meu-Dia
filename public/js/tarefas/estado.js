@@ -24,6 +24,7 @@ export const anunciar = (txt) => {
 export const S = {                            // estado da tela e do carregamento
   aba: "dia", tipoFiltro: "Todas", sitFiltro: "Todas", anEscopo: "todas",
   soCasa: false,                              // filtro “Casa” na aba Todas (só nesta sessão)
+  casaComodo: "Todos", casaSit: "Todas", casaOrdem: "urg", // filtros e ordem do filtro Casa (sessão)
   editId: null, formAtual: null, soSemTipo: false, tipoLote: "",
              // o formulário de edição é reaproveitado entre redesenhos
   logado: true, temDados: false, pendentes: 0, versao: 0, recarregar: false, seqTmp: 0, msgCarga: "",
