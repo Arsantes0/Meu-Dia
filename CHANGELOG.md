@@ -5,6 +5,14 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 
+### V193 · Menos cartões, telas mais curtas (29/12/2026)
+
+- Removidos “Seu dia começa aqui” (todas as páginas), “Nota do dia” (Tempo) e “Pulso” (Foco). As notas já escritas continuam guardadas no aparelho, só não aparecem.
+- “Metas do mês e do ano” mostra o resumo; projeção e previsão ficam em “Ver detalhes”.
+- Registro de chaves dos testes atualizado. Service Worker vai a **v214**.
+
+Arquivos: public/js/onboarding/checklist.js, public/comum.css, public/js/tempo/main.js, public/js/tempo/periodo.js, public/js/foco/main.js, public/sw.js, test/fixtures/chaves-localstorage.json, CHANGELOG.md.
+
 ### V192 · Build verificado no GitHub e limpeza ao sair (29/12/2026)
 
 - A CI passa a executar `npm run build` (esbuild 0.25.0), para que uma quebra do build apareça no próprio push.

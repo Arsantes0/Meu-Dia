@@ -222,9 +222,6 @@
       "public/js/tempo/ajustes.js",
       "public/js/tempo/estado.js"
     ],
-    "local:tempo_notas": [
-      "public/js/tempo/main.js"
-    ],
     "local:tempo_periodo": [
       "public/js/tempo/ajustes.js",
       "public/js/tempo/estado.js"
@@ -290,7 +287,6 @@
     "public/js/lib/api.js :: chaveUltimaGravacao",
     "public/js/lib/cache-condicional.js :: chave(url",
     "public/js/lib/cache-condicional.js :: k",
-    "public/js/lib/cache-local.js :: o.chave",
-    "public/js/onboarding/checklist.js :: k"
+    "public/js/lib/cache-local.js :: o.chave"
   ]
 }

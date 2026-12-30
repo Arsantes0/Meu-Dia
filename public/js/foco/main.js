@@ -3,7 +3,6 @@
 // Só lê (GETs); nada é enviado ou alterado daqui.
 
 import { analisar } from "./analise.js";
-import { pulsoSinais } from "./pulso.js";
 import { montarTrilha } from "./trilha.js";
 import { criarAcoesFoco } from "./acoes.js";
 import { sincronizarUso } from "../lib/uso-sync.js";
@@ -14,7 +13,7 @@ import { sequenciaDeTarefas } from "../lib/impulso.js";
 import { anunciar } from "../lib/aviso.js";
 import { S, D } from "./estado.js";
 import { lerCacheGet, guardarCacheGet } from "../lib/cache-condicional.js";
-import { faixaBloco, pulsoBloco, piorAtrasoCard } from "./ui-console.js";
+import { faixaBloco, piorAtrasoCard } from "./ui-console.js";
 import { trilhaBloco } from "./ui-trilha.js";
 import { mostrarToast } from "./ui-toasts.js";
 import { salvarRetrato, lerRetratoPayload, iniciarComRetrato, bannerRetrato, estaUsandoRetrato, encerrarRetrato, configurarRetrato } from "./retrato.js";
@@ -275,7 +274,6 @@ function renderPainel(r) {
   // Console do dia: a Faixa abre o painel (Fase 5), seguida dos sinais vitais.
   cards.push(faixaBloco());
   if (r.pior) cards.push(piorAtrasoCard(r.pior));
-  cards.push(pulsoBloco(pulsoSinais(D.dados, hojeBR())));
   // Trilha de Hoje: a fila única do dia, já com ações inline (Fases 6–7).
   cards.push(trilhaBloco(montarTrilha(D.dados, hojeBR()), acoesTrilha));
   const risco = emRiscoCard(r);

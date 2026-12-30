@@ -70,26 +70,6 @@ setTimeout(() => { try { checarDesfazerApagado(); } catch {} }, 1200);
 })();
 
 pomoLigar(); // controles do modo Pomodoro (foco/pausa)
-// Nota do dia (fica apenas neste aparelho — nada vai para o Notion)
-(function () {
-  const KEY = "tempo_notas", hoje = hojeStr();
-  const notas = (() => { try { return ls.get(KEY, {}); } catch { return {}; } })();
-  const box = document.createElement("details");
-  box.className = "card"; box.id = "nota-dia";
-  box.innerHTML = `<summary>Nota do dia <span class="mut">(só neste aparelho)</span></summary>
-    <textarea id="nota-txt" rows="3" placeholder="Como você usou seu tempo hoje? Anotações rápidas ficam salvas aqui." aria-label="Nota do dia"></textarea>
-    <div class="mut u-mt4" id="nota-ok"></div>`;
-  $("resumo-dia").insertAdjacentElement("afterend", box);
-  const ta = $("nota-txt"), ok = $("nota-ok");
-  ta.value = (notas && notas[hoje]) || "";
-  ta.addEventListener("input", () => {
-    notas[hoje] = ta.value;
-    try { ls.set(KEY, notas); } catch {}
-    ok.textContent = "Salva automaticamente ✔";
-    setTimeout(() => { ok.textContent = ""; }, 2000);
-  });
-})();
-
 /* ----- ações dos botões e eventos dos campos -----
    Substituem os onclick/onchange/oninput/onkeydown que ficavam no HTML: a CSP não permite handler inline.
    Os botões trazem data-ac="nome" (e data-a="arg1,arg2"); o clique é tratado em comum.js. */

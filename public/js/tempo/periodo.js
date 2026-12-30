@@ -52,7 +52,8 @@ function painel(c, titulo, sub, ini, fim, meta, mp, hoje) {
   return `<div class="cmp-cat">${cabeca}
     <div class="bar" aria-hidden="true"><i data-w="${pct}" data-bg="${feito >= meta ? "var(--ok)" : COR[c]}"></i></div>
     <div class="u-mt6"><b class="${CLS_NIVEL[est.nivel]}">${est.texto}</b></div>
-    ${linhas.map((t) => `<div class="mut">${t}</div>`).join("")}</div>`;
+    <div class="mut">${linhas[0]}</div>
+    ${linhas.length > 1 ? `<details data-k="${c}|${fim}|${titulo.startsWith("Meta do ano") ? "ano" : "mes"}"><summary>Ver detalhes</summary>${linhas.slice(1).map((t) => `<div class="mut">${t}</div>`).join("")}</details>` : ""}</div>`;
 }
 
 // Painéis do mês e do ano corrente para todas as categorias produtivas (só as que têm meta definida em algum dos dois)
@@ -73,5 +74,8 @@ function htmlMetasPeriodo(mp, hoje) {
 // Painel da aba "Metas" (fora do Histórico): metas do mês e do ano por categoria
 export function renderPainelMetas(mp, hoje) {
   const el = $("metas-periodo"); if (!el) return;
+  // a tela é redesenhada a cada sincronização: o que estava aberto continua aberto
+  const abertos = new Set([...el.querySelectorAll("details[open]")].map((d) => d.dataset.k));
   el.innerHTML = htmlMetasPeriodo(mp, hoje);
+  el.querySelectorAll("details").forEach((d) => { d.open = abertos.has(d.dataset.k); });
 }
