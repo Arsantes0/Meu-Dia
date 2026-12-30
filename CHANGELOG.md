@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V207 · Estudo correto na memória de 12 meses (30/12/2026)
+
+- **Correção:** a **Memória dos últimos 12 meses** somava só as sessões da página Estudo. Agora também entram os lançamentos **Estudo** do Tempo, sem contar duas vezes as sessões espelhadas. Vale para os meses, o **Total do ano (Estudo)** e o arquivo exportado.
+- **Horas sem arredondamento:** os meses mostravam 1h30 como “2h”; agora aparecem horas e minutos (“1h30”), no Tempo e no Estudo.
+- **Teste novo** em `test/foco-arquivo.test.mjs` para a soma do Estudo.
+- Service Worker vai a **v229**.
+
+Arquivos: public/js/foco/arquivo.js, public/js/foco/ui-memoria.js, public/sw.js, test/foco-arquivo.test.mjs, CHANGELOG.md.
+
 ### V206 · Assistir fora do tempo produtivo (30/12/2026)
 
 - **Correção:** o tempo lançado em **Assistir** era somado como produtivo no **Mapa do Ano**. O mesmo filtro afetava os outros números de Tempo do Foco (métricas e comparação semanal, resumo do dia, sequências, pulso e Arquivo). Agora **Tela** e **Assistir** ficam de fora em todos eles.

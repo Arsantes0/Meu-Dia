@@ -3,6 +3,7 @@ import { linhaDoTempo, marcosPessoais, montarMarkdown } from "./arquivo.js";
 import { baixarArquivo } from "../lib/exportar.js";
 import { h } from "../lib/dom.js";
 import { hojeBR, dias } from "../lib/datas.js";
+import { hm } from "../lib/formato.js";
 import { D } from "./estado.js";
 
 function streaksCard(s, extras) {
@@ -39,12 +40,11 @@ function arquivoBloco() {
   const hoje = hojeBR();
   const tl = linhaDoTempo(D.dados || {}, hoje);
   const marcos = marcosPessoais(D.dados || {}, hoje);
-  const minFmt = (m) => (m >= 60 ? Math.round(m / 60) + "h" : m + "m");
   const celMes = (m) => {
     const chips = [];
-    if (m.minTempo > 0) chips.push(["⏱️", minFmt(m.minTempo)]);
+    if (m.minTempo > 0) chips.push(["⏱️", hm(m.minTempo)]);
     if (m.paginas > 0) chips.push(["📄", Math.round(m.paginas) + "pág"]);
-    if (m.minEstudo > 0) chips.push(["🧠", minFmt(m.minEstudo)]);
+    if (m.minEstudo > 0) chips.push(["🧠", hm(m.minEstudo)]);
     if (m.km > 0) chips.push(["🚲", (Math.round(m.km * 10) / 10) + "km"]);
     const partes = chips.map(([ic, vl]) => ic + " " + vl);
     return h("button", {
@@ -65,7 +65,7 @@ function arquivoBloco() {
     const m = tl.find((x) => x.rotulo === arqMesSel);
     detalhe.hidden = !m;
     if (!m) return detalhe.replaceChildren();
-    const linhas = [["⏱️ Tempo", m.minTempo > 0 && minFmt(m.minTempo)], ["📄 Páginas", m.paginas > 0 && Math.round(m.paginas)], ["🧠 Estudo", m.minEstudo > 0 && minFmt(m.minEstudo)], ["🚲 Pedal", m.km > 0 && (Math.round(m.km * 10) / 10) + " km"]].filter((l) => l[1]);
+    const linhas = [["⏱️ Tempo", m.minTempo > 0 && hm(m.minTempo)], ["📄 Páginas", m.paginas > 0 && Math.round(m.paginas)], ["🧠 Estudo", m.minEstudo > 0 && hm(m.minEstudo)], ["🚲 Pedal", m.km > 0 && (Math.round(m.km * 10) / 10) + " km"]].filter((l) => l[1]);
     detalhe.replaceChildren(h("b", {}, m.rotulo), ...(linhas.length ? linhas.map(([n, v]) => h("div", { class: "arq-lin" }, h("span", {}, n), h("b", {}, String(v)))) : [h("p", { class: "mut" }, "Sem registros neste mês.")]));
   }
   mostrarMes();

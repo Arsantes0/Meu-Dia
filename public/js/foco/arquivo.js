@@ -6,6 +6,7 @@
 import { ehProdutivo } from "../tempo/config.js";
 import { hojeBR, somaDias, fmt } from "../lib/datas.js";
 import { sequenciasExtras } from "./analise.js";
+import { somaSinal } from "./pulso.js";
 import { maiorSaida, streakSemanas } from "../pedal/dados.js";
 
 const num = (x) => Number(x) || 0;
@@ -40,10 +41,8 @@ function totaisPorMes(dados, meses) {
     const ym = emQual(s && s.data); if (!ym) continue;
     out[ym].paginas += num(s.paginas);
   }
-  for (const s of ((dados.estudo && dados.estudo.sessoes) || [])) {
-    const ym = emQual(s && s.data); if (!ym) continue;
-    out[ym].minEstudo += num(s.minutos);
-  }
+  // mesma regra do Pulso: Tempo "Estudo" + sessões do Estudo, sem contar a cópia espelhada duas vezes
+  for (const ym of meses) out[ym].minEstudo = somaSinal(dados, "estudo", ym + "-01", ym + "-31");
   for (const s of ((dados.pedal && dados.pedal.saidas) || [])) {
     const ym = emQual(s && s.data); if (!ym) continue;
     out[ym].km += num(s.distancia);
@@ -104,7 +103,7 @@ export function marcosPessoais(dados, hoje) {
   const noAno = (lista) => lista.filter((x) => x.data && x.data.startsWith(anos));
   add("🧾", "Total do ano (Tempo produtivo)", Math.round(somaAno(noAno(tempos), "minutos")), "minutos registrados");
   add("📄", "Total do ano (Leitura)", Math.round(somaAno(noAno((dados.tempo && dados.tempo.sessoes) || []), "paginas")), "páginas lidas");
-  add("⏳", "Total do ano (Estudo)", Math.round(somaAno(noAno((dados.estudo && dados.estudo.sessoes) || []), "minutos")), "minutos estudados");
+  add("⏳", "Total do ano (Estudo)", Math.round(somaSinal(dados, "estudo", anos + "-01-01", anos + "-12-31")), "minutos estudados");
   const saidasAno = noAno((dados.pedal && dados.pedal.saidas) || []);
   add("🚴", "Total do ano (Pedal)", Math.round(somaAno(saidasAno, "distancia") * 10) / 10, "km pedalados");
   // Marcos do Pedal (antes ficavam também na página Pedal)

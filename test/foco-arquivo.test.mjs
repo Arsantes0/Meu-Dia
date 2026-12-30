@@ -112,3 +112,15 @@ test("markdown exportado confere com a tela (números-chave presentes)", () => {
   // mesmo dado, mesma escrita: o valor 120 aparece igual à linha do tempo mostrada na página
   assert.equal((md.match(/120 min/g) || []).length >= 1, true);
 });
+
+test("estudo soma Tempo e sessões, sem duplicar a sessão espelhada", () => {
+  const dados = {
+    tempo: { registros: [{ data: "2026-06-05", categoria: "Estudo", minutos: 100 }] },
+    estudo: { sessoes: [
+      { data: "2026-06-05", minutos: 40, espelhada: true },  // já está nos 100 do Tempo
+      { data: "2026-06-30", minutos: 25 },
+    ] },
+  };
+  assert.equal(linhaDoTempo(dados, HOJE).find((m) => m.mes === "2026-06").minEstudo, 125);
+  assert.equal(marcosPessoais(dados, HOJE).find((m) => m.titulo === "Total do ano (Estudo)").valor, 125);
+});
