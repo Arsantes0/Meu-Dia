@@ -118,7 +118,8 @@ const mudaAba = (a) => { S.aba = a; fecharEdicao(); renderizar(); }; // a URL é
 $("t-hoje").onclick = () => mudaAba("hoje");
 $("t-manut").onclick = () => mudaAba("manut");
 $("t-analises").onclick = () => mudaAba("analises");
-$("t-sug").onclick = () => mudaAba("sugestoes");
+// Sugestões abre pelo botão em Opções; se já estiver em Tarefas, só o #hash muda
+window.addEventListener("hashchange", () => { if (location.hash === "#sugestoes") mudaAba("sugestoes"); });
 { // navegação por teclado entre as abas (← → Home End), padrão roving tabindex
   const nav = document.querySelector(".pg-tarefas nav[role=tablist]");
   if (nav) nav.addEventListener("keydown", (e) => {

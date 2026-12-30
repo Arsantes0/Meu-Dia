@@ -34,26 +34,24 @@ function render() {
     : "Nenhum pedal registrado ainda";
 
   // Abas
-  for (const [id, k] of [["t-hoje", "hoje"], ["t-analises", "analises"], ["t-metas", "metas"]]) $(id)?.setAttribute("aria-selected", String(S.aba === k));
-  const pHoje = $("p-hoje"), pAna = $("p-analises"), pMetas = $("p-metas");
+  for (const k of ["hoje", "metas"]) $("t-" + k)?.setAttribute("aria-selected", String((S.aba === "hoje") === (k === "hoje")));
+  const pHoje = $("p-hoje"), pProg = $("p-metas");
   if (pHoje) pHoje.hidden = S.aba !== "hoje";
-  if (pAna) pAna.hidden = S.aba !== "analises";
-  if (pMetas) pMetas.hidden = S.aba !== "metas";
-  if (S.aba === "metas") {
-    const alvo = $("pedal-metas");
-    if (alvo) {
-      try { alvo.replaceChildren(...telaMetas()); }
-      catch (e) { alvo.innerHTML = '<p class="mut">Não consegui montar a aba Metas. Toque em Atualizar para recarregar.</p>'; console.error("[pedal/metas]", e); }
-    }
-  } else if (S.aba === "hoje") {
+  if (pProg) pProg.hidden = S.aba === "hoje";
+  if (S.aba === "hoje") {
     const alvo = $("pedal-hoje");
     if (alvo) alvo.replaceChildren(...telaHoje());
   } else {
+    const metas = $("pedal-metas");
+    if (metas) {
+      try { metas.replaceChildren(...telaMetas()); }
+      catch (e) { metas.innerHTML = '<p class="mut">Não consegui montar as metas. Toque em Atualizar para recarregar.</p>'; console.error("[pedal/metas]", e); }
+    }
     const alvo = $("pedal-analises");
     Promise.resolve(telaAnalises()).then((blocos) => {
-      if (alvo && S.aba === "analises") alvo.replaceChildren(...blocos);
+      if (alvo && S.aba === "progresso") alvo.replaceChildren(...blocos);
     }).catch((e) => {
-      if (!alvo || S.aba !== "analises") return;
+      if (!alvo || S.aba !== "progresso") return;
       const p = document.createElement("p");
       p.className = "vazio";
       p.textContent = "Não foi possível montar as análises agora" + (e && e.message ? " (" + e.message + ")" : "") + ". Tente atualizar.";
@@ -65,10 +63,9 @@ function render() {
 }
 
 // ===== Eventos =====
-function atualizaHash() { try { history.replaceState(null, "", "#" + S.aba + (S.aba === "analises" && S.janAn ? "?janela=" + S.janAn : "")); } catch {} }
+function atualizaHash() { try { history.replaceState(null, "", "#" + S.aba + (S.aba === "progresso" && S.janAn ? "?janela=" + S.janAn : "")); } catch {} }
 $("t-hoje")?.addEventListener("click", () => { S.aba = "hoje"; atualizaHash(); renderizar(); });
-$("t-analises")?.addEventListener("click", () => { S.aba = "analises"; atualizaHash(); renderizar(); });
-$("t-metas")?.addEventListener("click", () => { S.aba = "metas"; atualizaHash(); renderizar(); });
+$("t-metas")?.addEventListener("click", () => { S.aba = "progresso"; atualizaHash(); renderizar(); });
 habilitarNavegacaoAbas();
 $("recarregar")?.addEventListener("click", () => { if (S.logado) carregar(true); });
 $("sair")?.addEventListener("click", () => sair());
@@ -79,7 +76,10 @@ iniciarFormPedal();
 D.hoje = hojeBR();
 { // Abas/janela via URL (#analises?janela=90), com fallback no que ficou guardado neste aparelho
   const [h0, qs] = String(location.hash || "").replace(/^#/, "").split("?");
-  if (["hoje", "analises", "metas"].includes(h0)) S.aba = h0;
+  if (h0 === "hoje") S.aba = h0;
+  // links antigos (#analises, #metas) caem em Progresso
+  if (["progresso", "analises", "metas"].includes(h0)) S.aba = "progresso";
+  if (h0 === "analises") $("pedal-detalhes").open = true;
   try {
     const q = new URLSearchParams(qs || "");
     const janOk = [7, 30, 90, 0];

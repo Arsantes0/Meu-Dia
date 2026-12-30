@@ -5,6 +5,14 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 
+### V194 · Sugestões em Opções e Pedal com “Progresso” (30/12/2026)
+
+- **Sugestões** deixa de ser aba de Tarefas e abre pelo botão em **Opções**, em qualquer página com menu.
+- **Pedal:** as abas Análises e Metas viraram **Progresso**, com as metas no topo e as análises em “Ver detalhes” (oculto no modo “Só o essencial”). Links antigos continuam funcionando.
+- Service Worker vai a **v215**.
+
+Arquivos: public/comum.js, public/comum.css, public/tarefas.html, public/js/tarefas/main.js, public/pedal.html, public/js/pedal/main.js, public/sw.js, README.md, CHANGELOG.md.
+
 ### V193 · Menos cartões, telas mais curtas (29/12/2026)
 
 - Removidos “Seu dia começa aqui” (todas as páginas), “Nota do dia” (Tempo) e “Pulso” (Foco). As notas já escritas continuam guardadas no aparelho, só não aparecem.

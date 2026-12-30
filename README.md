@@ -2,7 +2,7 @@
 
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
-## Sugestões com imagens (Tarefas › Sugestões)
+## Sugestões com imagens (Opções › Sugestões)
 Cada sugestão aceita até 4 prints. O app reduz a imagem no aparelho e `PUT /api/sugestao/imagem` a grava como **bloco de imagem na página `__config__`**
 do Notion (a mesma que guarda as metas); `GET /api/sugestao/imagem?id=...` entrega o arquivo (exige login) e `DELETE` remove.
 A sugestão guarda só os ids dos blocos. **Exportar com imagens (.zip)** gera `sugestoes.md` + `imagens/`; o `.md` simples só avisa quantas imagens existem.
