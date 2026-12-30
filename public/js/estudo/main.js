@@ -13,14 +13,21 @@ import { D, IDX, S, hooks, irAba } from "./estado.js";
 import { mostrarLogin, sair } from "./sessao.js";
 import { carregar } from "./sync.js";
 import { hojeBR } from "../lib/datas.js";
-import { $ } from "../lib/dom.js";
+import { $, h } from "../lib/dom.js";
 import { mostrarErro } from "../lib/erro.js";
 import { hm, plural } from "../lib/formato.js";
 import { habilitarNavegacaoAbas } from "../lib/abas-teclado.js";
+
+// blocos recolhidos: os mesmos elementos são reaproveitados para continuarem abertos entre redesenhos
+const planoDet = h("details", { id: "estudo-plano" });
+const analisesDet = h("details", { id: "estudo-detalhes" });
 {
   const hRaw = String(location.hash || "").replace(/^#/, "");
   const [h0, qs] = hRaw.split("?");
-  if (["estudar", "assuntos", "plano", "analises", "metas"].includes(h0)) S.aba = h0;
+  if (["estudar", "assuntos", "plano"].includes(h0)) S.aba = h0; // "plano" abre Estudar com o plano aberto
+  // links antigos (#analises, #metas) caem em Progresso
+  if (["progresso", "analises", "metas"].includes(h0)) S.aba = "progresso";
+  if (h0 === "analises") analisesDet.open = true;
   // filtros/janelas: a URL manda quando presente; senão usa o que ficou guardado neste aparelho
   try {
     const q = new URLSearchParams(qs || "");
@@ -45,9 +52,15 @@ function render() {
   $("data").textContent = new Date(D.hoje + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   const pend = pendentesRev().length;
   $("resumo").textContent = `${hm(IDX.dia[D.hoje] || 0)} hoje · ${pend ? plural(pend, "revisão pendente", "revisões pendentes") : "sem revisões pendentes"}`;
-  for (const [id, nome] of [["t-estudar", "estudar"], ["t-assuntos", "assuntos"], ["t-plano", "plano"], ["t-analises", "analises"], ["t-metas", "metas"]]) $(id).setAttribute("aria-selected", S.aba === nome);
-  $("t-plano").textContent = pend ? `Plano · ${pend}` : "Plano";
-  $("app").replaceChildren(...(S.aba === "estudar" ? telaEstudar() : S.aba === "assuntos" ? telaAssuntos() : S.aba === "analises" ? telaAnalises() : S.aba === "metas" ? telaMetas() : telaPlano()).flat().filter(Boolean));
+  const abrirPlano = S.aba === "plano";
+  if (abrirPlano) { S.aba = "estudar"; planoDet.open = true; }
+  for (const [id, nome] of [["t-estudar", "estudar"], ["t-assuntos", "assuntos"], ["t-metas", "progresso"]]) $(id).setAttribute("aria-selected", S.aba === nome);
+  const bloco = (det, titulo, filhos) => { det.replaceChildren(h("summary", {}, titulo), ...filhos.flat().filter(Boolean)); return det; };
+  const tela = S.aba === "estudar" ? [telaEstudar(), bloco(planoDet, pend ? `Plano: revisões e prazos · ${pend}` : "Plano: revisões e prazos", [telaPlano()])]
+    : S.aba === "assuntos" ? telaAssuntos()
+    : [telaMetas(), bloco(analisesDet, "Ver detalhes", [telaAnalises()])];
+  $("app").replaceChildren(...tela.flat().filter(Boolean));
+  if (abrirPlano) planoDet.scrollIntoView({ block: "start" });
   if (S.destacarAssunto) { // destaca e rola até o assunto recém-aberto pelas Análises
     const el = $("app").querySelector(`[data-asid="${S.destacarAssunto}"]`);
     if (el) { el.classList.add("destacado"); el.scrollIntoView({ behavior: "smooth", block: "center" }); }
@@ -61,9 +74,7 @@ hooks.render = render;
 hooks.login = mostrarLogin;
 $("t-estudar").onclick = () => { try { history.replaceState(null, "", "#estudar"); } catch {} irAba("estudar"); };
 $("t-assuntos").onclick = () => { try { history.replaceState(null, "", "#assuntos"); } catch {} irAba("assuntos"); };
-$("t-plano").onclick = () => { try { history.replaceState(null, "", "#plano"); } catch {} irAba("plano"); };
-$("t-analises").onclick = () => { try { history.replaceState(null, "", "#analises"); } catch {} irAba("analises"); };
-$("t-metas").onclick = () => { try { history.replaceState(null, "", "#metas"); } catch {} irAba("metas"); };
+$("t-metas").onclick = () => { try { history.replaceState(null, "", "#progresso"); } catch {} irAba("progresso"); };
 habilitarNavegacaoAbas();
 $("recarregar").onclick = () => { if (!S.logado) return; mostrarErro(null); carregar(true); };
 $("sair").onclick = sair;

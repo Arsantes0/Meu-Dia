@@ -5,6 +5,14 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 
+### V197 · Estudo com três abas (30/12/2026)
+
+- Análises e Metas do Estudo viraram **Progresso**: metas no topo e análises em “Ver detalhes” (oculto no modo “Só o essencial”).
+- O **Plano** passou para dentro de **Estudar**, recolhido, com o número de revisões pendentes no título. Links antigos continuam funcionando.
+- Service Worker vai a **v218**.
+
+Arquivos: public/estudo.html, public/js/estudo/main.js, public/comum.css, public/sw.js, CHANGELOG.md.
+
 ### V196 · Tempo com “Progresso” (30/12/2026)
 
 - Histórico, Metas e Análises do Tempo viraram **Progresso**: metas no topo e o restante em “Ver detalhes” (oculto no modo “Só o essencial”). Links antigos continuam funcionando.
