@@ -5,6 +5,14 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 
+### V192 · Build verificado no GitHub e limpeza ao sair (29/12/2026)
+
+- A CI passa a executar `npm run build` (esbuild 0.25.0), para que uma quebra do build apareça no próprio push.
+- “Sair” agora apaga as respostas da API guardadas na aba pelo cache condicional.
+- Service Worker vai a **v213**.
+
+Arquivos: .github/workflows/ci.yml, public/js/lib/cache-condicional.js, public/js/lib/login.js, public/sw.js, CHANGELOG.md.
+
 ### V191 · Banco de horas acumulativo (29/12/2026)
 
 - O saldo deixa de zerar a cada semana: sobras e dívidas acumulam desde a data em “Contar a partir de” (limite: os 400 dias de histórico carregados). Substitui o cálculo semanal da V183.

@@ -1,4 +1,5 @@
 import { $, h } from "./dom.js";
+import { limparCacheGet } from "./cache-condicional.js";
 
 // Login por senha (o Worker troca a senha por um cookie de sessão).
 
@@ -12,6 +13,7 @@ export async function postarSenha(senha) {
 }
 export async function postarSair() {
   try { await fetch("/api/sair", { method: "POST", credentials: "same-origin" }); } catch {}
+  limparCacheGet();
 }
 
 // Mostra o formulário de senha no lugar do conteúdo (#app).

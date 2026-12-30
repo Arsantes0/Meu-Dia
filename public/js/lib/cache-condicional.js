@@ -25,3 +25,10 @@ export function guardarCacheGet(url, etag, dados) {
     sessionStorage.setItem(chave(url), JSON.stringify({ etag, dados }));
   } catch { /* cota cheia ou modo privado: simplesmente não guarda */ }
 }
+
+// Ao sair da conta: nenhuma resposta da API fica guardada na aba.
+export function limparCacheGet() {
+  try {
+    for (const k of Object.keys(sessionStorage)) if (k.startsWith(PREFIXO)) sessionStorage.removeItem(k);
+  } catch { /* armazenamento indisponível: não há o que limpar */ }
+}
