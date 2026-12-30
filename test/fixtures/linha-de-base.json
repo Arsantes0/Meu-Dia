@@ -1,6 +1,6 @@
 {
   "totais": {
-    "jsPublic": 16506,
+    "jsPublic": 16527,
     "cssPublic": 1473,
     "htmlPublic": 570,
     "jsServidor": 2538,
@@ -212,7 +212,7 @@
     "public/js/pedal/sync.js": 16,
     "public/js/tarefas/abas/analises.js": 164,
     "public/js/tarefas/abas/dia.js": 113,
-    "public/js/tarefas/abas/hoje.js": 209,
+    "public/js/tarefas/abas/hoje.js": 230,
     "public/js/tarefas/abas/impulso.js": 83,
     "public/js/tarefas/abas/lote.js": 35,
     "public/js/tarefas/abas/manutencao.js": 182,

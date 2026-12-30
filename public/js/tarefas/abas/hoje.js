@@ -6,7 +6,7 @@ import { D, S, renderizar } from "../estado.js";
 import { comparador } from "../ordem.js";
 import { LS_ORD } from "../config.js";
 import { btnDia, btnPular, campoDataRapida } from "../ui.js";
-import { dias, fmt } from "../../lib/datas.js";
+import { dias, fmt, somaDias } from "../../lib/datas.js";
 import { $, abertos, detalhes, h } from "../../lib/dom.js";
 import { plural } from "../../lib/formato.js";
 import { anel } from "../../lib/indicadores.js";
@@ -121,9 +121,15 @@ function telaCasa() {
   const lista = doComodo.filter((t) => sit[1](t) || t.id === S.editId).sort(ORDENS_CASA[S.casaOrdem] || ORDENS_CASA.urg);
   const unicas = new Set(lista.map((t) => t.id));
   const atras = lista.filter(atrasada).length;
-  $("resumo").textContent = unicas.size
-    ? `${plural(unicas.size, "tarefa em casa", "tarefas em casa")} · ${atras ? plural(atras, "pendente", "pendentes") : "nenhuma pendente"}`
-    : "Nenhuma tarefa doméstica com esses filtros.";
+  // Concluídas entram no fim da tela (como na antiga página Casa), respeitando cômodo e busca.
+  const feitas = baseTarefas().filter((t) => t.status === "Feito" && ehCasa(t) &&
+    (S.casaComodo === "Todos" || (Array.isArray(t.comodos) && t.comodos.length ? t.comodos : [SEM_COMODO]).includes(S.casaComodo)))
+    .sort((a, b) => String(b.ultima || "").localeCompare(String(a.ultima || "")));
+  const partesResumo = [];
+  if (unicas.size) partesResumo.push(plural(unicas.size, "tarefa em casa", "tarefas em casa"));
+  if (atras) partesResumo.push(plural(atras, "pendente", "pendentes"));
+  if (feitas.length) partesResumo.push(plural(feitas.length, "concluída", "concluídas"));
+  $("resumo").textContent = partesResumo.length ? partesResumo.join(" · ") : "Nenhuma tarefa doméstica com esses filtros.";
   const chips = (rotulo, opcoes, atual, escolher) => [h("div", { class: "filtro" }, rotulo),
     h("div", { class: "chips", role: "group", "aria-label": rotulo }, opcoes.map(([valor, texto]) => h("button", { class: "chip", "aria-pressed": String(valor === atual), onclick: () => { escolher(valor); renderizar(); } }, texto)))];
   const limpeza = casaFiltrosAtivos() ? [h("div", { class: "chips" }, h("button", { type: "button", class: "chip", onclick: limparFiltrosCasa }, "✕ Limpar filtros"))] : [];
@@ -135,17 +141,33 @@ function telaCasa() {
       ORDEM_LABELS_CASA.map(([v, n]) => h("option", { value: v, selected: v === S.casaOrdem ? "" : false }, n)))),
     ...limpeza,
   ];
-  if (!ativas.length) return [...controles, h("p", { class: "vazio" }, "Nenhuma tarefa com Tipo “Doméstica”. Crie uma pelo formulário acima.")];
-  if (!lista.length) return [...controles, h("p", { class: "vazio" }, "Nenhuma tarefa com esses filtros.")];
+  const blocoFeitas = feitas.length
+    ? [detalhes("casa:feitas", `Concluídas em casa (${feitas.length})`, feitas.map(itemHoje), false)]
+    : [];
+  if (!ativas.length && !feitas.length) return [...controles, h("p", { class: "vazio" }, "Nenhuma tarefa com Tipo “Doméstica”. Crie uma pelo formulário acima.")];
+  if (!ativas.length) return [...controles, h("p", { class: "vazio" }, "Nenhuma tarefa doméstica pendente."), ...blocoFeitas];
+  if (!lista.length) return [...controles, h("p", { class: "vazio" }, "Nenhuma tarefa com esses filtros."), ...blocoFeitas];
   return [...controles, ...porComodo(lista).map(([nome, grupo]) => {
     const atr = grupo.filter(atrasada).length;
     const comData = grupo.filter((t) => t.venc);
     const ok = comData.filter((t) => !atrasada(t)).length;
     const pct = comData.length ? Math.round((ok / comData.length) * 100) : null;
+    const repetem = grupo.filter((t) => t.ciclo > 0).length;
+    const feitasSem = grupo.filter((t) => t.ultima && t.ultima >= somaDias(D.hoje, -6)).length;
+    const proxima = grupo.map((t) => t.venc).filter(Boolean).sort()[0];
+    const proxTxt = proxima ? (proxima < D.hoje ? "venceu " + fmt(proxima) : proxima === D.hoje ? "vence hoje" : "próxima " + fmt(proxima)) : "";
     const titulo = `${nome} (${grupo.length})` + (atr ? ` · ${plural(atr, "pendente", "pendentes")}` : "");
-    const topo = pct == null ? null : h("div", { class: "comodo-top" }, anel(pct, atr === 0, `${pct}% das tarefas deste cômodo em dia`));
-    return detalhes(`c:${nome}`, titulo, topo ? [topo, ...grupo.map(itemHoje)] : grupo.map(itemHoje), atr > 0 || grupo.some((t) => t.id === S.editId));
-  })];
+    const resumoTopo = [
+      atr ? plural(atr, "pendente", "pendentes") : "nenhuma pendente",
+      repetem ? plural(repetem, "repete", "repetem") : "",
+      feitasSem ? plural(feitasSem, "concluída na semana", "concluídas na semana") : "",
+      proxTxt,
+    ].filter(Boolean).join(" · ");
+    const topo = h("div", { class: "comodo-top" },
+      pct == null ? null : anel(pct, atr === 0, `${pct}% das tarefas deste cômodo em dia`),
+      h("div", { class: "mut" }, resumoTopo));
+    return detalhes(`c:${nome}`, titulo, [topo, ...grupo.map(itemHoje)], atr > 0 || grupo.some((t) => t.id === S.editId));
+  }), ...blocoFeitas];
 }
 
 export function telaHoje() {

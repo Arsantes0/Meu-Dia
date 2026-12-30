@@ -6,6 +6,16 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 primeiros 700 chars:
+primeiros 700 chars:
+### V205 · Filtro Casa completo e teste de importação (30/12/2026)
+
+- **Concluídas no filtro Casa:** o fim da tela mostra “Concluídas em casa (N)” recolhido, respeitando o cômodo selecionado e a busca. O resumo passa a contar pendentes e concluídas; quando não há nada pendente, as concluídas continuam visíveis.
+- **Cabeçalho de cada cômodo:** além do anel de % em dia, agora informa pendentes, quantas repetem, concluídas na última semana e a próxima data (ou “vence hoje” / “venceu …”). É a leitura rápida que a página Casa antiga dava por cômodo.
+- **Teste novo** (`test/invariantes-imports.test.mjs`): detecta função compartilhada chamada sem import ou definição local — exatamente o defeito que derrubou a aba Tarefas com “atrasada is not defined”. Validado removendo a importação de propósito e vendo o teste falhar.
+- Service Worker vai a **v227**.
+
+Arquivos: public/js/tarefas/abas/hoje.js, public/sw.js, test/invariantes-imports.test.mjs, test/fixtures/linha-de-base.json, CHANGELOG.md.
+
 ### V204 · Botão Casa corrigido e filtros completos (30/12/2026)
 
 - **Correção:** o chip **“🏠 Casa”** não abria porque `atrasada` não tinha sido importada em `public/js/tarefas/abas/hoje.js`; ao clicar, o desenho quebrava antes de mostrar a lista. Import adicionado e o filtro agora abre normalmente.
