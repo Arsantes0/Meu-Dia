@@ -190,7 +190,7 @@ document.addEventListener("click", (e) => {
   barra.className = "calma";
   barra.setAttribute("role", "group");
   barra.setAttribute("aria-label", "Sincronização e ajustes de calma");
-  barra.innerHTML = '<p class="sync" role="status" aria-live="polite"><i class="sync-dot" aria-hidden="true"></i><span></span></p><div class="calma-btns"></div>';
+  barra.innerHTML = '<p class="sync" role="status" aria-live="polite"><i class="sync-dot" aria-hidden="true"></i><span></span></p><details class="calma-mais"><summary>Opções</summary><div class="calma-btns"></div></details>';
   elSync = barra.querySelector(".sync");
   elTxt = elSync.querySelector("span");
   const btns = PREFS.map(([cls, k, rotulo, dica]) => {
@@ -202,7 +202,10 @@ document.addEventListener("click", (e) => {
   });
   function atualizaBtns() { btns.forEach(([b, k]) => b.setAttribute("aria-pressed", String(le(k)))); }
   atualizaBtns();
-  nav.after(barra);
+  // a faixa vem depois do título: o nome da página é o primeiro item abaixo do menu
+  (document.querySelector("main > header") || nav).after(barra);
+  // o carimbo de atualização é a própria faixa ("Tudo salvo · HH:MM")
+  window.marcarAtualizacao = () => window.statusSync("fim", false, "ok");
   mostra();
   window.addEventListener("storage", (e) => { if (PREFS.some((p) => p[1] === e.key)) { aplica(); atualizaBtns(); garanteAba(); } if (e.key && (e.key in AP || e.key === "pref_animacao")) aplicaApresentacao(); });
   // páginas redesenham as abas o tempo todo: se a aba aberta sumiu por causa do modo essencial, troca de aba
@@ -487,21 +490,6 @@ document.addEventListener("visibilitychange", async () => {
     alvo.focus({ preventScroll: true });
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", entrar); else entrar();
-})();
-
-/* ===== Carimbo "Atualizado às HH:MM": fica no cabeçalho e é acionado quando os dados chegam (lib/api.js e Foco) ===== */
-(function () {
-  const cabecalho = document.querySelector("main > header") || document.querySelector("header");
-  if (!cabecalho) return;
-  const el = document.createElement("span");
-  el.id = "carimbo-atualizacao";
-  el.className = "mut carimbo-atualizacao";
-  cabecalho.appendChild(el);
-  window.marcarAtualizacao = function () {
-    const d = new Date();
-    const hhmm = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-    el.textContent = "Atualizado às " + hhmm;
-  };
 })();
 
 /* ===== Service Worker: registro único para todas as páginas (era uma linha repetida nos 8 main.js) ===== */

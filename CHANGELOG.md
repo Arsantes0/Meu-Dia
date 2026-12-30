@@ -5,6 +5,16 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 
+### V188 · Topo das páginas mais limpo (29/12/2026)
+
+- O título passa a ser o primeiro item abaixo do menu; a faixa de status vem em seguida.
+- Os botões de ajuste (essencial, contagens, calmo, lembretes e ajuda) foram reunidos em **Opções**.
+- O carimbo “Atualizado às” saiu: a faixa “Tudo salvo · HH:MM” já informa o horário.
+- “Seu dia começa aqui” fica recolhido numa linha; corrigidos o título colado à descrição e o botão “Não agora” sem estilo.
+- Service Worker vai a **v209**.
+
+Arquivos: public/comum.js, public/comum.css, public/js/onboarding/checklist.js, public/sw.js, CHANGELOG.md.
+
 ### V187 · Correção: ações repetidas eram ignoradas em silêncio (29/12/2026)
 
 - **Erro corrigido (importante):** a chave anti-duplicação nascia do endereço + conteúdo do pedido e o Worker memoriza a resposta por 24 h. Assim, repetir uma ação idêntica (concluir a mesma tarefa de novo após desfazer, ou no dia seguinte antes de completar 24 h; voltar uma configuração ao valor anterior; lançar duas sessões ou pedais iguais) **não era gravado**, embora a tela mostrasse sucesso. Agora cada operação recebe uma chave própria. Os reenvios da fila mantêm a chave, e uma nova tentativa manual logo após uma falha reaproveita a do item pendente.

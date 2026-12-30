@@ -58,15 +58,18 @@
       return;
     }
     container.innerHTML = "";
-    const card = document.createElement("section");
+    const card = document.createElement("details"); // recolhido: não empurra o conteúdo do dia
     card.className = "ob-card";
     card.setAttribute("aria-label", "Checklist de primeiros passos");
-    const cab = document.createElement("h3");
-    cab.textContent = "Seu dia começa aqui 👇";
+    const cab = document.createElement("summary");
+    cab.textContent = "Seu dia começa aqui ";
+    const conta = document.createElement("span");
+    conta.textContent = `· ${feitos} de ${PASSOS.length} passos`;
+    cab.appendChild(conta);
     card.appendChild(cab);
     const sub = document.createElement("p");
     sub.className = "mut";
-    sub.textContent = `Passos concluídos nesta jornada: ${feitos} de ${PASSOS.length}. Cada um fica marcado automaticamente.`;
+    sub.textContent = "Cada passo fica marcado automaticamente.";
     card.appendChild(sub);
     const ul = document.createElement("ul");
     ul.className = "ob-passos";

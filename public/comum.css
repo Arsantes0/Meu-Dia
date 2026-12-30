@@ -76,11 +76,15 @@ main:focus-visible{outline:none} /* containers não são interativos: evita o an
 /* ---------- cabeçalho e navegação entre os apps ---------- */
 header{margin-top:var(--e5);display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--e3);margin-bottom:var(--e1)}
 .data{color:var(--mute);font-size:.9rem;text-align:right}
-.carimbo-atualizacao{font-size:.8rem}
 
 /* ---------- checklist de primeira vez ("Seu dia começa aqui") + celebração discreta ---------- */
 .ob-card{margin:var(--e4) 0;padding:var(--e4);background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:var(--shadow-xs)}
 .ob-card h3{margin:0 0 var(--e1);font-size:1rem}
+details.ob-card{padding-block:var(--e1)}
+.ob-card>summary{margin:0;padding:0;min-height:40px;align-content:center;cursor:pointer;font-weight:600;font-size:var(--fs-md)}
+.ob-card>summary span{font-weight:400;color:var(--mute)}
+.ob-passo b{display:block}
+.ob-card .ob-acoes button{width:auto;min-height:40px;padding:6px 14px;font:inherit;font-size:var(--fs-sm);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-pill);cursor:pointer}
 .ob-card p{margin:0 0 var(--e2)}
 .ob-passos{list-style:none;margin:var(--e2) 0;padding:0;display:grid;gap:var(--e2)}
 .ob-passo{display:flex;align-items:center;gap:var(--e2);font-size:.92rem;line-height:1.4}
@@ -291,7 +295,10 @@ main:has(#cfg:not([hidden])) #msg:not(:empty),main:has(#app input[type=password]
 .sync[data-estado=conectando] .sync-dot{background:var(--none)}
 .sync[data-estado=salvando] .sync-dot,.sync[data-estado=offline] .sync-dot,.sync[data-estado=falhou] .sync-dot,.sync[data-estado=pendente] .sync-dot{background:var(--pend)}
 .sync[data-estado=falhou],.sync[data-estado=offline],.sync[data-estado=pendente]{color:var(--pend-ink)}
-.calma-btns{display:flex;flex-wrap:wrap;gap:var(--e1)}
+.calma-mais{margin-left:auto}
+.calma-mais[open]{flex-basis:100%}
+.calma-mais>summary{width:fit-content;margin-left:auto;min-height:40px;align-content:center;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card);font-size:var(--fs-sm);cursor:pointer}
+.calma-btns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--e1);margin-top:var(--e2)}
 .calma .chip{min-height:40px;padding:6px 12px;font-size:.8125rem}
 /* Tempo tem uma regra global ".pg-tempo button" (fundo primário, largura 100%) que ganha de .chip; aqui o botão da faixa volta a ser igual ao das outras páginas */
 .pg-tempo .calma .chip{width:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;font-weight:400;letter-spacing:normal;box-shadow:none}
