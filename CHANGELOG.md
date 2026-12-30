@@ -5,6 +5,15 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 
+### V203 · Casa apagada e Tempo invertido (30/12/2026)
+
+- **A página Casa foi removida** (`public/casa.html`, `public/casa.css` e `public/js/casa/`). As tarefas domésticas continuam todas na base `DB_TAREFAS`; o acesso agora é **Tarefas › Todas › filtro “🏠 Casa”**, com agrupamento por cômodo. Nada foi apagado do Notion.
+- Os scripts de build/SW e os testes que citavam a página foram atualizados; as chaves de preferências exclusivas da Casa (`casa_*`) saíram do código e do registro congelado. Isso não afeta tarefas nem metas — só filtros locais e o desfazer daquela página.
+- **Tempo**: as abas agora são **Hoje · Progresso**, com **Hoje** como aba padrão. O link `#metas` continua abrindo Progresso.
+- Service Worker vai a **v225**; fixtures e README ajustados. Estrutura final: **6 páginas no menu, 7 arquivos HTML e 13 telas**.
+
+Arquivos: public/sw.js, public/comum.css, public/js/tempo/config.js, public/js/tempo/main.js, public/js/tempo/estado.js, public/js/tarefas/abas/hoje.js, public/js/tarefas/edicao.js, public/js/tarefas/novo.js, scripts/gerar-sw-assets.mjs, scripts/build.mjs, test/invariantes-menu.test.mjs, test/invariantes-sw.test.mjs, test/fase5-deslizar.test.mjs, test/fixtures/linha-de-base.json, test/fixtures/chaves-localstorage.json, README.md, DEPLOY.md, CHANGELOG.md. Removidos: public/casa.html, public/casa.css, public/js/casa/main.js.
+
 ### V202 · Fechamento da reorganização (30/12/2026)
 
 - **Dados** agora abre pelo botão **Dados** em **Opções**, em qualquer página — o link repetido no rodapé das sete páginas saiu. A página `/dados` continua igual.

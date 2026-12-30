@@ -37,7 +37,7 @@ export async function criar(ev) {
   } finally { fimGravacao(); }
 }
 export function ajustaData() { const f = $("novo").elements; f.data.hidden = f.quando.value !== "data"; }
-// O campo de cômodos só existe para tarefa doméstica — mesmo tipo que a página Casa usava.
+// O campo de cômodos só existe para tarefa doméstica — mesmo tipo do filtro Casa.
 export function atualizaCamposCasa() {
   const f = $("novo"); if (!f || !f.elements.tipo) return;
   const caixa = $("novo-comodos"), inp = f.elements.comodos, alvo = $("novo-comodos-chips");

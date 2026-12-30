@@ -13,8 +13,8 @@ const MARCADOR = '<nav class="produtos" aria-label="Aplicativos">\n    <script s
 
 const paginas = listar(PUBLIC, ".html").map((f) => ({ f, nome: rel(f).replace("public/", "").replace(".html", "") }));
 
-test("as 8 páginas existentes estão presentes (Casa segue no ar, fora do menu)", () => {
-  assert.deepEqual(paginas.map((p) => p.nome).sort(), ["casa", "dados", "estudo", "foco", "leitura", "pedal", "tarefas", "tempo"]);
+test("as 7 páginas existentes estão presentes", () => {
+  assert.deepEqual(paginas.map((p) => p.nome).sort(), ["dados", "estudo", "foco", "leitura", "pedal", "tarefas", "tempo"]);
 });
 
 test("cada página tem exatamente o mesmo marcador de menu (sem links à mão em HTML)", () => {

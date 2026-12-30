@@ -12,7 +12,7 @@ import { salvarEdicaoTarefa } from "../lib/editar-tarefa.js";
 
 export const abrirEdicao = (id) => { fecharEdicao(); S.editId = id; renderizar(); };
 export const btnEditar = (t) => h("button", { class: "btn sec peq", disabled: t.pend ? "" : false, "aria-label": "Editar: " + t.nome, onclick: () => abrirEdicao(t.id) }, "Editar");
-export const listaComodos = listaPorVirgula; // mesma parse usada pelo Casa e pela busca
+export const listaComodos = listaPorVirgula; // mesma parse usada pelo filtro Casa e pela busca
 function valoresDo(f) {
   const v = new FormData(f);
   return {

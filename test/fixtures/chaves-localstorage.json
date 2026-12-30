@@ -4,18 +4,6 @@
     "local:alarme_feito_": [
       "public/js/lembretes/alarme.js"
     ],
-    "local:casa_desfazer": [
-      "public/js/casa/main.js"
-    ],
-    "local:casa_filtro_comodo": [
-      "public/js/casa/main.js"
-    ],
-    "local:casa_filtro_sit": [
-      "public/js/casa/main.js"
-    ],
-    "local:casa_ordem_todas": [
-      "public/js/casa/main.js"
-    ],
     "local:dados_areas": [
       "public/js/dados/main.js"
     ],
@@ -269,9 +257,6 @@
     "sessao:av_livro": [
       "public/js/tempo/formulario.js",
       "public/js/tempo/registros.js"
-    ],
-    "sessao:casa_busca": [
-      "public/js/casa/main.js"
     ],
     "sessao:leitura_celeb_": [
       "public/js/leitura/registrar.js"

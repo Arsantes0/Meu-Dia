@@ -23,7 +23,6 @@ const outDir = resolve(raiz, "dist", "public");
 // Entradas: scripts principais referenciados nos HTMLs (comum.js fica fora por ser clássico)
 const ENTRADAS = [
   "js/tarefas/main.js",
-  "js/casa/main.js",
   "js/tempo/main.js",
   "js/leitura/main.js",
   "js/estudo/main.js",

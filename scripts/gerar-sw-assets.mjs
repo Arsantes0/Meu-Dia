@@ -19,7 +19,7 @@ const publicDir = argPublic ? resolve(raiz, argPublic.slice("--public=".length))
 const swPath = resolve(publicDir, "sw.js");
 
 // Páginas conhecidas (rota limpa -> arquivo .html). Entram primeiro, na ordem abaixo.
-const PAGINAS = ["foco", "tarefas", "casa", "tempo", "leitura", "estudo", "pedal", "dados"];
+const PAGINAS = ["foco", "tarefas", "tempo", "leitura", "estudo", "pedal", "dados"];
 // Extras fixos logo após as páginas (antes do restante, que é ordenado alfabeticamente).
 const EXTRAS = ["/manifest.json", "/icon-192.png", "/icon-512.png", "/icon.svg"];
 

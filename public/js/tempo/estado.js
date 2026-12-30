@@ -11,7 +11,7 @@ export const S = {
   freq: ls.get("tempo_freq", {}),
   banco: ls.get("tempo_banco", null),                                 // banco de horas: { desde, taxa } (null = desativado)
   semanas: ls.get("tempo_semanas", {}),                               // semanas[c] = N minutos na semana (semana livre, distribuição livre)
-  aba: ls.get("tempo_aba", "metas"), mesOff: 0, semOff: 0,           // aba atual (V120: abre nas Metas por padrão); deslocamento de mês e de semana (0 = atual, -1 = anterior...)
+  aba: ls.get("tempo_aba", "hoje"), mesOff: 0, semOff: 0,           // aba atual (V203: abre em Hoje por padrão); deslocamento de mês e de semana (0 = atual, -1 = anterior...)
   editId: null,                                                      // registro em edição
   cron: ls.get("tempo_cron", null),                                  // cronômetro = { cat, nome, data, t0, acc, pausado }
   cronSalvando: false, listaCompleta: false,

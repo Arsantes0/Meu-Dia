@@ -9,7 +9,7 @@ import { PUBLIC, RAIZ, listar, ler, rel } from "./_util/varredura.mjs";
 const sw = ler(resolve(PUBLIC, "sw.js"));
 const bloco = /\/\/ >>> \[sw-assets\][\s\S]*?const ASSETS = \[([\s\S]*?)\];/.exec(sw)[1];
 const ASSETS = [...bloco.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-const PAGINAS_LIMPAS = new Set(["/foco", "/tarefas", "/casa", "/tempo", "/leitura", "/estudo", "/pedal", "/dados"]);
+const PAGINAS_LIMPAS = new Set(["/foco", "/tarefas", "/tempo", "/leitura", "/estudo", "/pedal", "/dados"]);
 
 test("sw: o bloco ASSETS está em dia com o gerador (npm run sw:check)", () => {
   const r = spawnSync(process.execPath, [resolve(RAIZ, "scripts/gerar-sw-assets.mjs"), "--check"], { encoding: "utf8" });
@@ -38,7 +38,7 @@ test("sw: tudo que as páginas HTML pedem (css, js, ícones, manifest) está no 
   for (const f of listar(PUBLIC, ".html")) for (const m of ler(f).matchAll(/\b(?:href|src)="(\/[^"#?]+)"/g)) {
     const u = m[1];
     if (u.startsWith("/api/")) continue;
-    if (!/\.[a-z0-9]+$/i.test(u)) continue; // rota limpa de página (/foco, /casa…): coberta pelo teste de menu
+    if (!/\.[a-z0-9]+$/i.test(u)) continue; // rota limpa de página (/foco, /tarefas…): coberta pelo teste de menu
     assert.ok(noSw.has(u), rel(f) + " pede " + u + " que não está no SW");
   }
 });

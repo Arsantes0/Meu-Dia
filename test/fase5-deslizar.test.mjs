@@ -18,8 +18,8 @@ test("deslizar: rolagem vertical, gesto curto, lento ou nas bordas não dispara"
 });
 
 test("deslizar: segue a ordem do menu e para nas pontas", () => {
-  const m = ["foco", "tarefas", "casa", "tempo", "leitura", "estudo", "pedal"];
-  assert.equal(vizinha(m, "tarefas", 1), "casa");
+  const m = ["foco", "tarefas", "tempo", "leitura", "estudo", "pedal"];
+  assert.equal(vizinha(m, "tarefas", 1), "tempo");
   assert.equal(vizinha(m, "tarefas", -1), "foco");
   assert.equal(vizinha(m, "foco", -1), null);
   assert.equal(vizinha(m, "pedal", 1), null);

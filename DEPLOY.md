@@ -52,6 +52,6 @@ apenas a entrega dos assets estáticos.
 ## Depois de publicar
 
 - Abra o painel e confira no console (Application → Service Workers) que a versão subiu;
-- Navegue pelas páginas (Foco, Tarefas, Casa, Tempo, Leitura, Estudo, Pedal, Dados) para forçar a busca de versões novas;
+- Navegue pelas páginas (Foco, Tarefas, Tempo, Leitura, Estudo, Pedal, Dados) para forçar a busca de versões novas;
 - Faça uma gravação rápida para confirmar sincronização;
 - Em aparelhos já instalados, a atualização chega pela própria faixa “Nova versão disponível”.

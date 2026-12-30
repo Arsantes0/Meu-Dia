@@ -27,15 +27,14 @@ A regra fica guardada como texto: `S<semanas>:<dias>` com dias 0 = domingo … 6
 `S2:1` a cada 2 semanas na segunda). O campo **Ciclo (dias)** continua preenchido com o intervalo médio, para o resto do app tratar a tarefa como repetida.
 Lógica pura em `public/js/lib/repeticao.js` (usada também pelo Worker), seletor em `public/js/lib/repeticao-ui.js`, testes em `test/repeticao.test.mjs`.
 
-## Casa (/casa) — visão detalhada, fora do menu
-A **Casa** não é mais uma entrada do menu: as tarefas domésticas aparecem em **Tarefas › Todas › filtro “🏠 Casa”**, agrupadas por cômodo (cada grupo com a contagem de pendentes e o % em dia). A página `/casa` continua no ar como **visão detalhada**, com três abas: **Hoje** (atrasadas, vence hoje, concluídas hoje e, recolhidos, próximos 7 dias, mais adiante e sem data),
-**Cômodos** (um bloco por cômodo, com a barra do ciclo, o que está atrasado e o % em dia) e **Todas** (lista única com filtros por cômodo e por situação:
-atrasadas, nunca feitas, repetem, pontuais). Dá para criar, concluir (com desfazer), pular, editar e excluir. Em Tarefas, o formulário de nova tarefa mostra o campo **Cômodos** quando o tipo é **Doméstica**.
+## Casa (filtro em Tarefas)
+A página `/casa` foi removida. As tarefas domésticas agora ficam em **Tarefas › Todas › filtro “🏠 Casa”**, agrupadas por cômodo (cada grupo com a contagem de pendentes e o anel de % em dia).
+Dá para criar, concluir (com desfazer), pular, editar e excluir usando as mesmas ações de Tarefas; o formulário de nova tarefa mostra o campo **Cômodos** quando o tipo é **Doméstica**.
 
-Não usa base nova: lê a mesma base "Tarefas unificadas" (`DB_TAREFAS`) e as mesmas rotas `/api/tarefas/*`, e mostra só as linhas com **Tipo = "Doméstica"**
-(sem diferenciar maiúsculas e acentos). Tarefas criadas por aqui já saem com esse tipo e com os **Cômodos** informados (os de sempre ficam como sugestão: Cozinha, Sala, Quarto,
-Banheiro, Lavanderia, Quintal, Garagem, Varanda, mais os que já existem na base). Tarefas com Tipo "Doméstica" também aparecem nas listas de Tarefas; o filtro **"🏠 Casa"** isola-as por cômodo. O formulário de manutenção das Tarefas usa o tipo "Manutenção" por padrão.
-Para trocar o nome do tipo, mude `TIPO` em `public/js/casa/main.js`.
+Não usa base nova: lê a mesma base "Tarefas unificadas" (`DB_TAREFAS`) e as mesmas rotas `/api/tarefas/*`, e filtra as linhas com **Tipo = "Doméstica"**
+(sem diferenciar maiúsculas e acentos). Tarefas criadas por aí já saem com esse tipo e com os **Cômodos** informados (os de sempre ficam como sugestão: Cozinha, Sala, Quarto,
+Banheiro, Lavanderia, Quintal, Garagem, Varanda, mais os que já existem na base). O formulário de manutenção das Tarefas usa o tipo "Manutenção" por padrão.
+Para trocar o nome do tipo, ajuste `ehCasa` em `public/js/tarefas/abas/hoje.js` e as opções do formulário de criação.
 
 ## Estudo (/estudo)
 Página com cinco abas: **Estudar** (cronômetro, registro manual, últimos 7 dias, tempo por matéria — com filtro por **área**: Geral, Inglês e Mestrado), **Assuntos** (progresso por matéria e por status),
@@ -149,7 +148,7 @@ src/
     leitura.js       // /api/leitura*, /api/sessao, /api/livro*, /api/capa
     estudo.js        // /api/estudo*
     pedal.js         // /api/pedal (base "Pedal") e /api/pedal/meta
-    tarefas.js       // /api/tarefas/* (usado por /tarefas e /casa)
+    tarefas.js       // /api/tarefas/* (usado por /tarefas)
 public/js/estudo/revisao.js   // regra das revisões espaçadas, usada pelo Worker e pelo navegador
 public/js/lib/datas.js        // datas (fuso de São Paulo), também usadas pelo Worker
 ```
@@ -180,9 +179,6 @@ public/js/
     sync.js            // carregar() e controle das gravações em andamento
     cache.js, sessao.js, ui.js
     abas/              // uma tela por aba
-
-  casa/
-    main.js            // página Casa (tarefas domésticas por cômodo), módulo único
 ```
 
 Cada página acrescenta o que é só dela: `estudo/revisao.js` (regra das revisões espaçadas, sem DOM), `leitura/plano.js`

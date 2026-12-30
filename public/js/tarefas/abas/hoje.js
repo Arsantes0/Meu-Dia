@@ -101,7 +101,7 @@ function telaCasa() {
   $("resumo").textContent = abertas.length
     ? `${plural(abertas.length, "tarefa em casa", "tarefas em casa")} · ${atras ? plural(atras, "pendente", "pendentes") : "nenhuma pendente"}`
     : "Nenhuma tarefa doméstica.";
-  if (!abertas.length) return [h("p", { class: "vazio" }, "Nenhuma tarefa com Tipo “Doméstica”. Crie uma pelo formulário acima ou use a visão completa em /casa.")];
+  if (!abertas.length) return [h("p", { class: "vazio" }, "Nenhuma tarefa com Tipo “Doméstica”. Crie uma pelo formulário acima.")];
   return porComodo(abertas).map(([nome, lista]) => {
     const atr = lista.filter(atrasada).length;
     const comData = lista.filter((t) => t.venc);

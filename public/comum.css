@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SISTEMA VISUAL COMPARTILHADO: Tempo (/), Tarefas (/tarefas), Casa (/casa),
+   SISTEMA VISUAL COMPARTILHADO: Tempo (/), Tarefas (/tarefas, com o filtro Casa),
    Leitura (/leitura) e Estudo (/estudo). Única fonte de tokens e componentes.
    Cada página só acrescenta o que é dela.
    Contraste conferido (WCAG): texto >= 4,5:1; limites de campo >= 3:1.
