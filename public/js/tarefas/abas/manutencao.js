@@ -137,7 +137,7 @@ const formManut = h("form", { class: "item editar" },
 export const caixaManut = h("details", {}, h("summary", {}, "＋ Nova tarefa de manutenção"), formManut);
 caixaManut.hidden = true;
 export function atualizaFormManut() {
-  caixaManut.hidden = !(S.logado && S.temDados && S.aba === "manut");
+  caixaManut.hidden = !(S.logado && S.temDados && S.aba === "progresso");
   if (caixaManut.hidden) return;
   mUltima.max = D.hoje;
   const escolhido = mTipo.value || "Doméstica";

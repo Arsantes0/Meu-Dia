@@ -4,11 +4,10 @@ import { telaSugestoes, carregarSugestoes, aplicarRotuloSug } from "./abas/suges
 import { caixaDia, opcoesDia, tDia, telaDia } from "./abas/dia.js";
 import { telaHoje } from "./abas/hoje.js";
 import { atualizarPlacar } from "./abas/impulso.js";
-import { atualizaFormManut, caixaManut, telaManutencao } from "./abas/manutencao.js";
+import { atualizaFormManut } from "./abas/manutencao.js";
 import { lerCache } from "./cache.js";
 import { MIN_MANUT, REPETE } from "./config.js";
 import { D, S, fecharEdicao, hooks, renderizar } from "./estado.js";
-import { ehManut } from "./dados.js";
 import { ajustaData, atualizaTipos, criar } from "./novo.js";
 import { mostrarLogin, sair } from "./sessao.js";
 import { carregar } from "./sync.js";
@@ -19,7 +18,8 @@ import { repeteRapido } from "../lib/repeticao-ui.js";
   const bruto = String(location.hash || "").replace(/^#/, "");
   const [tabRaw, qs] = bruto.split("?");
   if (["hoje", "manut", "progresso", "analises", "dia", "sugestoes"].includes(tabRaw)) {
-    S.aba = tabRaw === "analises" ? "progresso" : tabRaw; // link antigo da aba Análises cai em Progresso
+    // links antigos das abas Análises e Manutenção caem em Progresso
+    S.aba = ["analises", "manut"].includes(tabRaw) ? "progresso" : tabRaw;
   }
   try { const b = sessionStorage.getItem("tarefas_busca"); if (b) S.busca = b; } catch {}
   try {
@@ -44,13 +44,12 @@ function renderAbas() {
   const foco = document.activeElement;
   $("data").textContent = new Date(D.hoje + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   $("t-hoje").setAttribute("aria-selected", S.aba === "hoje");
-  $("t-manut").setAttribute("aria-selected", S.aba === "manut");
   $("t-progresso").setAttribute("aria-selected", S.aba === "progresso");
   $("t-sug")?.setAttribute("aria-selected", String(S.aba === "sugestoes"));
   aplicarRotuloSug();
   $("novo").hidden = S.aba !== "hoje";
   atualizaTipos();
-  $("app").replaceChildren(...(S.aba === "hoje" ? telaHoje() : S.aba === "manut" ? telaManutencao() : S.aba === "sugestoes" ? telaSugestoes() : S.aba === "progresso" ? telaProgresso() : telaHoje()));
+  $("app").replaceChildren(...(S.aba === "hoje" ? telaHoje() : S.aba === "sugestoes" ? telaSugestoes() : S.aba === "progresso" ? telaProgresso() : telaHoje()));
   if (S.aba === "progresso") desenhaProgresso();
   if (foco && foco !== document.activeElement && foco.isConnected && $("app").contains(foco)) foco.focus({ preventScroll: true });
   atualizaFormManut();
@@ -58,7 +57,6 @@ function renderAbas() {
 function renderDia() {
   $("data").textContent = new Date(D.hoje + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   $("t-hoje").setAttribute("aria-selected", "false");
-  $("t-manut").setAttribute("aria-selected", "false");
   $("t-progresso").setAttribute("aria-selected", "false");
   $("t-sug")?.setAttribute("aria-selected", "false");
   $("novo").hidden = true;
@@ -71,17 +69,12 @@ function atualizaContadoresAbas() {
   const abertas = D.tarefas.filter((t) => t.status !== "Feito");
   const label = (base, n) => (n ? `${base} (${n})` : base);
   $("t-hoje").textContent = label("Todas", abertas.length);
-  $("t-manut").textContent = label("Manutenção", abertas.filter(ehManut).length);
-  tDia.textContent = label("Meu dia", abertas.filter((t) => t.meuDia === D.hoje).length);
+  tDia.textContent = label("Hoje", abertas.filter((t) => t.meuDia === D.hoje).length);
 }
 // mantém a URL e este aparelho alinhados com os filtros atuais (link compartilhável)
 let ultimoSyncUrl = "";
 function sincronizarURL() {
   const partes = [];
-  if (S.aba === "manut") {
-    if (S.tipoFiltro && S.tipoFiltro !== "Todas") partes.push("tipo=" + encodeURIComponent(S.tipoFiltro));
-    if (S.sitFiltro && S.sitFiltro !== "Todas") partes.push("sit=" + encodeURIComponent(S.sitFiltro));
-  }
   if (S.aba === "progresso" && S.anEscopo && S.anEscopo !== "todas") partes.push("escopo=" + encodeURIComponent(S.anEscopo));
   const alvo = "#" + S.aba + (partes.length ? "?" + partes.join("&") : "");
   if (alvo === ultimoSyncUrl) return;
@@ -106,9 +99,8 @@ function render() {
 // ===== Eventos =====
 hooks.render = render;
 hooks.login = mostrarLogin;
-// blocos que as abas Manutenção e Meu dia acrescentam à página (nesta ordem)
+// blocos que as abas Hoje e Meu dia acrescentam à página (nesta ordem)
 $("t-hoje").before(tDia);
-$("app").before(caixaManut);
 $("app").before(caixaDia);
 
 const buscaBox = campoBusca({
@@ -119,7 +111,6 @@ document.querySelector(".pg-tarefas nav[role=tablist]").before(buscaBox);
 
 const mudaAba = (a) => { S.aba = a; fecharEdicao(); renderizar(); }; // a URL é atualizada no render (sincronizarURL)
 $("t-hoje").onclick = () => mudaAba("hoje");
-$("t-manut").onclick = () => mudaAba("manut");
 $("t-progresso").onclick = () => mudaAba("progresso");
 // Sugestões abre pelo botão em Opções; se já estiver em Tarefas, só o #hash muda
 window.addEventListener("hashchange", () => { if (location.hash === "#sugestoes") mudaAba("sugestoes"); });

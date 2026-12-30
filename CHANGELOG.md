@@ -5,6 +5,15 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 
+### V200 · Tarefas com três abas (30/12/2026)
+
+- **Tarefas** fica com **Hoje**, **Todas** e **Progresso**. “Meu dia” passa a se chamar **Hoje**; a chave interna da aba continua `dia`, então links e preferências existentes não quebram.
+- **Manutenção** deixa de ser aba. A tela inteira — saúde do ciclo, filtros por tipo e situação, classificação em lote e lista — vai para **Progresso › “Manutenção e recorrência”**, recolhido. O formulário **“＋ Nova tarefa de manutenção”** também aparece em Progresso.
+- Link antigo `#manut` cai em Progresso. Nenhum dado ou ação foi removido: concluir, pular, editar e criar continuam disponíveis nas listas.
+- Service Worker vai a **v221**.
+
+Arquivos: public/tarefas.html, public/js/tarefas/main.js, public/js/tarefas/abas/progresso.js, public/js/tarefas/abas/manutencao.js, public/comum.css, public/sw.js, CHANGELOG.md.
+
 ### V199 · Tarefas com “Progresso” (30/12/2026)
 
 - A aba **Análises** de Tarefas virou **Progresso**: o painel de impulso (sequência, meta do dia e concluídas na semana) fica no topo; panorama e prazos, ciclos fora do prazo, carga por tipo/cômodo, gargalos, semana × anterior e histórico de eventos vão para **“Ver detalhes”**.
