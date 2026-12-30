@@ -5,6 +5,13 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 
+### V189 · Menu e abas mostram que há mais itens (29/12/2026)
+
+- Em telas estreitas, a borda do menu e das abas fica esmaecida do lado em que ainda há itens para deslizar; o efeito some ao chegar ao fim.
+- Service Worker vai a **v210**.
+
+Arquivos: public/comum.js, public/comum.css, public/sw.js, CHANGELOG.md.
+
 ### V188 · Topo das páginas mais limpo (29/12/2026)
 
 - O título passa a ser o primeiro item abaixo do menu; a faixa de status vem em seguida.

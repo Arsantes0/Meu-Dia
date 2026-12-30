@@ -492,5 +492,26 @@ document.addEventListener("visibilitychange", async () => {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", entrar); else entrar();
 })();
 
+/* ===== Menu e abas que deslizam: esmaece a borda do lado em que ainda há itens ===== */
+(function () {
+  const SEL = ".produtos, .tabs, [role=tablist]";
+  let agendado = false;
+  function marca() {
+    agendado = false;
+    document.querySelectorAll(SEL).forEach((el) => {
+      const sobra = el.scrollWidth - el.clientWidth;
+      el.classList.toggle("mais-esq", sobra > 1 && el.scrollLeft > 1);
+      el.classList.toggle("mais-dir", sobra > 1 && el.scrollLeft < sobra - 1);
+    });
+  }
+  const agenda = () => { if (!agendado) { agendado = true; requestAnimationFrame(marca); } };
+  document.addEventListener("scroll", agenda, { capture: true, passive: true });
+  window.addEventListener("resize", agenda);
+  window.addEventListener("load", agenda);
+  // as abas são redesenhadas e reveladas depois que os dados chegam
+  new MutationObserver(agenda).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+  agenda();
+})();
+
 /* ===== Service Worker: registro único para todas as páginas (era uma linha repetida nos 8 main.js) ===== */
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

@@ -523,3 +523,8 @@ html.modo-calmo *,html.modo-calmo *::before,html.modo-calmo *::after{animation:n
 /* barra superior sempre rolável: nunca corta rótulos nas extremidades em telas intermediárias */
 .produtos{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .produtos::-webkit-scrollbar{display:none}
+
+/* bordas esmaecidas: indicam que o menu ou as abas continuam (classes postas por comum.js) */
+.mais-esq{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
+.mais-dir{-webkit-mask-image:linear-gradient(270deg,transparent,#000 36px);mask-image:linear-gradient(270deg,transparent,#000 36px)}
+.mais-esq.mais-dir{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
