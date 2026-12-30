@@ -4,13 +4,13 @@
 // Regra de acessibilidade: toda célula informa valor/unidade/data por `aria-label` e `title`,
 // e o componente desenha sempre o número quando couber — nunca depende só de cor.
 
-
+import { ehProdutivo } from "../tempo/config.js";
 
 const num = (x) => Number(x) || 0;
 const DIA_MS = 86400000;
 
 export const AREAS_MAPA = [
-  { id: "tempo", nome: "Tempo", un: "min", cor: "area-tempo", desc: "Minutos registrados (fora de Telas)" },
+  { id: "tempo", nome: "Tempo", un: "min", cor: "area-tempo", desc: "Minutos produtivos (sem Tela e Assistir)" },
   { id: "leitura", nome: "Leitura", un: "pág", cor: "area-leitura", desc: "Páginas lidas" },
   { id: "estudo", nome: "Estudo", un: "min", cor: "area-estudo", desc: "Minutos de estudo" },
   { id: "tarefas", nome: "Tarefas", un: "tarefa(s)", cor: "area-tarefas", desc: "Tarefas concluídas" },
@@ -33,7 +33,7 @@ function mapaValores(dados, areaId) {
   const m = {};
   if (areaId === "tempo") {
     for (const r of ((dados.tempo && dados.tempo.registros) || [])) {
-      if (!r.data || r.categoria === "Tela") continue;
+      if (!r.data || !ehProdutivo(r.categoria)) continue;
       m[r.data] = (m[r.data] || 0) + num(r.minutos);
     }
   } else if (areaId === "leitura") {

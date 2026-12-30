@@ -2,7 +2,7 @@
 // baixados e devolvem números/textos prontos para desenhar. Nada toca DOM ou storage.
 //
 // Sinais e fontes (definidos pelo Projeto Foco · Marco A):
-//   foco     = minutos registrados no Tempo que NÃO sejam da categoria "Tela"
+//   foco     = minutos registrados no Tempo produtivos (sem "Tela" e "Assistir")
 //              (mesma definição de "tempo produtivo" usada nas análises existentes);
 //   páginas  = páginas somadas nas sessões de leitura (dados.tempo.sessoes);
 //   pedal    = km somados nas saídas daquele dia.
@@ -13,6 +13,7 @@
 //   * semana = últimos 7 dias fechados [hoje-7 .. hoje-1]; anterior = [hoje-14 .. hoje-8];
 //   * variação = % inteira sobre a semana anterior (null quando a anterior é zero — sem base).
 
+import { ehProdutivo } from "../tempo/config.js";
 import { somaDias } from "../lib/datas.js";
 
 const num = (x) => Number(x) || 0;
@@ -29,7 +30,7 @@ export const SINAIS = [
 function mapaTempo(dados) {
   const m = {};
   for (const r of ((dados.tempo && dados.tempo.registros) || [])) {
-    if (!r.data || r.categoria === "Tela") continue;
+    if (!r.data || !ehProdutivo(r.categoria)) continue;
     m[r.data] = (m[r.data] || 0) + num(r.minutos);
   }
   return m;

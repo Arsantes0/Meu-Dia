@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V206 · Assistir fora do tempo produtivo (30/12/2026)
+
+- **Correção:** o tempo lançado em **Assistir** era somado como produtivo no **Mapa do Ano**. O mesmo filtro afetava os outros números de Tempo do Foco (métricas e comparação semanal, resumo do dia, sequências, pulso e Arquivo). Agora **Tela** e **Assistir** ficam de fora em todos eles.
+- A regra passa a ter um ponto único (`ehProdutivo`, em `public/js/tempo/config.js`). Nenhum dado foi alterado: o banco de horas continua contando Assistir como gasto.
+- **Teste novo** em `test/foco-mapa.test.mjs`: Assistir não entra no mapa.
+- Service Worker vai a **v228**.
+
+Arquivos: public/js/tempo/config.js, public/js/foco/mapa.js, public/js/foco/pulso.js, public/js/foco/analise.js, public/js/foco/arquivo.js, public/sw.js, test/foco-mapa.test.mjs, CHANGELOG.md.
+
 ### V205 · Filtro Casa completo e teste de importação (30/12/2026)
 
 - **Concluídas no filtro Casa:** o fim da tela mostra “Concluídas em casa (N)” recolhido, respeitando o cômodo selecionado e a busca. O resumo passa a contar pendentes e concluídas; quando não há nada pendente, as concluídas continuam visíveis.

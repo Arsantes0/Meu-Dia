@@ -2,6 +2,7 @@
 // Produz: sinais (forças/pontos de atenção) e sugestões de foco para dia, semana e mês.
 // Regras conservadoras: só afirma o que os números suportam e sempre diz a base usada.
 
+import { ehProdutivo } from "../tempo/config.js";
 import { somaSinal } from "./pulso.js";
 import { dias, fmt, somaDias, DIAS_CURTO } from "../lib/datas.js";
 import { corridaComFolga, corridaSemanalComFolga } from "./cadencia.js";
@@ -21,7 +22,7 @@ const diasAtivos = (lista, ini, fim) => {
 function metricasTempo(dados, hoje) {
   // Só entram os DIAS FECHADOS (até ontem): de manhã o dia atual ainda está vazio e distorceria a análise.
   const fimDia = somaDias(hoje, -1);
-  const reg = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data && r.categoria !== "Tela");
+  const reg = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data && ehProdutivo(r.categoria));
   const ini7 = somaDias(fimDia, -6);
   const ini14 = somaDias(fimDia, -13);
   const iniFimAnt = somaDias(fimDia, -7);
@@ -224,7 +225,7 @@ function pendenciasUnificadas(dados, hoje) {
 export function seriesSemanais(dados, hoje, n = 8) {
   const dowHoje = (new Date(hoje + "T00:00:00Z").getUTCDay() + 6) % 7; // segunda = 0
   const iniAtual = somaDias(hoje, -dowHoje); // segunda da semana corrente
-  const regs = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data && r.categoria !== "Tela");
+  const regs = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data && ehProdutivo(r.categoria));
   const sesLei = (dados.tempo && dados.tempo.sessoes) || [];
   const saidas = (dados.pedal && dados.pedal.saidas) || [];
   const somaCampo = (list, campo, ini, fim) => list.filter((x) => x.data >= ini && x.data <= fim).reduce((t, x) => t + num(x[campo]), 0);
@@ -291,7 +292,7 @@ export function prioridadeFoco(m) {
 export function sequenciasExtras(dados, hoje) {
   // Recordes com a regra de folga aprovada (opção A · Fase 9): mesma métrica das corridas vivas,
   // dentro do horizonte de um ano (dias) / 52 semanas (pedal) — o rodapé da página diz "recorde do ano".
-  const tempos = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data && r.categoria !== "Tela").map((r) => r.data);
+  const tempos = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data && ehProdutivo(r.categoria)).map((r) => r.data);
   const est = ((dados.estudo && dados.estudo.sessoes) || []).map((s) => s.data);
   const lei = ((dados.tempo && dados.tempo.sessoes) || []).map((s) => s.data);
   const saidas = (dados.pedal && dados.pedal.saidas) || [];
@@ -317,7 +318,7 @@ export function analisar(dadosRaw, hoje) {
   const P = metricasPedal(dados, hoje);
 
 // ----- resumo rápido (dia/semana) para os cards da página Foco -----
-  const regsProd = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data && r.categoria !== "Tela");
+  const regsProd = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data && ehProdutivo(r.categoria));
   const fimDia = somaDias(hoje, -1); // janelas de análise: somente dias fechados (até ontem)
   const minHoje = regsProd.filter((r) => r.data === hoje).reduce((t, r) => t + num(r.minutos), 0);
   const sesLei = ((dados.tempo && dados.tempo.sessoes) || []);

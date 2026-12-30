@@ -3,6 +3,7 @@
 // marcos pessoais derivados dos dados reais e a montagem do texto exportado (.md).
 // Regra central: "o arquivo confere com a tela" — os números vêm todos dos mesmos cálculos.
 
+import { ehProdutivo } from "../tempo/config.js";
 import { hojeBR, somaDias, fmt } from "../lib/datas.js";
 import { sequenciasExtras } from "./analise.js";
 import { maiorSaida, streakSemanas } from "../pedal/dados.js";
@@ -31,7 +32,7 @@ function totaisPorMes(dados, meses) {
     return out[ym] ? ym : null; // conta apenas meses dentro da janela
   };
   for (const r of ((dados.tempo && dados.tempo.registros) || [])) {
-    if (!r || r.categoria === "Tela") continue;
+    if (!r || !ehProdutivo(r.categoria)) continue;
     const ym = emQual(r.data); if (!ym) continue;
     out[ym].minTempo += num(r.minutos);
   }
@@ -83,7 +84,7 @@ export function marcosPessoais(dados, hoje) {
     if (valor == null || valor <= 0) return;
     marcos.push({ icone, titulo, valor, detalhe });
   };
-  const tempos = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data && r.categoria !== "Tela");
+  const tempos = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data && ehProdutivo(r.categoria));
   const sessAll = [...((dados.tempo && dados.tempo.sessoes) || []), ...((dados.estudo && dados.estudo.sessoes) || [])];
   const primeira = (listas) => {
     const ds = listas.map((x) => x.data).filter(Boolean).sort();
@@ -151,6 +152,6 @@ export function montarMarkdown(dados, hoje) {
   L.push("");
   L.push("---");
   L.push("");
-  L.push("*Este é o mesmo conteúdo mostrado na página Foco (Arquivo). Os números seguem as mesmas definições das áreas: Tempo exclui Telas.*");
+  L.push("*Este é o mesmo conteúdo mostrado na página Foco (Arquivo). Os números seguem as mesmas definições das áreas: Tempo exclui Tela e Assistir.*");
   return L.join("\n");
 }

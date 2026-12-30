@@ -79,3 +79,15 @@ test("dados vazios ou corrompidos: mosaico honesto, zero célula ativa", () => {
   assert.equal(m.celulas.every((c) => c.nivel === 0), true);
   assert.doesNotThrow(() => mapaAnual(null, HOJE, "inexistente"));
 });
+
+test("Assistir e Tela não contam como tempo produtivo no mapa", () => {
+  const dados = { tempo: { registros: [
+    { data: "2026-03-02", categoria: "Estudo", minutos: 20 },
+    { data: "2026-03-02", categoria: "Assistir", minutos: 50 },
+    { data: "2026-03-03", categoria: "Assistir", minutos: 25 },
+    { data: "2026-03-03", categoria: "Tela", minutos: 30 },
+  ] } };
+  const m = mapaAnual(dados, HOJE, "tempo");
+  assert.equal(m.ativos, 1);
+  assert.equal(m.celulas.find((c) => c.iso === "2026-03-02").valor, 20);
+});
