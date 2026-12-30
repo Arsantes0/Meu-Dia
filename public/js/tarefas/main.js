@@ -1,5 +1,5 @@
 // Página Tarefas: desenha a aba atual e liga os eventos. Ponto de entrada (carregado como módulo).
-import { telaAnalises } from "./abas/analises.js";
+import { desenhaProgresso, telaProgresso } from "./abas/progresso.js";
 import { telaSugestoes, carregarSugestoes, aplicarRotuloSug } from "./abas/sugestoes.js";
 import { caixaDia, opcoesDia, tDia, telaDia } from "./abas/dia.js";
 import { telaHoje } from "./abas/hoje.js";
@@ -15,10 +15,12 @@ import { carregar } from "./sync.js";
 import { hojeBR } from "../lib/datas.js";
 import { repeteRapido } from "../lib/repeticao-ui.js";
 {
-  // #aba?tipo=X&sit=Y / #analises?escopo=E (link compartilhável) + preferências salvas neste aparelho
+  // #aba?tipo=X&sit=Y / #progresso?escopo=E (link compartilhável) + preferências salvas neste aparelho
   const bruto = String(location.hash || "").replace(/^#/, "");
   const [tabRaw, qs] = bruto.split("?");
-  if (["hoje", "manut", "analises", "dia", "sugestoes"].includes(tabRaw)) S.aba = tabRaw;
+  if (["hoje", "manut", "progresso", "analises", "dia", "sugestoes"].includes(tabRaw)) {
+    S.aba = tabRaw === "analises" ? "progresso" : tabRaw; // link antigo da aba Análises cai em Progresso
+  }
   try { const b = sessionStorage.getItem("tarefas_busca"); if (b) S.busca = b; } catch {}
   try {
     const st = localStorage.getItem("tarefas_tipo_filtro"), ss = localStorage.getItem("tarefas_sit_filtro"), se = localStorage.getItem("tarefas_escopo_an");
@@ -43,12 +45,13 @@ function renderAbas() {
   $("data").textContent = new Date(D.hoje + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   $("t-hoje").setAttribute("aria-selected", S.aba === "hoje");
   $("t-manut").setAttribute("aria-selected", S.aba === "manut");
-  $("t-analises").setAttribute("aria-selected", S.aba === "analises");
+  $("t-progresso").setAttribute("aria-selected", S.aba === "progresso");
   $("t-sug")?.setAttribute("aria-selected", String(S.aba === "sugestoes"));
   aplicarRotuloSug();
   $("novo").hidden = S.aba !== "hoje";
   atualizaTipos();
-  $("app").replaceChildren(...(S.aba === "hoje" ? telaHoje() : S.aba === "manut" ? telaManutencao() : S.aba === "sugestoes" ? telaSugestoes() : telaAnalises()));
+  $("app").replaceChildren(...(S.aba === "hoje" ? telaHoje() : S.aba === "manut" ? telaManutencao() : S.aba === "sugestoes" ? telaSugestoes() : S.aba === "progresso" ? telaProgresso() : telaHoje()));
+  if (S.aba === "progresso") desenhaProgresso();
   if (foco && foco !== document.activeElement && foco.isConnected && $("app").contains(foco)) foco.focus({ preventScroll: true });
   atualizaFormManut();
 }
@@ -56,7 +59,7 @@ function renderDia() {
   $("data").textContent = new Date(D.hoje + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   $("t-hoje").setAttribute("aria-selected", "false");
   $("t-manut").setAttribute("aria-selected", "false");
-  $("t-analises").setAttribute("aria-selected", "false");
+  $("t-progresso").setAttribute("aria-selected", "false");
   $("t-sug")?.setAttribute("aria-selected", "false");
   $("novo").hidden = true;
   atualizaFormManut();
@@ -79,7 +82,7 @@ function sincronizarURL() {
     if (S.tipoFiltro && S.tipoFiltro !== "Todas") partes.push("tipo=" + encodeURIComponent(S.tipoFiltro));
     if (S.sitFiltro && S.sitFiltro !== "Todas") partes.push("sit=" + encodeURIComponent(S.sitFiltro));
   }
-  if (S.aba === "analises" && S.anEscopo && S.anEscopo !== "todas") partes.push("escopo=" + encodeURIComponent(S.anEscopo));
+  if (S.aba === "progresso" && S.anEscopo && S.anEscopo !== "todas") partes.push("escopo=" + encodeURIComponent(S.anEscopo));
   const alvo = "#" + S.aba + (partes.length ? "?" + partes.join("&") : "");
   if (alvo === ultimoSyncUrl) return;
   ultimoSyncUrl = alvo;
@@ -117,7 +120,7 @@ document.querySelector(".pg-tarefas nav[role=tablist]").before(buscaBox);
 const mudaAba = (a) => { S.aba = a; fecharEdicao(); renderizar(); }; // a URL é atualizada no render (sincronizarURL)
 $("t-hoje").onclick = () => mudaAba("hoje");
 $("t-manut").onclick = () => mudaAba("manut");
-$("t-analises").onclick = () => mudaAba("analises");
+$("t-progresso").onclick = () => mudaAba("progresso");
 // Sugestões abre pelo botão em Opções; se já estiver em Tarefas, só o #hash muda
 window.addEventListener("hashchange", () => { if (location.hash === "#sugestoes") mudaAba("sugestoes"); });
 { // navegação por teclado entre as abas (← → Home End), padrão roving tabindex

@@ -5,6 +5,15 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 
+### V199 · Tarefas com “Progresso” (30/12/2026)
+
+- A aba **Análises** de Tarefas virou **Progresso**: o painel de impulso (sequência, meta do dia e concluídas na semana) fica no topo; panorama e prazos, ciclos fora do prazo, carga por tipo/cômodo, gargalos, semana × anterior e histórico de eventos vão para **“Ver detalhes”**.
+- Nenhum dado ou ação saiu da página: o bloco de detalhes é o mesmo conteúdo de antes. Link antigo `#analises` continua funcionando e abre o bloco já expandido.
+- No modo **“Só o essencial”**, o bloco de detalhes também fica escondido, como nas outras páginas.
+- Service Worker vai a **v220**.
+
+Arquivos: public/tarefas.html, public/js/tarefas/main.js, public/js/tarefas/abas/progresso.js (novo), public/comum.css, public/sw.js, CHANGELOG.md.
+
 ### V198 · Correção: Leitura com “Progresso” (30/12/2026)
 
 - A mudança registrada na V195 não estava nos arquivos da Leitura, que seguia com três abas. Agora são **Livros** e **Progresso**.
