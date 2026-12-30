@@ -2,6 +2,16 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V208 · Editar e excluir livro (30/12/2026)
+
+- **Editar:** cada livro da estante ganhou o botão **Editar** (título, autor e total de páginas). Ao mudar o título, os lançamentos do Tempo ligados ao livro passam a usar o nome novo.
+- **Excluir:** botão **Excluir** com confirmação. O livro vai para a lixeira do Notion; os registros de leitura não são apagados.
+- Títulos repetidos são recusados na edição.
+- **Teste novo** (`test/livro-editar-excluir.test.mjs`), com o Notion simulado.
+- Service Worker vai a **v230**.
+
+Arquivos: src/rotas/leitura.js, public/js/leitura/abas/livros.js, public/js/leitura/estado.js, public/js/leitura/sessao.js, public/js/leitura/registros.js, public/sw.js, test/livro-editar-excluir.test.mjs, CHANGELOG.md.
+
 ### V207 · Estudo correto na memória de 12 meses (30/12/2026)
 
 - **Correção:** a **Memória dos últimos 12 meses** somava só as sessões da página Estudo. Agora também entram os lançamentos **Estudo** do Tempo, sem contar duas vezes as sessões espelhadas. Vale para os meses, o **Total do ano (Estudo)** e o arquivo exportado.

@@ -3,7 +3,7 @@ export const D = { hoje: "", livros: [], sessoes: [], metas: { dia: 20, mes: nul
 export const S = {                                          // estado da tela e do carregamento
   aba: "progresso", statusFiltro: "Todos", janAnalise: 30,
   sessPagina: 0, destacarLivro: null,    // paginação dos registros / destaque
-  editLivro: null, formAtual: null,   // o formulário de meta do livro é reaproveitado entre redesenhos
+  editLivro: null, editDados: false, formAtual: null,   // o formulário de meta do livro é reaproveitado entre redesenhos
   formMetas: null,                    // idem para o formulário das metas gerais
   formLivro: null,                    // idem para o formulário de novo livro
   modo: "pag",                        // como informar o ponto em que parou: "pag" ou "pct"

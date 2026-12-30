@@ -11,7 +11,7 @@ const sessao = criarSessao({
   D, S, limpaCache, carregar,
   ui: { novo: true, estima: true },
   preparar() {
-    S.editLivro = null; S.formAtual = null; S.formMetas = null;
+    S.editLivro = null; S.editDados = false; S.formAtual = null; S.formMetas = null;
     Object.assign(D, { hoje: hojeBR(), livros: [], sessoes: [], metas: { dia: 20, mes: null, ano: null, livros: {} }, minPorPagina: 2 });
   },
   sairExtra() { ls.del(PEND); },

@@ -12,7 +12,7 @@ import { $, confirmar, detalhes, h } from "../../lib/dom.js";
 import { mostrarErro } from "../../lib/erro.js";
 import { plural } from "../../lib/formato.js";
 
-export const fecharEdicao = () => { S.editLivro = null; S.formAtual = null; };
+export const fecharEdicao = () => { S.editLivro = null; S.editDados = false; S.formAtual = null; };
 
 // Abre o formulário "+ Registrar leitura" já apontando para este livro ("retomar": registrar a página atual em um toque).
 export function retomarLeitura(id) {
@@ -99,8 +99,53 @@ async function mudarStatus(id, status) {
   finally { fimGravacao(); }
 }
 
+function formDados(l) {
+  if (S.formAtual?.dataset.id === l.id) return S.formAtual;
+  const f = h("form", { class: "item editar", "data-id": l.id },
+    h("div", { class: "nome" }, "Editar livro"),
+    h("div", { class: "linha" }, campo("Título", h("input", { name: "titulo", value: l.titulo, maxlength: 200, required: true }))),
+    h("div", { class: "linha" }, campo("Autor", h("input", { name: "autor", value: l.autor || "", maxlength: 200 })),
+      campo("Total de páginas", h("input", { name: "paginas", type: "number", min: 1, max: 10000, inputmode: "numeric", value: l.paginas || "", required: true }))),
+    h("div", { class: "linha" },
+      h("button", { class: "btn" }, "Salvar"),
+      h("button", { type: "button", class: "btn sec", onclick: () => { fecharEdicao(); renderizar(); } }, "Cancelar")));
+  f.addEventListener("submit", (e) => salvarDados(e, l.id));
+  S.formAtual = f;
+  return f;
+}
+// O servidor trabalha em lotes quando há muitos registros ligados ao título: repete até terminar.
+async function emLotes(pedir) {
+  for (let i = 0; i < 100; i++) if (!(await pedir()).restantes) return;
+  throw new Error("Ainda há registros para atualizar. Tente de novo.");
+}
+async function salvarDados(ev, id) {
+  ev.preventDefault();
+  const v = new FormData(ev.target), titulo = String(v.get("titulo")).trim(), autor = String(v.get("autor")).trim(), paginas = Math.round(Number(v.get("paginas")));
+  if (!titulo || !(paginas > 0)) return mostrarErro("Informe o título e o total de páginas.");
+  const bt = ev.target.querySelectorAll("button"); bt.forEach((b) => (b.disabled = true));
+  inicioGravacao();
+  try {
+    await emLotes(() => chamar("/api/livro", { id, titulo, autor, paginas }, "PATCH"));
+    D.livros = D.livros.map((x) => (x.id === id ? { ...x, titulo, autor, paginas } : x));
+    S.recarregar = true; if (S.editLivro === id) fecharEdicao();
+    anunciar(`Livro atualizado: ${titulo}.`);
+  } catch (e) { bt.forEach((b) => (b.disabled = false)); if (!e.login) { S.recarregar = true; mostrarErro(e); } }
+  finally { fimGravacao(); }
+}
+async function excluirLivro(l, btn) {
+  btn.disabled = true;
+  tiraPendente(l.id);
+  inicioGravacao();
+  try {
+    await emLotes(() => chamar("/api/livro?id=" + l.id, null, "DELETE"));
+    D.livros = D.livros.filter((x) => x.id !== l.id); S.recarregar = true; fecharEdicao();
+    anunciar(`Livro excluído: ${l.titulo}.`);
+  } catch (e) { btn.disabled = false; if (!e.login) { S.recarregar = true; mostrarErro(e); } }
+  finally { fimGravacao(); }
+}
+
 function itemLivro(l, ctx) {
-  if (S.editLivro === l.id) return formMeta(l);
+  if (S.editLivro === l.id) return S.editDados ? formDados(l) : formMeta(l);
   const lidas = Math.min(l.paginas, lidasDoLivro(l)), pct = l.paginas ? Math.round((lidas / l.paginas) * 100) : 0;
   const meta = D.metas.livros[l.id] || null;
   let nivel = l.status === "Lido" ? "m-ok" : "m-prog", extra = [];
@@ -159,7 +204,9 @@ function itemLivro(l, ctx) {
       l.status !== "Lido" ? h("button", { class: "btn sec peq", "aria-label": "Retomar o registro de " + l.titulo, onclick: () => retomarLeitura(l.id) }, "Retomar") : null,
       h("a", { class: "btn sec peq", href: "/tempo?cat=Leitura&livro=" + encodeURIComponent(l.titulo) + "#hoje", "aria-label": "Registrar tempo de leitura de " + l.titulo }, "Registrar tempo"),
       l.status !== "Lido" ? h("button", { class: "btn sec peq", "aria-label": (meta ? "Editar meta de " : "Definir meta de ") + l.titulo, onclick: () => { fecharEdicao(); S.editLivro = l.id; renderizar(); } }, meta ? "Editar meta" : "Definir meta") : null,
-      l.capa ? h("button", { class: "btn sec peq", "aria-label": "Remover capa de " + l.titulo, onclick: (e) => confirmar(e.currentTarget, () => gravaCapa(l, null)) }, "Remover capa") : null));
+      l.capa ? h("button", { class: "btn sec peq", "aria-label": "Remover capa de " + l.titulo, onclick: (e) => confirmar(e.currentTarget, () => gravaCapa(l, null)) }, "Remover capa") : null,
+      h("button", { class: "btn sec peq", "aria-label": "Editar livro " + l.titulo, onclick: () => { fecharEdicao(); S.editLivro = l.id; S.editDados = true; renderizar(); } }, "Editar"),
+      h("button", { class: "btn perigo peq", "aria-label": "Excluir livro " + l.titulo, onclick: (e) => { const b = e.currentTarget; confirmar(b, () => excluirLivro(l, b), "Excluir mesmo?"); } }, "Excluir")));
 }
 
 export function telaLivros() {

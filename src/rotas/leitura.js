@@ -1,7 +1,7 @@
 // Leitura: livros, sessões de leitura, metas e capas.
-import { PL, STATUS_LIVRO } from "../colunas.js";
+import { P, PL, STATUS_LIVRO } from "../colunas.js";
 import { gravaConfig, lerConfig, limpaConfig, limpaLeitura, metasDe } from "../configuracao.js";
-import { NV, comCache, consultaDb, dsDe, notion, paginaDe } from "../notion.js";
+import { NV, comCache, consultaDb, dsDe, dsId, notion, paginaDe } from "../notion.js";
 import { HttpErr, ID_RE, corpo, dataOk, hojeBR, json, mensagemAmiga, limpa, num, semTracos, somaDias, txt } from "../util.js";
 
 // ----- Capa do livro: guardada como capa (cover) da página do livro no Notion -----
@@ -126,6 +126,40 @@ export function registrosDeLeitura(env, dados, desde, registros = []) {
   });
 }
 
+// Antes de renomear ou excluir um livro, cuida do que se liga a ele PELO TÍTULO:
+// 1) sessões antigas criadas pelo Tempo (sem "tempo:<id>") ganham a marca, para não contarem em dobro;
+// 2) ao renomear, os registros do Tempo passam a ter o título novo, em lotes (o site repete enquanto "restantes" > 0).
+const LOTE_TITULO = 30;
+async function ajustaVinculos(env, id, antigo, novo) {
+  if (!env.DB_TEMPO || !antigo) return 0;
+  const ds = await dsId(env);
+  if (!(await notion(env, `/data_sources/${ds}`)).properties?.[P.livro]) return 0;
+  const regs = [];
+  let cursor;
+  do {
+    const r = await notion(env, `/data_sources/${ds}/query`, "POST", { page_size: 100, filter: { property: P.livro, rich_text: { equals: antigo } }, ...(cursor ? { start_cursor: cursor } : {}) });
+    regs.push(...r.results);
+    cursor = r.has_more ? r.next_cursor : null;
+  } while (cursor);
+  if (!regs.length) return 0;
+  const sess = await consultaDb(env, env.DB_LEITURA_SESSOES, { property: PL.livro, relation: { contains: id } });
+  const marcados = new Set(sess.map((s) => /^tempo:(.+)$/.exec(txt(s.properties[PL.sessTitulo]?.title))?.[1]).filter(Boolean).map(semTracos));
+  let orcamento = LOTE_TITULO;
+  for (const s of sess) {
+    const min = s.properties[PL.minutos]?.number || 0;
+    if (txt(s.properties[PL.sessTitulo]?.title).startsWith("tempo:") || !(min > 0)) continue;
+    const par = regs.find((g) => !marcados.has(semTracos(g.id)) && g.properties[P.data]?.date?.start?.slice(0, 10) === s.properties[PL.data]?.date?.start?.slice(0, 10) && g.properties[P.minutos]?.number === min);
+    if (!par) continue;
+    if (!orcamento) return regs.length;
+    await notion(env, `/pages/${s.id}`, "PATCH", { properties: { [PL.sessTitulo]: { title: [{ text: { content: "tempo:" + par.id } }] } } });
+    marcados.add(semTracos(par.id)); orcamento--;
+  }
+  if (novo === null) return 0; // exclusão: os registros do Tempo guardam o título como histórico
+  const lote = regs.slice(0, orcamento);
+  for (const g of lote) await notion(env, `/pages/${g.id}`, "PATCH", { properties: { [P.livro]: { rich_text: [{ text: { content: novo } }] } } });
+  return regs.length - lote.length;
+}
+
 // Rotas da Leitura: estante, sessões, metas e capas
 export async function rotasLeitura(c) {
   const { req, env, url, rota, fresco } = c;
@@ -233,9 +267,38 @@ export async function rotasLeitura(c) {
       if (!Number.isFinite(n) || n < 0 || n > 100) throw new HttpErr(400, "Nota inválida");
       props[PL.nota] = { number: n };
     }
+    if (b.titulo !== undefined) {
+      if (!limpa(b.titulo)) throw new HttpErr(400, "Informe o título");
+      props[PL.livroTitulo] = { title: [{ text: { content: limpa(b.titulo) } }] };
+    }
+    if (b.autor !== undefined) props[PL.autor] = { rich_text: [{ text: { content: limpa(b.autor) } }] };
+    if (b.paginas !== undefined) {
+      const n = num(b.paginas);
+      if (!Number.isFinite(n) || n <= 0 || n > 10000) throw new HttpErr(400, "Total de páginas inválido");
+      props[PL.totalPag] = { number: Math.round(n) };
+    }
     if (!Object.keys(props).length) throw new HttpErr(400, "Nada para atualizar");
-    await paginaDe(env, b.id, await dsDe(env, env.DB_LEITURA_LIVROS), env.DB_LEITURA_LIVROS); // só consulta o Notion depois de validar
+    const atual = livroDe(await paginaDe(env, b.id, await dsDe(env, env.DB_LEITURA_LIVROS), env.DB_LEITURA_LIVROS)); // só consulta o Notion depois de validar
+    const titulo = b.titulo === undefined ? null : limpa(b.titulo);
+    if (titulo && titulo !== atual.titulo) {
+      const outros = (await consultaDb(env, env.DB_LEITURA_LIVROS)).map(livroDe).filter((l) => semTracos(l.id) !== semTracos(b.id));
+      if (outros.some((l) => limpa(l.titulo) === titulo)) throw new HttpErr(400, "Já existe um livro com esse título");
+      // com outro livro de mesmo título antigo não dá para saber de quem é cada registro: não mexe neles
+      if (!outros.some((l) => limpa(l.titulo) === limpa(atual.titulo))) {
+        const restantes = await ajustaVinculos(env, b.id, limpa(atual.titulo), titulo);
+        if (restantes) return json({ ok: true, restantes });
+      }
+    }
     await notion(env, `/pages/${b.id}`, "PATCH", { properties: props });
+    return json({ ok: true });
+  }
+  // Excluir livro: DELETE /api/livro?id=... (vai para a lixeira do Notion; as sessões de leitura ficam)
+  if (req.method === "DELETE" && rota === "/api/livro") {
+    const id = url.searchParams.get("id");
+    const atual = livroDe(await paginaDe(env, id, await dsDe(env, env.DB_LEITURA_LIVROS), env.DB_LEITURA_LIVROS));
+    const restantes = await ajustaVinculos(env, id, limpa(atual.titulo), null);
+    if (restantes) return json({ ok: true, restantes });
+    await notion(env, `/pages/${id}`, "PATCH", { archived: true });
     return json({ ok: true });
   }
 

@@ -12,7 +12,8 @@ import { ls } from "../lib/ls.js";
 const fechaSess = () => { S.editSessao = null; S.formSess = null; };
 function formEditarSessao(s) {
   if (S.formSess && S.formSess.dataset.id === s.id) return S.formSess;
-  const sel = h("select", { name: "livro" }, D.livros.map((l) => h("option", { value: l.id, selected: l.id === s.livro ? "" : false }, l.titulo)));
+  const opcoes = livroPor(s.livro) ? D.livros : [{ id: s.livro, titulo: "Livro excluído" }, ...D.livros];
+  const sel = h("select", { name: "livro" }, opcoes.map((l) => h("option", { value: l.id, selected: l.id === s.livro ? "" : false }, l.titulo)));
   const f = h("form", { class: "item editar", "data-id": s.id },
     campo("Livro", sel),
     h("div", { class: "linha" },
