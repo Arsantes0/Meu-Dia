@@ -4,10 +4,10 @@
 // Informa ao status de sincronização (faixa "Tudo salvo · Salvando… · Sem conexão", em comum.js) o que está acontecendo.
 // Falhas de rede/servidor viram entradas numa FILA de reenvio (js/lib/fila-sync.js):
 // são tentadas de novo sozinhas quando a conexão volta, SEM duplicar nada — cada
-// pedido carrega uma chave de idempotência calculada a partir da URL + corpo, e o
+// operação carrega a própria chave de idempotência (mantida nos reenvios), e o
 // Worker memoriza a primeira resposta daquela chave (src/idempotencia.js).
 import { MSG_DEMORA, MSG_SEM_REDE, humanizaErro } from "./erro-humano.js";
-import { adicionar, conexaoConfirmada } from "./fila-sync.js";
+import { adicionar, chavePendente, conexaoConfirmada, remover } from "./fila-sync.js";
 import { ls } from "./ls.js";
 import { registrarAcao } from "./uso.js";
 import { agendarSyncUso } from "./uso-sync.js";
@@ -18,17 +18,10 @@ const avisa = (...a) => { try { if (typeof window.statusSync === "function") win
 // Sinaliza o carimbo "Atualizado às HH:MM" do cabeçalho (comum.js) após uma leitura bem-sucedida
 const sinalizarAtualizacao = () => { try { if (typeof window.marcarAtualizacao === "function") window.marcarAtualizacao(); } catch {} };
 
-// Chave estável para cada pedido: mesma URL + mesmo corpo => mesma chave. Assim um
-// reenvio (automático ou manual) é reconhecido como repetição pelo servidor.
-async function chaveDoPedido(caminho, corpo) {
-  const texto = caminho + "|" + JSON.stringify(corpo ?? null);
-  try {
-    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
-    const b = new Uint8Array(buf);
-    let hex = "";
-    for (let i = 0; i < 12; i++) hex += b[i].toString(16).padStart(2, "0");
-    return "idem" + hex;
-  } catch {}
+// Chave NOVA a cada operação: repetir de propósito uma ação (concluir → desfazer → concluir)
+// precisa executar de novo. Só o reenvio de uma operação que ainda está na fila reaproveita
+// a chave dela (ver chavePendente em fila-sync.js).
+function novaChave() {
   try { return "idem" + crypto.randomUUID(); } catch {}
   return "idem" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 }
@@ -40,8 +33,9 @@ export function criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp = 
   async function chamar(caminho, corpo, metodo) {
     if (!metodo) metodo = corpo ? "POST" : "GET"; // com corpo e sem método informado é POST (GET com corpo o navegador recusa)
     const grava = metodo !== "GET";
-    const idemKey = grava ? await chaveDoPedido(caminho, corpo) : null;
     if (grava) { marcaGravacao(); avisa("inicio", true); }
+    const pendente = grava ? await chavePendente({ url: caminho, metodo, corpo }).catch(() => null) : null;
+    const idemKey = grava ? pendente || novaChave() : null;
     const iniciadaEm = Date.now();
     const esperado = metodo === "GET" ? lerCacheGet(caminho) : null;
     let r;
@@ -65,7 +59,11 @@ export function criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp = 
       throw new Error(demora ? MSG_DEMORA : MSG_SEM_REDE);
     }
     finally { if (grava) marcaGravacao(); }
-    if (r.status === 304 && esperado) { avisa("fim", grava, "ok"); sinalizarAtualizacao(); return esperado.dados; } // nada mudou: reaproveita a resposta anterior
+    if (r.status === 304 && esperado) { // nada mudou: reaproveita a resposta anterior
+      avisa("fim", grava, "ok"); sinalizarAtualizacao();
+      await conexaoConfirmada({ url: caminho, metodo, iniciadaEm }).catch(() => {});
+      return esperado.dados;
+    }
     const d = await r.json().catch(() => ({}));
     if (r.status === 401) { avisa("fim", grava, "sessao"); aoSessaoExpirada("Sessão expirada. Entre novamente."); const e = new Error("Sessão expirada. Entre novamente."); e.login = true; throw e; }
     if (!r.ok) {
@@ -77,6 +75,7 @@ export function criaApi({ chaveUltimaGravacao, aoSessaoExpirada, mensagemHttp = 
       throw new Error(humanizaErro(r.status, d.erro) || mensagemHttp(r.status));
     }
     avisa("fim", grava, "ok");
+    if (pendente) await remover(pendente).catch(() => {}); // o reenvio manual já resolveu o item da fila
     if (!grava) { sinalizarAtualizacao(); guardarCacheGet(caminho, r.headers.get("ETag"), d); }
     await conexaoConfirmada({ url: caminho, metodo, iniciadaEm }).catch(() => {});
     if (grava) { try { registrarAcao(); agendarSyncUso(); } catch {} } // medição local de uso (Fase 1 · Projeto Foco): só ações reais contam

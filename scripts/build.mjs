@@ -10,7 +10,7 @@
 // dependências inline (duplicação leve entre bundles, mas saídas determinísticas,
 // sem nomes com hash, e cache do SW estável). comum.js permanece clássico (não entra).
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execSync } from "node:child_process";
 import * as esbuild from "esbuild";
@@ -28,6 +28,8 @@ const ENTRADAS = [
   "js/leitura/main.js",
   "js/estudo/main.js",
   "js/dados/main.js",
+  "js/foco/main.js",
+  "js/pedal/main.js",
   "js/guia/main.js",
   "js/lembretes/main.js",
   "js/onboarding/checklist.js",
@@ -42,9 +44,11 @@ mkdirSync(outDir, { recursive: true });
 //    (.css/.html/.png/.svg/.json/manifest/sw.js seguem intactos; além deles, comuns/menu/deslizar
 //     são carregados por URL direta em runtime — comum.js e menu.js como scripts clássicos,
 //     deslizar.js via import dinâmico — e precisam existir soltos no dist)
+// o filter do cpSync recebe o caminho ABSOLUTO: compara pelo caminho relativo a public/
+const SOLTOS = new Set(["comum.js", "menu.js", "sw.js", "js/lib/deslizar.js"]);
 cpSync(srcDir, outDir, {
   recursive: true,
-  filter: (srcRel) => !srcRel.endsWith(".js") || srcRel === "/comum.js" || srcRel === "/menu.js" || srcRel === "/js/lib/deslizar.js" || srcRel.startsWith("/sw"),
+  filter: (origem) => !origem.endsWith(".js") || SOLTOS.has(relative(srcDir, origem).split(/[\\/]/).join("/")),
 });
 
 // 2) Minificar CSS no caminho da cópia

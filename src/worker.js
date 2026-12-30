@@ -52,7 +52,8 @@ async function comCondicao(req, resposta) {
   const etag = await etagDe(corpoTexto);
   const cabecalhos = new Headers(resposta.headers);
   cabecalhos.set("ETag", etag);
-  if ((req.headers.get("If-None-Match") || "") === etag) {
+  // a CDN pode devolver o ETag marcado como fraco (W/"…") ao comprimir a resposta
+  if ((req.headers.get("If-None-Match") || "").replace(/^W\//, "") === etag) {
     return new Response(null, { status: 304, headers: cabecalhos });
   }
   return new Response(corpoTexto, { status: 200, headers: cabecalhos });

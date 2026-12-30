@@ -93,6 +93,17 @@ export async function adicionar(op) {
   });
 }
 
+/**
+ * Chave da ÚLTIMA operação da fila, se for idêntica a esta (tentativa manual logo após uma falha).
+ * Se outra ação entrou depois (ex.: desfazer), esta é uma operação nova.
+ */
+export async function chavePendente({ url, metodo, corpo }) {
+  const db = await abrirDB(); if (!db) return null;
+  const ultimo = (await listar(db)).pop();
+  if (!ultimo || ultimo.url !== url || ultimo.metodo !== metodo) return null;
+  return JSON.stringify(ultimo.corpo ?? null) === JSON.stringify(corpo ?? null) ? ultimo.chave : null;
+}
+
 /** Remove um item após envio bem-sucedido (ou limpeza). */
 export async function remover(chave) {
   const db = await abrirDB(); if (!db) return;

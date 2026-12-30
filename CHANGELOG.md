@@ -5,6 +5,19 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 
+### V187 · Correção: ações repetidas eram ignoradas em silêncio (29/12/2026)
+
+- **Erro corrigido (importante):** a chave anti-duplicação nascia do endereço + conteúdo do pedido e o Worker memoriza a resposta por 24 h. Assim, repetir uma ação idêntica (concluir a mesma tarefa de novo após desfazer, ou no dia seguinte antes de completar 24 h; voltar uma configuração ao valor anterior; lançar duas sessões ou pedais iguais) **não era gravado**, embora a tela mostrasse sucesso. Agora cada operação recebe uma chave própria. Os reenvios da fila mantêm a chave, e uma nova tentativa manual logo após uma falha reaproveita a do item pendente.
+- **Fila de reenvio:** uma resposta 304 (“nada mudou”) também passa a confirmar a conexão e disparar o envio das pendências.
+- **Cache condicional:** o Worker reconhece o ETag também na forma fraca (`W/"…"`), que a CDN pode gerar ao comprimir.
+- **Build de produção:** `npm run build` falhava sempre (não copiava `sw.js`, `comum.js`, `menu.js` e `deslizar.js`) e deixava as páginas Foco e Pedal sem JavaScript. Corrigido em `scripts/build.mjs`.
+- **Teste:** novo `test/idempotencia-cliente.test.mjs`.
+- Service Worker vai a **v208**.
+
+Atenção: ações repetidas nas últimas versões podem não ter chegado ao Notion; vale conferir tarefas e registros recentes.
+
+Arquivos: public/js/lib/api.js, public/js/lib/fila-sync.js, src/worker.js, public/sw.js, scripts/build.mjs, test/idempotencia-cliente.test.mjs, CHANGELOG.md.
+
 ### V186 · Correção: gravar “Assistir” parava com erro 500 (29/12/2026)
 
 - **Correção:** ao gravar pela primeira vez uma categoria que ainda não existe como opção da coluna “Categoria” no Notion, a API falhava e o site mostrava “O servidor teve um problema agora…”. O Worker agora **garante as opções do select antes de gravar** (cria só as que faltam, sem mexer nas existentes) e a busca pelo registro do dia passou a filtrar por **data + título automático**, sem depender do select — funciona já na primeira gravação.
