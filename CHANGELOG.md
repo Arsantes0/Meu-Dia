@@ -5,6 +5,21 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 
 
 
+### V196 · Tempo com “Progresso” (30/12/2026)
+
+- Histórico, Metas e Análises do Tempo viraram **Progresso**: metas no topo e o restante em “Ver detalhes” (oculto no modo “Só o essencial”). Links antigos continuam funcionando.
+- **Ajustes** deixa de ser aba e abre pelo botão no topo da página.
+- Service Worker vai a **v217**.
+
+Arquivos: public/tempo.html, public/js/tempo/config.js, public/js/tempo/navegacao.js, public/js/tempo/main.js, public/comum.css, public/sw.js, CHANGELOG.md.
+
+### V195 · Leitura com “Progresso” (30/12/2026)
+
+- As abas Metas e Análises da Leitura viraram **Progresso**: metas no topo e análises em “Ver detalhes” (oculto no modo “Só o essencial”). Links antigos continuam funcionando.
+- Service Worker vai a **v216**.
+
+Arquivos: public/leitura.html, public/js/leitura/main.js, public/js/leitura/estado.js, public/js/leitura/abas/livros.js, public/comum.css, public/sw.js, CHANGELOG.md.
+
 ### V194 · Sugestões em Opções e Pedal com “Progresso” (30/12/2026)
 
 - **Sugestões** deixa de ser aba de Tarefas e abre pelo botão em **Opções**, em qualquer página com menu.

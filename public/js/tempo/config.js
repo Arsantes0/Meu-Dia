@@ -14,5 +14,5 @@ export const JAN_DISP = 28, JAN_LAC = 90, JAN_TELA = 90, MIN_CORR = 21, NOMES3 =
 export const NOMES_SEM = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]; // indexado por dsem (0 = segunda)
 
 // V120: "Metas" virou a aba principal — é a primeira da lista e abre por padrão ao entrar na página.
-export const ABAS = [["metas", "Metas"], ["hoje", "Hoje"], ["historico", "Histórico"], ["analises", "Análises"], ["ajustes", "Ajustes"]];
+export const ABAS = [["metas", "Progresso"], ["hoje", "Hoje"]];  // "ajustes" abre pelo botão no topo
 export const NOMES_DIA = DIAS_LONGO; // vocabulário canônico em lib/datas.js

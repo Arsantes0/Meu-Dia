@@ -5,8 +5,9 @@ import { ls } from "../lib/ls.js";
 import { $ } from "../lib/dom.js";
 
 export function mostrarAba() {
-  if (S.aba === "semanas" || S.aba === "meses") S.aba = "historico"; // legado: Semanas/Meses viraram Histórico
-  if (!ABAS.some(([k]) => k === S.aba)) S.aba = "hoje";
+  // legado: as abas antigas viraram os detalhes de Progresso
+  if (["semanas", "meses", "historico", "analises"].includes(S.aba)) { S.aba = "metas"; $("tempo-detalhes").open = true; }
+  if (S.aba !== "ajustes" && !ABAS.some(([k]) => k === S.aba)) S.aba = "hoje";
   document.querySelectorAll("[data-tab]").forEach((el) => { el.hidden = el.dataset.tab !== S.aba; });
   const caixa = $("tabs");
   caixa.setAttribute("role", "tablist");

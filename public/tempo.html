@@ -24,6 +24,7 @@
 <header>
   <h1>Tempo</h1>
   <span class="data" id="data"></span>
+  <button type="button" class="sec peq" data-ac="irAba" data-a="ajustes">Ajustes</button>
 </header>
 <div id="msg" role="status" aria-live="polite"></div>
 
@@ -80,7 +81,40 @@
   </div>
   <div class="card" data-tab="hoje"><h2>Últimos registros</h2><div id="lista-filtro" class="chips linha-chips" role="group" aria-label="Filtrar registros por categoria"></div><div id="lista"></div></div>
 
-  <div class="card" data-tab="historico">
+  <div class="card" data-tab="metas">
+    <h2>Metas do mês e do ano</h2>
+    <div id="metas-periodo"></div>
+    <details class="u-mt6"><summary>Como é calculado</summary><div class="u-lh155 mut">Sem valor configurado em Ajustes, a meta do período é derivada da meta semanal.</div></details>
+  </div>
+
+  <details id="tempo-detalhes" data-tab="metas"><summary>Ver detalhes</summary>
+  <div class="card resumo-humano" data-tab="metas"><h2 class="u-mt0">Em palavras</h2><div id="resumo-humano"></div>
+    <h3 class="sub">Janelas rápidas <span class="mut">(soma, em minutos)</span></h3>
+    <div id="janelas"></div>
+  </div>
+
+  <section class="an-group" data-tab="metas">
+    <div class="card" data-tab="metas"><h2>Últimos 14 dias</h2><div id="grafico"></div><div class="det" id="det-grafico" aria-live="polite" hidden></div><div class="leg" id="leg"></div><div class="leg" id="leg-estados"></div>
+      <details class="tab-det"><summary>Salvar ou compartilhar os gráficos</summary>
+        <div class="mut u-mt8">Baixa os gráficos desta aba (últimos 14 dias e média por dia da semana) em SVG e PNG, num arquivo .zip. Ou compartilhe direto pelo botão Compartilhar.</div>
+        <div class="btns u-mt8"><button class="sec" data-ac="exportarGraficos">Exportar gráficos (.zip)</button><button class="sec" data-ac="compartilharGraficos">Compartilhar</button></div>
+        <div id="exp-msg" class="u-mt8 mut" aria-live="polite" hidden></div>
+      </details>
+    </div>
+  </section>
+
+  <section class="an-group" data-tab="metas">
+    <div class="card" data-tab="metas"><h2>Média por dia da semana</h2><div id="dsem"></div><div class="det" id="det-dsem" aria-live="polite" hidden></div></div>
+    <div class="card" data-tab="metas"><h2>Recordes, consistência e lacunas</h2>
+      <div id="rec"></div>
+      <h3 class="sub">Consistência (últimos 28 dias)</h3><div id="disp"></div>
+      <h3 class="sub">Lacunas e quebras de sequência</h3><div id="lac"></div>
+    </div>
+  </section>
+
+  <div class="card" data-tab="metas"><h2>Tela: estouros e relação com o produtivo</h2><div id="telaAn"></div></div>
+
+  <div class="card" data-tab="metas">
     <div class="his-toggle" role="group" aria-label="Escolher visão do histórico">
       <button type="button" id="his-sem" aria-selected="true">Semana</button>
       <button type="button" id="his-mes" aria-selected="false">Mês</button>
@@ -96,37 +130,7 @@
     </div>
   </div>
 
-  <div class="card" data-tab="metas">
-    <h2>Metas do mês e do ano</h2>
-    <div id="metas-periodo"></div>
-    <details class="u-mt6"><summary>Como é calculado</summary><div class="u-lh155 mut">Sem valor configurado em Ajustes, a meta do período é derivada da meta semanal.</div></details>
-  </div>
-
-  <div class="card resumo-humano" data-tab="analises"><h2 class="u-mt0">Em palavras</h2><div id="resumo-humano"></div>
-    <h3 class="sub">Janelas rápidas <span class="mut">(soma, em minutos)</span></h3>
-    <div id="janelas"></div>
-  </div>
-
-  <section class="an-group" data-tab="analises">
-    <div class="card" data-tab="analises"><h2>Últimos 14 dias</h2><div id="grafico"></div><div class="det" id="det-grafico" aria-live="polite" hidden></div><div class="leg" id="leg"></div><div class="leg" id="leg-estados"></div>
-      <details class="tab-det"><summary>Salvar ou compartilhar os gráficos</summary>
-        <div class="mut u-mt8">Baixa os gráficos desta aba (últimos 14 dias e média por dia da semana) em SVG e PNG, num arquivo .zip. Ou compartilhe direto pelo botão Compartilhar.</div>
-        <div class="btns u-mt8"><button class="sec" data-ac="exportarGraficos">Exportar gráficos (.zip)</button><button class="sec" data-ac="compartilharGraficos">Compartilhar</button></div>
-        <div id="exp-msg" class="u-mt8 mut" aria-live="polite" hidden></div>
-      </details>
-    </div>
-  </section>
-
-  <section class="an-group" data-tab="analises">
-    <div class="card" data-tab="analises"><h2>Média por dia da semana</h2><div id="dsem"></div><div class="det" id="det-dsem" aria-live="polite" hidden></div></div>
-    <div class="card" data-tab="analises"><h2>Recordes, consistência e lacunas</h2>
-      <div id="rec"></div>
-      <h3 class="sub">Consistência (últimos 28 dias)</h3><div id="disp"></div>
-      <h3 class="sub">Lacunas e quebras de sequência</h3><div id="lac"></div>
-    </div>
-  </section>
-
-  <div class="card" data-tab="analises"><h2>Tela: estouros e relação com o produtivo</h2><div id="telaAn"></div></div>
+  </details>
 
   <div class="card" data-tab="ajustes">
     <details open><summary>Metas (minutos; Tela é limite máximo)</summary>

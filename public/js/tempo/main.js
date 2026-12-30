@@ -31,19 +31,22 @@ function render() {
   const iniAtual = inicioSemana(hoje);
   // só a aba visível é redesenhada
   if (S.aba === "hoje") { renderHoje(mp, hoje, d0, iniAtual); renderBanco(mp, hoje); }
-  else if (S.aba === "historico") renderHistorico(mp, hoje, d0, iniAtual);
-  else if (S.aba === "analises") renderAnalises(mp, hoje, d0, iniAtual, datas);
-  else if (S.aba === "metas") renderPainelMetas(mp, hoje);
+  else if (S.aba === "metas") {
+    renderPainelMetas(mp, hoje);
+    // detalhes só são desenhados abertos (os gráficos precisam de largura visível)
+    if ($("tempo-detalhes").open) { renderHistorico(mp, hoje, d0, iniAtual); renderAnalises(mp, hoje, d0, iniAtual, datas); }
+  }
 }
 
 hooks.render = render;
 hooks.login = mostrarLogin;
+$("tempo-detalhes").addEventListener("toggle", () => { if ($("tempo-detalhes").open) renderizar(); });
 
 // V120: a aba é decidida ANTES de iniciar(), que já monta a barra e mostra os painéis.
-// Sem hash abre em Metas (principal); o link de um dia (#dia=...) abre em Hoje, onde está o formulário.
+// Sem hash abre em Progresso (principal); o link de um dia (#dia=...) abre em Hoje, onde está o formulário.
 {
   const h0 = String(location.hash || "").replace(/^#/, "");
-  S.aba = ABAS.some(([k]) => k === h0) ? h0 : /^dia=/.test(h0) ? "hoje" : "metas";
+  S.aba = ["metas", "hoje", "ajustes", "historico", "analises", "semanas", "meses"].includes(h0) ? h0 : /^dia=/.test(h0) ? "hoje" : "metas";
   ls.set("tempo_aba", S.aba);
 }
 
