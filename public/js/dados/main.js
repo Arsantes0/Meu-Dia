@@ -267,7 +267,7 @@ function render() {
       h("label", { class: "campo" }, h("span", { class: "mut" }, "Período dos registros de tempo, leitura, estudo e pedal"),
         h("select", { onchange: (e) => { S.periodo = Number(e.target.value); salvarEstado(); limpar(); } },
           ...PERIODOS.map(([n, nome]) => h("option", { value: n, selected: n === S.periodo ? "" : false }, nome)))),
-      h("p", { class: "mut" }, "Tarefas, Casa, livros e assuntos saem sempre completos, porque mostram o estado de hoje."),
+      h("p", { class: "mut" }, "Tarefas, livros e assuntos saem sempre completos, porque mostram o estado de hoje."),
       h("p", { class: "mut", id: "prep-msg", role: "status", "aria-live": "polite", hidden: "" }),
       h("button", { class: "btn", type: "button", id: "preparar", onclick: preparar }, "Preparar dados")),
     h("div", { id: "resultado" }),

@@ -119,3 +119,7 @@
 
 /* calendário: revisões (vermelho) x prazos (azul) */
 .cal-d i.cal-rv{color:#c0392b;background:color-mix(in srgb,#c0392b 14%,transparent);border-radius:var(--r-pill);padding:0 5px;font-size:.66rem}
+
+/* V212: botão e etiquetas longas quebram linha em telas estreitas */
+.pg-estudo .painel>.btn{white-space:normal;max-width:100%}
+.pg-estudo .painel .topo{flex-wrap:wrap}

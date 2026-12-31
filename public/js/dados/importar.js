@@ -163,7 +163,7 @@ export async function executar(plano, api, onProgress) {
 
   const pushDetalhe = (linha) => { if (detalhes.length < 300) detalhes.push(linha); };
   const addResumo = (key, extra) => {
-    const nome = { tarefas: "Tarefas/Casa", tempo: "Tempo", leitura: "Leitura", estudo: "Estudo", pedal: "Pedal" }[key];
+    const nome = { tarefas: "Tarefas", tempo: "Tempo", leitura: "Leitura", estudo: "Estudo", pedal: "Pedal" }[key];
     const base = resumo.find((r) => r.key === key) || { key, nome, criadas: 0, puladas: 0, erros: 0 };
     base.criadas += extra.criadas || 0; base.puladas += extra.puladas || 0; base.erros += extra.erros || 0;
     if (!resumo.includes(base)) resumo.push(base);

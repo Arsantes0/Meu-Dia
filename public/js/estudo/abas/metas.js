@@ -27,6 +27,6 @@ export function telaMetas() {
     integraPainel,
     painelFrentes(),
     painelMestrado(),
-    h("p", { class: "mut" }, "Estas metas consideram todo o estudo (o filtro de área não se aplica aqui). As metas semanais acima também aparecem no Plano."),
+    h("p", { class: "mut" }, "Estas metas consideram todo o estudo (o filtro de área não se aplica aqui). As metas semanais acima também aparecem em Estudar › Plano."),
   ];
 }

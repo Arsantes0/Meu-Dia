@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V212 · Textos atualizados e tela estreita no Estudo (30/12/2026)
+
+- **Correção:** em Estudo › Progresso, o botão de adicionar itens do roteiro ultrapassava a largura da tela no celular. Agora o texto quebra linha, assim como as etiquetas dos cartões.
+- **Passo a passo e glossário:** passam a citar as seis áreas, a Casa como filtro de Tarefas e a aba **Hoje**.
+- **Textos antigos:** removidas as referências à página Casa (Dados) e às abas Análises, Metas e Plano (Pedal, Tempo e Estudo).
+- Service Worker vai a **v234**.
+
+Arquivos: public/js/guia/conteudo.js, public/dados.html, public/js/dados/main.js, public/js/dados/importar.js, public/js/dados/montar.js, public/js/pedal/abas/metas.js, public/js/estudo/abas/metas.js, public/tempo.html, public/estudo.css, public/sw.js, CHANGELOG.md.
+
 ### V211 · Aviso Creative Commons (30/12/2026)
 
 - Rodapé em todas as páginas com o aviso **CC BY-NC 4.0** (crédito a Arsantes0, sem uso comercial).

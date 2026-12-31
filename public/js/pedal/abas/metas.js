@@ -76,14 +76,14 @@ export function telaMetas() {
   const pctSem = metaSem > 0 ? Math.round((semAct / metaSem) * 100) : 0;
   const bateuSem = metaSem > 0 && semAct >= metaSem;
   const semBloco = h("div", { class: "painel" + (bateuSem || !metaSem ? "" : " neutro") },
-    h("div", { class: "topo" }, h("span", { class: "tit" }, "Meta semanal (alvo exclusivo)", h("small", {}, `${fmt(segIni)} até ${fmt(hoje)} · edição na aba Análises`))),
+    h("div", { class: "topo" }, h("span", { class: "tit" }, "Meta semanal (alvo exclusivo)", h("small", {}, `${fmt(segIni)} até ${fmt(hoje)} · edição em Ver detalhes`))),
     h("div", { class: "linha-info" },
       h("b", {}, `${km1(semAct)} km`), h("span", { class: "mut" }, metaSem > 0 ? ` de ${km1(metaSem)} km` : " sem alvo exclusivo — segue a meta de Atividade física do Tempo")),
     barra(pctSem, bateuSem ? "var(--ok)" : "var(--primary)"),
     h("div", { class: "linha-info mut" },
       metaSem > 0
         ? (bateuSem ? `✅ Semana já batida — ${km1(semAct - metaSem)} km além do alvo.` : `Faltam ${km1(metaSem - semAct)} km para bater a semana.`)
-        : "Defina um alvo exclusivo em km na aba Análises para acompanhar por aqui."));
+        : "Defina um alvo exclusivo em km em Ver detalhes para acompanhar por aqui."));
 
   // Sugestão: média das últimas 4 semanas fechadas escalada para o período (mês/ano cheio).
   const fechadas = semanasFechadas(D.saidas, hoje, 5).slice(-4);
@@ -132,7 +132,7 @@ export function telaMetas() {
   return [
     h("div", { class: "card" },
       h("h2", { class: "u-mt0" }, "Metas de volume (km)"),
-      h("p", { class: "mut" }, "Alvos de longo prazo no mesmo estilo da Leitura: acompanhe o mês e o ano e receba a projeção pelo seu ritmo recente. A meta semanal exclusiva continua na aba Análises."),
+      h("p", { class: "mut" }, "Alvos de longo prazo no mesmo estilo da Leitura: acompanhe o mês e o ano e receba a projeção pelo seu ritmo recente. A meta semanal exclusiva continua em Ver detalhes."),
       h("div", { class: "grid" },
         h("div", {}, campoNum("Meta do mês (km)", "f-pedal-mes", metaMes)),
         h("div", {}, campoNum("Meta do ano (km)", "f-pedal-ano", metaAno, 60000)),

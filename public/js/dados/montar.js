@@ -211,7 +211,7 @@ export function montar(dados, opc) {
         const situacao = t.status === "Feito" ? "feita" : !t.venc ? "sem data" : t.venc < hoje ? "atrasada" : t.venc === hoje ? "vence hoje" : "futura";
         return [t.nome, norm(t.tipo) === "domestica" ? "Casa" : "Tarefas", t.tipo, (t.comodos || []).join(" | "), t.prioridade, t.ciclo, t.repete || null, t.ultima, t.venc, t.status, t.meuDia || null, situacao, atraso];
       }), {
-        area: "\"Casa\" = tipo Doméstica (página Casa); \"Tarefas\" = o resto (página Tarefas)",
+        area: "\"Casa\" = tipo Doméstica (Tarefas › Todas › filtro Casa); \"Tarefas\" = o resto",
         ciclo_dias: "a tarefa se repete a cada N dias (vazio = tarefa pontual)",
         repeticao: "regra por dia da semana, quando existe: S<semanas>:<dias>, com dias 0=domingo…6=sábado (ex.: S1:1,4 = toda segunda e quinta; S2:1 = a cada 2 semanas na segunda). Vazio = usa só o ciclo em dias",
         meu_dia: "data em que a tarefa foi colocada no \"Meu dia\"",
