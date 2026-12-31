@@ -2,6 +2,16 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V219 · Reino mais visual (30/12/2026)
+
+- Página Reino ganha uma **paisagem com castelo**: o céu segue a estabilidade (sol, nublado ou chuva), as casas seguem a população e as obras ainda não construídas aparecem tracejadas.
+- Estabilidade, habitantes e moedas em destaque; Saber, Cultura, Defesa e Ordem em quadros com barras coloridas.
+- O rank dos portais vira um portão com cor por letra.
+- A lógica do jogo não mudou. Service Worker vai a **v241**.
+- **Correções do CI:** apagado o `cronica.js` antigo de Tempo, que a V217 já mandava remover, e o teste da Crônica volta a rodar no Node 18.
+
+Arquivos: public/js/lib/portais-ui.js, public/reino.css, public/sw.js, test/cronica.test.mjs, CHANGELOG.md. Apagar: public/js/tempo/abas/cronica.js.
+
 ### V218 · Cada portal vira história (30/12/2026)
 
 - Portal completo, falhado ou abandonado muda a população e o tesouro: completo +10 e +50 moedas; falha até −20; fuga −15; elite vencida +25 e +75; invasão +30 e +100, ou até −60.
