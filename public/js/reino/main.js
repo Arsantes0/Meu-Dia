@@ -44,6 +44,10 @@ async function iniciar() {
   atualizarDiario();
 }
 
+// o campo "Valor" só vale para Tela
+const ajustarValor = () => { $("portal-valor").parentElement.hidden = $("portal-area").value !== "Tela"; };
+$("portal-area").addEventListener("change", ajustarValor);
+ajustarValor();
 $("portal-criar").addEventListener("click", () => enviar({ acao: "criar", a: $("portal-area").value, d: $("portal-data").value || hojeBR(), m: $("portal-min").value, v: $("portal-valor").value, n: $("portal-nome").value }));
 $("portal-q-salvar").addEventListener("click", () => enviar({ acao: "ajustes", q: Number($("portal-q").value) }));
 $("portal-pausa").addEventListener("click", () => enviar({ acao: "pausa", off: true }));

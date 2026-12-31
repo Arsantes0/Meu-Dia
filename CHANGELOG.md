@@ -2,6 +2,16 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V222 · Reino com objetivos e recompensas (31/12/2026)
+
+- **Recompensas** compradas com moedas, definidas por você.
+- Progresso de cada construção (x de 4 meses) e resumo dos portais da semana.
+- A Crônica cita os portais da semana registrados no Diário.
+- "Valor" só aparece para portal de Tela; ajustes para celular e tema escuro.
+- Service Worker vai a **v244**.
+
+Arquivos: src/rotas/portais.js, src/rotas/cronica.js, public/js/lib/portais-ui.js, public/js/reino/main.js, public/reino.css, public/sw.js, test/premios.test.mjs, CHANGELOG.md.
+
 ### V221 · IA no Foco e em Tarefas (30/12/2026)
 
 - Foco: cartão **Plano do dia** sugere a ordem das pendências e portais de hoje.

@@ -1,8 +1,8 @@
 // Janela do Sistema: completa na página Reino; no Foco, só o dia.
 import { somaDias, hojeBR, fmt as dataBR } from "./datas.js";
 import { confirmar, detalhes, h } from "./dom.js";
-import { avancar, calendario } from "./imperio.js";
-import { avaliar, clima, nivel, paraArquivar, rank } from "./portais.js";
+import { CONSTRUCOES, avancar, calendario } from "./imperio.js";
+import { avaliar, clima, nivel, paraArquivar, rank, segunda } from "./portais.js";
 
 let estado = null, erro = "";
 export const temPortais = () => !!estado;
@@ -72,6 +72,31 @@ function paisagem(est, imp, clim) {
     casas);
 }
 
+// Moedas viram recompensas reais, definidas por você.
+function recompensas(tes) {
+  const nome = h("input", { placeholder: "Ex.: um episódio", maxlength: "40", "aria-label": "Nome da recompensa" });
+  const preco = h("input", { type: "number", min: "1", placeholder: "Moedas", inputmode: "numeric", "aria-label": "Preço em moedas" });
+  return detalhes("reino-premios", "Recompensas", [
+    (estado.premios || []).map((p) => h("div", { class: "premio" }, h("span", {}, `${p.n} (${p.c} moedas)`),
+      h("button", { type: "button", class: "btn peq", disabled: tes < p.c ? "" : false, onclick: (ev) => confirmar(ev.currentTarget, () => enviar({ acao: "premio-resgatar", id: p.i }), "Gastar?") }, "Resgatar"),
+      h("button", { type: "button", class: "btn sec peq", onclick: (ev) => confirmar(ev.currentTarget, () => enviar({ acao: "premio-apagar", id: p.i }), "Apagar mesmo?") }, "Apagar"))),
+    h("div", { class: "premio" }, nome, preco, h("button", { type: "button", class: "btn sec peq", onclick: () => enviar({ acao: "premio-criar", n: nome.value, c: preco.value }) }, "Criar")),
+  ]);
+}
+// Resultado dos portais da semana em curso e o quanto falta para cada obra.
+function andamento(imp, itens, hoje) {
+  const vistos = itens.filter((p) => p.d >= segunda(hoje)).map((p) => imp.vistos?.[p.i]).filter((v) => v && v[0] !== "-");
+  const soma = (i) => vistos.reduce((t, v) => t + v[i], 0), sin = (n) => (n > 0 ? `+${n}` : `${n}`);
+  const perdidos = vistos.filter((v) => v[0] !== "v").length;
+  return h("div", {},
+    h("p", {}, vistos.length ? `Portais desta semana: ${sin(soma(1))} habitantes, ${sin(soma(2))} moedas, ${vistos.length - perdidos} vencido(s), ${perdidos} perdido(s).` : "Nenhum portal encerrado nesta semana."),
+    Object.entries(CONSTRUCOES).map(([ind, obra]) => {
+      const n = imp.obras.includes(obra) ? 4 : Math.min(4, imp.seq?.[ind] || 0);
+      return h("div", { class: "reino-lin" }, h("span", {}, obra), h("progress", { max: 4, value: n, "aria-label": obra }), h("b", {}, imp.obras.includes(obra) ? "erguida" : `${n} de 4`));
+    }),
+    h("p", { class: "mut" }, `Cada obra pede 4 meses seguidos com o indicador em 70 ou mais.`));
+}
+
 export function desenhar(el, mp, desde, completo) {
   const hoje = hojeBR(), aviso = erro ? h("p", { class: "erro" }, erro) : null;
   if (!estado) { el.replaceChildren(...[aviso, completo ? h("p", { class: "mut" }, "Ative o banco de horas para abrir portais.") : null].filter(Boolean)); return; }
@@ -109,6 +134,7 @@ export function desenhar(el, mp, desde, completo) {
     h("div", { class: "indicadores" }, Object.entries(r.reino).map(([k, v]) => h("div", { class: `ind ind-${k.toLowerCase()}` },
       h("span", {}, k), h("b", {}, `${v}${sinal(r.variacao[k])}`), h("progress", { max: 100, value: v, "aria-label": k })))),
     h("p", { class: "mut" }, "As setas mostram a sua influência nesta semana."),
+    imp ? [andamento(imp, r.itens, hoje), recompensas(imp.tes)] : null,
     imp?.ruinas.length ? h("div", { class: "mut" }, `Ruínas: ${imp.ruinas.join(", ")}`) : null,
     imp?.rec ? h("div", { class: "mut" }, `Maior tesouro: ${num(imp.rec)} moedas`) : null,
     queda ? h("p", {}, `O reino anterior caiu após ${queda.meses} meses. Um novo foi fundado.`) : null) : null;
