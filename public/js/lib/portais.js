@@ -15,7 +15,7 @@ export function nivel(xp) {
 
 const media = (r) => Math.round(Object.values(r).reduce((a, b) => a + b, 0) / 4);
 const reinoNovo = () => Object.fromEntries(Object.values(INDICADORES).map((k) => [k, 50]));
-const pausado = (e, d) => (e?.pausas || []).some(([de, ate]) => d >= de && (!ate || d <= ate));
+export const pausado = (e, d) => (e?.pausas || []).some(([de, ate]) => d >= de && (!ate || d <= ate));
 
 // Início da janela do nível: 8 semanas sem contar os dias de pausa.
 export function inicioJanela(e, hoje) {
@@ -31,6 +31,9 @@ export function avaliar(e, mp, hoje, desde) {
   const usado = {}, perdas = {}, semanas = {}, itens = [];
   const reino = { ...reinoNovo(), ...arq.reino };
   let min = arq.min || 0, inicioSemana = null, semanaAtual = null;
+  // reino refundado: os indicadores voltam a 50 a partir dessa semana
+  let zera = e?.imp?.zera > (arq.ate || "") ? e.imp.zera : null;
+  const refunda = (d) => { if (zera && d >= zera) { Object.assign(reino, reinoNovo()); zera = null; } };
   const mexe = (area, delta) => { const k = INDICADORES[area]; reino[k] = Math.min(100, Math.max(0, reino[k] + delta)); };
   const fechaSemana = () => { // semana encerrada sem nenhuma vitória desgasta o reino
     const s = semanas[semanaAtual];
@@ -43,6 +46,7 @@ export function avaliar(e, mp, hoje, desde) {
     if (s !== semanaAtual) {
       if (semanaAtual) fechaSemana();
       semanaAtual = s;
+      refunda(s);
       if (s === segunda(hoje)) inicioSemana = { ...reino };
       semanas[s] = { xp: 0, vitorias: 0, total: 0 };
     }
@@ -84,6 +88,7 @@ export function avaliar(e, mp, hoje, desde) {
     itens.push({ ...p, valor: v, feito, falta, efeito, xp: ganhaXp, fechado });
   }
   if (semanaAtual) fechaSemana();
+  refunda(hoje);
   const de = inicioJanela(e, hoje);
   const xpEm = (ini, fim) => itens.reduce((t, p) => t + (p.fechado && p.d >= ini && p.d <= fim ? p.xp : 0), 0);
   const xp = xpEm(de, hoje);

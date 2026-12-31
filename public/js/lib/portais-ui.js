@@ -1,10 +1,12 @@
 // Janela do Sistema: usada no Tempo (junto ao banco) e no Foco.
 import { somaDias, hojeBR, fmt as dataBR } from "./datas.js";
 import { confirmar, detalhes, h } from "./dom.js";
+import { avancar, calendario } from "./imperio.js";
 import { avaliar, clima, nivel, paraArquivar, rank } from "./portais.js";
 
 let estado = null, erro = "";
 export const temPortais = () => !!estado;
+export const imperio = () => estado?.imp || null;
 export const resultado = (mp, hoje, desde) => avaliar(estado, mp, hoje, desde);
 
 export async function enviar(b) {
@@ -19,6 +21,9 @@ export async function enviar(b) {
 export async function sincronizar(mp, desde) {
   await enviar({ acao: "ler" }); // a estabilidade atual decide a força dos portais da semana
   if (!estado) return;
+  const imp = avancar(estado, mp, hojeBR(), desde); // fecha os meses antes de abrir portais novos
+  if (JSON.stringify(imp) !== JSON.stringify(estado.imp)) await enviar({ acao: "reino", imp });
+  if (erro) return;
   await enviar({ acao: "sync", est: avaliar(estado, mp, hojeBR(), desde).estabilidade });
   const a = estado && paraArquivar(estado, mp, hojeBR(), desde);
   if (a) await enviar({ acao: "arquivar", ...a });
@@ -55,9 +60,19 @@ export function desenhar(el, mp, desde, completo) {
     medidor("Estabilidade", r.estabilidade, ""),
     completo ? Object.entries(r.reino).map(([k, v]) => medidor(k, v, sinal(r.variacao[k]))) : null,
     completo ? h("p", { class: "mut" }, "As setas mostram a sua influência nesta semana.") : null);
+  const num = (v) => v.toLocaleString("pt-BR");
+  const imp = completo ? estado.imp : null, cal = imp && calendario(imp.mes), queda = imp && !imp.mes && imp.quedas.at(-1);
+  const cronica = imp ? h("div", { class: "reino" },
+    h("b", {}, `Ano ${cal.ano}, Mês ${cal.mes}`),
+    h("div", {}, `População ${num(imp.pop)} · Tesouro ${num(imp.tes)} moedas`),
+    h("div", { class: "mut" }, `Construções: ${imp.obras.join(", ") || "nenhuma ainda"}`),
+    imp.ruinas.length ? h("div", { class: "mut" }, `Ruínas: ${imp.ruinas.join(", ")}`) : null,
+    imp.rec ? h("div", { class: "mut" }, `Maior tesouro: ${num(imp.rec)} moedas`) : null,
+    queda ? h("p", {}, `O reino anterior caiu após ${queda.meses} meses. Um novo foi fundado.`) : null) : null;
   const evolucao = completo && r.historico.length ? detalhes("portais-evolucao", "Minha evolução (8 semanas)", [r.historico.map((x) => h("div", { class: "mut" }, `Semana de ${dataBR(x.s)}: ${x.xp} XP · ${x.vitorias} vitória(s) em ${x.total} obrigatório(s)`,
       h("progress", { max: Math.max(1, ...r.historico.map((y) => y.xp)), value: x.xp, "aria-label": "XP da semana" })))]) : null;
   el.replaceChildren(...[
+    cronica,
     reino,
     h("div", {}, h("b", {}, `Nível ${n.n}`), h("span", { class: "mut" }, ` · ${n.resta} de ${n.pede} XP · recorde ${r.recorde}`)),
     h("progress", { max: n.pede, value: n.resta, "aria-label": "Experiência" }),

@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { avancar, calendario, crescer, limpaImperio } from "../public/js/lib/imperio.js";
+import { avaliar } from "../public/js/lib/portais.js";
+
+const DESDE = "2026-01-01";
+const crise = { Saber: 10, Cultura: 10, Defesa: 10, Ordem: 10 };
+
+test("crise seguida zera a população em 11 meses", () => {
+  const pops = [1000];
+  while (pops.at(-1) > 0 && pops.length < 30) pops.push(crescer(pops.at(-1), 20));
+  assert.equal(pops.length - 1, 11);
+  assert.deepEqual([pops[2], pops[4], pops[8]], [715, 485, 146]);
+});
+test("Mês 1 começa na semana atual, sem contar o passado", () => {
+  const i = avancar({ l: [] }, {}, "2026-12-30", DESDE);
+  assert.deepEqual([i.prox, i.mes, i.pop, i.tes], ["2026-12-28", 0, 1000, 0]);
+});
+test("cada semana encerrada é um mês, com tesouro e sem repetir", () => {
+  const e = { l: [{ i: "a", a: "Estudo", d: "2026-12-29", m: 60 }] };
+  e.imp = avancar(e, {}, "2026-12-29", DESDE);
+  const mp = { "2026-12-29": { Estudo: 60 } };
+  e.imp = avancar(e, mp, "2027-01-04", DESDE);
+  assert.deepEqual([e.imp.mes, e.imp.pop, e.imp.tes], [1, 1005, 60]);
+  assert.deepEqual(avancar(e, mp, "2027-01-10", DESDE), e.imp);
+});
+test("semana pausada não passa o tempo", () => {
+  const e = { l: [], pausas: [["2027-01-01", null]] };
+  e.imp = avancar(e, {}, "2027-01-04", DESDE);
+  e.imp = avancar(e, {}, "2027-01-25", DESDE);
+  assert.equal(e.imp.mes, 0);
+});
+test("construção depois de 4 meses com o indicador em 70", () => {
+  const e = { l: [], arq: { ate: "2026-12-27", reino: { Saber: 75, Cultura: 50, Defesa: 50, Ordem: 50 } } };
+  e.imp = avancar(e, {}, "2027-01-04", DESDE);
+  e.imp = avancar(e, {}, "2027-02-01", DESDE);
+  assert.deepEqual([e.imp.mes, e.imp.obras], [4, ["Escola"]]);
+});
+test("população zero: novo reino, ruínas, recorde e indicadores em 50", () => {
+  const e = { l: [], arq: { ate: "2026-12-27", reino: crise } };
+  e.imp = { ...avancar(e, {}, "2027-01-04", DESDE), pop: 40, tes: 900, rec: 900, obras: ["Muralha"] };
+  e.imp = avancar(e, {}, "2027-01-11", DESDE);
+  assert.deepEqual([e.imp.mes, e.imp.pop, e.imp.tes, e.imp.rec, e.imp.ruinas], [0, 1000, 0, 900, ["Muralha"]]);
+  assert.equal(e.imp.quedas.length, 1);
+  assert.equal(avaliar(e, {}, "2027-01-12", DESDE).estabilidade, 50);
+  assert.deepEqual(limpaImperio(e.imp).ruinas, ["Muralha"]);
+});
+test("calendário: 12 meses fazem um ano", () => {
+  assert.deepEqual(calendario(0), { ano: 1, mes: 1 });
+  assert.deepEqual(calendario(12), { ano: 2, mes: 1 });
+});

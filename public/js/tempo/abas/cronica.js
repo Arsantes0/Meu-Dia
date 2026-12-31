@@ -1,10 +1,11 @@
 // Cartão "Crônica do reino" da aba Hoje do Tempo. A escrita abre aos domingos.
 import { porDia } from "../dados.js";
 import { S, renderizar } from "../estado.js";
-import { resultado, temPortais } from "../../lib/portais-ui.js";
+import { imperio, resultado, temPortais } from "../../lib/portais-ui.js";
+import { calendario } from "../../lib/imperio.js";
 import { segunda } from "../../lib/portais.js";
 import { $, detalhes, h } from "../../lib/dom.js";
-import { fmt, hojeBR } from "../../lib/datas.js";
+import { hojeBR } from "../../lib/datas.js";
 
 let dados = null, erro = "", carregando = false, enviando = false;
 
@@ -29,9 +30,10 @@ $("cronica-escrever").addEventListener("click", async () => {
   enviando = true; erro = ""; renderizar();
   const hoje = hojeBR(), r = resultado(porDia(), hoje, S.banco.desde);
   const semana = r.historico.find((x) => x.s === segunda(hoje));
+  const imp = imperio(), mundo = imp && { ...calendario(imp.mes), populacao: imp.pop, tesouro: imp.tes, construcoes: imp.obras, ruinas: imp.ruinas };
   try {
     const { capitulo } = await chamar({ method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ relato, reino: r.reino, estabilidade: r.estabilidade, vitorias: semana?.vitorias || 0, total: semana?.total || 0 }) });
+      body: JSON.stringify({ relato, reino: r.reino, estabilidade: r.estabilidade, vitorias: semana?.vitorias || 0, total: semana?.total || 0, mundo }) });
     dados.capitulos = [capitulo, ...dados.capitulos.filter((c) => c.data !== capitulo.data)];
     $("cronica-relato").value = "";
   } catch (e) { erro = e.message; }
@@ -53,6 +55,6 @@ export function renderCronica() {
     erro ? h("p", { class: "erro" }, erro) : null,
     domingo ? null : h("p", { class: "mut" }, "A escrita abre no domingo."),
     ultimo ? h("div", {}, h("b", {}, ultimo.titulo), ...corpo(ultimo)) : h("p", { class: "mut" }, "Nenhum capítulo ainda."),
-    antigos.length ? detalhes("cronica-antigos", "Capítulos anteriores", antigos.map((c) => h("div", { class: "u-mt8" }, h("b", {}, `Semana de ${fmt(c.data)}`), ...corpo(c)))) : null,
+    antigos.length ? detalhes("cronica-antigos", "Capítulos anteriores", antigos.map((c) => h("div", { class: "u-mt8" }, h("b", {}, c.titulo), ...corpo(c)))) : null,
   ].filter(Boolean));
 }
