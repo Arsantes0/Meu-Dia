@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V221 · IA no Foco e em Tarefas (30/12/2026)
+
+- Foco: cartão **Plano do dia** sugere a ordem das pendências e portais de hoje.
+- Tarefas: **Preencher com IA** transforma uma frase nos campos da nova tarefa; você confirma.
+- Service Worker vai a **v243**.
+
+Arquivos: src/rotas/ia.js, src/worker.js, public/js/lib/ia-ui.js, public/foco.html, public/tarefas.html, public/sw.js, CHANGELOG.md.
+
 ### V220 · Portais antigos entram na história (30/12/2026)
 
 - Portais encerrados antes da V218, ainda guardados, passam a mudar população e tesouro e ganham história no Diário (até 7 por visita).
