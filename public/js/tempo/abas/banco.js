@@ -8,6 +8,7 @@ import { S, renderizar } from "../estado.js";
 import { fmt } from "../formato.js";
 import { cfgPayload } from "../metas.js";
 import { fimGravacao, inicioGravacao } from "../sync.js";
+import { resultado } from "../../lib/portais-ui.js";
 import { ls } from "../../lib/ls.js";
 import { $ } from "../../lib/dom.js";
 
@@ -22,11 +23,12 @@ export function renderBanco(mp, hoje) {
   $("banco-salvar").textContent = b ? "Salvar" : "Ativar banco";
   if (!b) { el.innerHTML = `<p class="mut">Estudo, leitura e atividade física viram minutos para assistir. Ajuste as regras abaixo e ative.</p>`; return; }
   if (b.desde > hoje) { el.innerHTML = `<p class="mut">A contagem começa em ${rotulo(b.desde)}.</p>`; return; }
-  const x = calcBanco(mp, b, hoje), neg = x.saldo < 0;
+  const portais = resultado(mp, hoje, b.desde).min;
+  const x = calcBanco(mp, b, hoje, 400, portais), neg = x.saldo < 0;
   el.innerHTML = `<div class="banco-saldo${neg ? " neg" : ""}">${fmt(Math.abs(x.saldo))}</div>
     <div>${neg ? "devendo" : "disponíveis para assistir"}</div>
     ${neg ? marcadorZerar(x.paraZerar) : ""}
-    <div class="mut u-mt4">Hoje: ganhou ${fmt(x.ganhoHoje)}, gastou ${fmt(x.gastoHoje)}. Desde ${rotulo(maxD(b.desde, addDias(hoje, -399)))}: ganhou ${fmt(x.ganho)}, gastou ${fmt(x.gasto)}.</div>
+    <div class="mut u-mt4">Hoje: ganhou ${fmt(x.ganhoHoje)}, gastou ${fmt(x.gastoHoje)}. Desde ${rotulo(maxD(b.desde, addDias(hoje, -399)))}: ganhou ${fmt(x.ganho)}, gastou ${fmt(x.gasto)}. Portais: ${portais < 0 ? "−" : "+"}${fmt(Math.abs(portais))}.</div>
     ${x.semAssistir ? `<div class="mut u-mt4">${x.semAssistir} dia(s) sem lançar Assistir: se você assistiu nesses dias, registre para o saldo ficar certinho.</div>` : ""}`;
 }
 

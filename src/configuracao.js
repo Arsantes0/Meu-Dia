@@ -61,6 +61,8 @@ export function limpaConfig(c) {
   if (c.checkins != null) { const ck = limpaCheckins(c.checkins); if (Object.keys(ck).length) out.checkins = ck; }
   // Revisões semanais concluídas (Fase 13): { "AAAA-MM-DD (segunda)": { feitos, ajustes, frase, feitoEm } }
   if (c.revisoesSemanais != null) { const rs = limpaRevisoesSemanais(c.revisoesSemanais); if (Object.keys(rs).length) out.revisoesSemanais = rs; }
+  // Portais: escritos só por /api/portais; aqui apenas se preservam
+  if (c.portais && typeof c.portais === "object") out.portais = c.portais;
   return out;
 }
 

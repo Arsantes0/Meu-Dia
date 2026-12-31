@@ -2,6 +2,16 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V213 · Portais (30/12/2026)
+
+- **Portais** em Tempo › Hoje, para Estudo, Leitura, Atividade física e Tela, com ranks de E a S, XP e níveis. O portal do dia também aparece no **Foco**.
+- **Sistema:** abre de 1 a 7 portais por semana (padrão 3), com a duração da meta do dia; pode ser pausado.
+- **Banco de horas:** vitória soma metade do tempo exigido; derrota desconta em proporção ao que faltou, até 3h por semana. Fugir no dia custa metade. Remarcar: uma vez, até a véspera.
+- Portais só funcionam com o banco de horas ativado. Portais de **Tarefas** ficam para uma próxima versão.
+- Service Worker vai a **v235**.
+
+Arquivos: public/js/lib/portais.js, public/js/lib/portais-ui.js, public/js/tempo/abas/portais.js, public/js/foco/portais.js, src/rotas/portais.js, src/rotas/tempo.js, src/configuracao.js, src/worker.js, public/js/tempo/banco-horas.js, public/js/tempo/abas/banco.js, public/js/tempo/main.js, public/tempo.html, public/foco.html, public/comum.css, public/sw.js, test/portais.test.mjs, CHANGELOG.md.
+
 ### V212 · Textos atualizados e tela estreita no Estudo (30/12/2026)
 
 - **Correção:** em Estudo › Progresso, o botão de adicionar itens do roteiro ultrapassava a largura da tela no celular. Agora o texto quebra linha, assim como as etiquetas dos cartões.

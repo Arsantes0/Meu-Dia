@@ -341,6 +341,8 @@ export async function rotasTempo(c) {
       if (b.checkins === undefined) { const ck = limpaCheckins(atual.checkins, false); if (Object.keys(ck).length) novo.checkins = ck; }
       if (b.revisoesSemanais === undefined) { const rs = limpaRevisoesSemanais(atual.revisoesSemanais, false); if (Object.keys(rs).length) novo.revisoesSemanais = rs; }
     }
+    delete novo.portais; // o navegador não sobrescreve os portais por aqui
+    if (atual?.portais) novo.portais = atual.portais;
     await gravaConfig(env, novo);
     return json({ ok: true });
   }
