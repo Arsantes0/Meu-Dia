@@ -160,3 +160,13 @@ test("Meu dia: tarefa já executada hoje não conta entre os itens pendentes", (
   const r2 = analisar({ ...base, tarefas: { tarefas: todasFeitas } }, HOJE);
   assert.equal(r2.atencao.some((s) => s.includes("itens ainda pendentes no Meu dia")), false);
 });
+
+test("sequência de Estudo une dias do Tempo e sessões", () => {
+  const dados = {
+    tempo: { registros: [{ data: "2026-12-10", categoria: "Estudo", minutos: 30 }, { data: "2026-12-12", categoria: "Estudo", minutos: 30 }] },
+    estudo: { assuntos: [], sessoes: [{ data: "2026-12-11", minutos: 25 }] },
+  };
+  assert.equal(sequenciasExtras(dados, HOJE).estudo.melhor, 3);
+  assert.equal(sequenciasExtras(dados, HOJE).estudo.ultimo, "2026-12-12");
+  assert.equal(analisar(dados, HOJE).sequencias.estudo, 3);
+});

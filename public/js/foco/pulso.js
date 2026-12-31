@@ -62,6 +62,13 @@ function mapaEstudo(dados) {
   return m;
 }
 
+/** Dias com estudo, para sequências: lançamento "Estudo" no Tempo ou sessão do Estudo. */
+export function diasDeEstudo(dados) {
+  const tempo = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data && r.categoria === "Estudo" && num(r.minutos) > 0);
+  const sessoes = ((dados.estudo && dados.estudo.sessoes) || []).filter((s) => s.data);
+  return [...new Set([...tempo, ...sessoes].map((x) => x.data))];
+}
+
 const MAPAS = { foco: mapaTempo, paginas: mapaPaginas, pedal: mapaPedal, estudo: mapaEstudo };
 
 // ---------- API pública ----------

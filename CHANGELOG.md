@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V210 · Sequência de Estudo conta o Tempo (30/12/2026)
+
+- **Correção:** a sequência de dias de **Estudo**, o recorde e a última ocorrência consideravam só as sessões da página Estudo. Agora também contam os dias com **Estudo** lançado no Tempo.
+- **Teste novo** em `test/foco-analise.test.mjs`.
+- Service Worker vai a **v232**.
+
+Arquivos: public/js/foco/pulso.js, public/js/foco/analise.js, public/sw.js, test/foco-analise.test.mjs, CHANGELOG.md.
+
 ### V209 · Remoção do Modo Pomodoro (30/12/2026)
 
 - O **Modo Pomodoro** saiu do cronômetro do Tempo: interruptor, campos de foco e pausa, troca automática de fases e salvamento por bloco.

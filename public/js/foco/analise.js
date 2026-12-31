@@ -3,7 +3,7 @@
 // Regras conservadoras: só afirma o que os números suportam e sempre diz a base usada.
 
 import { ehProdutivo } from "../tempo/config.js";
-import { somaSinal } from "./pulso.js";
+import { somaSinal, diasDeEstudo } from "./pulso.js";
 import { dias, fmt, somaDias, DIAS_CURTO } from "../lib/datas.js";
 import { corridaComFolga, corridaSemanalComFolga } from "./cadencia.js";
 import { montarPassos } from "./passos.js";
@@ -293,7 +293,7 @@ export function sequenciasExtras(dados, hoje) {
   // Recordes com a regra de folga aprovada (opção A · Fase 9): mesma métrica das corridas vivas,
   // dentro do horizonte de um ano (dias) / 52 semanas (pedal) — o rodapé da página diz "recorde do ano".
   const tempos = ((dados.tempo && dados.tempo.registros) || []).filter((r) => r.data && ehProdutivo(r.categoria)).map((r) => r.data);
-  const est = ((dados.estudo && dados.estudo.sessoes) || []).map((s) => s.data);
+  const est = diasDeEstudo(dados);
   const lei = ((dados.tempo && dados.tempo.sessoes) || []).map((s) => s.data);
   const saidas = (dados.pedal && dados.pedal.saidas) || [];
   const ft = corridaComFolga({ datas: tempos, hoje });
@@ -400,7 +400,7 @@ export function analisar(dadosRaw, hoje) {
 
   // ----- sequências atuais — com a regra de folga aprovada (opção A · Fase 9) -----
   const seqTempoF = corridaComFolga({ datas: regsProd.map((r) => r.data), hoje });
-  const seqEstudoF = corridaComFolga({ datas: ((dados.estudo && dados.estudo.sessoes) || []).map((s) => s.data), hoje });
+  const seqEstudoF = corridaComFolga({ datas: diasDeEstudo(dados), hoje });
   const seqLeituraF = corridaComFolga({ datas: sesLei.map((s) => s.data), hoje });
   const seqPedalF = corridaSemanalComFolga({ datas: pedSaidas.map((s) => s.data), hoje });
 
