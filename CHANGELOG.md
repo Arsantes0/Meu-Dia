@@ -2,6 +2,13 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V225 · Erro da IA com o motivo (31/12/2026)
+
+- As mensagens de falha da IA mostram a causa (chave, cota, tempo esgotado, resposta cortada).
+- Respostas em JSON usam modo JSON e raciocínio baixo, para responder mais rápido. Service Worker vai a **v247**.
+
+Arquivos: src/rotas/cronica.js, src/rotas/ia.js, public/sw.js, CHANGELOG.md.
+
 ### V224 · Mais portais e sugestões da IA (31/12/2026)
 
 - O Sistema gera 3 portais a mais por semana, além da quantidade escolhida.

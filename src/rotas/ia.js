@@ -21,15 +21,17 @@ export async function rotasIa({ req, env, rota }) {
   if (!(rota === "/api/ia")) return null;
   if (req.method !== "POST") throw new HttpErr(405, "Método não permitido");
   const b = await corpo(req);
-  const semIa = () => new HttpErr(503, "A IA não respondeu. Tente de novo ou faça manualmente.");
+  const opt = { json: true };
+  const semIa = () => new HttpErr(503, `A IA não respondeu: ${opt.erro || "formato inesperado"}. Tente de novo ou faça manualmente.`);
+  const ler = (t) => JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
 
   if (b.acao === "frase") {
     const frase = limpa(b.frase, 300);
     if (!frase) throw new HttpErr(400, "Escreva a tarefa em uma frase.");
     const tipos = lista(b.tipos, 40, (x) => limpa(x, 60)), ciclos = lista(b.ciclos, 20, (x) => limpa(x, 40));
-    const t = await pedir(env, FRASE, { frase, tipos, ciclos, hoje: hojeBR() });
+    const t = await pedir(env, FRASE, { frase, tipos, ciclos, hoje: hojeBR() }, opt);
     let r;
-    try { r = JSON.parse(t.replace(/^```(json)?|```$/g, "").trim()); } catch { throw semIa(); }
+    try { r = ler(t); } catch { throw semIa(); }
     const data = String(r?.data || "");
     return json({ tarefa: {
       nome: limpa(r?.nome, 200) || frase.slice(0, 200),
@@ -41,9 +43,9 @@ export async function rotasIa({ req, env, rota }) {
   if (b.acao === "portais") {
     const hoje = hojeBR(), fim = somaDias(hoje, 6);
     const medias = Object.fromEntries(AREAS.map((a) => [a, Math.max(0, Math.round(Number(b.medias?.[a])) || 0)]));
-    const t = await pedir(env, PORTAIS, { pedido: limpa(b.pedido, 300), hoje, ate: fim, mediaMinutosPorDia: medias });
+    const t = await pedir(env, PORTAIS, { pedido: limpa(b.pedido, 300), hoje, ate: fim, mediaMinutosPorDia: medias }, opt);
     let l;
-    try { l = JSON.parse(t.replace(/^```(json)?|```$/g, "").trim()).portais; } catch { throw semIa(); }
+    try { l = ler(t).portais; } catch { throw semIa(); }
     const portais = lista(l, 5, (x) => ({ a: x?.a, d: String(x?.d || ""), m: Math.round(Number(x?.m)), n: limpa(x?.nome, 40) }))
       .filter((x) => AREAS.includes(x.a) && /^\d{4}-\d{2}-\d{2}$/.test(x.d) && x.d >= hoje && x.d <= fim && x.m >= 5 && x.m <= 1440)
       .map((x) => (x.a === "Tela" ? { ...x, v: 30 } : x));
@@ -54,7 +56,7 @@ export async function rotasIa({ req, env, rota }) {
     const tarefas = lista(b.tarefas, 30, (x) => ({ nome: limpa(x?.nome, 120), venc: limpa(x?.venc, 10) }));
     const portais = lista(b.portais, 7, (x) => ({ area: limpa(x?.a, 30), minutos: Number(x?.m) || 0 }));
     if (!tarefas.length && !portais.length) throw new HttpErr(400, "Nada pendente para hoje.");
-    const texto = await pedir(env, PLANO, { tarefas, portais, minutosDisponiveis: Number(b.minutos) || 60 });
+    const texto = await pedir(env, PLANO, { tarefas, portais, minutosDisponiveis: Number(b.minutos) || 60 }, (opt.json = false, opt));
     if (!texto) throw semIa();
     return json({ texto });
   }

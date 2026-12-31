@@ -33,8 +33,10 @@ export const textoSimples = (d) =>
   (d.total ? `Portais vencidos: ${d.vitorias} de ${d.total}. ` : "") + "O cronista guarda o relato e aguarda a próxima semana.";
 
 // Devolve null se a IA não responder: quem chama decide o que fazer.
-export async function pedir(env, instrucao, dados) {
-  if (!env.GEMINI_API_KEY) return null;
+// opt.json pede resposta em JSON; opt.erro volta com o motivo da falha.
+export async function pedir(env, instrucao, dados, opt = {}) {
+  const falhou = (motivo) => { opt.erro = motivo; console.warn("Gemini: " + motivo); return null; };
+  if (!env.GEMINI_API_KEY) return falhou("a chave GEMINI_API_KEY não está configurada");
   try {
     const modelo = encodeURIComponent(env.GEMINI_MODELO || MODELO);
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
@@ -43,16 +45,17 @@ export async function pedir(env, instrucao, dados) {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: instrucao }] },
         contents: [{ role: "user", parts: [{ text: JSON.stringify(dados) }] }],
-        generationConfig: { maxOutputTokens: 4000 }, // inclui o raciocínio do modelo
+        // o limite inclui o raciocínio; nas respostas em JSON ele é baixo, para não estourar o tempo
+        generationConfig: { maxOutputTokens: 4000, ...(opt.json ? { responseMimeType: "application/json", ...(env.GEMINI_MODELO ? {} : { thinkingConfig: { thinkingLevel: "low" } }) } : {}) },
       }),
       signal: AbortSignal.timeout(25000),
     });
-    if (!r.ok) { console.warn("Gemini respondeu " + r.status); return null; }
+    if (!r.ok) return falhou(`erro ${r.status}: ${(await r.json().catch(() => ({}))).error?.message?.slice(0, 160) || "sem detalhes"}`);
     const c = (await r.json()).candidates?.[0];
-    if (c?.finishReason !== "STOP") return null; // cortado ou bloqueado
+    if (c?.finishReason !== "STOP") return falhou("resposta cortada ou bloqueada (" + (c?.finishReason || "vazia") + ")");
     const t = (c.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
-    return t ? t.slice(0, 1900) : null;
-  } catch (e) { console.warn("Gemini falhou: " + e.name); return null; }
+    return t ? t.slice(0, 1900) : falhou("resposta vazia");
+  } catch (e) { return falhou(e.name === "TimeoutError" ? "demorou mais de 25 segundos" : "falha de conexão (" + e.name + ")"); }
 }
 
 const escrever = (env, relato, d, acontecimentos) => pedir(env, INSTRUCAO, { clima: clima(d.estabilidade), ...d, acontecimentos, relato });
