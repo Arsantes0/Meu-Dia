@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V224 · Mais portais e sugestões da IA (31/12/2026)
+
+- O Sistema gera 3 portais a mais por semana, além da quantidade escolhida.
+- Reino: **Sugerir portais com IA** propõe até 5, a partir do seu objetivo e das médias de 14 dias; você abre os que quiser.
+- Service Worker vai a **v246**.
+
+Arquivos: public/js/lib/portais.js, public/js/lib/ia-ui.js, src/rotas/ia.js, public/reino.html, public/sw.js, test/portais.test.mjs, CHANGELOG.md.
+
 ### V223 · Sistema abre portais de Tela (31/12/2026)
 
 - Tela entra no rodízio dos portais automáticos: o limite parte da sua meta de Tela e vale 30 min. Elite e invasão seguem sem Tela.

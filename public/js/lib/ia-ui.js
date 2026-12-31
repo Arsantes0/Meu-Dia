@@ -1,6 +1,7 @@
 // IA no Foco (plano do dia) e em Tarefas (preencher por frase). Só sugere; quem confirma é você.
 import { $, h } from "./dom.js";
-import { hojeBR } from "./datas.js";
+import { fmt, hojeBR, somaDias } from "./datas.js";
+import { enviar } from "./portais-ui.js";
 
 async function api(caminho, corpo) {
   const r = await fetch(caminho, { credentials: "same-origin", ...(corpo ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) } : {}) });
@@ -50,5 +51,26 @@ function foco(app) {
     h("div", { class: "mut" }, "Nomes das tarefas pendentes são enviados ao Google (Gemini).")));
 }
 
-if ($("novo")) tarefas($("novo"));
+function portais(botaoCriar) {
+  const pedido = h("input", { placeholder: "Ex.: semana de prova (opcional)", maxlength: "300", "aria-label": "Objetivo para os portais" });
+  const saida = h("div", { role: "status" });
+  const botao = h("button", { type: "button", class: "btn", onclick: async () => {
+    botao.disabled = true; saida.textContent = "Pensando nos portais…";
+    try {
+      const desde = somaDias(hojeBR(), -14), medias = {};
+      for (const x of (await api("/api/tudo")).registros) if (x.data >= desde && x.data < hojeBR()) medias[x.categoria] = (medias[x.categoria] || 0) + (x.minutos || 0) / 14;
+      const { portais: l } = await api("/api/ia", { acao: "portais", pedido: pedido.value, medias });
+      saida.replaceChildren(...l.map((p) => {
+        const abrir = h("button", { type: "button", class: "btn sec peq", onclick: async () => { abrir.disabled = true; await enviar({ acao: "criar", ...p }); abrir.textContent = "Enviado"; } }, "Abrir");
+        return h("div", { class: "premio" }, h("span", {}, `${p.n || p.a} · ${fmt(p.d)} · ${p.a} ${p.a === "Tela" ? "até " : ""}${p.m} min`), abrir);
+      }));
+    } catch (e) { saida.textContent = e.message; }
+    botao.disabled = false;
+  } }, "Sugerir portais com IA");
+  botaoCriar.closest("details").before(h("div", { class: "u-mt8" }, pedido, " ", botao, saida,
+    h("div", { class: "mut" }, "O objetivo e suas médias de minutos são enviados ao Google (Gemini).")));
+}
+
+if ($("portal-criar")) portais($("portal-criar"));
+else if ($("novo")) tarefas($("novo"));
 else if ($("app")) foco($("app"));

@@ -3,6 +3,7 @@ import { dias, somaDias } from "./datas.js";
 
 export const AREAS = ["Estudo", "Leitura", "Atividade física", "Tela"]; // Tela = limite máximo
 export const TETO_SEMANA = 300;
+const EXTRA = 3; // portais do Sistema além da quantidade escolhida
 export const INDICADORES = { "Estudo": "Saber", "Leitura": "Cultura", "Atividade física": "Defesa", "Tela": "Ordem" };
 export const segunda = (d) => somaDias(d, -((new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7));
 export const rank = (m) => (m <= 30 ? "E" : m <= 60 ? "D" : m <= 120 ? "C" : m <= 180 ? "B" : m <= 240 ? "A" : "S");
@@ -133,7 +134,7 @@ export function gerar(e, cfg, hoje, est = 50) {
   if (e.off || e.g === s) return e;
   const q = e.prox && e.prox[0] <= s ? e.prox[1] : e.q ?? 3;
   const [mais, fator] = forca(est);
-  const livres = 7 - dias(s, hoje), n = Math.min(q + mais, Math.round(((q + mais) * livres) / 7));
+  const livres = 7 - dias(s, hoje), total = q + mais + EXTRA, n = Math.min(total, Math.round((total * livres) / 7));
   const areas = AREAS.slice(0, 3), semana = dias("2026-01-05", s) / 7, l = [...(e.l || [])];
   const escala = (m, f) => Math.min(1440, Math.round((m * f) / 5) * 5);
   for (let i = 0; i < n; i++) {
