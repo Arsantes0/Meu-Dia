@@ -2,56 +2,104 @@
 import { dias, somaDias } from "./datas.js";
 
 export const AREAS = ["Estudo", "Leitura", "Atividade física", "Tela"]; // Tela = limite máximo
-export const TETO_SEMANA = 180;
+export const TETO_SEMANA = 300;
+export const INDICADORES = { "Estudo": "Saber", "Leitura": "Cultura", "Atividade física": "Defesa", "Tela": "Ordem" };
 export const segunda = (d) => somaDias(d, -((new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7));
 export const rank = (m) => (m <= 30 ? "E" : m <= 60 ? "D" : m <= 120 ? "C" : m <= 180 ? "B" : m <= 240 ? "A" : "S");
-export const valor = (p) => (p.a === "Tela" ? p.v : Math.floor(p.m / 2));
+export const valor = (p) => (p.a === "Tela" ? p.v : Math.floor((p.m + (p.m2 || 0)) / 2));
 export function nivel(xp) {
   let n = 1, resta = xp, pede = 100;
   while (resta >= pede) { resta -= pede; n++; pede += 50; }
   return { n, resta, pede };
 }
 
-// mp = { data: { categoria: minutos } }. Só dias encerrados (ou fugas) mexem no banco e no XP.
+const media = (r) => Math.round(Object.values(r).reduce((a, b) => a + b, 0) / 4);
+const reinoNovo = () => Object.fromEntries(Object.values(INDICADORES).map((k) => [k, 50]));
+const pausado = (e, d) => (e?.pausas || []).some(([de, ate]) => d >= de && (!ate || d <= ate));
+
+// Início da janela do nível: 8 semanas sem contar os dias de pausa.
+export function inicioJanela(e, hoje) {
+  let d = hoje;
+  for (let n = 0, voltas = 0; n < 56 && voltas < 800; voltas++) { d = somaDias(d, -1); if (!pausado(e, d)) n++; }
+  return d;
+}
+export const clima = (v) => (v >= 80 ? "Era próspera" : v >= 60 ? "Aventura" : v >= 35 ? "Sombras" : "Crise");
+
+// mp = { data: { categoria: minutos } }. Só dias encerrados (ou fugas) mexem no banco, no XP e no reino.
 export function avaliar(e, mp, hoje, desde) {
-  const arq = e?.arq && e.arq.ate >= desde ? e.arq : { xp: 0, min: 0 };
-  const usado = {}, perdas = {}, itens = [];
-  let min = arq.min, xp = arq.xp;
-  for (const p of [...(e?.l || [])].sort((a, b) => a.d.localeCompare(b.d))) {
+  const arq = e?.arq && e.arq.ate >= desde ? e.arq : {};
+  const usado = {}, perdas = {}, semanas = {}, itens = [];
+  const reino = { ...reinoNovo(), ...arq.reino };
+  let min = arq.min || 0, inicioSemana = null, semanaAtual = null;
+  const mexe = (area, delta) => { const k = INDICADORES[area]; reino[k] = Math.min(100, Math.max(0, reino[k] + delta)); };
+  const fechaSemana = () => { // semana encerrada sem nenhuma vitória desgasta o reino
+    const s = semanas[semanaAtual];
+    if (s && s.total && !s.vitorias && somaDias(semanaAtual, 6) < hoje && !pausado(e, semanaAtual)) for (const a in INDICADORES) mexe(a, -5);
+  };
+  const ordenados = [...(e?.l || [])].sort((a, b) => a.d.localeCompare(b.d) || (a.o || 0) - (b.o || 0));
+  for (const p of ordenados) {
     if (p.d < desde) continue;
-    const v = valor(p), tela = p.a === "Tela", reg = mp[p.d]?.[p.a];
-    let feito = reg || 0, falta, ganhaXp = 0;
+    const s = segunda(p.d);
+    if (s !== semanaAtual) {
+      if (semanaAtual) fechaSemana();
+      semanaAtual = s;
+      if (s === segunda(hoje)) inicioSemana = { ...reino };
+      semanas[s] = { xp: 0, vitorias: 0, total: 0 };
+    }
+    const v = valor(p), tela = p.a === "Tela";
+    let feito = 0, falta, ganhaXp = 0;
+    const parte = (a, m) => { // mesma área no mesmo dia: os tempos se somam
+      const k = p.d + a, antes = usado[k] || 0;
+      usado[k] = antes + m;
+      return Math.min(m, Math.max(0, (mp[p.d]?.[a] || 0) - antes));
+    };
+    const total = p.m + (p.m2 || 0);
     if (p.f) falta = null;
     else if (tela) {
+      const reg = mp[p.d]?.Tela;
+      feito = reg || 0;
       falta = reg === undefined ? null : Math.min(1, Math.max(0, reg - p.m) / p.m);
-    } else { // mesma área no mesmo dia: os tempos se somam
-      const k = p.d + p.a, antes = usado[k] || 0;
-      feito = Math.min(p.m, Math.max(0, (reg || 0) - antes));
-      usado[k] = antes + p.m;
-      falta = (p.m - feito) / p.m;
+    } else {
+      feito = parte(p.a, p.m) + (p.a2 ? parte(p.a2, p.m2) : 0);
+      falta = (total - feito) / total;
     }
     let efeito = p.f ? -Math.floor(v / 2) : falta === null ? 0 : falta === 0 ? v : -Math.floor(v * falta);
+    if (p.o && efeito < 0) efeito = 0; // elite é opcional
     if (!p.f && falta !== null) ganhaXp = tela ? (falta === 0 ? v : 0) : feito;
     const fechado = p.f || p.d < hoje;
     if (fechado) {
       if (efeito < 0) {
-        const s = segunda(p.d), ja = perdas[s] || 0;
+        const ja = perdas[s] || 0;
         efeito = -Math.min(-efeito, TETO_SEMANA - ja);
         perdas[s] = ja - efeito;
       }
-      min += efeito; xp += ganhaXp;
+      min += efeito;
+      const venceu = !p.f && falta === 0;
+      const delta = venceu ? (p.inv ? 12 : 6) : p.o || (!p.f && falta === null) ? 0 : p.f ? -4 : -Math.round(8 * falta);
+      mexe(p.a, delta); if (p.a2) mexe(p.a2, delta);
+      semanas[s].xp += ganhaXp;
+      if (venceu) semanas[s].vitorias++;
+      if (!p.o) semanas[s].total++;
     }
     itens.push({ ...p, valor: v, feito, falta, efeito, xp: ganhaXp, fechado });
   }
-  return { min, xp, itens };
+  if (semanaAtual) fechaSemana();
+  const de = inicioJanela(e, hoje);
+  const xpEm = (ini, fim) => itens.reduce((t, p) => t + (p.fechado && p.d >= ini && p.d <= fim ? p.xp : 0), 0);
+  const xp = xpEm(de, hoje);
+  let recorde = Math.max(arq.rec || 1, nivel(xp).n);
+  for (const s in semanas) { const fim = somaDias(s, 6); recorde = Math.max(recorde, nivel(xpEm(inicioJanela(e, somaDias(fim, 1)), fim)).n); }
+  const variacao = Object.fromEntries(Object.keys(reino).map((k) => [k, reino[k] - (inicioSemana || reino)[k]]));
+  const historico = Object.entries(semanas).filter(([s]) => s >= somaDias(segunda(hoje), -49)).map(([s, x]) => ({ s, ...x }));
+  return { min, xp, itens, reino, variacao, estabilidade: media(reino), recorde, historico };
 }
 
-// Semanas com mais de 4 semanas viram um resumo (a configuração no Notion tem tamanho limitado).
+// O que saiu da janela do nível vira um resumo (a configuração no Notion tem tamanho limitado).
 export function paraArquivar(e, mp, hoje, desde) {
-  const ate = somaDias(segunda(hoje), -29);
+  const ate = somaDias(segunda(inicioJanela(e, hoje)), -1); // sempre um domingo
   if (!(e?.l || []).some((p) => p.d <= ate)) return null;
   const r = avaliar({ ...e, l: e.l.filter((p) => p.d <= ate) }, mp, hoje, desde);
-  return { ate, xp: r.xp, min: r.min };
+  return { ate, min: r.min, rec: r.recorde, reino: r.reino };
 }
 
 const PADRAO = { "Estudo": 60, "Leitura": 15, "Atividade física": 45 };
@@ -62,19 +110,33 @@ function duracao(cfg, a, d) {
   return x == null ? meta : x; // 0 = folga
 }
 
+// Força dos portais conforme a estabilidade: [portais a mais, fator de duração]
+const forca = (est) => (est >= 80 ? [0, 1.1] : est >= 60 ? [1, 1] : est >= 35 ? [2, 1.15] : [3, 0.8]);
+
 // Abre os portais do Sistema da semana (só de hoje em diante, uma vez por semana).
-export function gerar(e, cfg, hoje) {
+export function gerar(e, cfg, hoje, est = 50) {
   const s = segunda(hoje);
   if (e.off || e.g === s) return e;
   const q = e.prox && e.prox[0] <= s ? e.prox[1] : e.q ?? 3;
-  const livres = 7 - dias(s, hoje), n = Math.min(livres, Math.round((q * livres) / 7));
+  const [mais, fator] = forca(est);
+  const livres = 7 - dias(s, hoje), n = Math.min(q + mais, Math.round(((q + mais) * livres) / 7));
   const areas = AREAS.slice(0, 3), semana = dias("2026-01-05", s) / 7, l = [...(e.l || [])];
+  const escala = (m, f) => Math.min(1440, Math.round((m * f) / 5) * 5);
   for (let i = 0; i < n; i++) {
     const d = somaDias(hoje, Math.floor((i * livres) / n));
     for (let t = 0; t < 3; t++) {
       const a = areas[(semana + i + t) % 3], m = duracao(cfg, a, d);
-      if (m > 0) { l.push({ i: `s${d}-${i}`, a, d, m, s: 1 }); break; }
+      if (m > 0) { l.push({ i: `s${d}-${i}`, a, d, m: escala(m, fator), s: 1 }); break; }
     }
+  }
+  const d = somaDias(hoje, livres - 1); // fim de semana: elite ou invasão
+  const abertas = areas.filter((a) => duracao(cfg, a, d) > 0);
+  if (est >= 80 && abertas.length) {
+    const a = abertas[semana % abertas.length];
+    l.push({ i: `e${d}`, a, d, m: escala(duracao(cfg, a, d), 1.5), s: 1, o: 1 });
+  } else if (est < 35 && abertas.length > 1) {
+    const a = abertas[semana % abertas.length], a2 = abertas[(semana + 1) % abertas.length];
+    l.push({ i: `v${d}`, a, a2, d, m: duracao(cfg, a, d), m2: duracao(cfg, a2, d), s: 1, inv: 1 });
   }
   const out = { ...e, q, g: s, l };
   delete out.prox;
@@ -87,7 +149,8 @@ export function agir(e0, b, cfg, hoje) {
   const e = { q: 3, ...e0, l: [...(e0?.l || [])] };
   const dataOk = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && somaDias(d, 0) === d;
   const i = e.l.findIndex((p) => p.i === b.id), p = e.l[i];
-  if (b.acao === "sync") return gerar(e, cfg, hoje);
+  if (b.acao === "ler") return e;
+  if (b.acao === "sync") return gerar(e, cfg, hoje, Number.isFinite(b.est) ? b.est : 50);
   if (b.acao === "criar") {
     const m = Math.round(Number(b.m)), v = Math.round(Number(b.v));
     if (!AREAS.includes(b.a) || !dataOk(b.d) || b.d < hoje) nao("Escolha a área e uma data de hoje em diante.");
@@ -98,9 +161,10 @@ export function agir(e0, b, cfg, hoje) {
     e.l.push({ i: "u" + Date.now().toString(36), a: b.a, d: b.d, m, ...(b.a === "Tela" ? { v } : {}), ...(nome ? { n: nome } : {}) });
   } else if (b.acao === "cancelar") {
     if (!p || p.f || p.d < hoje) nao("Este portal não pode mais ser cancelado.");
-    if (p.d === hoje) e.l[i] = { ...p, f: 1 }; else e.l.splice(i, 1);
+    if (p.inv) nao("Invasões são obrigatórias.");
+    if (p.d === hoje && !p.o) e.l[i] = { ...p, f: 1 }; else e.l.splice(i, 1);
   } else if (b.acao === "remarcar") {
-    if (!p || p.r || p.f || p.d <= hoje) nao("Só dá para remarcar uma vez, até a véspera.");
+    if (!p || p.r || p.f || p.inv || p.o || p.d <= hoje) nao("Só dá para remarcar uma vez, até a véspera.");
     if (!dataOk(b.d) || b.d < hoje || b.d === p.d || segunda(b.d) !== segunda(p.d)) nao("Escolha outro dia da mesma semana.");
     e.l[i] = { ...p, d: b.d, r: 1 };
   } else if (b.acao === "ajustes") {
@@ -108,11 +172,16 @@ export function agir(e0, b, cfg, hoje) {
     if (!Number.isInteger(q) || q < 1 || q > 7) nao("Escolha de 1 a 7 portais.");
     e.prox = [somaDias(segunda(hoje), 7), q];
   } else if (b.acao === "pausa") {
+    const era = !!e.off;
     e.off = !!b.off;
-    if (e.off) e.l = e.l.filter((x) => !x.s || x.d <= hoje);
+    if (e.off && !era) {
+      e.l = e.l.filter((x) => !x.s || x.d <= hoje);
+      e.pausas = [...(e.pausas || []), [somaDias(hoje, 1), null]].slice(-20);
+    } else if (!e.off && era) e.pausas = (e.pausas || []).map(([de, ate]) => [de, ate || hoje]);
   } else if (b.acao === "arquivar") {
-    if (!dataOk(b.ate) || b.ate >= somaDias(segunda(hoje), -21) || !Number.isFinite(b.xp) || !Number.isFinite(b.min)) nao("Arquivo inválido.");
-    e.arq = { ate: b.ate, xp: b.xp, min: b.min };
+    if (!dataOk(b.ate) || b.ate >= somaDias(segunda(hoje), -21) || !Number.isFinite(b.min) || !Number.isFinite(b.rec) || !b.reino) nao("Arquivo inválido.");
+    const reino = Object.fromEntries(Object.values(INDICADORES).map((k) => [k, Math.min(100, Math.max(0, Number(b.reino[k]) || 0))]));
+    e.arq = { ate: b.ate, min: b.min, rec: b.rec, reino };
     e.l = e.l.filter((x) => x.d > b.ate);
   } else nao("Ação desconhecida.");
   return e;

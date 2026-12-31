@@ -2,7 +2,18 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
-### V213 · Portais (30/12/2026)
+### V214 · Reino, nível que sobe e desce e portais mais difíceis (30/12/2026)
+
+- **Reino:** Saber (Estudo), Cultura (Leitura), Defesa (Atividade), Ordem (Tela) e Estabilidade, com a sua influência na semana. Começa em 50.
+- **Estabilidade** define os portais do Sistema: quantidade, duração, elite opcional (80+) e invasão obrigatória (abaixo de 35).
+- **Nível** pelo XP das últimas 8 semanas (dias pausados não contam), com recorde e evolução semanal.
+- Limite de multa sobe de 3h para **5h** por semana. Semana sem vitória desgasta o reino.
+- Os portais da nova dificuldade valem a partir da próxima geração semanal.
+- Service Worker vai a **v236**.
+
+Arquivos: public/js/lib/portais.js, public/js/lib/portais-ui.js, public/comum.css, public/sw.js, test/portais.test.mjs, CHANGELOG.md.
+
+ · Portais (30/12/2026)
 
 - **Portais** em Tempo › Hoje, para Estudo, Leitura, Atividade física e Tela, com ranks de E a S, XP e níveis. O portal do dia também aparece no **Foco**.
 - **Sistema:** abre de 1 a 7 portais por semana (padrão 3), com a duração da meta do dia; pode ser pausado.

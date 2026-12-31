@@ -1,7 +1,7 @@
 // Janela do Sistema: usada no Tempo (junto ao banco) e no Foco.
 import { somaDias, hojeBR, fmt as dataBR } from "./datas.js";
-import { confirmar, h } from "./dom.js";
-import { avaliar, nivel, paraArquivar, rank } from "./portais.js";
+import { confirmar, detalhes, h } from "./dom.js";
+import { avaliar, clima, nivel, paraArquivar, rank } from "./portais.js";
 
 let estado = null, erro = "";
 export const resultado = (mp, hoje, desde) => avaliar(estado, mp, hoje, desde);
@@ -16,7 +16,9 @@ export async function enviar(b) {
   document.dispatchEvent(new CustomEvent("portais:mudou"));
 }
 export async function sincronizar(mp, desde) {
-  await enviar({ acao: "sync" });
+  await enviar({ acao: "ler" }); // a estabilidade atual decide a força dos portais da semana
+  if (!estado) return;
+  await enviar({ acao: "sync", est: avaliar(estado, mp, hojeBR(), desde).estabilidade });
   const a = estado && paraArquivar(estado, mp, hojeBR(), desde);
   if (a) await enviar({ acao: "arquivar", ...a });
 }
@@ -36,18 +38,29 @@ export function desenhar(el, mp, desde, completo) {
         h("option", { value: "" }, "Remarcar…"), opcoes.map((d) => h("option", { value: d }, dataBR(d))));
     }
     return h("div", { class: "portal" },
-      h("b", { class: "portal-rank" }, rank(tela ? p.valor : p.m)),
+      h("b", { class: "portal-rank" }, rank(tela ? p.valor : p.m + (p.m2 || 0))),
       h("div", { class: "portal-corpo" },
-        h("b", {}, p.n || `Portal de ${p.a}`),
-        h("div", { class: "mut" }, `${p.d === hoje ? "Hoje" : dataBR(p.d)} · ${p.a} · ${tela ? "até " : ""}${p.m} min${p.s ? " · Sistema" : ""}`),
-        p.d === hoje ? h("progress", { max: p.m, value: Math.min(p.feito, p.m), "aria-label": `${p.feito} de ${p.m} minutos` }) : null,
-        h("div", { class: "mut" }, p.d === hoje && p.falta !== null ? `${p.feito} de ${p.m} min · se o dia acabar agora: ${p.efeito > 0 ? "+" : ""}${p.efeito} min` : `Vale ${p.valor} min`),
-        completo ? h("div", { class: "portal-acoes" }, remarcar,
-          h("button", { type: "button", class: "btn sec peq", onclick: (ev) => confirmar(ev.currentTarget, () => enviar({ acao: "cancelar", id: p.i }), p.d === hoje ? "Perder metade?" : "Cancelar mesmo?") }, p.d === hoje ? "Fugir" : "Cancelar")) : null));
+        h("b", {}, p.n || (p.inv ? "Invasão" : p.o ? "Portal de elite (opcional)" : `Portal de ${p.a}`)),
+        h("div", { class: "mut" }, `${p.d === hoje ? "Hoje" : dataBR(p.d)} · ${p.a2 ? `${p.a} ${p.m} min + ${p.a2} ${p.m2} min` : `${p.a} · ${tela ? "até " : ""}${p.m} min`}${p.s ? " · Sistema" : ""}`),
+        p.d === hoje ? h("progress", { max: p.m + (p.m2 || 0), value: Math.min(p.feito, p.m + (p.m2 || 0)), "aria-label": `${p.feito} de ${p.m + (p.m2 || 0)} minutos` }) : null,
+        h("div", { class: "mut" }, p.d === hoje && p.falta !== null ? `${p.feito} de ${p.m + (p.m2 || 0)} min · se o dia acabar agora: ${p.efeito > 0 ? "+" : ""}${p.efeito} min` : `Vale ${p.valor} min`),
+        completo && !p.inv ? h("div", { class: "portal-acoes" }, remarcar,
+          h("button", { type: "button", class: "btn sec peq", onclick: (ev) => confirmar(ev.currentTarget, () => enviar({ acao: "cancelar", id: p.i }), p.d === hoje && !p.o ? "Perder metade?" : "Cancelar mesmo?") }, p.d === hoje && !p.o ? "Fugir" : "Cancelar")) : null));
   };
+  const sinal = (v) => (v > 0 ? ` ↑${v}` : v < 0 ? ` ↓${-v}` : "");
+  const medidor = (nome, v, extra) => h("div", { class: "reino-lin" }, h("span", {}, nome), h("progress", { max: 100, value: v, "aria-label": nome }), h("b", {}, `${v}${extra}`));
+  const reino = h("div", { class: "reino" },
+    h("b", {}, `Reino: ${clima(r.estabilidade)}`),
+    medidor("Estabilidade", r.estabilidade, ""),
+    completo ? Object.entries(r.reino).map(([k, v]) => medidor(k, v, sinal(r.variacao[k]))) : null,
+    completo ? h("p", { class: "mut" }, "As setas mostram a sua influência nesta semana.") : null);
+  const evolucao = completo && r.historico.length ? detalhes("portais-evolucao", "Minha evolução (8 semanas)", [r.historico.map((x) => h("div", { class: "mut" }, `Semana de ${dataBR(x.s)}: ${x.xp} XP · ${x.vitorias} vitória(s) em ${x.total} obrigatório(s)`,
+      h("progress", { max: Math.max(1, ...r.historico.map((y) => y.xp)), value: x.xp, "aria-label": "XP da semana" })))]) : null;
   el.replaceChildren(...[
-    h("div", {}, h("b", {}, `Nível ${n.n}`), h("span", { class: "mut" }, ` · ${n.resta} de ${n.pede} XP`)),
+    reino,
+    h("div", {}, h("b", {}, `Nível ${n.n}`), h("span", { class: "mut" }, ` · ${n.resta} de ${n.pede} XP · recorde ${r.recorde}`)),
     h("progress", { max: n.pede, value: n.resta, "aria-label": "Experiência" }),
+    evolucao,
     aviso,
     ...abertos.map(cartao),
     abertos.length ? null : h("p", { class: "mut" }, completo ? "Nenhum portal aberto." : "Nenhum portal hoje."),
