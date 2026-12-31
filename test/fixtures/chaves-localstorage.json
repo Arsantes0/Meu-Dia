@@ -217,13 +217,6 @@
     "local:tempo_plano": [
       "public/js/tempo/ajustes.js"
     ],
-    "local:tempo_pomo": [
-      "public/js/tempo/cronometro.js",
-      "public/js/tempo/estado.js"
-    ],
-    "local:tempo_pomo_cfg": [
-      "public/js/tempo/cronometro.js"
-    ],
     "local:tempo_semanas": [
       "public/js/tempo/ajustes.js",
       "public/js/tempo/estado.js"

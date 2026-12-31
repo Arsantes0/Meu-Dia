@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V209 · Remoção do Modo Pomodoro (30/12/2026)
+
+- O **Modo Pomodoro** saiu do cronômetro do Tempo: interruptor, campos de foco e pausa, troca automática de fases e salvamento por bloco.
+- O cronômetro e a contagem regressiva continuam iguais. Os registros já salvos não mudam.
+- Uma contagem em andamento no modo Pomodoro passa a ser uma contagem regressiva comum: salve com **Parar e salvar**.
+- Service Worker vai a **v231**.
+
+Arquivos: public/tempo.html, public/tempo.css, public/js/tempo/cronometro.js, public/js/tempo/estado.js, public/js/tempo/main.js, public/sw.js, test/fixtures/chaves-localstorage.json, CHANGELOG.md.
+
 ### V208 · Editar e excluir livro (30/12/2026)
 
 - **Editar:** cada livro da estante ganhou o botão **Editar** (título, autor e total de páginas). Ao mudar o título, os lançamentos do Tempo ligados ao livro passam a usar o nome novo.

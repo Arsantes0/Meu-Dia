@@ -61,7 +61,6 @@ function cronTick() {
   $("c-tempo").classList.toggle("acabou", acabouFlag);
   if (acabouFlag && S.cron) {
     try { navigator.vibrate?.([60, 40, 120]); } catch {} // tato: sinaliza o fim mesmo sem som
-    avancarFasePomo(); // se for um ciclo Pomodoro, troca foco ⇄ pausa
   }
   reg.hidden = !e.regressivo;
   if (e.regressivo) reg.firstElementChild.style.width = e.pct + "%"; // CSSOM: a CSP não deixa style="..."
@@ -147,69 +146,3 @@ export function cronSetPaginas(n) {
   S.cron.paginas = Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
   ls.set("tempo_cron", S.cron);
 }
-
-// ===== Modo Pomodoro: alterna foco/pausa sobre o motor do cronômetro =====
-const POMO_CFG_KEY = "tempo_pomo_cfg";
-function pomoCfg() {
-  return { foco: 25, pausa: 5, ...ls.get(POMO_CFG_KEY, {}) };
-}
-function salvarPomoEst() { try { ls.set("tempo_pomo", S.pomo); } catch {} }
-function avancarFasePomo() {
-  const est = S.pomo;
-  if (!est || !est.on || !S.cron) return false;
-  const cfg = pomoCfg();
-  if (est.fase === "foco") {
-    est.ciclos = (est.ciclos || 0) + 1;
-    est.fase = "pausa"; salvarPomoEst();
-    registrarBlocoPomo(cfg.foco);
-    trocarFasePomo(cfg.pausa);
-    aviso(`Bloco de foco concluído (${cfg.foco} min) — pausa de ${cfg.pausa} min`, true);
-  } else {
-    est.fase = "foco"; salvarPomoEst();
-    trocarFasePomo(cfg.foco);
-    aviso(`Pausa concluída — voltando ao foco (${cfg.foco} min)`, true);
-  }
-  atualizaPomoUI();
-  return true;
-}
-function trocarFasePomo(min) {
-  S.cron.alvo = min * 60000; S.cron.t0 = Date.now(); S.cron.acc = 0; S.cron.pausado = false;
-  guardaCron(); cronUI(); agendaFimDoCronometro();
-}
-async function registrarBlocoPomo(min) {
-  try { await somarTempo({ categoria: S.cron.cat, minutos: min, data: S.cron.data, nome: "" }); } catch {}
-}
-function cfgSalvarPomo(k, v) {
-  const c = pomoCfg();
-  c[k] = Math.max(1, Math.min(k === "foco" ? 120 : 60, Number(v) || (k === "foco" ? 25 : 5)));
-  try { ls.set(POMO_CFG_KEY, c); } catch {}
-}
-function atualizaPomoUI() {
-  const info = $("pomo-info");
-  if (!info) return;
-  const est = S.pomo;
-  const box = $("pomo-box");
-  if (box) box.classList.toggle("pomo-on", !!(est && est.on));
-  if (!est || !est.on) { info.textContent = ""; return; }
-  const cfg = pomoCfg();
-  info.textContent = `${est.fase === "pausa" ? "☕ pausa" : "🍅 foco"} de ${(est.fase === "pausa" ? cfg.pausa : cfg.foco)} min · blocos: ${est.ciclos || 0}`;
-}
-export function pomoLigar() {
-  const chk = $("pomo-toggle"), f = $("pomo-foco"), p = $("pomo-pausa");
-  if (!chk) return;
-  const cfg = pomoCfg();
-  if (f && !f.dataset.ligado) { f.value = cfg.foco; f.addEventListener("change", () => { cfgSalvarPomo("foco", f.value); atualizaPomoUI(); }); f.dataset.ligado = "1"; }
-  if (p && !p.dataset.ligado) { p.value = cfg.pausa; p.addEventListener("change", () => { cfgSalvarPomo("pausa", p.value); atualizaPomoUI(); }); p.dataset.ligado = "1"; }
-  chk.checked = !!(S.pomo && S.pomo.on);
-  if (!chk.dataset.ligado) {
-    chk.addEventListener("change", () => {
-      S.pomo = { ...(S.pomo || { fase: "foco", ciclos: 0 }), on: chk.checked };
-      salvarPomoEst();
-      if (chk.checked && S.cron && !S.cron.pausado) { const cf = pomoCfg(); trocarFasePomo(S.pomo.fase === "pausa" ? cf.pausa : cf.foco); }
-      atualizaPomoUI();
-    });
-    chk.dataset.ligado = "1";
-  }
-  atualizaPomoUI();
-}
-

@@ -7,7 +7,7 @@ import { irSemana, mudarSemana } from "./abas/semanas.js"; // reutilizados pelo 
 import { exportarCSV, renderHistorico } from "./abas/historico.js";
 import { escolherRitmo, definirMinutos, salvarMetas, textoMeta, usarSugestaoMeta, reiniciarPlano, aplicarLimiteTela, parseMinutos } from "./ajustes.js";
 import { ABAS, COR, DIAS_BUSCA, ESTADO, PROD } from "./config.js";
-import { cronAlvo, cronCat, cronDescartar, cronIniciar, cronNome, cronParar, cronPausar, cronSetLivro, cronSetPaginas, pomoLigar } from "./cronometro.js";
+import { cronAlvo, cronCat, cronDescartar, cronIniciar, cronNome, cronParar, cronPausar, cronSetLivro, cronSetPaginas } from "./cronometro.js";
 import { porDia } from "./dados.js";
 import { addDias, hojeStr, inicioSemana, maxD, rotulo } from "./datas.js";
 import { aviso } from "./aviso.js";
@@ -72,7 +72,6 @@ setTimeout(() => { try { checarDesfazerApagado(); } catch {} }, 1200);
   setTimeout(aplicar, 800);
 })();
 
-pomoLigar(); // controles do modo Pomodoro (foco/pausa)
 /* ----- ações dos botões e eventos dos campos -----
    Substituem os onclick/onchange/oninput/onkeydown que ficavam no HTML: a CSP não permite handler inline.
    Os botões trazem data-ac="nome" (e data-a="arg1,arg2"); o clique é tratado em comum.js. */

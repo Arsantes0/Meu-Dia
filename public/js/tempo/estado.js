@@ -19,7 +19,6 @@ export const S = {
   pendentes: 0, versao: 0, recarregar: false, seqTmp: 0, msgCarga: "", filaSoma: Promise.resolve(),
   leitura: ls.get("leitura_cache", { livros: [], sessoes: [] }),     // estante e sessões (só para as Análises)
   metaPag: ls.get("tempo_metapag", 20),                              // meta diária de páginas
-  pomo: ls.get("tempo_pomo", { on: false, fase: "foco", ciclos: 0 }), // modo Pomodoro do cronômetro
 };
 // Ganchos preenchidos pelo main.js (evitam imports circulares entre a tela e as ações)
 export const hooks = { render: () => {}, login: () => {} };
