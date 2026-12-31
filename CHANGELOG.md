@@ -2,6 +2,12 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V227 · Segundo modelo quando o primeiro falha (31/12/2026)
+
+- Com sobrecarga (503), cota (429) ou demora, a IA tenta uma vez o outro modelo (leve ou principal). Service Worker vai a **v249**.
+
+Arquivos: src/rotas/cronica.js, src/rotas/ia.js, public/sw.js, CHANGELOG.md, test/gemini.test.mjs.
+
 ### V226 · Sugestões da IA com modelo leve (31/12/2026)
 
 - Portais, plano do dia e tarefa por frase usam o `gemini-3.5-flash-lite` (troque com `GEMINI_MODELO_RAPIDO`), para não estourar os 25 segundos.

@@ -33,30 +33,42 @@ export const textoSimples = (d) =>
   (d.total ? `Portais vencidos: ${d.vitorias} de ${d.total}. ` : "") + "O cronista guarda o relato e aguarda a próxima semana.";
 
 // Devolve null se a IA não responder: quem chama decide o que fazer.
-// opt.json pede resposta em JSON; opt.erro volta com o motivo da falha.
+// opt.json pede resposta em JSON; opt.rapido começa pelo modelo leve; opt.erro volta com o motivo da falha.
 export async function pedir(env, instrucao, dados, opt = {}) {
   const falhou = (motivo) => { opt.erro = motivo; console.warn("Gemini: " + motivo); return null; };
   if (!env.GEMINI_API_KEY) return falhou("a chave GEMINI_API_KEY não está configurada");
-  try {
-    // sugestões com alguém esperando usam o modelo leve; as histórias seguem no principal
-    const modelo = encodeURIComponent(opt.rapido ? env.GEMINI_MODELO_RAPIDO || RAPIDO : env.GEMINI_MODELO || MODELO);
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: instrucao }] },
-        contents: [{ role: "user", parts: [{ text: JSON.stringify(dados) }] }],
-        // o limite inclui o raciocínio do modelo
-        generationConfig: { maxOutputTokens: 4000, ...(opt.json ? { responseMimeType: "application/json", } : {}) },
-      }),
-      signal: AbortSignal.timeout(25000),
-    });
-    if (!r.ok) return falhou(`erro ${r.status}: ${(await r.json().catch(() => ({}))).error?.message?.slice(0, 160) || "sem detalhes"}`);
-    const c = (await r.json()).candidates?.[0];
-    if (c?.finishReason !== "STOP") return falhou("resposta cortada ou bloqueada (" + (c?.finishReason || "vazia") + ")");
-    const t = (c.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
-    return t ? t.slice(0, 1900) : falhou("resposta vazia");
-  } catch (e) { return falhou(e.name === "TimeoutError" ? "demorou mais de 25 segundos" : "falha de conexão (" + e.name + ")"); }
+  const principal = env.GEMINI_MODELO || MODELO, leve = env.GEMINI_MODELO_RAPIDO || RAPIDO;
+  // se o primeiro modelo estiver sobrecarregado, sem cota ou lento, o outro é tentado uma vez
+  for (const modelo of new Set(opt.rapido ? [leve, principal] : [principal, leve])) {
+    let repetir = false;
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: instrucao }] },
+          contents: [{ role: "user", parts: [{ text: JSON.stringify(dados) }] }],
+          // o limite inclui o raciocínio do modelo
+          generationConfig: { maxOutputTokens: 4000, ...(opt.json ? { responseMimeType: "application/json" } : {}) },
+        }),
+        signal: AbortSignal.timeout(25000),
+      });
+      if (!r.ok) {
+        repetir = r.status === 429 || r.status >= 500;
+        falhou(`erro ${r.status}: ${(await r.json().catch(() => ({}))).error?.message?.slice(0, 160) || "sem detalhes"}`);
+      } else {
+        const c = (await r.json()).candidates?.[0];
+        if (c?.finishReason !== "STOP") return falhou("resposta cortada ou bloqueada (" + (c?.finishReason || "vazia") + ")");
+        const t = (c.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
+        return t ? t.slice(0, 1900) : falhou("resposta vazia");
+      }
+    } catch (e) {
+      repetir = true;
+      falhou(e.name === "TimeoutError" ? "demorou mais de 25 segundos" : "falha de conexão (" + e.name + ")");
+    }
+    if (!repetir) break;
+  }
+  return null;
 }
 
 const escrever = (env, relato, d, acontecimentos) => pedir(env, INSTRUCAO, { clima: clima(d.estabilidade), ...d, acontecimentos, relato });
