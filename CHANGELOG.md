@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V217 · Página Reino (30/12/2026)
+
+- Nova página **Reino**, no menu depois de Tempo: império, indicadores, portais e Crônica saem de Tempo › Hoje.
+- O Foco continua mostrando o portal do dia; o banco de horas continua no Tempo.
+- Service Worker vai a **v239**.
+
+Arquivos: public/reino.html, public/reino.css, public/js/reino/main.js, public/js/reino/cronica.js, public/tempo.html, public/tempo.css, public/js/tempo/main.js, public/js/tempo/abas/portais.js, public/js/lib/portais-ui.js, public/menu.js, public/sw.js, scripts/gerar-sw-assets.mjs, scripts/build.mjs, test/invariantes-menu.test.mjs, README.md, CHANGELOG.md, test/invariantes-sw.test.mjs. Apagar: public/js/tempo/abas/cronica.js.
+
 ### V216 · Meses do reino, população e tesouro (30/12/2026)
 
 - Cada semana (seg–dom) é um **mês** do reino; 12 meses são um ano. O Mês 1 começa na semana da publicação. Semana pausada não conta.

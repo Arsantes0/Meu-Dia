@@ -85,7 +85,11 @@ sugestão pelas últimas 4 semanas fechadas e cartões estilo Leitura na aba **M
 projeção e quanto falta). As Análises mostram evolução semanal, ritmo por tipo de pedal, percepção, recordes e consistência — sempre
 ignorando dias sem registro nas médias.
 
-## Crônica do reino (Tempo)
+## Reino (/reino)
+
+Página com o império (ano, mês, população, tesouro e construções), os indicadores, os portais e a crônica.
+
+## Crônica do reino
 
 Aos domingos, o que você escreve vira um capítulo do Reino, gerado pelo Gemini e salvo no Notion.
 

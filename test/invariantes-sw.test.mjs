@@ -9,7 +9,7 @@ import { PUBLIC, RAIZ, listar, ler, rel } from "./_util/varredura.mjs";
 const sw = ler(resolve(PUBLIC, "sw.js"));
 const bloco = /\/\/ >>> \[sw-assets\][\s\S]*?const ASSETS = \[([\s\S]*?)\];/.exec(sw)[1];
 const ASSETS = [...bloco.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-const PAGINAS_LIMPAS = new Set(["/foco", "/tarefas", "/tempo", "/leitura", "/estudo", "/pedal", "/dados"]);
+const PAGINAS_LIMPAS = new Set(["/foco", "/tarefas", "/tempo", "/reino", "/leitura", "/estudo", "/pedal", "/dados"]);
 
 test("sw: o bloco ASSETS está em dia com o gerador (npm run sw:check)", () => {
   const r = spawnSync(process.execPath, [resolve(RAIZ, "scripts/gerar-sw-assets.mjs"), "--check"], { encoding: "utf8" });

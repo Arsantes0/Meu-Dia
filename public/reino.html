@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Reino · Meu Dia</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#EEF2F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0F14" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meu Dia">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="alternate icon" type="image/png" href="/icon-192.png">
+<link rel="stylesheet" href="/comum.css">
+<link rel="stylesheet" href="/tempo.css">
+<link rel="stylesheet" href="/reino.css">
+</head>
+<body class="pg-reino">
+      <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+<main id="conteudo">
+  <nav class="produtos" aria-label="Aplicativos">
+    <script src="/menu.js"></script>
+  </nav>
+  <header>
+    <h1>Reino</h1>
+    <span class="data" id="data"></span>
+  </header>
+  <div id="app"></div>
+  <div id="reino" hidden>
+  <div class="card" id="portais"><h2>Império e portais</h2>
+    <div id="portais-lista" aria-live="polite"></div>
+    <details class="u-mt8"><summary>Novo portal e ajustes</summary>
+      <div class="grid u-mt8">
+        <div class="full"><label for="portal-area">Área</label><select id="portal-area"><option>Estudo</option><option>Leitura</option><option>Atividade física</option><option>Tela</option></select></div>
+        <div class="full"><label for="portal-data">Data (vazio = hoje)</label><input id="portal-data" type="date"></div>
+        <div class="full"><label for="portal-min">Tempo exigido ou limite de Tela (min)</label><input id="portal-min" type="number" min="5" max="1440" inputmode="numeric"></div>
+        <div class="full"><label for="portal-valor">Valor, só para Tela (min)</label><input id="portal-valor" type="number" min="5" max="240" inputmode="numeric"></div>
+        <div class="full"><label for="portal-nome">Nome (opcional)</label><input id="portal-nome" maxlength="40"></div>
+        <div class="full"><button id="portal-criar" type="button" class="btn">Abrir portal</button></div>
+        <div class="full"><label for="portal-q">Portais do Sistema por semana (vale na próxima)</label><input id="portal-q" type="number" min="1" max="7" value="3" inputmode="numeric"></div>
+        <div class="full"><button id="portal-q-salvar" type="button" class="btn sec">Salvar quantidade</button></div>
+        <div class="full"><button id="portal-pausa" type="button" class="btn sec">Pausar o Sistema</button> <button id="portal-retomar" type="button" class="btn sec">Retomar</button></div>
+      </div>
+    </details>
+  </div>
+  <div class="card"><div id="cronica" hidden><h2>Crônica do reino</h2>
+    <div id="cronica-escrita" hidden>
+      <label for="cronica-relato">Como foi a sua semana?</label>
+      <textarea id="cronica-relato" rows="4" maxlength="1500" aria-describedby="cronica-aviso"></textarea>
+      <div class="mut" id="cronica-aviso">O texto é enviado ao Google (Gemini). Evite nomes reais e assuntos íntimos.</div>
+      <button id="cronica-escrever" class="btn u-mt8" type="button">Escrever o capítulo</button>
+    </div>
+    <div id="cronica-lista" aria-live="polite"></div>
+  </div></div>
+  </div>
+  <div class="rodape">
+    <button class="btn sec" id="recarregar">Atualizar</button>
+    <button class="btn sec" id="sair">Sair</button>
+  </div>
+</main>
+<footer class="licenca">Meu Dia, de Arsantes0 · Conteúdo e visual sob <a rel="license noopener" target="_blank" href="https://creativecommons.org/licenses/by-nc/4.0/deed.pt-br">CC BY-NC 4.0</a></footer>
+
+<script type="module" src="/js/reino/main.js"></script>
+<script src="/comum.js"></script>
+<script type="module" src="/js/lembretes/main.js"></script>
+<script type="module" src="/js/guia/main.js"></script>
+<script type="module" src="/js/onboarding/checklist.js"></script>
+</body>
+</html>

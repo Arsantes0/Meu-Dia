@@ -1,4 +1,4 @@
-/* ===== menu de aplicativos: fonte única das 8 páginas (Lote B2) ===== */
+/* ===== menu de aplicativos: fonte única das páginas (Lote B2) ===== */
 // Os HTMLs têm só o marcador <nav class="produtos">…<script src="/menu.js"></script>…</nav>;
 // os links são montados aqui. Trocar o menu (ou a ordem das páginas) passa a ser UMA edição só.
 (function () {
@@ -7,6 +7,7 @@
     ["/foco", "Foco"],
     ["/tarefas", "Tarefas"],
     ["/tempo", "Tempo"],
+    ["/reino", "Reino"],
     ["/leitura", "Leitura"],
     ["/estudo", "Estudo"],
     ["/pedal", "Pedal"],

@@ -6,15 +6,15 @@ import { resolve } from "node:path";
 import { PUBLIC, listar, ler, rel } from "./_util/varredura.mjs";
 
 const ESPERADO = [
-  ["/foco", "Foco"], ["/tarefas", "Tarefas"], ["/tempo", "Tempo"],
+  ["/foco", "Foco"], ["/tarefas", "Tarefas"], ["/tempo", "Tempo"], ["/reino", "Reino"],
   ["/leitura", "Leitura"], ["/estudo", "Estudo"], ["/pedal", "Pedal"],
 ];
 const MARCADOR = '<nav class="produtos" aria-label="Aplicativos">\n    <script src="/menu.js"></script>\n  </nav>';
 
 const paginas = listar(PUBLIC, ".html").map((f) => ({ f, nome: rel(f).replace("public/", "").replace(".html", "") }));
 
-test("as 7 páginas existentes estão presentes", () => {
-  assert.deepEqual(paginas.map((p) => p.nome).sort(), ["dados", "estudo", "foco", "leitura", "pedal", "tarefas", "tempo"]);
+test("as 8 páginas existentes estão presentes", () => {
+  assert.deepEqual(paginas.map((p) => p.nome).sort(), ["dados", "estudo", "foco", "leitura", "pedal", "reino", "tarefas", "tempo"]);
 });
 
 test("cada página tem exatamente o mesmo marcador de menu (sem links à mão em HTML)", () => {

@@ -1,0 +1,6 @@
+/* Página Reino */
+.pg-reino .card h2{margin:0 0 var(--e3)}
+.card:has(>#cronica[hidden]){display:none}
+#cronica textarea{display:block;width:100%;box-sizing:border-box;resize:vertical;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:var(--r-item);padding:10px;margin:4px 0}
+.cronica-texto{white-space:pre-line;overflow-wrap:anywhere;line-height:1.55}
+#portais .grid input,#portais .grid select{width:100%;box-sizing:border-box}

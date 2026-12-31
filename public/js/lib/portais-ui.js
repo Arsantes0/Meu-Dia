@@ -1,4 +1,4 @@
-// Janela do Sistema: usada no Tempo (junto ao banco) e no Foco.
+// Janela do Sistema: completa na página Reino; no Foco, só o dia.
 import { somaDias, hojeBR, fmt as dataBR } from "./datas.js";
 import { confirmar, detalhes, h } from "./dom.js";
 import { avancar, calendario } from "./imperio.js";
@@ -80,6 +80,6 @@ export function desenhar(el, mp, desde, completo) {
     aviso,
     ...abertos.map(cartao),
     abertos.length ? null : h("p", { class: "mut" }, completo ? "Nenhum portal aberto." : "Nenhum portal hoje."),
-    completo ? null : h("a", { href: "/tempo" }, "Abrir portais no Tempo"),
+    completo ? null : h("a", { href: "/reino" }, "Ver o Reino"),
   ].filter(Boolean));
 }

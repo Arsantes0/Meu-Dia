@@ -24,6 +24,7 @@ const outDir = resolve(raiz, "dist", "public");
 const ENTRADAS = [
   "js/tarefas/main.js",
   "js/tempo/main.js",
+  "js/reino/main.js",
   "js/leitura/main.js",
   "js/estudo/main.js",
   "js/dados/main.js",

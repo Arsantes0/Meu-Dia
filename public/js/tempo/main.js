@@ -1,7 +1,6 @@
 // Página Tempo: desenha a aba atual e liga os eventos. Ponto de entrada (carregado como módulo).
 import { renderAnalises } from "./abas/analises.js";
-import { renderPortais } from "./abas/portais.js";
-import { renderCronica } from "./abas/cronica.js";
+import "./abas/portais.js";
 import { desativarBanco, renderBanco, salvarBanco } from "./abas/banco.js";
 import { alternaLista, renderHoje, setFiltroCat } from "./abas/hoje.js";
 import { mudarMes } from "./abas/meses.js"; // reutilizado pelo Histórico
@@ -32,7 +31,7 @@ function render() {
   const datas = Object.keys(mp).sort(), d0 = maxD(datas[0] || hoje, addDias(hoje, -(DIAS_BUSCA - 1)));
   const iniAtual = inicioSemana(hoje);
   // só a aba visível é redesenhada
-  if (S.aba === "hoje") { renderHoje(mp, hoje, d0, iniAtual); renderBanco(mp, hoje); renderPortais(mp); renderCronica(); }
+  if (S.aba === "hoje") { renderHoje(mp, hoje, d0, iniAtual); renderBanco(mp, hoje); }
   else if (S.aba === "metas") {
     renderPainelMetas(mp, hoje);
     // detalhes só são desenhados abertos (os gráficos precisam de largura visível)

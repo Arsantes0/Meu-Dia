@@ -53,31 +53,6 @@
       <div class="mut">Sugestão para as metas atuais (minutos ganhos a cada 60 min feitos): Estudo 90 · Leitura 60 · Atividade física 30.</div>
     </details>
   </div>
-  <div class="card" data-tab="hoje" id="portais"><h2>Sistema · Portais</h2>
-    <div id="portais-lista" aria-live="polite"></div>
-    <details class="u-mt8"><summary>Novo portal e ajustes</summary>
-      <div class="grid u-mt8">
-        <div class="full"><label for="portal-area">Área</label><select id="portal-area"><option>Estudo</option><option>Leitura</option><option>Atividade física</option><option>Tela</option></select></div>
-        <div class="full"><label for="portal-data">Data (vazio = hoje)</label><input id="portal-data" type="date"></div>
-        <div class="full"><label for="portal-min">Tempo exigido ou limite de Tela (min)</label><input id="portal-min" type="number" min="5" max="1440" inputmode="numeric"></div>
-        <div class="full"><label for="portal-valor">Valor, só para Tela (min)</label><input id="portal-valor" type="number" min="5" max="240" inputmode="numeric"></div>
-        <div class="full"><label for="portal-nome">Nome (opcional)</label><input id="portal-nome" maxlength="40"></div>
-        <div class="full"><button id="portal-criar" type="button">Abrir portal</button></div>
-        <div class="full"><label for="portal-q">Portais do Sistema por semana (vale na próxima)</label><input id="portal-q" type="number" min="1" max="7" value="3" inputmode="numeric"></div>
-        <div class="full"><button id="portal-q-salvar" type="button" class="sec">Salvar quantidade</button></div>
-        <div class="full"><button id="portal-pausa" type="button" class="sec">Pausar o Sistema</button> <button id="portal-retomar" type="button" class="sec">Retomar</button></div>
-      </div>
-    </details>
-  </div>
-  <div class="card" data-tab="hoje"><div id="cronica" hidden><h2>Crônica do reino</h2>
-    <div id="cronica-escrita" hidden>
-      <label for="cronica-relato">Como foi a sua semana?</label>
-      <textarea id="cronica-relato" rows="4" maxlength="1500" aria-describedby="cronica-aviso"></textarea>
-      <div class="mut" id="cronica-aviso">O texto é enviado ao Google (Gemini). Evite nomes reais e assuntos íntimos.</div>
-      <button id="cronica-escrever" class="u-mt8" type="button">Escrever o capítulo</button>
-    </div>
-    <div id="cronica-lista" aria-live="polite"></div>
-  </div></div>
   <div class="card" data-tab="hoje"><h2>Cronômetro</h2>
     <div class="grid"><div><select id="c-cat" aria-label="Categoria do cronômetro" ></select></div><div id="c-tempo">00:00</div>
       <div class="full" id="c-alvo-box"><label for="c-alvo">Tipo de contagem</label><select id="c-alvo" aria-describedby="c-alvo-dica"></select><div class="mut" id="c-alvo-dica">Com contagem regressiva você vê o tempo acabando e recebe um aviso suave no fim.</div></div>
