@@ -35,6 +35,43 @@ export async function sincronizar(mp, desde) {
   if (a) await enviar({ acao: "arquivar", ...a });
 }
 
+// Paisagem do reino (só na página Reino): o céu segue a estabilidade, as casas a população, e cada obra aparece quando erguida.
+function paisagem(est, imp, clim) {
+  const s = (tag, attrs, ...f) => {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    el.append(...f.flat());
+    return el;
+  };
+  const ret = (x, y, w, alt, c) => s("rect", { x, y, width: w, height: alt, class: c });
+  const pol = (points, c) => s("polygon", { points, class: c });
+  const tempo = est >= 60 ? "sol" : est >= 35 ? "nublado" : "chuva";
+  const nuvem = (x, y) => s("path", { d: `M${x} ${y}h44a10 10 0 0 0-4-19a15 15 0 0 0-28-3a11 11 0 0 0-12 22z`, class: "nuvem" });
+  const obras = [["Escola", 14], ["Biblioteca", 74], ["Muralha", 248], ["Torre do Relógio", 312]].map(([nome, x]) => {
+    const feita = !!imp?.obras.includes(nome);
+    const forma = nome === "Muralha" ? [pol(`${x},150 ${x},118 ${x + 9},118 ${x + 9},126 ${x + 19},126 ${x + 19},118 ${x + 29},118 ${x + 29},126 ${x + 39},126 ${x + 39},118 ${x + 48},118 ${x + 48},150`, "pedra")]
+      : nome === "Torre do Relógio" ? [ret(x + 10, 88, 24, 62, "pedra"), pol(`${x + 6},88 ${x + 22},64 ${x + 38},88`, "telhado"), s("circle", { cx: x + 22, cy: 102, r: 7, class: "luz" })]
+      : [ret(x, 118, 46, 32, "pedra"), pol(`${x - 4},118 ${x + 23},98 ${x + 50},118`, "telhado"), ...(nome === "Escola" ? [ret(x + 18, 132, 10, 18, "porta")] : [8, 19, 30].map((d) => ret(x + d, 124, 7, 26, "porta")))];
+    return s("g", { class: feita ? "obra" : "obra falta" }, s("title", {}, feita ? nome : `${nome}: ainda não construída`), forma);
+  });
+  const casas = Array.from({ length: Math.min(12, Math.ceil((imp?.pop || 0) / 200)) }, (_, i) => {
+    const x = 16 + i * 31, y = 162 + (i % 2) * 8;
+    return s("g", {}, ret(x, y, 16, 12, "pedra"), pol(`${x - 3},${y} ${x + 8},${y - 9} ${x + 19},${y}`, "telhado"));
+  });
+  const feitas = imp?.obras.join(", ") || "nenhuma";
+  return s("svg", { viewBox: "0 0 380 190", class: `paisagem ${tempo}`, role: "img", "aria-label": `Reino: ${clim}. Construções: ${feitas}.` },
+    ret(0, 0, 380, 190, "ceu"),
+    tempo === "sol" ? s("circle", { cx: 326, cy: 36, r: 18, class: "sol-disco" }) : [nuvem(40, 46), nuvem(270, 38), nuvem(170, 30)],
+    tempo === "chuva" ? Array.from({ length: 24 }, (_, i) => s("path", { d: `M${14 + i * 16} ${52 + (i % 3) * 14}l-5 13`, class: "gota" })) : [],
+    s("path", { d: "M0 138Q95 112 190 140T380 134V190H0z", class: "monte" }),
+    ret(150, 98, 80, 52, "pedra"), ret(136, 76, 24, 74, "pedra"), ret(220, 76, 24, 74, "pedra"),
+    pol("132,76 148,48 164,76", "telhado"), pol("216,76 232,48 248,76", "telhado"), pol("168,98 190,72 212,98", "telhado"),
+    s("path", { d: "M180 150v-18a10 10 0 0 1 20 0v18z", class: "porta" }),
+    obras,
+    s("path", { d: "M0 152Q120 140 240 156T380 150V190H0z", class: "chao" }),
+    casas);
+}
+
 export function desenhar(el, mp, desde, completo) {
   const hoje = hojeBR(), aviso = erro ? h("p", { class: "erro" }, erro) : null;
   if (!estado) { el.replaceChildren(...[aviso, completo ? h("p", { class: "mut" }, "Ative o banco de horas para abrir portais.") : null].filter(Boolean)); return; }
@@ -50,7 +87,7 @@ export function desenhar(el, mp, desde, completo) {
         h("option", { value: "" }, "Remarcar…"), opcoes.map((d) => h("option", { value: d }, dataBR(d))));
     }
     return h("div", { class: "portal" },
-      h("b", { class: "portal-rank" }, rank(tela ? p.valor : p.m + (p.m2 || 0))),
+      h("b", { class: `portal-rank r-${rank(tela ? p.valor : p.m + (p.m2 || 0))}` }, rank(tela ? p.valor : p.m + (p.m2 || 0))),
       h("div", { class: "portal-corpo" },
         h("b", {}, p.n || (p.inv ? "Invasão" : p.o ? "Portal de elite (opcional)" : `Portal de ${p.a}`)),
         h("div", { class: "mut" }, `${p.d === hoje ? "Hoje" : dataBR(p.d)} · ${p.a2 ? `${p.a} ${p.m} min + ${p.a2} ${p.m2} min` : `${p.a} · ${tela ? "até " : ""}${p.m} min`}${p.s ? " · Sistema" : ""}`),
@@ -61,24 +98,24 @@ export function desenhar(el, mp, desde, completo) {
   };
   const sinal = (v) => (v > 0 ? ` ↑${v}` : v < 0 ? ` ↓${-v}` : "");
   const medidor = (nome, v, extra) => h("div", { class: "reino-lin" }, h("span", {}, nome), h("progress", { max: 100, value: v, "aria-label": nome }), h("b", {}, `${v}${extra}`));
-  const reino = h("div", { class: "reino" },
-    h("b", {}, `Reino: ${clima(r.estabilidade)}`),
-    medidor("Estabilidade", r.estabilidade, ""),
-    completo ? Object.entries(r.reino).map(([k, v]) => medidor(k, v, sinal(r.variacao[k]))) : null,
-    completo ? h("p", { class: "mut" }, "As setas mostram a sua influência nesta semana.") : null);
+  const reino = completo ? null : h("div", { class: "reino" }, h("b", {}, `Reino: ${clima(r.estabilidade)}`), medidor("Estabilidade", r.estabilidade, ""));
   const num = (v) => v.toLocaleString("pt-BR");
   const imp = completo ? estado.imp : null, cal = imp && calendario(imp.mes), queda = imp && !imp.mes && imp.quedas.at(-1);
-  const cronica = imp ? h("div", { class: "reino" },
-    h("b", {}, `Ano ${cal.ano}, Mês ${cal.mes}`),
-    h("div", {}, `População ${num(imp.pop)} · Tesouro ${num(imp.tes)} moedas`),
-    h("div", { class: "mut" }, `Construções: ${imp.obras.join(", ") || "nenhuma ainda"}`),
-    imp.ruinas.length ? h("div", { class: "mut" }, `Ruínas: ${imp.ruinas.join(", ")}`) : null,
-    imp.rec ? h("div", { class: "mut" }, `Maior tesouro: ${num(imp.rec)} moedas`) : null,
+  const numero = (rotulo, valor) => h("div", {}, h("b", {}, valor), h("span", { class: "mut" }, rotulo));
+  const marco = completo ? h("div", { class: "marco" },
+    paisagem(r.estabilidade, imp, clima(r.estabilidade)),
+    h("div", { class: "marco-titulo" }, h("b", {}, `Reino: ${clima(r.estabilidade)}`), cal ? h("span", { class: "mut" }, `Ano ${cal.ano}, Mês ${cal.mes}`) : null),
+    h("div", { class: "numeros" }, numero("estabilidade", r.estabilidade), imp ? [numero("habitantes", num(imp.pop)), numero("moedas", num(imp.tes))] : null),
+    h("div", { class: "indicadores" }, Object.entries(r.reino).map(([k, v]) => h("div", { class: `ind ind-${k.toLowerCase()}` },
+      h("span", {}, k), h("b", {}, `${v}${sinal(r.variacao[k])}`), h("progress", { max: 100, value: v, "aria-label": k })))),
+    h("p", { class: "mut" }, "As setas mostram a sua influência nesta semana."),
+    imp?.ruinas.length ? h("div", { class: "mut" }, `Ruínas: ${imp.ruinas.join(", ")}`) : null,
+    imp?.rec ? h("div", { class: "mut" }, `Maior tesouro: ${num(imp.rec)} moedas`) : null,
     queda ? h("p", {}, `O reino anterior caiu após ${queda.meses} meses. Um novo foi fundado.`) : null) : null;
   const evolucao = completo && r.historico.length ? detalhes("portais-evolucao", "Minha evolução (8 semanas)", [r.historico.map((x) => h("div", { class: "mut" }, `Semana de ${dataBR(x.s)}: ${x.xp} XP · ${x.vitorias} vitória(s) em ${x.total} obrigatório(s)`,
       h("progress", { max: Math.max(1, ...r.historico.map((y) => y.xp)), value: x.xp, "aria-label": "XP da semana" })))]) : null;
   el.replaceChildren(...[
-    cronica,
+    marco,
     reino,
     h("div", {}, h("b", {}, `Nível ${n.n}`), h("span", { class: "mut" }, ` · ${n.resta} de ${n.pede} XP · recorde ${r.recorde}`)),
     h("progress", { max: n.pede, value: n.resta, "aria-label": "Experiência" }),

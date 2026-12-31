@@ -4,3 +4,24 @@
 #cronica textarea{display:block;width:100%;box-sizing:border-box;resize:vertical;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:var(--r-item);padding:10px;margin:4px 0}
 .cronica-texto{white-space:pre-line;overflow-wrap:anywhere;line-height:1.55}
 #portais .grid input,#portais .grid select{width:100%;box-sizing:border-box}
+
+/* Paisagem, números e indicadores */
+.paisagem{display:block;width:100%;height:auto;border-radius:var(--r-item);--ceu:#BFE0F5;--monte:#8DBF8B;--chao:#5E9B68}
+.paisagem.nublado{--ceu:#C3CCD6;--monte:#8AA58C;--chao:#667F69}
+.paisagem.chuva{--ceu:#69758A;--monte:#5C6B62;--chao:#45544B}
+.paisagem .ceu{fill:var(--ceu)}.paisagem .monte{fill:var(--monte)}.paisagem .chao{fill:var(--chao)}
+.paisagem .pedra{fill:#E7E2D6}.paisagem .telhado{fill:#9A3F5B}.paisagem .porta{fill:#4A3B35}
+.paisagem .sol-disco,.paisagem .luz{fill:#F6C445}.paisagem .nuvem{fill:#EEF1F5;opacity:.85}
+.paisagem .gota{stroke:#CFE3F5;stroke-width:2;stroke-linecap:round}
+.paisagem .falta *{fill:none;stroke:#1B1F26;stroke-width:1.2;stroke-dasharray:3 3;opacity:.45}
+.marco-titulo{display:flex;justify-content:space-between;align-items:baseline;gap:var(--e2);margin:var(--e3) 0;font-size:var(--fs-lg)}
+.numeros{display:flex;gap:var(--e4);text-align:center}.numeros>div{flex:1;display:grid}.numeros b{font-size:var(--fs-display)}
+.indicadores{display:grid;grid-template-columns:1fr 1fr;gap:var(--e2);margin-top:var(--e3)}
+.ind{display:grid;grid-template-columns:1fr auto;gap:var(--e1);padding:var(--e3);border-radius:var(--r-item);background:var(--subtle);--cor:var(--c-estudo)}
+.ind-cultura{--cor:var(--c-leitura)}.ind-defesa{--cor:var(--c-atividade)}.ind-ordem{--cor:var(--c-tela)}
+.ind progress{grid-column:1/-1;width:100%;height:10px;appearance:none;border:0;border-radius:var(--r-pill);overflow:hidden;background:var(--track)}
+.ind progress::-webkit-progress-bar{background:var(--track)}
+.ind progress::-webkit-progress-value{background:var(--cor)}
+.ind progress::-moz-progress-bar{background:var(--cor)}
+.pg-reino .portal-rank{display:grid;place-items:center;flex:none;width:44px;height:52px;border-radius:22px 22px 6px 6px;color:#fff;background:#5F6978;font-size:var(--fs-xl)}
+.pg-reino .portal-rank.r-D{background:#177A4B}.pg-reino .portal-rank.r-C{background:#2563EB}.pg-reino .portal-rank.r-B{background:#7C3AED}.pg-reino .portal-rank.r-A{background:#93610C}.pg-reino .portal-rank.r-S{background:#BF3D34}
