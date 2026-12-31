@@ -510,3 +510,7 @@ html.modo-calmo *,html.modo-calmo *::before,html.modo-calmo *::after{animation:n
 .mais-esq.mais-dir{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
 .calma-btns a.chip{text-decoration:none;display:inline-flex;align-items:center}
 html.essencial #pedal-detalhes,html.essencial #leitura-detalhes,html.essencial #tempo-detalhes,html.essencial #estudo-detalhes,html.essencial #tarefas-detalhes{display:none}
+
+/* Aviso de licença (rodapé) */
+.licenca{padding:16px;text-align:center;font-size:var(--fs-sm);color:var(--mute);overflow-wrap:anywhere}
+.licenca a{color:inherit;text-decoration:underline}

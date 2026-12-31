@@ -273,4 +273,6 @@ npm run build         # (opcional) gera dist/ com bundle por página via esbuild
 
 ---
 
+⚖️ **Licença do conteúdo e visual:** [CC BY-NC 4.0](./LICENSE.md)
+
 📄 **Histórico completo por versão:** [CHANGELOG.md](./CHANGELOG.md)

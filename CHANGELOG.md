@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V211 · Aviso Creative Commons (30/12/2026)
+
+- Rodapé em todas as páginas com o aviso **CC BY-NC 4.0** (crédito a Arsantes0, sem uso comercial).
+- Novo `LICENSE.md` e menção no README. A licença cobre conteúdo e visual, não o código-fonte.
+- Service Worker vai a **v233**.
+
+Arquivos: public/dados.html, public/estudo.html, public/foco.html, public/leitura.html, public/pedal.html, public/tarefas.html, public/tempo.html, public/comum.css, public/sw.js, LICENSE.md, README.md, CHANGELOG.md.
+
 ### V210 · Sequência de Estudo conta o Tempo (30/12/2026)
 
 - **Correção:** a sequência de dias de **Estudo**, o recorde e a última ocorrência consideravam só as sessões da página Estudo. Agora também contam os dias com **Estudo** lançado no Tempo.
