@@ -29,7 +29,7 @@ export async function rotasDiario({ req, env, rota }) {
   const consulta = (extra) => notion(env, `/data_sources/${ds}/query`, "POST", extra);
 
   if (req.method === "GET") {
-    const r = await consulta({ page_size: 30, filter: { property: PC.portal, rich_text: { is_not_empty: true } }, sorts: [{ property: PC.data, direction: "descending" }] });
+    const r = await consulta({ page_size: 100, filter: { property: PC.portal, rich_text: { is_not_empty: true } }, sorts: [{ property: PC.data, direction: "descending" }] });
     return json({ ativa: true, historias: r.results.map(capitulo) });
   }
 

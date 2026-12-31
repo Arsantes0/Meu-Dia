@@ -81,3 +81,11 @@ test("calendário: 12 meses fazem um ano", () => {
   assert.deepEqual(calendario(0), { ano: 1, mes: 1 });
   assert.deepEqual(calendario(12), { ano: 2, mes: 1 });
 });
+test("portal antigo marcado \"-\" passa a contar uma única vez", () => {
+  const e = comecar(portal("velho", "2026-12-20"));
+  e.imp.vistos = { velho: ["-", 0, 0] };
+  const mp = { "2026-12-20": { Estudo: 60 } };
+  e.imp = avancar(e, mp, "2026-12-29", DESDE);
+  assert.deepEqual([e.imp.pop, e.imp.tes, e.imp.vistos.velho], [1010, 50, ["v", 10, 50]]);
+  assert.deepEqual(avancar(e, mp, "2026-12-29", DESDE), e.imp);
+});

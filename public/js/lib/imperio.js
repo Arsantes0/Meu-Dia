@@ -45,10 +45,10 @@ function cair(imp, dia) {
 
 // Aplica os portais anteriores a "limite" que ainda não contaram.
 function contar(imp, itens, limite, hoje) {
-  for (const p of itens) {
+  for (const p of [...itens].sort((a, b) => a.d.localeCompare(b.d))) {
     const res = resultadoDe(p, hoje), antes = imp.vistos[p.i];
     // uma derrota vira vitória se o registro atrasado for lançado depois
-    if (p.d >= limite || !res || (antes && !(antes[0] === "d" && res === "v"))) continue;
+    if (p.d >= limite || !res || (antes && antes[0] !== "-" && !(antes[0] === "d" && res === "v"))) continue;
     if (imp.zera && p.d < imp.zera) { imp.vistos[p.i] = ["-", 0, 0]; continue; } // era do reino que caiu
     if (antes) { imp.pop = Math.max(0, imp.pop - antes[1]); imp.tes = Math.max(0, imp.tes - antes[2]); }
     const [hab, moedas] = efeitoPortal(p, res), pop = Math.max(0, imp.pop + hab);
@@ -66,8 +66,8 @@ export function avancar(e, mp, hoje, desde) {
   const atual = segunda(hoje);
   let imp = e.imp ? structuredClone(e.imp) : fundar(atual);
   const itens = avaliar(e, mp, hoje, desde).itens;
-  // o que já estava decidido antes desta regra não conta
-  imp.vistos ??= Object.fromEntries(itens.filter((p) => resultadoDe(p, hoje)).map((p) => [p.i, ["-", 0, 0]]));
+  // portais antigos (marcados "-" até a V219) também entram na história, uma única vez
+  imp.vistos ??= {};
   for (let s = imp.prox, n = 0; s < atual && n < 104; s = somaDias(s, 7), n++) {
     const depois = somaDias(s, 7);
     imp = contar(imp, itens, depois, hoje);

@@ -2,13 +2,19 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V220 · Portais antigos entram na história (30/12/2026)
+
+- Portais encerrados antes da V218, ainda guardados, passam a mudar população e tesouro e ganham história no Diário (até 7 por visita).
+- Os da era de um reino que caiu continuam fora. Service Worker vai a **v242**.
+
+Arquivos: public/js/lib/imperio.js, src/rotas/diario.js, public/sw.js, test/imperio.test.mjs, CHANGELOG.md.
+
 ### V219 · Reino mais visual (30/12/2026)
 
-- Página Reino ganha uma **paisagem com castelo**: o céu segue a estabilidade (sol, nublado ou chuva), as casas seguem a população e as obras ainda não construídas aparecem tracejadas.
-- Estabilidade, habitantes e moedas em destaque; Saber, Cultura, Defesa e Ordem em quadros com barras coloridas.
-- O rank dos portais vira um portão com cor por letra.
-- A lógica do jogo não mudou. Service Worker vai a **v241**.
-- **Correções do CI:** apagado o `cronica.js` antigo de Tempo, que a V217 já mandava remover, e o teste da Crônica volta a rodar no Node 18.
+- Página Reino ganha uma **paisagem com castelo**: o céu segue a estabilidade, as casas seguem a população e as obras não construídas aparecem tracejadas.
+- Estabilidade, habitantes e moedas em destaque; indicadores em quadros com barras coloridas; rank dos portais com cor por letra.
+- Service Worker vai a **v241**.
+- **Correções do CI:** apagado o `cronica.js` antigo de Tempo e o teste da Crônica volta a rodar no Node 18.
 
 Arquivos: public/js/lib/portais-ui.js, public/reino.css, public/sw.js, test/cronica.test.mjs, CHANGELOG.md. Apagar: public/js/tempo/abas/cronica.js.
 
