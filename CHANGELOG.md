@@ -2,6 +2,13 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V223 · Sistema abre portais de Tela (31/12/2026)
+
+- Tela entra no rodízio dos portais automáticos: o limite parte da sua meta de Tela e vale 30 min. Elite e invasão seguem sem Tela.
+- Vale a partir da próxima geração semanal. Service Worker vai a **v245**.
+
+Arquivos: public/js/lib/portais.js, public/sw.js, test/portais.test.mjs, CHANGELOG.md.
+
 ### V222 · Reino com objetivos e recompensas (31/12/2026)
 
 - **Recompensas** compradas com moedas, definidas por você.

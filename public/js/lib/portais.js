@@ -116,7 +116,7 @@ export function paraArquivar(e, mp, hoje, desde) {
   return { ate, min: r.min, rec: r.recorde, reino: r.reino };
 }
 
-const PADRAO = { "Estudo": 60, "Leitura": 15, "Atividade física": 45 };
+const PADRAO = { "Estudo": 60, "Leitura": 15, "Atividade física": 45, "Tela": 120 };
 function duracao(cfg, a, d) {
   const meta = cfg.metas?.[a] || PADRAO[a];
   if (cfg.freq?.[a] || cfg.semanas?.[a]) return meta; // metas semanais não têm folga fixa
@@ -139,8 +139,9 @@ export function gerar(e, cfg, hoje, est = 50) {
   for (let i = 0; i < n; i++) {
     const d = somaDias(hoje, Math.floor((i * livres) / n));
     for (let t = 0; t < 3; t++) {
-      const a = areas[(semana + i + t) % 3], m = duracao(cfg, a, d);
-      if (m > 0) { l.push({ i: `s${d}-${i}`, a, d, m: escala(m, fator), s: 1 }); break; }
+      const a = AREAS[(semana + i + t) % AREAS.length], m = duracao(cfg, a, d);
+      // em Tela o tempo é um teto: portal mais forte = limite menor; vale 30 min
+      if (m > 0) { l.push({ i: `s${d}-${i}`, a, d, ...(a === "Tela" ? { m: Math.max(5, escala(m, 1 / fator)), v: 30 } : { m: escala(m, fator) }), s: 1 }); break; }
     }
   }
   const d = somaDias(hoje, livres - 1); // fim de semana: elite ou invasão

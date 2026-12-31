@@ -20,7 +20,7 @@ test("Sistema abre de hoje em diante, uma vez por semana, respeitando folga", ()
   assert.equal(a.l.length, 5); // reino em 50 = Sombras
   assert.equal(gerar(a, {}, "2026-12-30"), a);
   const folga = [0, 0, 0, 0, 0, 0, 0];
-  assert.equal(gerar({}, { dias: { Estudo: folga, Leitura: folga, "Atividade física": folga } }, "2026-12-28").l.length, 0);
+  assert.equal(gerar({}, { dias: { Estudo: folga, Leitura: folga, "Atividade física": folga, Tela: folga } }, "2026-12-28").l.length, 0);
 });
 test("cancelar no dia é fuga; remarcar só uma vez; níveis", () => {
   const base = e(p("1", "Estudo", "2026-12-30", 60), p("2", "Estudo", "2026-12-31", 60));
@@ -53,4 +53,9 @@ test("reino reage, semana sem vitória desgasta e o nível cai fora da janela", 
   const perdeu = avaliar(um, {}, "2026-10-12", "2026-01-01");
   assert.equal(perdeu.reino.Saber, 37);
   assert.equal(perdeu.reino.Defesa, 45);
+});
+test("Sistema também abre portal de Tela, com limite e valor", () => {
+  const tela = gerar({}, { metas: { Tela: 180 } }, "2026-12-28").l.filter((x) => x.a === "Tela");
+  assert.ok(tela.length >= 1);
+  assert.ok(tela.every((x) => x.v === 30 && x.m >= 5));
 });
