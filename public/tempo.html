@@ -69,6 +69,15 @@
       </div>
     </details>
   </div>
+  <div class="card" data-tab="hoje"><div id="cronica" hidden><h2>Crônica do reino</h2>
+    <div id="cronica-escrita" hidden>
+      <label for="cronica-relato">Como foi a sua semana?</label>
+      <textarea id="cronica-relato" rows="4" maxlength="1500" aria-describedby="cronica-aviso"></textarea>
+      <div class="mut" id="cronica-aviso">O texto é enviado ao Google (Gemini). Evite nomes reais e assuntos íntimos.</div>
+      <button id="cronica-escrever" class="u-mt8" type="button">Escrever o capítulo</button>
+    </div>
+    <div id="cronica-lista" aria-live="polite"></div>
+  </div></div>
   <div class="card" data-tab="hoje"><h2>Cronômetro</h2>
     <div class="grid"><div><select id="c-cat" aria-label="Categoria do cronômetro" ></select></div><div id="c-tempo">00:00</div>
       <div class="full" id="c-alvo-box"><label for="c-alvo">Tipo de contagem</label><select id="c-alvo" aria-describedby="c-alvo-dica"></select><div class="mut" id="c-alvo-dica">Com contagem regressiva você vê o tempo acabando e recebe um aviso suave no fim.</div></div>

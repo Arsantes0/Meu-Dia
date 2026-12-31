@@ -4,6 +4,7 @@ import { confirmar, detalhes, h } from "./dom.js";
 import { avaliar, clima, nivel, paraArquivar, rank } from "./portais.js";
 
 let estado = null, erro = "";
+export const temPortais = () => !!estado;
 export const resultado = (mp, hoje, desde) => avaliar(estado, mp, hoje, desde);
 
 export async function enviar(b) {

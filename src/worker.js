@@ -8,6 +8,7 @@
 //        ficam na linha "__config__" da base de tempo, junto das outras configurações (nenhuma variável nova)
 // Estudo (site em /estudo): DB_ESTUDO_ASSUNTOS e DB_ESTUDO_SESSOES (as duas juntas ativam as rotas /api/estudo/*)
 // Pedal (site em /pedal): DB_PEDAL (ID da base "Pedal"); opcional: DS_PEDAL. Meta semanal fica na configuração geral.
+// Crônica (card no Tempo): DB_CRONICA; segredo GEMINI_API_KEY; opcional GEMINI_MODELO (nome do modelo).
 // Datas: sempre "AAAA-MM-DD" no calendário de Brasília. Quem decide o "hoje" é o site (America/Sao_Paulo);
 //        o Worker só confere se a data existe e nunca converte fuso.
 // O site (index.html, tarefas.html, leitura.html) e os arquivos do app (PWA) ficam na pasta public/ (Static Assets);
@@ -31,6 +32,7 @@ import { rotasTarefas } from "./rotas/tarefas.js";
 import { rotasTempo } from "./rotas/tempo.js";
 import { rotasPedal } from "./rotas/pedal.js";
 import { rotasPortais } from "./rotas/portais.js";
+import { rotasCronica } from "./rotas/cronica.js";
 import { HEADERS_BASE, HttpErr, corpo, json, etagDe, mensagemAmiga } from "./util.js";
 import { rotasObservabilidade } from "./rotas/observabilidade.js";
 
@@ -41,7 +43,7 @@ const SEG = {
   "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
 };
 
-const ROTAS = [rotasTempo, rotasLeitura, rotasEstudo, rotasTarefas, rotasPedal, rotasPortais, rotasObservabilidade];
+const ROTAS = [rotasTempo, rotasLeitura, rotasEstudo, rotasTarefas, rotasPedal, rotasPortais, rotasCronica, rotasObservabilidade];
 
 // Cache condicional para GETs de API: calcula o ETag pelo corpo da resposta e devolve
 // 304 (sem corpo) quando o cliente já tem exatamente essa versão — evita retransferência.

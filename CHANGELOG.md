@@ -2,6 +2,16 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V215 · Crônica do reino (30/12/2026)
+
+- **Crônica** em Tempo › Hoje, com o banco de horas ativado. Aos domingos você escreve sobre a semana e a IA (Gemini) cria um capítulo do Reino.
+- Um capítulo por domingo, salvo na base **Crônica** do Notion; reescrever substitui o do dia. Não muda XP, nível nem Estabilidade.
+- Sem chave ou se a IA falhar, entra um texto simples. Uma falha não apaga um capítulo já escrito pela IA.
+- Configuração: `DB_CRONICA`, segredo `GEMINI_API_KEY` e, opcional, `GEMINI_MODELO` (padrão `gemini-3.8-flash`).
+- Service Worker vai a **v237**.
+
+Arquivos: src/rotas/cronica.js, src/worker.js, src/colunas.js, public/js/tempo/abas/cronica.js, public/js/tempo/main.js, public/js/lib/portais-ui.js, public/tempo.html, public/tempo.css, public/sw.js, wrangler.jsonc, test/cronica.test.mjs, README.md, CHANGELOG.md.
+
 ### V214 · Reino, nível que sobe e desce e portais mais difíceis (30/12/2026)
 
 - **Reino:** Saber (Estudo), Cultura (Leitura), Defesa (Atividade), Ordem (Tela) e Estabilidade, com a sua influência na semana. Começa em 50.

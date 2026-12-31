@@ -13,6 +13,9 @@ export const CATEGORIAS = ["Estudo", "Leitura", "Atividade física", "Tela", "As
 export const PROD = ["Estudo", "Leitura", "Atividade física"];
 // ===========================================================
 
+// ----- Crônica do reino (card no Tempo). Variável: DB_CRONICA -----
+export const PC = { titulo: "Nome", data: "Data", relato: "Relato", capitulo: "Capítulo", origem: "Origem", estabilidade: "Estabilidade" };
+
 export const STATUS_LIVRO = ["Quero ler", "Lendo", "Lido"];
 
 // ----- Diário de leitura: traz as sessões de leitura (minutos) para a categoria Leitura -----

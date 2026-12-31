@@ -85,6 +85,17 @@ sugestão pelas últimas 4 semanas fechadas e cartões estilo Leitura na aba **M
 projeção e quanto falta). As Análises mostram evolução semanal, ritmo por tipo de pedal, percepção, recordes e consistência — sempre
 ignorando dias sem registro nas médias.
 
+## Crônica do reino (Tempo)
+
+Aos domingos, o que você escreve vira um capítulo do Reino, gerado pelo Gemini e salvo no Notion.
+
+1. Base **Crônica** no Notion com as colunas `Nome` (título), `Data`, `Relato` (texto), `Capítulo` (texto), `Origem` (seleção) e `Estabilidade` (número), conectada à integração do site.
+2. `DB_CRONICA` em `wrangler.jsonc` → `vars`.
+3. Crie a chave no Google AI Studio e adicione-a no Worker como segredo `GEMINI_API_KEY`. Nunca a coloque no repositório.
+4. Opcional: variável `GEMINI_MODELO` para trocar o modelo (padrão `gemini-3.8-flash`).
+
+No plano gratuito, o Google pode usar o texto enviado para melhorar os produtos dele: evite nomes reais e assuntos íntimos.
+
 ## Foco (/foco)
 
 Página **somente leitura** que reúne Tarefas, Tempo, Leitura, Estudo e Pedal num diagnóstico único: pontos fortes, pontos de atenção
