@@ -2,6 +2,13 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V226 · Sugestões da IA com modelo leve (31/12/2026)
+
+- Portais, plano do dia e tarefa por frase usam o `gemini-3.5-flash-lite` (troque com `GEMINI_MODELO_RAPIDO`), para não estourar os 25 segundos.
+- Crônica e Diário seguem no modelo principal. Service Worker vai a **v248**.
+
+Arquivos: src/rotas/cronica.js, src/rotas/ia.js, public/sw.js, CHANGELOG.md.
+
 ### V225 · Erro da IA com o motivo (31/12/2026)
 
 - As mensagens de falha da IA mostram a causa (chave, cota, tempo esgotado, resposta cortada).

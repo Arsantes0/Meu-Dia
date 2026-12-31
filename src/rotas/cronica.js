@@ -1,5 +1,5 @@
 // GET /api/cronica — últimos capítulos. POST /api/cronica { relato, ... } — escreve o capítulo da semana (só aos domingos).
-// Variáveis: DB_CRONICA (ativa a Crônica) | segredo GEMINI_API_KEY | opcional GEMINI_MODELO.
+// Variáveis: DB_CRONICA (ativa a Crônica) | segredo GEMINI_API_KEY | opcionais GEMINI_MODELO e GEMINI_MODELO_RAPIDO.
 import { PC } from "../colunas.js";
 import { dsDe, notion } from "../notion.js";
 import { HttpErr, corpo, hojeBR, json, limpa, txt } from "../util.js";
@@ -7,7 +7,7 @@ import { CONSTRUCOES } from "../../public/js/lib/imperio.js";
 import { somaDias } from "../../public/js/lib/datas.js";
 import { INDICADORES, clima } from "../../public/js/lib/portais.js";
 
-const MODELO = "gemini-3.8-flash";
+const MODELO = "gemini-3.8-flash", RAPIDO = "gemini-3.5-flash-lite";
 const INSTRUCAO = "Você é o cronista de um reino de fantasia. Escreva em português do Brasil um capítulo curto (no máximo 1200 caracteres), " +
   "em prosa, sem título e sem marcação, a partir dos dados da semana. Saber é estudo, Cultura é leitura, Defesa é atividade física e " +
   "Ordem é controle do tempo de tela (de 0 a 100). Seja acolhedor: não culpe nem humilhe, mesmo em semana fraca. Não invente fatos " +
@@ -38,15 +38,16 @@ export async function pedir(env, instrucao, dados, opt = {}) {
   const falhou = (motivo) => { opt.erro = motivo; console.warn("Gemini: " + motivo); return null; };
   if (!env.GEMINI_API_KEY) return falhou("a chave GEMINI_API_KEY não está configurada");
   try {
-    const modelo = encodeURIComponent(env.GEMINI_MODELO || MODELO);
+    // sugestões com alguém esperando usam o modelo leve; as histórias seguem no principal
+    const modelo = encodeURIComponent(opt.rapido ? env.GEMINI_MODELO_RAPIDO || RAPIDO : env.GEMINI_MODELO || MODELO);
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: instrucao }] },
         contents: [{ role: "user", parts: [{ text: JSON.stringify(dados) }] }],
-        // o limite inclui o raciocínio; nas respostas em JSON ele é baixo, para não estourar o tempo
-        generationConfig: { maxOutputTokens: 4000, ...(opt.json ? { responseMimeType: "application/json", ...(env.GEMINI_MODELO ? {} : { thinkingConfig: { thinkingLevel: "low" } }) } : {}) },
+        // o limite inclui o raciocínio do modelo
+        generationConfig: { maxOutputTokens: 4000, ...(opt.json ? { responseMimeType: "application/json", } : {}) },
       }),
       signal: AbortSignal.timeout(25000),
     });

@@ -21,7 +21,7 @@ export async function rotasIa({ req, env, rota }) {
   if (!(rota === "/api/ia")) return null;
   if (req.method !== "POST") throw new HttpErr(405, "Método não permitido");
   const b = await corpo(req);
-  const opt = { json: true };
+  const opt = { json: true, rapido: true };
   const semIa = () => new HttpErr(503, `A IA não respondeu: ${opt.erro || "formato inesperado"}. Tente de novo ou faça manualmente.`);
   const ler = (t) => JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
 
