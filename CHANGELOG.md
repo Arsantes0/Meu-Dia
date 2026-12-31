@@ -8,6 +8,7 @@ Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `
 - **População** começa em 1.000: Estabilidade 80+ soma 4%; 60–79, 2%; 35–59, 0,5%; abaixo de 35 perde 10% e mais 50.
 - **Tesouro** (placar): a cada mês, 1 moeda por 100 habitantes e 50 por portal vencido.
 - **Construções:** indicador em 70+ por 4 meses seguidos ergue Escola, Biblioteca, Muralha ou Torre do Relógio.
+- **Abandono:** semana sem nenhum registro (Estudo, Leitura, Atividade física ou Tela) e sem pausa tira 10 de cada indicador, no lugar dos 5 da semana sem vitória.
 - **Queda:** com população zero, um novo reino é fundado e os indicadores voltam a 50. Ficam as ruínas, o recorde do tesouro e as crônicas. Nível e XP não mudam.
 - A Crônica passa a narrar o mês, com os números do reino.
 - Os meses são fechados quando o Tempo ou o Foco é aberto depois do domingo.

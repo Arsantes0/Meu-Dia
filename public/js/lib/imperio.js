@@ -12,7 +12,7 @@ export const crescer = (pop, est) =>
 export const calendario = (mes) => ({ ano: Math.floor(mes / 12) + 1, mes: (mes % 12) + 1 });
 
 const fundar = (inicio, antes = {}) => ({
-  prox: inicio, mes: 0, pop: POP_INICIAL, tes: 0, obras: [], seq: {},
+  prox: inicio, mes: 0, pop: POP_INICIAL, tes: 0, obras: [], seq: {}, vazias: [],
   ruinas: antes.ruinas || [], rec: antes.rec || 0, quedas: antes.quedas || [], ...(antes.zera ? { zera: antes.zera } : {}),
 });
 
@@ -25,6 +25,9 @@ export function avancar(e, mp, hoje, desde) {
     const depois = somaDias(s, 7);
     imp.prox = depois;
     if (pausado(e, somaDias(s, 3))) continue;
+    // semana sem nenhum registro em Estudo, Leitura, Atividade física ou Tela
+    const ativa = [0, 1, 2, 3, 4, 5, 6].some((i) => Object.keys(mp[somaDias(s, i)] || {}).some((a) => a in INDICADORES));
+    if (!ativa) imp.vazias = [...(imp.vazias || []), s].slice(-60);
     const r = avaliar({ ...e, imp, l: (e.l || []).filter((p) => p.d < depois) }, mp, depois, desde);
     const vitorias = r.itens.filter((p) => segunda(p.d) === s && !p.f && p.falta === 0).length;
     imp.mes++;
@@ -55,6 +58,7 @@ export function limpaImperio(x) {
   return {
     prox: x.prox, mes: num(x.mes), pop: num(x.pop), tes: num(x.tes), rec: num(x.rec), obras: obras(x.obras), ruinas: obras(x.ruinas),
     seq: Object.fromEntries(Object.values(INDICADORES).map((k) => [k, num(x.seq?.[k])])),
+    vazias: (Array.isArray(x.vazias) ? x.vazias : []).filter(data).slice(-60),
     quedas: (Array.isArray(x.quedas) ? x.quedas : []).slice(-5).filter((q) => data(q?.ate)).map((q) => ({ meses: num(q.meses), ate: q.ate })),
     ...(data(x.zera) ? { zera: x.zera } : {}),
   };

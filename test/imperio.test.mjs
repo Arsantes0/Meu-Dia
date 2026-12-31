@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { avancar, calendario, crescer, limpaImperio } from "../public/js/lib/imperio.js";
+import { somaDias } from "../public/js/lib/datas.js";
 import { avaliar } from "../public/js/lib/portais.js";
 
 const DESDE = "2026-01-01";
@@ -32,8 +33,9 @@ test("semana pausada não passa o tempo", () => {
 });
 test("construção depois de 4 meses com o indicador em 70", () => {
   const e = { l: [], arq: { ate: "2026-12-27", reino: { Saber: 75, Cultura: 50, Defesa: 50, Ordem: 50 } } };
-  e.imp = avancar(e, {}, "2027-01-04", DESDE);
-  e.imp = avancar(e, {}, "2027-02-01", DESDE);
+  e.imp = avancar(e, { "2026-12-28": { Leitura: 10 } }, "2027-01-04", DESDE);
+  const mp = Object.fromEntries(["2026-12-28", "2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25"].map((d) => [d, { Leitura: 10 }]));
+  e.imp = avancar(e, mp, "2027-02-01", DESDE);
   assert.deepEqual([e.imp.mes, e.imp.obras], [4, ["Escola"]]);
 });
 test("população zero: novo reino, ruínas, recorde e indicadores em 50", () => {
@@ -44,6 +46,15 @@ test("população zero: novo reino, ruínas, recorde e indicadores em 50", () =>
   assert.equal(e.imp.quedas.length, 1);
   assert.equal(avaliar(e, {}, "2027-01-12", DESDE).estabilidade, 50);
   assert.deepEqual(limpaImperio(e.imp).ruinas, ["Muralha"]);
+});
+test("abandono: cada semana vazia tira 10 e o reino acaba caindo", () => {
+  const e = { l: [] };
+  e.imp = avancar(e, {}, "2026-12-28", DESDE);
+  e.imp = avancar(e, {}, "2027-01-11", DESDE);
+  assert.equal(avaliar(e, {}, "2027-01-12", DESDE).estabilidade, 30);
+  let semanas = 2;
+  for (let d = "2027-01-18"; !e.imp.quedas.length && semanas < 30; d = somaDias(d, 7), semanas++) e.imp = avancar(e, {}, d, DESDE);
+  assert.equal(semanas, 12);
 });
 test("calendário: 12 meses fazem um ano", () => {
   assert.deepEqual(calendario(0), { ano: 1, mes: 1 });

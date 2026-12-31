@@ -31,13 +31,21 @@ export function avaliar(e, mp, hoje, desde) {
   const usado = {}, perdas = {}, semanas = {}, itens = [];
   const reino = { ...reinoNovo(), ...arq.reino };
   let min = arq.min || 0, inicioSemana = null, semanaAtual = null;
-  // reino refundado: os indicadores voltam a 50 a partir dessa semana
-  let zera = e?.imp?.zera > (arq.ate || "") ? e.imp.zera : null;
-  const refunda = (d) => { if (zera && d >= zera) { Object.assign(reino, reinoNovo()); zera = null; } };
+  // semanas de abandono (−10 ao fim de cada) e refundação do reino (volta a 50), em ordem
+  const vazias = new Set(e?.imp?.vazias || []);
+  const eventos = [...vazias, ...(e?.imp?.zera ? [e.imp.zera + "z"] : [])].filter((x) => x.slice(0, 10) > (arq.ate || "")).sort();
+  const aplicar = (lim) => { // abandono: semanas anteriores a lim; refundação: até lim
+    while (eventos.length && eventos[0] < lim + "~") {
+      if (eventos[0].endsWith("z")) Object.assign(reino, reinoNovo());
+      else if (eventos[0] < lim) for (const k in reino) reino[k] = Math.max(0, reino[k] - 10);
+      else break;
+      eventos.shift();
+    }
+  };
   const mexe = (area, delta) => { const k = INDICADORES[area]; reino[k] = Math.min(100, Math.max(0, reino[k] + delta)); };
   const fechaSemana = () => { // semana encerrada sem nenhuma vitória desgasta o reino
     const s = semanas[semanaAtual];
-    if (s && s.total && !s.vitorias && somaDias(semanaAtual, 6) < hoje && !pausado(e, semanaAtual)) for (const a in INDICADORES) mexe(a, -5);
+    if (s && !vazias.has(semanaAtual) && s.total && !s.vitorias && somaDias(semanaAtual, 6) < hoje && !pausado(e, semanaAtual)) for (const a in INDICADORES) mexe(a, -5);
   };
   const ordenados = [...(e?.l || [])].sort((a, b) => a.d.localeCompare(b.d) || (a.o || 0) - (b.o || 0));
   for (const p of ordenados) {
@@ -46,7 +54,7 @@ export function avaliar(e, mp, hoje, desde) {
     if (s !== semanaAtual) {
       if (semanaAtual) fechaSemana();
       semanaAtual = s;
-      refunda(s);
+      aplicar(s);
       if (s === segunda(hoje)) inicioSemana = { ...reino };
       semanas[s] = { xp: 0, vitorias: 0, total: 0 };
     }
@@ -88,7 +96,7 @@ export function avaliar(e, mp, hoje, desde) {
     itens.push({ ...p, valor: v, feito, falta, efeito, xp: ganhaXp, fechado });
   }
   if (semanaAtual) fechaSemana();
-  refunda(hoje);
+  aplicar(hoje);
   const de = inicioJanela(e, hoje);
   const xpEm = (ini, fim) => itens.reduce((t, p) => t + (p.fechado && p.d >= ini && p.d <= fim ? p.xp : 0), 0);
   const xp = xpEm(de, hoje);
@@ -103,7 +111,8 @@ export function avaliar(e, mp, hoje, desde) {
 export function paraArquivar(e, mp, hoje, desde) {
   const ate = somaDias(segunda(inicioJanela(e, hoje)), -1); // sempre um domingo
   if (!(e?.l || []).some((p) => p.d <= ate)) return null;
-  const r = avaliar({ ...e, l: e.l.filter((p) => p.d <= ate) }, mp, hoje, desde);
+  const imp = e.imp && { ...e.imp, vazias: (e.imp.vazias || []).filter((s) => s <= ate), zera: e.imp.zera <= ate ? e.imp.zera : undefined };
+  const r = avaliar({ ...e, imp, l: e.l.filter((p) => p.d <= ate) }, mp, hoje, desde);
   return { ate, min: r.min, rec: r.recorde, reino: r.reino };
 }
 
