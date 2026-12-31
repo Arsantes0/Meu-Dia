@@ -39,7 +39,9 @@ export async function pedir(env, instrucao, dados, opt = {}) {
   if (!env.GEMINI_API_KEY) return falhou("a chave GEMINI_API_KEY não está configurada");
   const principal = env.GEMINI_MODELO || MODELO, leve = env.GEMINI_MODELO_RAPIDO || RAPIDO;
   // se o primeiro modelo estiver sobrecarregado, sem cota ou lento, o outro é tentado uma vez
-  for (const modelo of new Set(opt.rapido ? [leve, principal] : [principal, leve])) {
+  const motivos = [];
+  for (const [n, modelo] of [...new Set(opt.rapido ? [leve, principal] : [principal, leve])].entries()) {
+    const espera = n ? 45 : 25; // a segunda tentativa ganha mais tempo
     let repetir = false;
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`, {
@@ -49,9 +51,9 @@ export async function pedir(env, instrucao, dados, opt = {}) {
           systemInstruction: { parts: [{ text: instrucao }] },
           contents: [{ role: "user", parts: [{ text: JSON.stringify(dados) }] }],
           // o limite inclui o raciocínio do modelo
-          generationConfig: { maxOutputTokens: 4000, ...(opt.json ? { responseMimeType: "application/json" } : {}) },
+          generationConfig: { maxOutputTokens: 4000, ...(opt.json ? { responseMimeType: "application/json" } : {}), ...(opt.rapido && modelo === MODELO ? { thinkingConfig: { thinkingLevel: "low" } } : {}) },
         }),
-        signal: AbortSignal.timeout(25000),
+        signal: AbortSignal.timeout(espera * 1000),
       });
       if (!r.ok) {
         repetir = r.status === 429 || r.status >= 500;
@@ -64,10 +66,12 @@ export async function pedir(env, instrucao, dados, opt = {}) {
       }
     } catch (e) {
       repetir = true;
-      falhou(e.name === "TimeoutError" ? "demorou mais de 25 segundos" : "falha de conexão (" + e.name + ")");
+      falhou(e.name === "TimeoutError" ? `demorou mais de ${espera} segundos` : "falha de conexão (" + e.name + ")");
     }
+    motivos.push(`${modelo}: ${opt.erro}`);
     if (!repetir) break;
   }
+  opt.erro = motivos.join("; ") || opt.erro;
   return null;
 }
 

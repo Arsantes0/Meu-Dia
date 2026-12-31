@@ -2,6 +2,13 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V228 · Mais tempo na segunda tentativa (31/12/2026)
+
+- A segunda tentativa da IA espera 45 s, e o erro mostra o motivo de cada modelo.
+- Nas sugestões, o modelo principal volta a usar raciocínio baixo. Service Worker vai a **v250**.
+
+Arquivos: src/rotas/cronica.js, public/sw.js, CHANGELOG.md.
+
 ### V227 · Segundo modelo quando o primeiro falha (31/12/2026)
 
 - Com sobrecarga (503), cota (429) ou demora, a IA tenta uma vez o outro modelo (leve ou principal). Service Worker vai a **v249**.
