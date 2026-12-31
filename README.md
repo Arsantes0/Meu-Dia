@@ -89,11 +89,15 @@ ignorando dias sem registro nas médias.
 
 Página com o império (ano, mês, população, tesouro e construções), os indicadores, os portais e a crônica.
 
+### Portais e histórias
+
+Cada portal encerrado muda a população e o tesouro e vira uma história no **Diário do reino** (base Crônica, coluna `Portal`, do tipo texto). Completo: +10 habitantes e +50 moedas; falha: até −20; fuga: −15; elite vencida: +25 e +75; invasão: +30 e +100, ou até −60. O nome do portal é enviado ao Google.
+
 ## Crônica do reino
 
 Aos domingos, o que você escreve vira um capítulo do Reino, gerado pelo Gemini e salvo no Notion.
 
-1. Base **Crônica** no Notion com as colunas `Nome` (título), `Data`, `Relato` (texto), `Capítulo` (texto), `Origem` (seleção) e `Estabilidade` (número), conectada à integração do site.
+1. Base **Crônica** no Notion com as colunas `Nome` (título), `Data`, `Relato` (texto), `Capítulo` (texto), `Origem` (seleção) `Estabilidade` (número) e `Portal` (texto), conectada à integração do site.
 2. `DB_CRONICA` em `wrangler.jsonc` → `vars`.
 3. Crie a chave no Google AI Studio e adicione-a no Worker como segredo `GEMINI_API_KEY`. Nunca a coloque no repositório.
 4. Opcional: variável `GEMINI_MODELO` para trocar o modelo (padrão `gemini-3.8-flash`).

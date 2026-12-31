@@ -2,13 +2,14 @@
 import { gravaConfig, lerConfig } from "../configuracao.js";
 import { agir, segunda } from "../../public/js/lib/portais.js";
 import { limpaImperio } from "../../public/js/lib/imperio.js";
+import { somaDias } from "../../public/js/lib/datas.js";
 import { HttpErr, corpo, hojeBR, json } from "../util.js";
 
-// Só avança: um aparelho atrasado não refaz meses já encerrados.
+// Só avança: um aparelho atrasado não refaz o que já contou.
 function guardaImperio(atual, recebido, hoje) {
   const imp = limpaImperio(recebido);
-  if (!imp || imp.prox > segunda(hoje)) throw new HttpErr(400, "Reino inválido.");
-  return atual.imp && imp.prox <= atual.imp.prox ? atual : { ...atual, imp };
+  if (!imp || imp.prox > somaDias(segunda(hoje), 7)) throw new HttpErr(400, "Reino inválido.");
+  return atual.imp && imp.v <= (atual.imp.v || 0) ? atual : { ...atual, imp };
 }
 
 export async function rotasPortais({ req, env, rota }) {

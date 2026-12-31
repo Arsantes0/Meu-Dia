@@ -9,6 +9,7 @@ export const temPortais = () => !!estado;
 export const imperio = () => estado?.imp || null;
 export const resultado = (mp, hoje, desde) => avaliar(estado, mp, hoje, desde);
 
+let ctx = null; // registros usados para contar os portais
 export async function enviar(b) {
   try {
     const r = await fetch("/api/portais", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
@@ -16,13 +17,18 @@ export async function enviar(b) {
     if (!r.ok) throw new Error(d.erro || "Erro " + r.status);
     estado = d.portais; erro = "";
   } catch (e) { erro = e.message; }
+  if (b.acao === "cancelar" && ctx && !erro) await contar(); // a fuga pesa no reino na hora
   document.dispatchEvent(new CustomEvent("portais:mudou"));
 }
+async function contar() {
+  const imp = avancar(estado, ctx.mp, hojeBR(), ctx.desde);
+  if (JSON.stringify(imp) !== JSON.stringify(estado.imp)) await enviar({ acao: "reino", imp });
+}
 export async function sincronizar(mp, desde) {
+  ctx = { mp, desde };
   await enviar({ acao: "ler" }); // a estabilidade atual decide a força dos portais da semana
   if (!estado) return;
-  const imp = avancar(estado, mp, hojeBR(), desde); // fecha os meses antes de abrir portais novos
-  if (JSON.stringify(imp) !== JSON.stringify(estado.imp)) await enviar({ acao: "reino", imp });
+  await contar(); // conta os portais e fecha os meses antes de abrir portais novos
   if (erro) return;
   await enviar({ acao: "sync", est: avaliar(estado, mp, hojeBR(), desde).estabilidade });
   const a = estado && paraArquivar(estado, mp, hojeBR(), desde);

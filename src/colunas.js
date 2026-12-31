@@ -14,7 +14,7 @@ export const PROD = ["Estudo", "Leitura", "Atividade física"];
 // ===========================================================
 
 // ----- Crônica do reino (card no Tempo). Variável: DB_CRONICA -----
-export const PC = { titulo: "Nome", data: "Data", relato: "Relato", capitulo: "Capítulo", origem: "Origem", estabilidade: "Estabilidade" };
+export const PC = { titulo: "Nome", data: "Data", relato: "Relato", capitulo: "Capítulo", origem: "Origem", estabilidade: "Estabilidade", portal: "Portal" };
 
 export const STATUS_LIVRO = ["Quero ler", "Lendo", "Lido"];
 

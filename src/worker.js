@@ -33,6 +33,7 @@ import { rotasTempo } from "./rotas/tempo.js";
 import { rotasPedal } from "./rotas/pedal.js";
 import { rotasPortais } from "./rotas/portais.js";
 import { rotasCronica } from "./rotas/cronica.js";
+import { rotasDiario } from "./rotas/diario.js";
 import { HEADERS_BASE, HttpErr, corpo, json, etagDe, mensagemAmiga } from "./util.js";
 import { rotasObservabilidade } from "./rotas/observabilidade.js";
 
@@ -43,7 +44,7 @@ const SEG = {
   "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
 };
 
-const ROTAS = [rotasTempo, rotasLeitura, rotasEstudo, rotasTarefas, rotasPedal, rotasPortais, rotasCronica, rotasObservabilidade];
+const ROTAS = [rotasTempo, rotasLeitura, rotasEstudo, rotasTarefas, rotasPedal, rotasPortais, rotasCronica, rotasDiario, rotasObservabilidade];
 
 // Cache condicional para GETs de API: calcula o ETag pelo corpo da resposta e devolve
 // 304 (sem corpo) quando o cliente já tem exatamente essa versão — evita retransferência.

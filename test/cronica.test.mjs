@@ -33,6 +33,7 @@ test("domingo: grava o capítulo da IA", async (t) => {
   const g = simular(t, { gemini: "O reino floresceu." });
   const r = await (await chamar()).json();
   assert.equal(g[0].metodo, "POST");
+  assert.equal(g[0].properties.Portal, undefined);
   assert.equal(r.capitulo.origem, "IA");
 });
 test("IA fora do ar: entra o texto simples", async (t) => {

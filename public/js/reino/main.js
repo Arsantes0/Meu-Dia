@@ -1,5 +1,6 @@
 // Página Reino: império, indicadores, portais e crônica. Ponto de entrada (carregado como módulo).
 import { carregarCronica, renderCronica } from "./cronica.js";
+import { atualizarDiario } from "./diario.js";
 import { desenhar, enviar, sincronizar } from "../lib/portais-ui.js";
 import { encerrarSessao, mostrarFormLogin, tentarEntrar } from "../lib/login.js";
 import { $, h } from "../lib/dom.js";
@@ -7,7 +8,7 @@ import { hojeBR } from "../lib/datas.js";
 
 let mp = {}, desde = null;
 const aviso = (...filhos) => $("app").replaceChildren(h("div", { class: "card" }, ...filhos));
-const pintar = () => { if (desde) { desenhar($("portais-lista"), mp, desde, true); renderCronica(); } };
+const pintar = () => { if (desde) { desenhar($("portais-lista"), mp, desde, true); renderCronica(); atualizarDiario(); } };
 document.addEventListener("portais:mudou", pintar);
 
 function login(erro) {
@@ -40,6 +41,7 @@ async function iniciar() {
   $("reino").hidden = false;
   await sincronizar(mp, desde);
   carregarCronica(mp, desde);
+  atualizarDiario();
 }
 
 $("portal-criar").addEventListener("click", () => enviar({ acao: "criar", a: $("portal-area").value, d: $("portal-data").value || hojeBR(), m: $("portal-min").value, v: $("portal-valor").value, n: $("portal-nome").value }));

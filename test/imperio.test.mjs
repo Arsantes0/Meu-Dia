@@ -22,7 +22,7 @@ test("cada semana encerrada é um mês, com tesouro e sem repetir", () => {
   e.imp = avancar(e, {}, "2026-12-29", DESDE);
   const mp = { "2026-12-29": { Estudo: 60 } };
   e.imp = avancar(e, mp, "2027-01-04", DESDE);
-  assert.deepEqual([e.imp.mes, e.imp.pop, e.imp.tes], [1, 1005, 60]);
+  assert.deepEqual([e.imp.mes, e.imp.pop, e.imp.tes], [1, 1015, 60]);
   assert.deepEqual(avancar(e, mp, "2027-01-10", DESDE), e.imp);
 });
 test("semana pausada não passa o tempo", () => {
@@ -55,6 +55,27 @@ test("abandono: cada semana vazia tira 10 e o reino acaba caindo", () => {
   let semanas = 2;
   for (let d = "2027-01-18"; !e.imp.quedas.length && semanas < 30; d = somaDias(d, 7), semanas++) e.imp = avancar(e, {}, d, DESDE);
   assert.equal(semanas, 12);
+});
+const portal = (i, d, x = {}) => ({ i, a: "Estudo", d, m: 60, ...x });
+const comecar = (...l) => { const e = { l }; e.imp = avancar({ l: [] }, {}, "2026-12-28", DESDE); return e; };
+
+test("portais: vitória na hora, fuga, falha só no dia seguinte e sem contar duas vezes", () => {
+  const e = comecar(portal("a", "2026-12-29"), portal("b", "2026-12-29", { a: "Leitura", f: 1 }), portal("c", "2026-12-29", { a: "Atividade física" }));
+  const mp = { "2026-12-29": { Estudo: 60, "Atividade física": 30 } };
+  e.imp = avancar(e, mp, "2026-12-29", DESDE);
+  assert.deepEqual([e.imp.pop, e.imp.tes, Object.keys(e.imp.vistos)], [995, 50, ["a", "b"]]);
+  assert.equal(avancar(e, mp, "2026-12-29", DESDE).v, e.imp.v);
+  e.imp = avancar(e, mp, "2026-12-30", DESDE);
+  assert.deepEqual([e.imp.pop, e.imp.vistos.c], [985, ["d", -10, 0]]);
+  e.imp = avancar(e, { "2026-12-29": { Estudo: 60, "Atividade física": 60 } }, "2026-12-30", DESDE);
+  assert.deepEqual([e.imp.pop, e.imp.tes, e.imp.vistos.c[0]], [1005, 100, "v"]);
+});
+test("portais: invasão perdida pesa mais e pode zerar o reino", () => {
+  const e = comecar(portal("x", "2026-12-29", { inv: 1, a2: "Leitura", m2: 15 }), portal("y", "2026-12-30", { f: 1 }));
+  e.imp.pop = 40;
+  e.imp = avancar(e, {}, "2026-12-30", DESDE);
+  assert.deepEqual([e.imp.pop, e.imp.mes, e.imp.quedas.length, e.imp.vistos.y[0]], [1000, 0, 1, "-"]);
+  assert.equal(limpaImperio(e.imp).vistos.x[1], -40);
 });
 test("calendário: 12 meses fazem um ano", () => {
   assert.deepEqual(calendario(0), { ano: 1, mes: 1 });

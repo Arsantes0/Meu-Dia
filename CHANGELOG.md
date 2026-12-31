@@ -2,6 +2,16 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V218 · Cada portal vira história (30/12/2026)
+
+- Portal completo, falhado ou abandonado muda a população e o tesouro: completo +10 e +50 moedas; falha até −20; fuga −15; elite vencida +25 e +75; invasão +30 e +100, ou até −60.
+- **Diário do reino** na página Reino: uma história curta por portal (Gemini, ou texto pronto se a IA falhar).
+- As 50 moedas por vitória saem do fechamento do mês. Portais encerrados antes desta versão não contam.
+- Uma derrota vira vitória se o registro atrasado for lançado depois.
+- Nova coluna `Portal` (texto) na base Crônica. Service Worker vai a **v240**.
+
+Arquivos: public/js/lib/imperio.js, public/js/lib/portais-ui.js, src/rotas/portais.js, src/rotas/cronica.js, src/rotas/diario.js, src/colunas.js, src/worker.js, public/js/reino/diario.js, public/js/reino/main.js, public/reino.html, public/sw.js, test/imperio.test.mjs, test/diario.test.mjs, test/cronica.test.mjs, README.md, CHANGELOG.md.
+
 ### V217 · Página Reino (30/12/2026)
 
 - Nova página **Reino**, no menu depois de Tempo: império, indicadores, portais e Crônica saem de Tempo › Hoje.
