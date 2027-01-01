@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V229 · Respostas da IA com mais contexto e datas certas (01/01/2027)
+
+- Tarefa por frase: a IA recebe um calendário de 21 dias com o dia da semana, para acertar “sexta” ou “semana que vem”.
+- Plano do dia: recebe tipo, dias de atraso e nome dos portais; Tela é tratada como limite, não como atividade; estima minutos por item.
+- Portais: recebe os dias da semana e os portais já abertos, para não repetir. Service Worker vai a **v251**.
+
+Arquivos: src/rotas/ia.js, public/js/lib/ia-ui.js, public/sw.js, CHANGELOG.md, test/ia-contexto.test.mjs.
+
 ### V228 · Mais tempo na segunda tentativa (31/12/2026)
 
 - A segunda tentativa da IA espera 45 s, e o erro mostra o motivo de cada modelo.

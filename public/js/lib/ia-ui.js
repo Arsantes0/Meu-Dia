@@ -43,12 +43,12 @@ function foco(app) {
       const [t, p] = await Promise.all([api("/api/tarefas/dados"), api("/api/portais", { acao: "ler" })]);
       const pendentes = (t.tarefas || []).filter((x) => x.status !== "Feito" && x.venc && x.venc.slice(0, 10) <= hoje).sort((a, b) => a.venc.localeCompare(b.venc));
       const portais = (p.portais?.l || []).filter((x) => x.d === hoje && !x.f);
-      saida.textContent = (await api("/api/ia", { acao: "plano", tarefas: pendentes.map(({ nome, venc }) => ({ nome, venc })), portais, minutos: Number(tempo.value) })).texto;
+      saida.textContent = (await api("/api/ia", { acao: "plano", tarefas: pendentes.map(({ nome, venc, tipo }) => ({ nome, venc, tipo })), portais, minutos: Number(tempo.value) })).texto;
     } catch (e) { saida.textContent = e.message; }
     botao.disabled = false;
   } }, "Sugerir plano");
   app.before(h("div", { class: "card" }, h("h2", {}, "Plano do dia"), tempo, " ", botao, saida,
-    h("div", { class: "mut" }, "Nomes das tarefas pendentes são enviados ao Google (Gemini).")));
+    h("div", { class: "mut" }, "Nomes, tipos e prazos das tarefas pendentes e os portais de hoje são enviados ao Google (Gemini).")));
 }
 
 function portais(botaoCriar) {
@@ -59,7 +59,8 @@ function portais(botaoCriar) {
     try {
       const desde = somaDias(hojeBR(), -14), medias = {};
       for (const x of (await api("/api/tudo")).registros) if (x.data >= desde && x.data < hojeBR()) medias[x.categoria] = (medias[x.categoria] || 0) + (x.minutos || 0) / 14;
-      const { portais: l } = await api("/api/ia", { acao: "portais", pedido: pedido.value, medias });
+      const abertos = ((await api("/api/portais", { acao: "ler" })).portais?.l || []).filter((x) => !x.f && x.d >= hojeBR()).map(({ a, d }) => ({ a, d }));
+      const { portais: l } = await api("/api/ia", { acao: "portais", pedido: pedido.value, medias, abertos });
       saida.replaceChildren(...l.map((p) => {
         const abrir = h("button", { type: "button", class: "btn sec peq", onclick: async () => { abrir.disabled = true; await enviar({ acao: "criar", ...p }); abrir.textContent = "Enviado"; } }, "Abrir");
         return h("div", { class: "premio" }, h("span", {}, `${p.n || p.a} · ${fmt(p.d)} · ${p.a} ${p.a === "Tela" ? "até " : ""}${p.m} min`), abrir);
@@ -68,7 +69,7 @@ function portais(botaoCriar) {
     botao.disabled = false;
   } }, "Sugerir portais com IA");
   botaoCriar.closest("details").before(h("div", { class: "u-mt8" }, pedido, " ", botao, saida,
-    h("div", { class: "mut" }, "O objetivo e suas médias de minutos são enviados ao Google (Gemini).")));
+    h("div", { class: "mut" }, "O objetivo, suas médias de minutos e as áreas e datas dos portais abertos são enviados ao Google (Gemini).")));
 }
 
 if ($("portal-criar")) portais($("portal-criar"));
