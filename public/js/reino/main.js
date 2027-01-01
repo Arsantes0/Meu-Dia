@@ -39,7 +39,7 @@ async function iniciar() {
   $("app").replaceChildren();
   window.marcarAtualizacao?.();
   $("reino").hidden = false;
-  await sincronizar(mp, desde, d.config.banco);
+  await sincronizar(mp, desde, d.config.banco, d.config.periodo);
   carregarCronica(mp, desde);
   atualizarDiario();
 }

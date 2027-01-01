@@ -7,6 +7,6 @@ let sincronizado = false;
 document.addEventListener("tempo:dados", () => {
   if (sincronizado || !S.banco) return;
   sincronizado = true;
-  sincronizar(porDia(), S.banco.desde, S.banco);
+  sincronizar(porDia(), S.banco.desde, S.banco, S.periodo);
 });
 document.addEventListener("portais:mudou", () => renderizar());

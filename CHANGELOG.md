@@ -2,6 +2,13 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V234 · Portais pelas tarefas pendentes e pelas metas do mês e do ano (01/01/2027)
+
+- Área com meta de mês ou de ano ganha um portal diário com o que falta dividido pelos dias restantes (vale o maior dos dois), limitado ao dobro da meta do dia. Ele substitui o sorteio semanal dessa área; folga e pausa continuam valendo.
+- Com tarefas vencidas, de hoje ou no Meu dia, aparece o “Portal de tarefas” no Foco e no Reino. Não é salvo nem dá XP. Service Worker vai a **v256**.
+
+Arquivos: public/js/lib/portais.js, public/js/lib/portais-ui.js, public/js/foco/portais.js, public/js/reino/main.js, public/js/tempo/abas/portais.js, public/sw.js, CHANGELOG.md, test/portais-metas.test.mjs.
+
 ### V233 · A dívida abre fendas que crescem com o tempo (01/01/2027)
 
 - Com o banco negativo, o Sistema abre portais pequenos (fendas de 15 min): 1 no primeiro dia, 2 no segundo, até 4 por dia. A contagem zera quando a dívida é quitada.

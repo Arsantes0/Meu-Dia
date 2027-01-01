@@ -5,9 +5,9 @@ import { somaDias, hojeBR, fmt as dataBR } from "./datas.js";
 import { fmt as dur } from "../tempo/formato.js";
 import { confirmar, detalhes, h } from "./dom.js";
 import { TITULOS, tituloDe, CONSTRUCOES, avancar, calendario } from "./imperio.js";
-import { FENDA_MIN, INDICADORES, avaliar, diasDevendo, clima, nivel, paraArquivar, rank, segunda } from "./portais.js";
+import { FENDA_MIN, INDICADORES, alvosDeMeta, avaliar, diasDevendo, clima, nivel, paraArquivar, rank, segunda, tarefasPendentes } from "./portais.js";
 
-let estado = null, erro = "";
+let estado = null, erro = "", pendentes = [];
 export const temPortais = () => !!estado;
 export const imperio = () => estado?.imp || null;
 export const resultado = (mp, hoje, desde) => avaliar(estado, mp, hoje, desde);
@@ -28,6 +28,25 @@ export function cartaoDivida(x) {
       h("div", { class: "mut" }, `Banco de horas · devendo ${dur(-x.saldo)}${diasDivida() ? ` · aberto há ${diasDivida()} dia(s)` : ""}`),
       h("div", {}, itens.length ? `Para fechar: ${itens.map(([c, m]) => `${dur(m)} de ${c}`).join(" ou ")}.` : "Nenhuma atividade rende minutos. Ajuste as regras do banco.")));
 }
+// Como o de dívida, o portal de tarefas é calculado na hora: fecha sozinho quando nada estiver pendente.
+function cartaoTarefas() {
+  if (!pendentes.length) return null;
+  const hoje = hojeBR(), n = pendentes.length, vencidas = pendentes.filter((t) => t.venc && t.venc < hoje).length;
+  const r = rank(n * 15);
+  return h("div", { class: "portal" },
+    h("b", { class: `portal-rank r-${r}` }, r),
+    h("div", { class: "portal-corpo" },
+      h("b", {}, "Portal de tarefas"),
+      h("div", { class: "mut" }, `${n} pendente(s)${vencidas ? ` · ${vencidas} vencida(s)` : ""}`),
+      h("div", {}, pendentes.slice(0, 3).map((t) => t.nome).join(" · ") + (n > 3 ? ` · e mais ${n - 3}` : "")),
+      h("a", { href: "/tarefas" }, "Abrir Tarefas")));
+}
+async function lerPendentes() {
+  try {
+    const r = await fetch("/api/tarefas/dados", { credentials: "same-origin" });
+    if (r.ok) pendentes = tarefasPendentes((await r.json()).tarefas, hojeBR());
+  } catch { /* sem tarefas configuradas ou sem conexão: o portal não aparece */ }
+}
 export async function enviar(b) {
   try {
     const r = await fetch("/api/portais", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
@@ -42,7 +61,7 @@ async function contar() {
   const imp = avancar(estado, ctx.mp, hojeBR(), ctx.desde);
   if (JSON.stringify(imp) !== JSON.stringify(estado.imp)) await enviar({ acao: "reino", imp });
 }
-export async function sincronizar(mp, desde, banco) {
+export async function sincronizar(mp, desde, banco, periodo) {
   ctx = { mp, desde, banco };
   await enviar({ acao: "ler" }); // a estabilidade atual decide a força dos portais da semana
   if (!estado) return;
@@ -50,7 +69,8 @@ export async function sincronizar(mp, desde, banco) {
   if (erro) return;
   const r = avaliar(estado, mp, hojeBR(), desde);
   const devendo = banco ? calcBanco(mp, banco, hojeBR(), 400, r.min).saldo < 0 : undefined;
-  await enviar({ acao: "sync", est: r.estabilidade, devendo });
+  await lerPendentes();
+  await enviar({ acao: "sync", est: r.estabilidade, devendo, alvos: alvosDeMeta(periodo, mp, hojeBR()) });
   const a = estado && paraArquivar(estado, mp, hojeBR(), desde);
   if (a) await enviar({ acao: "arquivar", ...a });
 }
@@ -191,7 +211,7 @@ export function desenhar(el, mp, desde, completo) {
     return h("div", { class: "portal" },
       h("b", { class: `portal-rank r-${rank(tela ? p.valor : p.m + (p.m2 || 0))}` }, rank(tela ? p.valor : p.m + (p.m2 || 0))),
       h("div", { class: "portal-corpo" },
-        h("b", {}, p.n || (p.inv ? "Invasão" : p.o ? "Portal de elite (opcional)" : `Portal de ${p.a}`)),
+        h("b", {}, p.n || (p.mt ? `Portal da meta do ${p.mt === "ano" ? "ano" : "mês"}` : p.inv ? "Invasão" : p.o ? "Portal de elite (opcional)" : `Portal de ${p.a}`)),
         h("div", { class: "mut" }, `${p.d === hoje ? "Hoje" : dataBR(p.d)} · ${p.a2 ? `${p.a} ${p.m} min + ${p.a2} ${p.m2} min` : `${p.a} · ${tela ? "até " : ""}${p.m} min`}${p.s ? " · Sistema" : ""}`),
         p.d === hoje ? h("progress", { max: p.m + (p.m2 || 0), value: Math.min(p.feito, p.m + (p.m2 || 0)), "aria-label": `${p.feito} de ${p.m + (p.m2 || 0)} minutos` }) : null,
         h("div", { class: "mut" }, p.d === hoje && p.falta !== null ? `${p.feito} de ${p.m + (p.m2 || 0)} min · se o dia acabar agora: ${p.efeito > 0 ? "+" : ""}${p.efeito} min` : `Vale ${p.valor} min`),
@@ -218,6 +238,7 @@ export function desenhar(el, mp, desde, completo) {
     queda ? h("p", {}, `O reino anterior caiu após ${queda.meses} meses. Um novo foi fundado.`) : null) : null;
   const evolucao = completo && r.historico.length ? detalhes("portais-evolucao", "Minha evolução (8 semanas)", [r.historico.map((x) => h("div", { class: "mut" }, `Semana de ${dataBR(x.s)}: ${x.xp} XP · ${x.vitorias} vitória(s) em ${x.total} obrigatório(s)`,
       h("progress", { max: Math.max(1, ...r.historico.map((y) => y.xp)), value: x.xp, "aria-label": "XP da semana" })))]) : null;
+  const tarefas = cartaoTarefas();
   el.replaceChildren(...[
     marco,
     reino,
@@ -226,8 +247,9 @@ export function desenhar(el, mp, desde, completo) {
     evolucao,
     aviso,
     divida,
+    tarefas,
     ...abertos.flatMap(cartao),
-    abertos.length || divida ? null : h("p", { class: "mut" }, completo ? "Nenhum portal aberto." : "Nenhum portal hoje."),
+    abertos.length || divida || tarefas ? null : h("p", { class: "mut" }, completo ? "Nenhum portal aberto." : "Nenhum portal hoje."),
     completo ? null : h("a", { href: "/reino" }, "Ver o Reino"),
   ].filter(Boolean));
 }
