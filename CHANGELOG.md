@@ -2,6 +2,15 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V230 · Reino: visual, objetivos, regras e textos (01/01/2027)
+
+- Paisagem: obras em andamento ganham cor a cada mês da sequência; ruínas aparecem marcadas.
+- Título do reino pela população (Acampamento a Império) e quadro “Próximos objetivos”.
+- Indicadores mostram a área de origem; nova seção “O que afeta o reino”.
+- Crônica continua o capítulo anterior, com cenas; Diário narra cenas variadas. Service Worker vai a **v252**.
+
+Arquivos: public/js/lib/imperio.js, public/js/lib/portais-ui.js, public/reino.css, src/rotas/cronica.js, src/rotas/diario.js, public/sw.js, CHANGELOG.md, test/reino-titulo.test.mjs.
+
 ### V229 · Respostas da IA com mais contexto e datas certas (01/01/2027)
 
 - Tarefa por frase: a IA recebe um calendário de 21 dias com o dia da semana, para acertar “sexta” ou “semana que vem”.

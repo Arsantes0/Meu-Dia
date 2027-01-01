@@ -8,6 +8,13 @@ export const CONSTRUCOES = { Saber: "Escola", Cultura: "Biblioteca", Defesa: "Mu
 export const crescer = (pop, est) =>
   Math.max(0, Math.round(est >= 80 ? pop * 1.04 : est >= 60 ? pop * 1.02 : est >= 35 ? pop * 1.005 : pop * 0.9 - 50));
 
+// Título do reino pela população e quanto falta para o próximo.
+export const TITULOS = [[0, "Acampamento"], [500, "Aldeia"], [1200, "Vila"], [2000, "Cidade"], [3500, "Capital"], [6000, "Império"]];
+export function tituloDe(pop) {
+  const i = TITULOS.findLastIndex(([min]) => pop >= min), prox = TITULOS[i + 1];
+  return { nome: TITULOS[i][1], proximo: prox?.[1] || null, falta: prox ? prox[0] - pop : 0 };
+}
+
 // mes = meses encerrados; o mês em curso é o seguinte. 12 meses = 1 ano.
 export const calendario = (mes) => ({ ano: Math.floor(mes / 12) + 1, mes: (mes % 12) + 1 });
 
