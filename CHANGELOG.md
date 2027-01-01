@@ -2,6 +2,14 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V231 · Plano salvo, várias tarefas, revisão semanal, mapa e meta de moedas (01/01/2027)
+
+- Foco: o plano do dia fica salvo no aparelho, com itens marcáveis; novo botão “Revisar minha semana”.
+- Tarefas: uma frase pode virar até 5 tarefas.
+- Reino: cenário cresce com o título, obras ganham estrelas pela sequência e uma recompensa pode virar meta. Service Worker vai a **v253**.
+
+Arquivos: src/rotas/ia.js, public/js/lib/ia-ui.js, public/js/lib/portais-ui.js, public/reino.css, public/sw.js, CHANGELOG.md, test/fixtures/chaves-localstorage.json, test/fixtures/linha-de-base.json.
+
 ### V230 · Reino: visual, objetivos, regras e textos (01/01/2027)
 
 - Paisagem: obras em andamento ganham cor a cada mês da sequência; ruínas aparecem marcadas.

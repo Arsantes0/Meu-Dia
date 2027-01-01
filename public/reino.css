@@ -28,6 +28,7 @@
 
 .paisagem .andamento *{stroke:#C98A1B;stroke-width:1.5;stroke-dasharray:4 2}
 .paisagem .ruina *{stroke:#9A3F5B;opacity:.7}
+.paisagem .copa{fill:#2F7D4A}.paisagem text{font-size:12px}
 .objetivo{margin:var(--e3) 0;padding:var(--e3);border-radius:var(--r-item);background:var(--subtle)}
 
 /* Recompensas, celular e tema escuro */

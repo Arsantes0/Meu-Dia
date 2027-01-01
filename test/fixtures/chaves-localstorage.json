@@ -54,6 +54,9 @@
     "local:foco_mapa_aberto_v2": [
       "public/js/foco/ui-ritmo.js"
     ],
+    "local:foco_plano": [
+      "public/js/lib/ia-ui.js"
+    ],
     "local:foco_retrato_v1": [
       "public/js/foco/retrato.js"
     ],
@@ -120,6 +123,9 @@
     ],
     "local:pref_tema": [
       "public/comum.js"
+    ],
+    "local:reino_meta": [
+      "public/js/lib/portais-ui.js"
     ],
     "local:resumo_sem_ativo": [
       "public/js/lib/resumo-semanal.js"

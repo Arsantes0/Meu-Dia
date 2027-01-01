@@ -1,7 +1,8 @@
+import { ls } from "./ls.js";
 // Janela do Sistema: completa na página Reino; no Foco, só o dia.
 import { somaDias, hojeBR, fmt as dataBR } from "./datas.js";
 import { confirmar, detalhes, h } from "./dom.js";
-import { tituloDe, CONSTRUCOES, avancar, calendario } from "./imperio.js";
+import { TITULOS, tituloDe, CONSTRUCOES, avancar, calendario } from "./imperio.js";
 import { INDICADORES, avaliar, clima, nivel, paraArquivar, rank, segunda } from "./portais.js";
 
 let estado = null, erro = "";
@@ -63,6 +64,22 @@ function paisagem(est, imp, clim) {
     const x = 16 + i * 31, y = 162 + (i % 2) * 8;
     return s("g", {}, ret(x, y, 16, 12, "pedra"), pol(`${x - 3},${y} ${x + 8},${y - 9} ${x + 19},${y}`, "telhado"));
   });
+  // o cenário cresce com o título do reino
+  const porte = TITULOS.findIndex(([, nome]) => nome === tituloDe(imp?.pop || 0).nome);
+  const arvore = (x) => s("g", {}, ret(x, 140, 4, 12, "porta"), s("circle", { cx: x + 2, cy: 136, r: 8, class: "copa" }));
+  const extras = [
+    porte >= 1 ? [arvore(66), arvore(128)] : [],
+    porte >= 2 ? [ret(236, 140, 3, 12, "porta"), pol("228,140 238,130 248,140", "telhado")] : [],
+    porte >= 3 ? [ret(189, 44, 2, 30, "porta"), pol("191,44 210,50 191,56", "telhado")] : [],
+    porte >= 4 ? [arvore(298), arvore(366)] : [],
+    porte >= 5 ? s("circle", { cx: 190, cy: 30, r: 7, class: "luz" }) : [],
+  ].flat();
+  const estrelas = [["Saber", 37], ["Cultura", 97], ["Defesa", 272], ["Ordem", 334]].map(([ind, x]) => {
+    const nivel = imp?.obras.includes(CONSTRUCOES[ind]) ? Math.min(3, Math.floor((imp.seq?.[ind] || 0) / 4)) : 0;
+    const t = s("text", { x, y: 58, "text-anchor": "middle", class: "luz" });
+    t.textContent = "★".repeat(nivel);
+    return t;
+  });
   const feitas = imp?.obras.join(", ") || "nenhuma";
   return s("svg", { viewBox: "0 0 380 190", class: `paisagem ${tempo}`, role: "img", "aria-label": `Reino: ${clim}. Construções: ${feitas}.` },
     ret(0, 0, 380, 190, "ceu"),
@@ -74,16 +91,21 @@ function paisagem(est, imp, clim) {
     s("path", { d: "M180 150v-18a10 10 0 0 1 20 0v18z", class: "porta" }),
     obras,
     s("path", { d: "M0 152Q120 140 240 156T380 150V190H0z", class: "chao" }),
-    casas);
+    casas, extras, estrelas);
 }
 
 // Moedas viram recompensas reais, definidas por você.
 function recompensas(tes) {
   const nome = h("input", { placeholder: "Ex.: um episódio", maxlength: "40", "aria-label": "Nome da recompensa" });
   const preco = h("input", { type: "number", min: "1", placeholder: "Moedas", inputmode: "numeric", "aria-label": "Preço em moedas" });
+  const meta = (estado.premios || []).find((p) => p.i === ls.get("reino_meta", null));
+  const mirar = (id) => { ls.set("reino_meta", id); document.dispatchEvent(new Event("portais:mudou")); };
   return detalhes("reino-premios", "Recompensas", [
+    meta ? h("div", { class: "objetivo" }, h("b", {}, `Meta: ${meta.n}`), h("progress", { max: meta.c, value: Math.min(tes, meta.c), "aria-label": "Progresso da meta" }),
+      h("div", { class: "mut" }, tes >= meta.c ? "Já pode resgatar." : `Faltam ${meta.c - tes} moedas.`)) : null,
     (estado.premios || []).map((p) => h("div", { class: "premio" }, h("span", {}, `${p.n} (${p.c} moedas)`),
       h("button", { type: "button", class: "btn peq", disabled: tes < p.c ? "" : false, onclick: (ev) => confirmar(ev.currentTarget, () => enviar({ acao: "premio-resgatar", id: p.i }), "Gastar?") }, "Resgatar"),
+      h("button", { type: "button", class: "btn sec peq", onclick: () => mirar(p.i) }, "Mirar"),
       h("button", { type: "button", class: "btn sec peq", onclick: (ev) => confirmar(ev.currentTarget, () => enviar({ acao: "premio-apagar", id: p.i }), "Apagar mesmo?") }, "Apagar"))),
     h("div", { class: "premio" }, nome, preco, h("button", { type: "button", class: "btn sec peq", onclick: () => enviar({ acao: "premio-criar", n: nome.value, c: preco.value }) }, "Criar")),
   ]);
