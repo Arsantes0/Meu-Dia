@@ -5,7 +5,7 @@ import { somaDias, hojeBR, fmt as dataBR } from "./datas.js";
 import { fmt as dur } from "../tempo/formato.js";
 import { confirmar, detalhes, h } from "./dom.js";
 import { TITULOS, tituloDe, CONSTRUCOES, avancar, calendario } from "./imperio.js";
-import { INDICADORES, avaliar, clima, nivel, paraArquivar, rank, segunda } from "./portais.js";
+import { FENDA_MIN, INDICADORES, avaliar, diasDevendo, clima, nivel, paraArquivar, rank, segunda } from "./portais.js";
 
 let estado = null, erro = "";
 export const temPortais = () => !!estado;
@@ -16,6 +16,7 @@ let ctx = null; // registros usados para contar os portais
 
 // A dívida do banco de horas vira um portal. É calculado na hora (não é salvo, não dá XP
 // nem pode ser cancelado) e se fecha sozinho quando o saldo deixa de ser negativo.
+export const diasDivida = () => diasDevendo(estado, hojeBR());
 export function cartaoDivida(x) {
   if (x.saldo >= 0) return null;
   const itens = ordemParaZerar(x.paraZerar);
@@ -24,7 +25,7 @@ export function cartaoDivida(x) {
     h("b", { class: `portal-rank r-${r}` }, r),
     h("div", { class: "portal-corpo" },
       h("b", {}, "Portal de dívida"),
-      h("div", { class: "mut" }, `Banco de horas · devendo ${dur(-x.saldo)}`),
+      h("div", { class: "mut" }, `Banco de horas · devendo ${dur(-x.saldo)}${diasDivida() ? ` · aberto há ${diasDivida()} dia(s)` : ""}`),
       h("div", {}, itens.length ? `Para fechar: ${itens.map(([c, m]) => `${dur(m)} de ${c}`).join(" ou ")}.` : "Nenhuma atividade rende minutos. Ajuste as regras do banco.")));
 }
 export async function enviar(b) {
@@ -47,7 +48,9 @@ export async function sincronizar(mp, desde, banco) {
   if (!estado) return;
   await contar(); // conta os portais e fecha os meses antes de abrir portais novos
   if (erro) return;
-  await enviar({ acao: "sync", est: avaliar(estado, mp, hojeBR(), desde).estabilidade });
+  const r = avaliar(estado, mp, hojeBR(), desde);
+  const devendo = banco ? calcBanco(mp, banco, hojeBR(), 400, r.min).saldo < 0 : undefined;
+  await enviar({ acao: "sync", est: r.estabilidade, devendo });
   const a = estado && paraArquivar(estado, mp, hojeBR(), desde);
   if (a) await enviar({ acao: "arquivar", ...a });
 }
@@ -165,7 +168,18 @@ export function desenhar(el, mp, desde, completo) {
   const r = avaliar(estado, mp, hoje, desde), n = nivel(r.xp);
   const abertos = r.itens.filter((p) => !p.fechado && (completo || p.d === hoje));
   const divida = ctx?.banco ? cartaoDivida(calcBanco(mp, ctx.banco, hoje, 400, r.min)) : null;
+  const pequenos = (p) => Array.from({ length: p.dv }, (_, j) => {
+    const feito = Math.max(0, Math.min(FENDA_MIN, p.feito - j * FENDA_MIN));
+    return h("div", { class: "portal" },
+      h("b", { class: "portal-rank r-E" }, "E"),
+      h("div", { class: "portal-corpo" },
+        h("b", {}, `Fenda da dívida ${j + 1} de ${p.dv}`),
+        h("div", { class: "mut" }, `Hoje · ${p.a} · ${FENDA_MIN} min · Sistema`),
+        h("progress", { max: FENDA_MIN, value: feito, "aria-label": `${feito} de ${FENDA_MIN} minutos` }),
+        h("div", { class: "mut" }, feito >= FENDA_MIN ? "Fechada" : `${feito} de ${FENDA_MIN} min`)));
+  });
   const cartao = (p) => {
+    if (p.dv) return pequenos(p);
     const tela = p.a === "Tela";
     let remarcar = null;
     if (completo && !p.r && p.d > hoje) {
@@ -212,7 +226,7 @@ export function desenhar(el, mp, desde, completo) {
     evolucao,
     aviso,
     divida,
-    ...abertos.map(cartao),
+    ...abertos.flatMap(cartao),
     abertos.length || divida ? null : h("p", { class: "mut" }, completo ? "Nenhum portal aberto." : "Nenhum portal hoje."),
     completo ? null : h("a", { href: "/reino" }, "Ver o Reino"),
   ].filter(Boolean));

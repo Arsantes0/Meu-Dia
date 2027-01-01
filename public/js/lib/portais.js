@@ -14,6 +14,26 @@ export function nivel(xp) {
   return { n, resta, pede };
 }
 
+// Dívida do banco: um registro por dia (cabe na configuração), exibido como dv portais de 15 min.
+export const FENDA_MIN = 15, FENDA_MAX = 4;
+export const diasDevendo = (e, hoje) => (e?.dv ? dias(e.dv, hoje) + 1 : 0);
+export function fendas(e, cfg, hoje, devendo) {
+  if (typeof devendo !== "boolean") return e;
+  if (!devendo) {
+    if (!e.dv) return e;
+    const { dv, ...resto } = e; // dívida quitada: a contagem recomeça na próxima
+    return resto;
+  }
+  const out = e.dv ? e : { ...e, dv: hoje };
+  const id = "d" + hoje;
+  if (out.off || out.l?.some((p) => p.i === id) || JSON.stringify(cfg).length > 15000) return out;
+  const areas = AREAS.slice(0, 3).filter((a) => duracao(cfg, a, hoje) > 0 && cfg.banco?.taxa?.[a] !== 0);
+  if (!areas.length) return out;
+  const n = Math.min(FENDA_MAX, diasDevendo(out, hoje));
+  const a = areas[dias("2026-01-05", hoje) % areas.length];
+  return { ...out, l: [...(out.l || []), { i: id, a, d: hoje, m: n * FENDA_MIN, s: 1, dv: n }] };
+}
+
 const media = (r) => Math.round(Object.values(r).reduce((a, b) => a + b, 0) / 4);
 const reinoNovo = () => Object.fromEntries(Object.values(INDICADORES).map((k) => [k, 50]));
 export const pausado = (e, d) => (e?.pausas || []).some(([de, ate]) => d >= de && (!ate || d <= ate));
@@ -88,7 +108,9 @@ export function avaliar(e, mp, hoje, desde) {
       }
       min += efeito;
       const venceu = !p.f && falta === 0;
-      const delta = venceu ? (p.inv ? 12 : 6) : p.o || (!p.f && falta === null) ? 0 : p.f ? -4 : -Math.round(8 * falta);
+      // fendas pesam por quantidade: +2 por fenda vencida, até -3 por fenda perdida
+      const ganha = p.dv ? 2 * p.dv : p.inv ? 12 : 6, perde = p.dv ? 3 * p.dv : 8;
+      const delta = venceu ? ganha : p.o || (!p.f && falta === null) ? 0 : p.f ? -4 : -Math.round(perde * falta);
       mexe(p.a, delta); if (p.a2) mexe(p.a2, delta);
       semanas[s].xp += ganhaXp;
       if (venceu) semanas[s].vitorias++;
@@ -166,7 +188,7 @@ export function agir(e0, b, cfg, hoje) {
   const dataOk = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && somaDias(d, 0) === d;
   const i = e.l.findIndex((p) => p.i === b.id), p = e.l[i];
   if (b.acao === "ler") return e;
-  if (b.acao === "sync") return gerar(e, cfg, hoje, Number.isFinite(b.est) ? b.est : 50);
+  if (b.acao === "sync") return fendas(gerar(e, cfg, hoje, Number.isFinite(b.est) ? b.est : 50), cfg, hoje, b.devendo);
   if (b.acao === "criar") {
     const m = Math.round(Number(b.m)), v = Math.round(Number(b.v));
     if (!AREAS.includes(b.a) || !dataOk(b.d) || b.d < hoje) nao("Escolha a área e uma data de hoje em diante.");
@@ -178,6 +200,7 @@ export function agir(e0, b, cfg, hoje) {
   } else if (b.acao === "cancelar") {
     if (!p || p.f || p.d < hoje) nao("Este portal não pode mais ser cancelado.");
     if (p.inv) nao("Invasões são obrigatórias.");
+    if (p.dv) nao("Fendas da dívida são obrigatórias.");
     if (p.d === hoje && !p.o) e.l[i] = { ...p, f: 1 }; else e.l.splice(i, 1);
   } else if (b.acao === "remarcar") {
     if (!p || p.r || p.f || p.inv || p.o || p.d <= hoje) nao("Só dá para remarcar uma vez, até a véspera.");

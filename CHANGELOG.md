@@ -2,6 +2,13 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V233 · A dívida abre fendas que crescem com o tempo (01/01/2027)
+
+- Com o banco negativo, o Sistema abre portais pequenos (fendas de 15 min): 1 no primeiro dia, 2 no segundo, até 4 por dia. A contagem zera quando a dívida é quitada.
+- As fendas contam no banco e no reino (+2 no indicador por fenda vencida, até −3 por fenda perdida), são obrigatórias e respeitam a pausa e os dias de folga. Service Worker vai a **v255**.
+
+Arquivos: public/js/lib/portais.js, public/js/lib/portais-ui.js, public/js/tempo/abas/portais.js, src/rotas/diario.js, public/sw.js, CHANGELOG.md, test/fendas.test.mjs.
+
 ### V232 · A dívida do banco de horas vira portal (01/01/2027)
 
 - Com saldo negativo, aparece o “Portal de dívida” no Tempo (no lugar da lista “Para zerar”), no Foco e no Reino, com o quanto fazer de cada atividade.

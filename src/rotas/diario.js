@@ -40,7 +40,7 @@ export async function rotasDiario({ req, env, rota }) {
   const p = portais?.l?.find((x) => x.i === id), visto = portais?.imp?.vistos?.[id];
   if (!p || !ROTULO[visto?.[0]]) throw new HttpErr(404, "Este portal ainda não tem resultado.");
   const [res, habitantes, moedas] = visto;
-  const tipo = p.inv ? "Invasão" : p.o ? "Portal de elite" : "Portal";
+  const tipo = p.dv ? "Fenda da dívida" : p.inv ? "Invasão" : p.o ? "Portal de elite" : "Portal";
   const titulo = `${ROTULO[res]} · ${p.n || `${tipo} de ${p.a}`}`;
   const atual = (await consulta({ page_size: 1, filter: { property: PC.portal, rich_text: { equals: id } } })).results[0];
   if (atual && capitulo(atual).titulo === titulo) return json({ historia: capitulo(atual) });
