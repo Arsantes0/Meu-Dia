@@ -1,5 +1,6 @@
 // Portais (dungeons): regras puras, usadas pelo Worker e pelo navegador.
 import { dias, somaDias } from "./datas.js";
+import { planoDePeriodo } from "./meta-core.js";
 
 export const AREAS = ["Estudo", "Leitura", "Atividade física", "Tela"]; // Tela = limite máximo
 export const TETO_SEMANA = 300;
@@ -181,6 +182,44 @@ export function gerar(e, cfg, hoje, est = 50) {
   return out;
 }
 
+// Metas de mês e de ano (minutos): quanto cada área pede hoje. m = 0 significa meta já cumprida.
+// Conta só o que foi feito até ontem, para o alvo do dia não encolher enquanto você trabalha nele.
+export function alvosDeMeta(periodo, mp, hoje) {
+  const out = {}, ano = hoje.slice(0, 4), mes = hoje.slice(0, 7);
+  const fimMes = new Date(Date.UTC(Number(ano), Number(hoje.slice(5, 7)), 0)).toISOString().slice(0, 10);
+  for (const a of AREAS.slice(0, 3)) {
+    for (const [p, ini, fim] of [["mes", mes + "-01", fimMes], ["ano", ano + "-01-01", ano + "-12-31"]]) {
+      const meta = periodo?.[a]?.[p];
+      if (!meta) continue;
+      const feito = Object.entries(mp).reduce((t, [d, r]) => t + (d >= ini && d < hoje ? r[a] || 0 : 0), 0);
+      const m = Math.min(1440, planoDePeriodo({ ini, fim, meta, feito, hoje }).porDia);
+      if (!out[a] || m > out[a].m) out[a] = { m, p };
+    }
+  }
+  return out;
+}
+
+// Áreas com meta de mês/ano trocam o sorteio semanal por um portal diário (id "m<data>-<área>").
+export function porMetas(e, cfg, hoje, alvos) {
+  if (e.off || !alvos) return e;
+  const areas = AREAS.slice(0, 3).filter((a) => alvos[a]);
+  if (!areas.length) return e;
+  // sai o que foi sorteado para essas áreas (de hoje em diante); fuga, fenda e portal seu ficam
+  const l = (e.l || []).filter((p) => !(p.s && !p.mt && !p.dv && !p.f && p.d >= hoje && (areas.includes(p.a) || areas.includes(p.a2))));
+  for (const a of areas) {
+    const id = `m${hoje}-${AREAS.indexOf(a)}`, pedido = Math.round(Number(alvos[a].m)), folga = duracao(cfg, a, hoje);
+    if (!(pedido > 0) || !folga || l.some((p) => p.i === id) || JSON.stringify(cfg).length > 15000) continue;
+    const m = Math.min(1440, folga * 2, Math.max(5, Math.ceil(pedido / 5) * 5)); // teto: o dobro da meta do dia
+    l.push({ i: id, a, d: hoje, m, s: 1, mt: alvos[a].p === "ano" ? "ano" : "mes" });
+  }
+  return { ...e, l };
+}
+
+// Tarefas pendentes: vencidas, vencendo hoje ou colocadas no "Meu dia" de hoje.
+export const tarefasPendentes = (tarefas, hoje) => (tarefas || [])
+  .filter((t) => t.status !== "Feito" && ((t.venc && t.venc <= hoje) || (t.meuDia === hoje && t.ultima !== hoje)))
+  .sort((a, b) => (a.venc || hoje).localeCompare(b.venc || hoje));
+
 // Ações do usuário. Lança Error com mensagem legível quando a regra não permite.
 export function agir(e0, b, cfg, hoje) {
   const nao = (m) => { throw new Error(m); };
@@ -188,7 +227,7 @@ export function agir(e0, b, cfg, hoje) {
   const dataOk = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && somaDias(d, 0) === d;
   const i = e.l.findIndex((p) => p.i === b.id), p = e.l[i];
   if (b.acao === "ler") return e;
-  if (b.acao === "sync") return fendas(gerar(e, cfg, hoje, Number.isFinite(b.est) ? b.est : 50), cfg, hoje, b.devendo);
+  if (b.acao === "sync") return fendas(porMetas(gerar(e, cfg, hoje, Number.isFinite(b.est) ? b.est : 50), cfg, hoje, b.alvos), cfg, hoje, b.devendo);
   if (b.acao === "criar") {
     const m = Math.round(Number(b.m)), v = Math.round(Number(b.v));
     if (!AREAS.includes(b.a) || !dataOk(b.d) || b.d < hoje) nao("Escolha a área e uma data de hoje em diante.");
