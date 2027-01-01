@@ -1,6 +1,8 @@
 import { ls } from "./ls.js";
+import { calcBanco, ordemParaZerar } from "../tempo/banco-horas.js";
 // Janela do Sistema: completa na página Reino; no Foco, só o dia.
 import { somaDias, hojeBR, fmt as dataBR } from "./datas.js";
+import { fmt as dur } from "../tempo/formato.js";
 import { confirmar, detalhes, h } from "./dom.js";
 import { TITULOS, tituloDe, CONSTRUCOES, avancar, calendario } from "./imperio.js";
 import { INDICADORES, avaliar, clima, nivel, paraArquivar, rank, segunda } from "./portais.js";
@@ -11,6 +13,20 @@ export const imperio = () => estado?.imp || null;
 export const resultado = (mp, hoje, desde) => avaliar(estado, mp, hoje, desde);
 
 let ctx = null; // registros usados para contar os portais
+
+// A dívida do banco de horas vira um portal. É calculado na hora (não é salvo, não dá XP
+// nem pode ser cancelado) e se fecha sozinho quando o saldo deixa de ser negativo.
+export function cartaoDivida(x) {
+  if (x.saldo >= 0) return null;
+  const itens = ordemParaZerar(x.paraZerar);
+  const r = itens.length ? rank(itens[0][1]) : "E";
+  return h("div", { class: "portal" },
+    h("b", { class: `portal-rank r-${r}` }, r),
+    h("div", { class: "portal-corpo" },
+      h("b", {}, "Portal de dívida"),
+      h("div", { class: "mut" }, `Banco de horas · devendo ${dur(-x.saldo)}`),
+      h("div", {}, itens.length ? `Para fechar: ${itens.map(([c, m]) => `${dur(m)} de ${c}`).join(" ou ")}.` : "Nenhuma atividade rende minutos. Ajuste as regras do banco.")));
+}
 export async function enviar(b) {
   try {
     const r = await fetch("/api/portais", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
@@ -25,8 +41,8 @@ async function contar() {
   const imp = avancar(estado, ctx.mp, hojeBR(), ctx.desde);
   if (JSON.stringify(imp) !== JSON.stringify(estado.imp)) await enviar({ acao: "reino", imp });
 }
-export async function sincronizar(mp, desde) {
-  ctx = { mp, desde };
+export async function sincronizar(mp, desde, banco) {
+  ctx = { mp, desde, banco };
   await enviar({ acao: "ler" }); // a estabilidade atual decide a força dos portais da semana
   if (!estado) return;
   await contar(); // conta os portais e fecha os meses antes de abrir portais novos
@@ -148,6 +164,7 @@ export function desenhar(el, mp, desde, completo) {
   if (!estado) { el.replaceChildren(...[aviso, completo ? h("p", { class: "mut" }, "Ative o banco de horas para abrir portais.") : null].filter(Boolean)); return; }
   const r = avaliar(estado, mp, hoje, desde), n = nivel(r.xp);
   const abertos = r.itens.filter((p) => !p.fechado && (completo || p.d === hoje));
+  const divida = ctx?.banco ? cartaoDivida(calcBanco(mp, ctx.banco, hoje, 400, r.min)) : null;
   const cartao = (p) => {
     const tela = p.a === "Tela";
     let remarcar = null;
@@ -194,8 +211,9 @@ export function desenhar(el, mp, desde, completo) {
     h("progress", { max: n.pede, value: n.resta, "aria-label": "Experiência" }),
     evolucao,
     aviso,
+    divida,
     ...abertos.map(cartao),
-    abertos.length ? null : h("p", { class: "mut" }, completo ? "Nenhum portal aberto." : "Nenhum portal hoje."),
+    abertos.length || divida ? null : h("p", { class: "mut" }, completo ? "Nenhum portal aberto." : "Nenhum portal hoje."),
     completo ? null : h("a", { href: "/reino" }, "Ver o Reino"),
   ].filter(Boolean));
 }

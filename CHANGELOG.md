@@ -2,6 +2,13 @@
 
 Registro completo por versão (mais recente primeiro). O resumo enxuto vive no `README.md`.
 
+### V232 · A dívida do banco de horas vira portal (01/01/2027)
+
+- Com saldo negativo, aparece o “Portal de dívida” no Tempo (no lugar da lista “Para zerar”), no Foco e no Reino, com o quanto fazer de cada atividade.
+- Ele se fecha sozinho quando o saldo deixa de ser negativo. Não é salvo, não dá XP, não mexe no reino e não pode ser cancelado. Service Worker vai a **v254**.
+
+Arquivos: public/js/lib/portais-ui.js, public/js/tempo/abas/banco.js, public/js/foco/portais.js, public/js/reino/main.js, public/tempo.css, public/sw.js, CHANGELOG.md.
+
 ### V231 · Plano salvo, várias tarefas, revisão semanal, mapa e meta de moedas (01/01/2027)
 
 - Foco: o plano do dia fica salvo no aparelho, com itens marcáveis; novo botão “Revisar minha semana”.

@@ -1,14 +1,14 @@
 // Cartão "Banco de horas" da aba Hoje.
 import { chamar } from "../api.js";
 import { aviso } from "../aviso.js";
-import { TAXA_PADRAO, calcBanco, ordemParaZerar } from "../banco-horas.js";
-import { COR, PROD } from "../config.js";
+import { TAXA_PADRAO, calcBanco } from "../banco-horas.js";
+import { PROD } from "../config.js";
 import { addDias, hojeStr, maxD, rotulo } from "../datas.js";
 import { S, renderizar } from "../estado.js";
 import { fmt } from "../formato.js";
 import { cfgPayload } from "../metas.js";
 import { fimGravacao, inicioGravacao } from "../sync.js";
-import { resultado } from "../../lib/portais-ui.js";
+import { cartaoDivida, resultado } from "../../lib/portais-ui.js";
 import { ls } from "../../lib/ls.js";
 import { $ } from "../../lib/dom.js";
 
@@ -27,16 +27,10 @@ export function renderBanco(mp, hoje) {
   const x = calcBanco(mp, b, hoje, 400, portais), neg = x.saldo < 0;
   el.innerHTML = `<div class="banco-saldo${neg ? " neg" : ""}">${fmt(Math.abs(x.saldo))}</div>
     <div>${neg ? "devendo" : "disponíveis para assistir"}</div>
-    ${neg ? marcadorZerar(x.paraZerar) : ""}
+    <div id="banco-divida"></div>
     <div class="mut u-mt4">Hoje: ganhou ${fmt(x.ganhoHoje)}, gastou ${fmt(x.gastoHoje)}. Desde ${rotulo(maxD(b.desde, addDias(hoje, -399)))}: ganhou ${fmt(x.ganho)}, gastou ${fmt(x.gasto)}. Portais: ${portais < 0 ? "−" : "+"}${fmt(Math.abs(portais))}.</div>
     ${x.semAssistir ? `<div class="mut u-mt4">${x.semAssistir} dia(s) sem lançar Assistir: se você assistiu nesses dias, registre para o saldo ficar certinho.</div>` : ""}`;
-}
-
-function marcadorZerar(p) {
-  const itens = ordemParaZerar(p);
-  if (!itens.length) return `<div class="banco-zerar">Nenhuma atividade rende minutos. Ajuste as regras do banco.</div>`;
-  return `<div class="banco-zerar"><b>Para zerar, faça uma destas:</b><ul class="banco-zerar-lista">${itens.map(([c, m]) =>
-    `<li><i class="dot" data-bg="${COR[c]}"></i>${fmt(m)} de ${c}</li>`).join("")}</ul></div>`;
+  if (neg) $("banco-divida").append(cartaoDivida(x));
 }
 
 async function gravar(novo, ok) {

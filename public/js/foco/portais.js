@@ -11,6 +11,6 @@ try {
     const d = await r.json();
     for (const x of d.registros) { mp[x.data] ??= {}; mp[x.data][x.categoria] = (mp[x.data][x.categoria] || 0) + (x.minutos || 0); }
     desde = d.config?.banco?.desde || null;
-    if (desde) await sincronizar(mp, desde);
+    if (desde) await sincronizar(mp, desde, d.config.banco);
   }
 } catch { /* sem conexão: o cartão fica escondido */ }
